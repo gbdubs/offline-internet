@@ -794,7 +794,7 @@ function mapTools({ view, book, host, local }) {
       kinds: [["food", "Groceries and food", TONE.food], ["health", "Health care", TONE.health], ["store", "Stores and services", TONE.store], ["toilet", "Restrooms", "#c2277a"]],
       hi: { "ark-services-dot": { "circle-radius": zr(12, 4, 16, 7), "circle-stroke-width": 1.8 } } },
     { id: "articles", title: "Wikipedia articles", color: TONE.article, layers: ["ark-articles-dot", "ark-articles-name"], paint: { "ark-articles-dot": ["circle-color"], "ark-articles-name": ["text-color"] }, hi: { "ark-articles-dot": { "circle-radius": zr(4, 5, 14, 8) } } },
-    { id: "lands", title: "Public lands", color: "#2f8f46", layers: ["ark-lands-fill", "ark-lands-line", "ark-lands-name"], paint: { "ark-lands-fill": ["fill-color"], "ark-lands-line": ["line-color"], "ark-lands-name": ["text-color"] },
+    { id: "lands", title: "Public lands", color: "#2f8f46", fade: true, layers: ["ark-lands-fill", "ark-lands-line", "ark-lands-name"], paint: { "ark-lands-fill": ["fill-color"], "ark-lands-line": ["line-color"], "ark-lands-name": ["text-color"] },
       kinds: [["forest", "National forests and grasslands", "#2f8f46"], ["park", "National parks and monuments", "#1b6e5a"], ["blm", "BLM land", "#c79a1b"], ["refuge", "Wildlife refuges", "#2a7fb8"], ["wild", "Wilderness", "#7a3fb0"],
         ["state", "State land", "#4f9d69"], ["tribe", "Tribal land", "#9a6a3c"], ["closed", "Military land", "#9a4b4b"], ["local", "Local parks", "#6aa84f"], ["other", "Other", "#6f7b6a"]],
       hi: { "ark-lands-fill": { "fill-opacity": 0.32 }, "ark-lands-line": { "line-width": zr(5, 1.2, 12, 3) } } },

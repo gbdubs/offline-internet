@@ -791,6 +791,7 @@ table.simple td, table.simple th { text-align: left; padding: 6px 8px; border-bo
 .ml-row { display: flex; align-items: center; gap: 7px; padding: 3px 0; font-size: .88rem; }
 .ml-row .grow { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ml-row.is-off .grow, .ml-row.is-off .mm-sw { opacity: .45; }
+.ml-far { flex: none; font-size: .74rem; font-style: italic; }
 .ml-seg { display: inline-flex; flex: none; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .ml-seg button { border: 0; background: none; color: var(--muted); font: inherit; font-size: .74rem; padding: 3px 7px; cursor: pointer; }
 .ml-seg button + button { border-left: 1px solid var(--line); }
@@ -806,6 +807,8 @@ input.ml-color:hover, input.ml-color:focus-visible { outline: 2px solid var(--li
 .ml-kinds .check { display: flex; align-items: center; gap: 6px; }
 .ml-range { display: flex; align-items: center; gap: 8px; font-size: .88rem; margin: 2px 0 6px; }
 .ml-range input { flex: 1; min-width: 0; }
+.ml-opacity { margin: 0 0 4px 19px; gap: 6px; }
+.ml-opacity span:last-child { min-width: 3.2em; text-align: right; }
 .map-profile { flex-direction: column; align-items: stretch; gap: 4px; }
 .prof-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .prof-chart { position: relative; height: 120px; }
