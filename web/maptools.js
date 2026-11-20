@@ -4,6 +4,10 @@
 "use strict";
 
 const MAP_COLORS = ["#d9480f", "#1f6fd1", "#1b8a4b", "#9b3fc4", "#c2277a", "#0f8b8d", "#5b6472", "#b8860b"];
+// Colors of Ark's map drawing that change in dark mode, shared by the map and
+// the swatches in its Layers panel.
+const tone = (light, dark) => () => isDark() ? dark : light;
+const TONE = { article: tone("#3451b2", "#9db4ff"), land: tone("#7a5230", "#d9b38c"), store: tone("#0f7173", "#3fb8b9"), food: tone("#2b8a3e", "#69c97a"), health: tone("#c92a2a", "#ff8787") };
 const FOLLOW_MODES = [["straight", "Straight lines"], ["trail", "Follow trails"], ["walk", "Follow streets on foot"], ["drive", "Follow roads by car"]];
 
 function haversineKm(a, b) {
@@ -102,8 +106,8 @@ function mapTools({ view, book, host, local }) {
         "text-max-width": 9, "symbol-sort-key": ["-", 0, ["get", "acres"]], "text-letter-spacing": 0.02 },
       paint: { "text-color": landColor, "text-halo-color": halo, "text-halo-width": 1.6, "text-opacity": 0.9 } }));
     // Places from installed places sets, colored by what they are.
-    const placeColor = ["match", ["get", "group"], "water", "#1f6fd1", "land", dark ? "#d9b38c" : "#7a5230", "camp", "#1b8a4b", "hut", "#c2410c", "trail", "#b23a12", "climb", "#9b3fc4",
-      "store", dark ? "#3fb8b9" : "#0f7173", "food", dark ? "#69c97a" : "#2b8a3e", "health", dark ? "#ff8787" : "#c92a2a", "toilet", "#c2277a", "#5b6472"];
+    const placeColor = ["match", ["get", "group"], "water", "#1f6fd1", "land", TONE.land(), "camp", "#1b8a4b", "hut", "#c2410c", "trail", "#b23a12", "climb", "#9b3fc4",
+      "store", TONE.store(), "food", TONE.food(), "health", TONE.health(), "toilet", "#c2277a", "#5b6472"];
     // Stores and restrooms show whether or not the outdoors are.
     const service = ["in", ["get", "group"], ["literal", SERVICE_GROUPS]];
     m.addLayer(own({ id: "ark-places-dot", type: "circle", source: "ark-places", filter: ["!", service],
@@ -117,7 +121,7 @@ function mapTools({ view, book, host, local }) {
       layout: { "text-field": ["get", "name"], "text-font": font, "text-size": 10, "text-offset": [0, 0.7], "text-anchor": "top", "text-optional": true, "symbol-sort-key": ["-", 0, ["get", "rank"]] },
       paint: { "text-color": placeColor, "text-halo-color": halo, "text-halo-width": 1.4 } }));
     // Places that have an article: towns, landmarks, mountains, from installed encyclopedias.
-    const artColor = dark ? "#9db4ff" : "#3451b2";
+    const artColor = TONE.article();
     m.addLayer(own({ id: "ark-articles-dot", type: "circle", source: "ark-articles",
       paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, 3, 14, 5.5], "circle-color": artColor, "circle-stroke-color": halo, "circle-stroke-width": 1.5 } }));
     m.addLayer(own({ id: "ark-articles-name", type: "symbol", source: "ark-articles", minzoom: 8, layout: {
@@ -687,14 +691,14 @@ function mapTools({ view, book, host, local }) {
   const zr = (z0, a, z1, b) => ["interpolate", ["linear"], ["zoom"], z0, a, z1, b];
   const layers = mapLayers({ map, own, local, panel: layPanel, reload: () => { loadPlaces(); loadArticles(); loadLands(); layers.loadContours(); }, overlays: [
     { id: "outdoors", title: "Outdoor places", color: "#1b8a4b",
-      layers: ["ark-peaks", "ark-peak-names", "ark-outdoor", "ark-outdoor-names", "ark-places-dot", "ark-places-name"], kindLayers: ["ark-places-dot", "ark-places-name"],
-      kinds: [["water", "Water", "#1f6fd1"], ["land", "Peaks and land forms", "#7a5230"], ["camp", "Camping", "#1b8a4b"], ["hut", "Huts and lookouts", "#c2410c"], ["trail", "Trails and trailheads", "#b23a12"], ["climb", "Climbing", "#9b3fc4"], ["other", "Other", "#5b6472"]],
+      layers: ["ark-peaks", "ark-peak-names", "ark-outdoor", "ark-outdoor-names", "ark-places-dot", "ark-places-name"], kindLayers: ["ark-places-dot", "ark-places-name"], paint: { "ark-places-dot": ["circle-color"], "ark-places-name": ["text-color"] },
+      kinds: [["water", "Water", "#1f6fd1"], ["land", "Peaks and land forms", TONE.land], ["camp", "Camping", "#1b8a4b"], ["hut", "Huts and lookouts", "#c2410c"], ["trail", "Trails and trailheads", "#b23a12"], ["climb", "Climbing", "#9b3fc4"], ["other", "Other", "#5b6472"]],
       hi: { "ark-places-dot": { "circle-radius": zr(8, 4.5, 14, 8), "circle-stroke-width": 2 }, "ark-peaks": { "circle-radius": 5.5 }, "ark-outdoor": { "circle-radius": zr(12, 4.5, 16, 8) } } },
-    { id: "services", title: "Stores and services", color: "#0f7173", layers: ["ark-services-dot", "ark-services-name"],
-      kinds: [["food", "Groceries and food", "#2b8a3e"], ["health", "Health care", "#c92a2a"], ["store", "Stores and services", "#0f7173"], ["toilet", "Restrooms", "#c2277a"]],
+    { id: "services", title: "Stores and services", color: TONE.store, layers: ["ark-services-dot", "ark-services-name"], paint: { "ark-services-dot": ["circle-color"], "ark-services-name": ["text-color"] },
+      kinds: [["food", "Groceries and food", TONE.food], ["health", "Health care", TONE.health], ["store", "Stores and services", TONE.store], ["toilet", "Restrooms", "#c2277a"]],
       hi: { "ark-services-dot": { "circle-radius": zr(12, 4, 16, 7), "circle-stroke-width": 1.8 } } },
-    { id: "articles", title: "Places with articles", color: "#3451b2", layers: ["ark-articles-dot", "ark-articles-name"], hi: { "ark-articles-dot": { "circle-radius": zr(4, 5, 14, 8) } } },
-    { id: "lands", title: "Public lands", color: "#2f8f46", layers: ["ark-lands-fill", "ark-lands-line", "ark-lands-name"],
+    { id: "articles", title: "Wikipedia articles", color: TONE.article, layers: ["ark-articles-dot", "ark-articles-name"], paint: { "ark-articles-dot": ["circle-color"], "ark-articles-name": ["text-color"] }, hi: { "ark-articles-dot": { "circle-radius": zr(4, 5, 14, 8) } } },
+    { id: "lands", title: "Public lands", color: "#2f8f46", layers: ["ark-lands-fill", "ark-lands-line", "ark-lands-name"], paint: { "ark-lands-fill": ["fill-color"], "ark-lands-line": ["line-color"], "ark-lands-name": ["text-color"] },
       kinds: [["forest", "National forests and grasslands", "#2f8f46"], ["park", "National parks and monuments", "#1b6e5a"], ["blm", "BLM land", "#c79a1b"], ["refuge", "Wildlife refuges", "#2a7fb8"], ["wild", "Wilderness", "#7a3fb0"],
         ["state", "State land", "#4f9d69"], ["tribe", "Tribal land", "#9a6a3c"], ["closed", "Military land", "#9a4b4b"], ["local", "Local parks", "#6aa84f"], ["other", "Other", "#6f7b6a"]],
       hi: { "ark-lands-fill": { "fill-opacity": 0.32 }, "ark-lands-line": { "line-width": zr(5, 1.2, 12, 3) } } },
