@@ -1,8 +1,10 @@
 package server
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -127,5 +129,32 @@ func TestLeadImage(t *testing.T) {
 	}
 	if resolveLink("/kiwix/content/wikipedia_en/A/Santa_Fe", "../I/x.jpg") != "/kiwix/content/wikipedia_en/I/x.jpg" || resolveLink("/kiwix/content/w/A", "https://example.com/x.jpg") != "" {
 		t.Fatal("links stay inside the archive")
+	}
+}
+
+func TestChatAttachment(t *testing.T) {
+	h := newTestServer(t)
+	post := func(remote, name, body string) (int, map[string]any) {
+		req := httptest.NewRequest("POST", "/api/chat/attachment?name="+url.QueryEscape(name), strings.NewReader(body))
+		req.RemoteAddr, req.Host = remote, "localhost"
+		if remote != "127.0.0.1:5000" {
+			req.Host = "172.20.10.2:8080"
+		}
+		req.Header.Set("X-Ark", "1")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		var out map[string]any
+		json.Unmarshal(w.Body.Bytes(), &out)
+		return w.Code, out
+	}
+	code, out := post("127.0.0.1:5000", "../trip notes.md", "# Trip\n\nBring water.")
+	if code != 200 || out["name"] != "trip notes.md" || out["text"] != "# Trip\n\nBring water." || out["truncated"] != false {
+		t.Fatalf("%d %v", code, out)
+	}
+	if code, _ := post("192.168.1.20:5000", "a.txt", "from a phone"); code != 200 {
+		t.Errorf("phone: %d", code)
+	}
+	if code, out := post("127.0.0.1:5000", "a.bin", "\x00\x01"); code != 400 || !strings.HasPrefix(out["error"].(string), "a.bin: ") {
+		t.Errorf("binary: %d %v", code, out)
 	}
 }

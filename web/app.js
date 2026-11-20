@@ -1853,7 +1853,9 @@ function markChatRead() {
 }
 document.addEventListener("visibilitychange", markChatRead);
 function persistChat() { // phones keep their conversation in the page
-  sessionStorage.setItem("ark.chat", JSON.stringify(state.chat.slice(-30).map(m => { const c = { ...m }; delete c.pending; return c; })));
+  const recent = state.chat.slice(-30).map(m => { const c = { ...m }; delete c.pending; return c; });
+  try { sessionStorage.setItem("ark.chat", JSON.stringify(recent)); }
+  catch { sessionStorage.setItem("ark.chat", JSON.stringify(recent.map(m => m.files ? { ...m, files: m.files.map(f => ({ name: f.name, text: "" })) } : m))); } // too big to keep: names only
 }
 
 async function copyText(text) {
@@ -1872,7 +1874,7 @@ function flashCopied(btn) {
 }
 const plainQuestion = t => (t || "").replace(/^\(I'm reading[^\n]*\n+/, "");
 function messageText(m) {
-  if (m.role === "user") return plainQuestion(m.text);
+  if (m.role === "user") return plainQuestion(m.text) + (m.files?.length ? `\n\n(Attached: ${m.files.map(f => f.name).join(", ")})` : "");
   const cited = (m.sources || []).filter(s => m.text?.includes(`[${s.n}]`));
   return (m.text || "") + (cited.length ? "\n\nSources:\n" + cited.map(s => `[${s.n}] ${s.title}${s.book ? ` (${s.book})` : ""}`).join("\n") : "");
 }
@@ -1885,7 +1887,7 @@ function msgHTML(m, i) {
   const acts = copy || retry ? `<div class="msg-actions">${copy}${retry}</div>` : "";
   if (m.role === "user") {
     const wait = m.queued ? `<div class="msg-queued small muted">${ic("clock", "xs")}Waiting to be answered<button class="msg-copy" data-unqueue="${i}">${ic("x", "xs")}Remove</button></div>` : "";
-    return `<div class="msg user${m.queued ? " queued" : ""}"><div class="bubble">${esc(m.text)}${(m.images || []).map(i => `<img src="${i}">`).join("")}</div>${wait || acts}</div>`;
+    return `<div class="msg user${m.queued ? " queued" : ""}"><div class="bubble">${esc(m.text)}${(m.images || []).map(i => `<img src="${i}">`).join("")}${(m.files || []).map(fileChip).join("")}</div>${wait || acts}</div>`;
   }
   const steps = (m.steps || []).map(s => `<div>${esc(s)}</div>`).join("");
   const think = m.thinking ? `<details class="think" ${m.pending && !m.text ? "open" : ""}><summary>Reasoning</summary><div class="thinking">${esc(m.thinking)}</div></details>` : "";
@@ -1895,8 +1897,9 @@ function msgHTML(m, i) {
   if (consulted) srcs = (m.sources || []).slice(0, 5);
   return `<div class="msg assistant">${steps ? `<div class="steps">${steps}</div>` : ""}${think}
     <div class="bubble">${m.text ? renderMarkdown(m.text, m.sources) : (m.pending ? `<span class="muted">…</span>` : "")}</div>
+    ${(m.notices || []).map(n => `<div class="notice warn small">${ic("info", "xs")} ${esc(n)}</div>`).join("")}
     ${m.error ? `<div class="notice error">${esc(m.error)}</div>` : ""}${acts}
-    ${srcs.length ? `<div class="sources">${consulted ? `<span class="muted small">Consulted:</span>` : ""}${srcs.map(s => `<a href="${esc(resultHref(s))}" title="${esc(s.book)}">[${s.n}] ${esc(s.title)}</a>`).join("")}</div>` : ""}</div>`;
+    ${srcs.length ? `<div class="sources">${consulted ? `<span class="muted small">Consulted:</span>` : ""}${srcs.map(s => s.link ? `<a href="${esc(resultHref(s))}" title="${esc(s.book)}">[${s.n}] ${esc(s.title)}</a>` : `<span title="${esc(s.book)}">[${s.n}] ${esc(s.title)}</span>`).join("")}</div>` : ""}</div>`;
 }
 
 // The note about the AI's mistakes can be hidden for a few days at a time.
@@ -1987,7 +1990,7 @@ async function ask(params) {
         <div class="attach-preview" id="ap"></div>
         <textarea id="ci" rows="1" aria-label="Message" placeholder="Ask anything — e.g. “How do I purify water from a stream?”"></textarea>
         <div class="cbox-bar">
-          <label class="cbox-btn tip-up" data-tip="Attach a photo" aria-label="Attach a photo, such as a plant, a rash or a part">${ic("paperclip")}<input type="file" accept="image/*" id="img" hidden></label>
+          <label class="cbox-btn tip-up" data-tip="Attach a photo or file" aria-label="Attach a photo, such as a plant, a rash or a part, or a file, such as a PDF, Word document or spreadsheet">${ic("paperclip")}<input type="file" id="img" multiple hidden></label>
           <select id="model" class="cbox-model" aria-label="AI model" title="AI model">${models.map(m => `<option value="${esc(m.id)}" ${m.id === chosen ? "selected" : ""}>${esc(m.title)}${m.fits ? "" : " — needs " + m.minRamGB + " GB"}</option>`).join("")}</select>
           <span class="cbox-hint" id="chint"></span>
           <button type="button" class="cbox-btn tip-up cbox-more" id="chatmore" data-tip="More" aria-label="More: new conversation, copy conversation">${ic("more")}</button>
@@ -2079,7 +2082,7 @@ async function ask(params) {
     $("#newfold").onclick = () => newFolder();
   }
   const msgs = $("#msgs"), ci = $("#ci");
-  let images = [], drawn = -1; // drawn: how many messages are showing, -1 for the welcome
+  let images = [], files = [], reading = 0, drawn = -1; // drawn: how many messages are showing, -1 for the welcome
   const showState = () => {
     const st = state.chatState;
     $("#stop").hidden = st !== "answering";
@@ -2150,11 +2153,28 @@ async function ask(params) {
     draw(); renderConvs(); ci.focus();
   };
   if ($("#newchat2")) $("#newchat2").onclick = () => startNew();
+  const drawAttached = () => {
+    $("#ap").innerHTML = images.map(i => `<img src="${i}">`).join("") + files.map(fileChip).join("")
+      + (reading ? `<span class="muted small">Reading ${reading === 1 ? "the file" : reading + " files"}…</span>` : "")
+      + (images.length || files.length ? ` <button type="button" class="icon-btn" id="clrimg" aria-label="Remove attachments">${ic("x", "sm")}</button>` : "");
+    const c = $("#clrimg"); if (c) c.onclick = () => { images = []; files = []; drawAttached(); };
+  };
+  // Photos go to the model as pictures; other files are read into text on the Mac.
   $("#img").onchange = async e => {
-    for (const f of e.target.files) images.push(await resizeImage(f, 1024));
-    $("#ap").innerHTML = images.map(i => `<img src="${i}">`).join("") + (images.length ? ` <button class="icon-btn" id="clrimg">${ic("x", "sm")}</button>` : "");
-    const c = $("#clrimg"); if (c) c.onclick = () => { images = []; $("#ap").innerHTML = ""; };
+    const picked = [...e.target.files];
     e.target.value = "";
+    for (const f of picked) { // one at a time, so files keep the order they were picked in
+      if (f.type.startsWith("image/") && !/svg/.test(f.type)) { images.push(await resizeImage(f, 1024)); drawAttached(); continue; }
+      reading++; drawAttached();
+      try {
+        const r = await fetch(`/api/chat/attachment?name=${encodeURIComponent(f.name)}`, { method: "POST", headers: { "X-Ark": "1" }, body: f });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || r.statusText);
+        files.push({ name: d.name, text: d.text });
+        if (d.truncated) toast(`${d.name} is very long, so only its beginning was kept`, 4000);
+      } catch (err) { toast(err.message, 5000); }
+      reading--; drawAttached();
+    }
   };
   // The box grows with what's typed, until its height is set by dragging its top edge.
   const cbox = $("#cf");
@@ -2166,24 +2186,25 @@ async function ask(params) {
 
   async function send() {
     const text = ci.value.trim();
-    if (!text && !images.length) return;
+    if (reading) return toast("Still reading the attached file…");
+    if (!text && !images.length && !files.length) return;
     if (!local && chatAbort) return;
-    let full = text || "What is in this photo?";
+    let full = text || (files.length ? `Summarize ${files.length > 1 ? "these files" : "this file"}.` : "What is in this photo?");
     if (params.get("ctx")) {
       full = `(I'm reading “${params.get("ctxt")}” at library path ${params.get("ctx")} — read it with read_article using that path.)\n\n` + full;
       history.replaceState(null, "", "#/ask");
       params.delete("ctx");
     }
-    const sent = images;
-    ci.value = ""; images = []; $("#ap").innerHTML = ""; ci.oninput();
-    if (!local) return answerHere(full, sent, $("#model").value);
+    const sent = images, sentFiles = files;
+    ci.value = ""; images = []; files = []; drawAttached(); ci.oninput();
+    if (!local) return answerHere(full, sent, sentFiles, $("#model").value);
     if (!state.convId) {
       state.convId = newConversationId();
       sessionStorage.setItem("ark.convId", state.convId);
       history.replaceState(null, "", `#/ask?c=${state.convId}`);
       watchChat(state.convId, onEvent);
     }
-    try { await api(`/api/conversations/${state.convId}/send`, { model: $("#model").value, text: full, images: sent, folder: state.newFolder || "" }); state.newFolder = ""; }
+    try { await api(`/api/conversations/${state.convId}/send`, { model: $("#model").value, text: full, images: sent, files: sentFiles, folder: state.newFolder || "" }); state.newFolder = ""; }
     catch (e) { toast(e.message); if (!ci.value) ci.value = text; }
   }
   if (params.get("q")) { ci.value = params.get("q"); history.replaceState(null, "", "#/ask"); send(); }
@@ -2193,16 +2214,16 @@ async function ask(params) {
 
 // answerHere streams a phone's answer into the page. It carries on while the
 // phone visits other screens, and shows again on returning to Ask.
-async function answerHere(full, images, model) {
-  state.chat.push({ role: "user", text: full, images });
+async function answerHere(full, images, files, model) {
+  state.chat.push({ role: "user", text: full, images, ...(files.length ? { files } : {}) });
   const reply = { role: "assistant", text: "", steps: [], sources: [], thinking: "", pending: true };
   state.chat.push(reply);
   state.chatState = "answering";
   chatAbort = new AbortController();
   const redraw = (from = state.chat.length - 1) => { if (currentRoute === "ask") chatRedraw?.(from); };
   redraw(0);
-  const history_ = state.chat.slice(0, -1).map(m => ({ role: m.role, text: m.text, images: m.images }));
-  // Only the newest message keeps its photos.
+  const history_ = state.chat.slice(0, -1).map(m => ({ role: m.role, text: m.text, images: m.images, files: m.files }));
+  // Only the newest message keeps its photos. Files stay, so later questions can read them again.
   history_.forEach((m, i) => { if (i < history_.length - 1) delete m.images; });
   try {
     const r = await fetch("/api/chat", { method: "POST", signal: chatAbort.signal, headers: { "Content-Type": "application/json", "X-Ark": "1" },
@@ -2224,6 +2245,7 @@ async function answerHere(full, images, model) {
         else if (ev.type === "thinking") reply.thinking += ev.text;
         else if (ev.type === "delta") reply.text += ev.text;
         else if (ev.type === "sources" || ev.type === "done") { if (ev.sources) reply.sources = ev.sources; }
+        else if (ev.type === "notice") (reply.notices ||= []).push(ev.text); // something didn't fit in the model's memory
         else if (ev.type === "error") reply.error = ev.text;
       }
       if (Date.now() - last > 80) { last = Date.now(); redraw(); }
@@ -2237,6 +2259,8 @@ async function answerHere(full, images, model) {
   persistChat();
   redraw();
 }
+
+const fileChip = f => `<span class="file-chip" title="${esc(f.name)}">${ic("file", "xs")}<span>${esc(f.name)}</span></span>`;
 
 function resizeImage(file, max) {
   return new Promise((resolve, reject) => {

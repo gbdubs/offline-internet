@@ -63,7 +63,8 @@
       if (c === "[" && (m = /^\[(\d+(?:\s*,\s*\d+)*)\]/.exec(rest))) {
         const nums = m[1].split(",").map(n => +n), found = nums.map(n => sources?.find(x => x.n === n));
         if (found.every(Boolean)) {
-          emit(found.map(x => `<a class="cite" title="${esc(x.title)}" href="${x.link.startsWith("#") ? esc(x.link) : `#/read?u=${encodeURIComponent(x.link)}&t=${encodeURIComponent(x.title)}`}">${x.n}</a>`).join(""));
+          emit(found.map(x => !x.link ? `<span class="cite" title="${esc(x.title)}">${x.n}</span>` // an attached file
+            : `<a class="cite" title="${esc(x.title)}" href="${x.link.startsWith("#") ? esc(x.link) : `#/read?u=${encodeURIComponent(x.link)}&t=${encodeURIComponent(x.title)}`}">${x.n}</a>`).join(""));
           i += m[0].length; continue;
         }
       }

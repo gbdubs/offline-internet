@@ -61,13 +61,13 @@ func waitIdle(t *testing.T, r *chatRunner, id string) chatView {
 
 func TestChatsAnswerInOrderAcrossConversations(t *testing.T) {
 	r, f, store := newFakeRunner(t)
-	if err := r.Send("chat-a", "", "", "First question", nil); err != nil {
+	if err := r.Send("chat-a", "", "", "First question", nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	f.next(t)
 	// While the first is answered, another conversation and a follow-up wait.
-	r.Send("chat-b", "", "", "Other question", nil)
-	r.Send("chat-a", "", "", "Follow-up", nil)
+	r.Send("chat-b", "", "", "Other question", nil, nil)
+	r.Send("chat-a", "", "", "Follow-up", nil, nil)
 	if v, _ := r.View("chat-a"); v.State != "answering" || len(v.Chat) != 3 || !v.Chat[1].Pending || !v.Chat[2].Queued {
 		t.Fatalf("%+v", v)
 	}
@@ -109,10 +109,10 @@ func TestChatsAnswerInOrderAcrossConversations(t *testing.T) {
 
 func TestChatsStopUnqueueAndRetry(t *testing.T) {
 	r, f, _ := newFakeRunner(t)
-	r.Send("chat-a", "", "", "One", nil)
+	r.Send("chat-a", "", "", "One", nil, nil)
 	f.next(t)
-	r.Send("chat-a", "", "", "Two", nil)
-	r.Send("chat-a", "", "", "Three", nil)
+	r.Send("chat-a", "", "", "Two", nil, nil)
+	r.Send("chat-a", "", "", "Three", nil, nil)
 	if err := r.Unqueue("chat-a", 3); err != nil {
 		t.Fatal(err)
 	}
@@ -161,7 +161,7 @@ func TestChatEventsSendOnlyWhatChanged(t *testing.T) {
 	if list, v, _ = r.watch("chat-a", &seen); list || v != nil {
 		t.Fatal("repeated an unchanged conversation")
 	}
-	r.Send("chat-a", "", "", "One", nil)
+	r.Send("chat-a", "", "", "One", nil, nil)
 	f.next(t)
 	_, v, _ = r.watch("chat-a", &seen)
 	if v == nil || v.From != 0 || len(v.Chat) != 2 {
@@ -176,11 +176,11 @@ func TestChatEventsSendOnlyWhatChanged(t *testing.T) {
 
 func TestChatsRenameAndFolders(t *testing.T) {
 	r, f, store := newFakeRunner(t)
-	r.Send("chat-a", "", "", "Water", nil)
+	r.Send("chat-a", "", "", "Water", nil, nil)
 	f.next(t)
 	f.release <- struct{}{}
 	waitIdle(t, r, "chat-a")
-	r.Send("chat-b", "", "", "Power", nil)
+	r.Send("chat-b", "", "", "Power", nil, nil)
 	f.next(t)
 	f.release <- struct{}{}
 	waitIdle(t, r, "chat-b")
@@ -204,7 +204,7 @@ func TestChatsRenameAndFolders(t *testing.T) {
 		t.Fatalf("renaming shouldn't move it up the list: %+v", l)
 	}
 	// A conversation started in a folder is kept there.
-	r.Send("chat-c", inner.ID, "", "Gas", nil)
+	r.Send("chat-c", inner.ID, "", "Gas", nil, nil)
 	f.next(t)
 	f.release <- struct{}{}
 	waitIdle(t, r, "chat-c")
@@ -222,4 +222,36 @@ func TestChatsRenameAndFolders(t *testing.T) {
 	if fs := store.ChatFolders(); len(fs) != 1 {
 		t.Errorf("%+v", fs)
 	}
+}
+
+func TestChatsKeepAttachedFiles(t *testing.T) {
+	r, f, store := newFakeRunner(t)
+	cabin := llm.File{Name: "cabin.docx", Text: "The spare key is under the blue flowerpot."}
+	r.Send("chat-a", "", "", "Where is the key?", nil, []llm.File{cabin})
+	if h := f.next(t); len(h) != 1 || len(h[0].Files) != 1 || h[0].Files[0] != cabin {
+		t.Fatalf("the assistant should get the file: %+v", h)
+	}
+	// Pages are shown the file's name, not its text.
+	if v, _ := r.View("chat-a"); len(v.Chat[0].Files) != 1 || v.Chat[0].Files[0] != (llm.File{Name: "cabin.docx"}) {
+		t.Fatalf("view: %+v", v.Chat[0].Files)
+	}
+	f.release <- struct{}{}
+	waitIdle(t, r, "chat-a")
+	// A follow-up still has the file, from the saved conversation.
+	r.Forget("chat-a")
+	r.Send("chat-a", "", "", "And the fuel?", nil, nil)
+	if h := f.next(t); len(h) != 3 || len(h[0].Files) != 1 || h[0].Files[0] != cabin || h[2].Files != nil {
+		t.Fatalf("follow-up: %+v", h)
+	}
+	f.release <- struct{}{}
+	waitIdle(t, r, "chat-a")
+	if saved, _ := store.Conversation("chat-a"); !strings.Contains(string(saved.Chat[0]), "blue flowerpot") {
+		t.Fatalf("saved: %s", saved.Chat[0])
+	}
+	if err := r.Send("chat-b", "", "", " ", nil, []llm.File{cabin}); err != nil {
+		t.Fatalf("a file alone can be sent: %v", err)
+	}
+	f.next(t)
+	f.release <- struct{}{}
+	waitIdle(t, r, "chat-b")
 }

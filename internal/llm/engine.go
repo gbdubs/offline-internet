@@ -78,6 +78,7 @@ type Engine struct {
 	port     int
 	model    string
 	vision   bool
+	nctx     int // tokens the running model can hold: a request and its answer
 	lastUsed time.Time
 	loading  string
 	lastErr  string
@@ -266,7 +267,7 @@ func (e *Engine) Ensure(ctx context.Context, modelID string) (string, bool, erro
 		e.lastErr = fmt.Sprintf("The model failed to start: %v. %s", err, tail)
 		return "", false, errors.New(e.lastErr)
 	}
-	e.cmd, e.port, e.model, e.vision, e.lastErr = cmd, port, modelID, m.MMProj != "", ""
+	e.cmd, e.port, e.model, e.vision, e.nctx, e.lastErr = cmd, port, modelID, m.MMProj != "", ctxSize, ""
 	if secs := time.Since(e.loadStart).Seconds(); secs > 1 && e.loadBytes > 0 {
 		e.loadRate = float64(e.loadBytes) / secs
 	}
@@ -311,6 +312,16 @@ func tailFile(p string, n int) string {
 		b = b[len(b)-n:]
 	}
 	return string(b)
+}
+
+// contextSize is how many tokens the running model can hold.
+func (e *Engine) contextSize() int {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.nctx == 0 {
+		return 8192
+	}
+	return e.nctx
 }
 
 func (e *Engine) Touch() {
