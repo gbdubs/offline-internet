@@ -1038,9 +1038,26 @@ async function read(params, returning) {
     ${local ? `<button class="tb-icon" id="mark" data-tip="Bookmark" aria-label="Bookmark">${ic("bookmark")}</button>` : ""}
     ${state.status?.llm?.models?.length && !isDoc ? `<button class="tb-icon" id="askthis" data-tip="Ask about this page" aria-label="Ask about this page">${ic("message")}</button>` : ""}
     <a class="tb-icon" id="newtab" href="${esc(shellLink(u, params.get("t")))}" target="_blank" data-tip="Open in new window" aria-label="Open in new window">${ic("window")}</a>`);
-  main.innerHTML = `<div class="reader"><iframe id="frame" title="Page" src="${esc(page ? `${u}#page=${page}` : u)}"></iframe></div>`;
+  // Moving from one page of an archive to the next keeps the same frame and
+  // swaps its page in place. Rebuilding the frame shows a blank one first, and
+  // the new page paints before it has its theme and margins.
+  let frame = $("#frame"), stale = null;
+  try {
+    const here = frame?.parentElement === main.firstElementChild && main.firstElementChild.className === "reader" && frame.contentWindow.location;
+    if (here && !isDoc && !page && here.pathname.startsWith("/kiwix/")) {
+      stale = frame.contentDocument; // still showing the page being left; it is not the new one
+      const to = new URL(u, location.origin);
+      if (to.pathname + to.search !== here.pathname + here.search) frame.contentWindow.location.replace(to.href);
+      else { stale = null; if (to.hash) frame.contentWindow.location.hash = to.hash; }
+    } else frame = null;
+  } catch { frame = null; }
+  if (!frame) {
+    stale = null;
+    main.innerHTML = `<div class="reader"><iframe id="frame" title="Page" src="${esc(page ? `${u}#page=${page}` : u)}"></iframe></div>`;
+    frame = $("#frame");
+  }
   const backTo = returning ? savedScroll().frac || 0 : 0;
-  const frame = $("#frame"), cur = { link: u, title: params.get("t") || "" };
+  const cur = { link: u, title: params.get("t") || "" };
   let marks = local ? (await api("/api/saved/bookmarks").catch(() => ({ items: [] }))).items : [];
   if (!live()) return;
   const markFor = () => marks.find(m => stableLink(m.link) === stableLink(cur.link));
@@ -1049,7 +1066,7 @@ async function read(params, returning) {
   const onFrame = async () => {
     let doc;
     try { doc = frame.contentDocument; cur.link = frame.contentWindow.location.pathname + frame.contentWindow.location.search; } catch (e) { doc = null; }
-    if (doc && doc === seenDoc) return; // this page has already been set up
+    if (doc && (doc === seenDoc || doc === stale)) return; // this page has already been set up, or is the one being left
     seenDoc = doc;
     if (doc?.title) { cur.title = doc.title; $("#rt").textContent = doc.title; }
     $("#newtab").href = shellLink(cur.link, cur.title);
@@ -1081,8 +1098,10 @@ async function read(params, returning) {
   const prepare = () => {
     let doc;
     try { doc = frame.contentDocument; } catch { return; }
-    if (!doc?.body || doc.readyState === "loading" || doc.URL === "about:blank" || isDoc) return;
-    const stage = doc.readyState === "complete" ? 2 : 1, was = prepared.get(doc) || 0;
+    if (!doc?.body || doc.URL === "about:blank" || doc === stale || isDoc) return;
+    // A page is drawn while it is still loading, so it is prepared then too, once its styles are in.
+    if (doc.readyState === "loading" && ![...doc.querySelectorAll('link[rel~="stylesheet"]')].every(l => l.sheet)) return;
+    const stage = doc.readyState === "complete" ? 3 : doc.readyState === "loading" ? 1 : 2, was = prepared.get(doc) || 0;
     if (was >= stage) return;
     prepared.set(doc, stage);
     if (!was) { routeFrameLinks(doc, () => cur.title); arkFind.watch(doc); arkLinks.watch(doc); arkInspect.watch(doc); }
@@ -1090,8 +1109,11 @@ async function read(params, returning) {
     themePage(doc);
   };
   startPolling(prepare, 120);
+  // While a page loads, check every frame so it has its theme and margins by the time it is first drawn.
+  const watchLoad = () => { const until = Date.now() + 4000, tick = () => { if (!live() || Date.now() > until) return; prepare(); requestAnimationFrame(tick); }; tick(); };
+  watchLoad();
   frame.onload = () => { prepare(); onFrame(); };
-  if (frame.contentDocument?.readyState === "complete" && frame.contentWindow.location.href !== "about:blank") onFrame();
+  if (!stale && frame.contentDocument?.readyState === "complete" && frame.contentWindow.location.href !== "about:blank") onFrame();
   const mb = $("#mark");
   if (mb) mb.onclick = async () => {
     const existing = markFor(); let place = { fraction: 0, section: "" };
