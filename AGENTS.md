@@ -11,7 +11,9 @@ affected until its owner chooses to use this copy.
 | `web/app.js` | The whole interface. Each screen is a function named in `routes`. |
 | `web/style.css`, `web/index.html` | Styles and the page shell |
 | `web/markdown.js` | Rendering of assistant replies |
-| `web/maptools.js` | Map drawing, saved maps, trails overlay, article and place cards, elevation profiles, and GPS |
+| `web/maptools.js` | The map's own layers, quick points and paths, drawing the maps people make, trails overlay, article and place cards, elevation profiles, and GPS |
+| `web/mapfiles.js` | Your maps: maps kept like files in folders, and views that choose which show and how |
+| `web/mapedit.js` | The map editor: points, lines, tracks, areas and closures, with snapping, dragging and undo |
 | `web/maplayers.js` | The map's Layers panel: hide, show or highlight base map groups and Ark's layers; fading; relief, contours and 3D |
 | `web/find.js` | Find on page (Ctrl+F or Command-F) |
 | `web/resize.js` | Resizable regions: mark an element `data-resize="right"` (or left, top, bottom) with a `data-resize-key`; wrap scrolling lists in `.rz-box` |
@@ -22,7 +24,7 @@ affected until its owner chooses to use this copy.
 | `internal/server/` | HTTP routes. They are registered in `server.go`. |
 | `internal/findex/` | Name search index |
 | `internal/library/` | What is installed, and Ark's saved state |
-| `internal/userdata/` | Bookmarks, history and conversations |
+| `internal/userdata/` | Bookmarks, history, conversations, and the maps people make (`maps.go`) |
 | `internal/llm/` | The local AI assistant |
 | `internal/speech/` | Reading aloud and dictation: speech models run by sherpa-onnx, or the Mac's own voices |
 | `internal/terrain/` | Elevation: the `.dem` format, contour lines, profiles, and building it from downloaded tiles |

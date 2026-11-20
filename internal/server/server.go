@@ -285,14 +285,18 @@ func (s *Server) Handler() http.Handler {
 	api("POST /api/links/resolve", s.apiLinksResolve)
 	api("GET /api/gps", s.apiGPS)
 	api("POST /api/gps/stop", s.apiGPSStop)
-	api("GET /api/saved/map", s.apiMapItems)
-	api("POST /api/saved/map/item", s.apiMapItemSave)
-	api("POST /api/saved/map/remove", s.apiMapItemsRemove)
-	api("POST /api/saved/map/set", s.apiMapItemsSet)
-	api("POST /api/saved/map/folder", s.apiMapFolderSave)
-	api("POST /api/saved/map/folder/remove", s.apiMapFolderRemove)
-	api("POST /api/saved/map/export", s.apiMapExport)
-	api("POST /api/saved/map/import", s.apiMapImport)
+	api("GET /api/maps", s.apiMaps)
+	api("GET /api/maps/map", s.apiMap)
+	api("POST /api/maps/map", s.apiMapSave)
+	api("POST /api/maps/copy", s.apiMapCopy)
+	api("POST /api/maps/remove", s.apiMapsRemove)
+	api("POST /api/maps/move", s.apiMapsMove)
+	api("POST /api/maps/folder", s.apiMapFolderSave)
+	api("POST /api/maps/folder/remove", s.apiMapFolderRemove)
+	api("POST /api/maps/folder/copy", s.apiMapFolderCopy)
+	api("POST /api/maps/views", s.apiMapViews)
+	api("POST /api/maps/export", s.apiMapExport)
+	api("POST /api/maps/import", s.apiMapImport)
 	api("GET /api/related", s.apiRelated)
 	api("GET /api/related/mentions", s.apiRelatedMentions)
 	api("GET /api/browse", s.apiBrowse)
@@ -447,7 +451,7 @@ func (s *Server) guard(next http.Handler) http.Handler {
 				writeJSON(w, http.StatusForbidden, map[string]string{"error": "Changes can only be made on the Mac running Ark."})
 				return
 			}
-		} else if !local && (remoteBlockedGet[r.URL.Path] || strings.HasPrefix(r.URL.Path, "/api/saved/") || strings.HasPrefix(r.URL.Path, "/api/conversations") || strings.HasPrefix(r.URL.Path, "/api/workshop")) {
+		} else if !local && (remoteBlockedGet[r.URL.Path] || strings.HasPrefix(r.URL.Path, "/api/saved/") || strings.HasPrefix(r.URL.Path, "/api/maps") || strings.HasPrefix(r.URL.Path, "/api/conversations") || strings.HasPrefix(r.URL.Path, "/api/workshop")) {
 			writeJSON(w, http.StatusForbidden, map[string]string{"error": "Only available on the Mac running Ark."})
 			return
 		}

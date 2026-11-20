@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/gbdubs/offline-internet/internal/userdata"
 )
 
 var symbolRE = regexp.MustCompile(`<symbol id="i-([a-z-]+)" viewBox="([^"]+)">(.*?)</symbol>`)
@@ -38,7 +40,7 @@ func icons(t *testing.T) map[string]bool {
 func TestEveryIconExists(t *testing.T) {
 	have := icons(t)
 	js, _ := Files.ReadFile("app.js")
-	for _, f := range []string{"maptools.js", "find.js", "links.js"} {
+	for _, f := range []string{"maptools.js", "maplayers.js", "mapfiles.js", "mapedit.js", "find.js", "links.js"} {
 		more, _ := Files.ReadFile(f)
 		js = append(js, more...)
 	}
@@ -56,6 +58,16 @@ func TestEveryIconExists(t *testing.T) {
 	}
 	for _, m := range regexp.MustCompile(`tile\([^,]+, "([a-z-]+)"`).FindAllSubmatch(js, -1) {
 		check("tile", string(m[1]))
+	}
+	// Menus and the editor's tools name their icons in lists: ["key", "icon", "Label"].
+	for _, f := range []string{"mapfiles.js", "mapedit.js"} {
+		b, _ := Files.ReadFile(f)
+		for _, m := range regexp.MustCompile(`\["[a-z]+", "([a-z-]+)", "[A-Z]`).FindAllSubmatch(b, -1) {
+			check(f, string(m[1]))
+		}
+	}
+	for _, name := range userdata.PointIcons {
+		check("a map point", name)
 	}
 	var cat struct {
 		Categories []struct{ ID, Icon string }

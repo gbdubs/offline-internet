@@ -1853,6 +1853,7 @@ async function maps(params) {
   const wanted = input.value.trim();
   showBar(!!wanted || !!spot || localStorage.getItem("ark.mapBar") !== "hidden", !wanted && !hasSpot);
   if (wanted) { count.textContent = "Searching…"; showPanel(true); await view.ready; if ($("#mq") === input) search(); }
+  if (params.get("edit") && state.status?.local) tools.edit(params.get("edit"));
 }
 
 // ---------- Ask ----------

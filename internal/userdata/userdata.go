@@ -89,8 +89,9 @@ type Store struct {
 	chatFolders []Folder // folders for conversations, apart from those for bookmarks
 
 	mapsLoaded bool
-	mapItems   []MapItem
-	mapFolders []MapFolder
+	maps       []MapInfo
+	mapFolders []Folder
+	mapViews   MapViews
 }
 
 var versionRE = regexp.MustCompile(`^(/kiwix/content/[^/?#]+?)_\d{4}-\d{2}[a-z]?([/?#].*)?$`)
