@@ -1,0 +1,131 @@
+package server
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/gbdubs/offline-internet/internal/kiwix"
+	"github.com/gbdubs/offline-internet/internal/library"
+)
+
+func newTestServer(t *testing.T) http.Handler {
+	t.Helper()
+	lib, err := library.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := New(lib)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s.Handler()
+}
+
+func do(h http.Handler, method, path, remote, host string, header bool) int {
+	req := httptest.NewRequest(method, path, strings.NewReader(`{"ids":[]}`))
+	req.RemoteAddr = remote
+	req.Host = host
+	if header {
+		req.Header.Set("X-Ark", "1")
+	}
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, req)
+	return w.Code
+}
+
+func TestSpaceForNewDownloads(t *testing.T) {
+	const gb = int64(1e9)
+	cases := []struct{ free, held, promised, want int64 }{
+		{29 * gb, 34 * gb, 60 * gb, 3 * gb}, // exFAT: running downloads already reserved their space
+		{63 * gb, 1 * gb, 60 * gb, 4 * gb},  // APFS: space is used only as data arrives
+		{63 * gb, 0, 0, 63 * gb},            // nothing in progress
+		{1 * gb, 0, 5 * gb, 0},              // already overcommitted
+	}
+	for _, c := range cases {
+		if got := spaceForNew(c.free, c.held, c.promised); got != c.want {
+			t.Errorf("%+v: got %d", c, got)
+		}
+	}
+}
+
+func TestClassifyFloating(t *testing.T) {
+	cases := []struct {
+		root            string
+		internal, known bool
+		floating        bool
+	}{
+		{"/Users/a/Ark", true, true, false},
+		{"/Volumes/USB", false, true, true},
+		{"/Volumes/Second Internal SSD", true, true, false},
+		{"/Volumes/USB", false, false, true},
+		{"/Users/a/Ark", false, false, false},
+	}
+	for _, c := range cases {
+		if got := classifyFloating(c.root, "", c.internal, c.known); got != c.floating {
+			t.Errorf("%+v: got %v", c, got)
+		}
+	}
+}
+
+func TestGuard(t *testing.T) {
+	h := newTestServer(t)
+	local, phone := "127.0.0.1:5000", "192.168.1.20:5000"
+	cases := []struct {
+		name         string
+		method, path string
+		remote, host string
+		header       bool
+		want         int
+	}{
+		{"local read", "GET", "/api/jobs", local, "127.0.0.1:7878", false, 200},
+		{"local change", "POST", "/api/jobs/clear", local, "127.0.0.1:7878", true, 200},
+		{"cross-site post without header", "POST", "/api/jobs/clear", local, "127.0.0.1:7878", false, 403},
+		{"dns rebinding", "GET", "/api/jobs", local, "evil.example:7878", false, 403},
+		{"phone can read", "GET", "/api/jobs", phone, "172.20.10.2:8080", false, 200},
+		{"phone cannot hand over to landed copy", "POST", "/api/land/open", phone, "172.20.10.2:8080", true, 403},
+		{"phone cannot start landing", "POST", "/api/land", phone, "172.20.10.2:8080", true, 403},
+		{"phone cannot delete landed data", "POST", "/api/land/remove", phone, "172.20.10.2:8080", true, 403},
+		{"phone cannot open tools", "POST", "/api/tools/dahlia", phone, "172.20.10.2:8080", true, 403},
+		{"phone cannot read the landing plan", "GET", "/api/land/plan", phone, "172.20.10.2:8080", false, 403},
+		{"phone with a hostname is refused", "GET", "/api/jobs", phone, "evil.example:8080", false, 403},
+		{"phone cannot read history", "GET", "/api/saved/history", phone, "172.20.10.2:8080", false, 403},
+		{"phone cannot read conversations", "GET", "/api/conversations", phone, "172.20.10.2:8080", false, 403},
+		{"phone cannot change settings", "POST", "/api/phone", phone, "172.20.10.2:8080", true, 403},
+		{"phone cannot install", "POST", "/api/install", phone, "172.20.10.2:8080", true, 403},
+		{"phone cannot list drives", "GET", "/api/volumes", phone, "172.20.10.2:8080", false, 403},
+		{"files outside docs are hidden", "GET", "/files/state.json", local, "localhost", false, 404},
+	}
+	for _, c := range cases {
+		if got := do(h, c.method, c.path, c.remote, c.host, c.header); got != c.want {
+			t.Errorf("%s: got %d want %d", c.name, got, c.want)
+		}
+	}
+}
+
+func TestBooksWithoutFullTextAreSearchedByArk(t *testing.T) {
+	books := []kiwix.Book{
+		{Name: "wikipedia_en", ItemID: "wikipedia", Tags: "wikipedia;_category:wikipedia;_ftindex:yes;_pictures:no"},
+		{Name: "ark_en_without-power", ItemID: "howto-without-power", Tags: "_category:other;_pictures:no;_videos:no;_details:yes;_ftindex:no"},
+		{Name: "other_en", ItemID: "other", Tags: ""},
+	}
+	got := withoutFullText(books, nil)
+	if len(got) != 2 || !got["ark_en_without-power|howto-without-power"] || !got["other_en|other"] {
+		t.Fatalf("%v", got)
+	}
+	if got := withoutFullText(books, []string{"wikipedia_en", "ark_en_without-power"}); len(got) != 1 || !got["ark_en_without-power|howto-without-power"] {
+		t.Fatalf("only among the books asked for: %v", got)
+	}
+}
+
+func TestLeadImage(t *testing.T) {
+	page := `<img src="./I/icon.png" width="16"><table class="infobox"><img alt="Plaza" src="./I/Santa_Fe_Plaza.jpg.webp" decoding="async" width="220" height="147"></table>`
+	m := leadImageRE.FindStringSubmatch(page)
+	if m == nil || resolveLink("/kiwix/content/wikipedia_en/Santa_Fe,_New_Mexico", m[1]) != "/kiwix/content/wikipedia_en/I/Santa_Fe_Plaza.jpg.webp" {
+		t.Fatalf("%q", m)
+	}
+	if resolveLink("/kiwix/content/wikipedia_en/A/Santa_Fe", "../I/x.jpg") != "/kiwix/content/wikipedia_en/I/x.jpg" || resolveLink("/kiwix/content/w/A", "https://example.com/x.jpg") != "" {
+		t.Fatal("links stay inside the archive")
+	}
+}

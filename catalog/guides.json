@@ -1,0 +1,3668 @@
+{
+ "version": 1,
+ "guides": [
+  {
+   "id": "first-aid",
+   "icon": "medical",
+   "title": "First aid & emergency medicine",
+   "summary": "Act in the first minutes, stop the things that kill quickly, and care for someone when help is delayed.",
+   "time": "Read the essentials in an hour, then take a hands-on class. Skills fade, so practice every year.",
+   "safety": [
+    "Call your local emergency number first if any phone or radio can reach it (911 in the U.S. and Canada). A dispatcher can coach you through what to do.",
+    "This guide is a study aid and a reminder. It can't replace hands-on CPR, first aid and bleeding-control training.",
+    "Make sure the scene is safe before you step in. Fire, traffic, downed power lines, gas and violence can injure you too.",
+    "Steps here are for adults unless noted. Children, pregnancy and existing conditions can change the right care, so follow a clinician, dispatcher or poison center when you can reach one."
+   ],
+   "stages": [
+    {
+     "title": "The first minutes",
+     "goal": "Know what to do first when someone is hurt or suddenly ill.",
+     "learn": [
+      "Check for danger before you go in. A second casualty makes everything harder.",
+      "Send someone to call for help and bring a first-aid kit and an AED. If you're alone with a phone, call and put it on speaker.",
+      "Tell the dispatcher your exact location first, then what happened and how many people are hurt. Stay on the line until told you can hang up.",
+      "Look for what kills fastest: heavy bleeding, no response, no normal breathing, or severe trouble breathing. Occasional gasping is not normal breathing.",
+      "If someone is unresponsive but breathing normally and you don't suspect a spine injury, roll them onto their side and keep checking their breathing.",
+      "Signs of shock include pale, cool or clammy skin, a fast pulse, weakness and confusion. Lay the person flat, raise their legs about 12 inches unless that causes pain or harm, keep them warm and give nothing by mouth.",
+      "Write down times, what happened, what you did and any changes. Give those notes to whoever takes over."
+     ],
+     "read": [
+      {
+       "title": "MedlinePlus: first aid",
+       "why": "Plain-language instructions for common emergencies.",
+       "items": [
+        "medlineplus"
+       ],
+       "q": "First aid"
+      },
+      {
+       "title": "Army first aid manual",
+       "why": "A complete, illustrated first aid course.",
+       "items": [
+        "docs-field-medicine"
+       ],
+       "doc": "ATP 4-02.11 First Aid"
+      },
+      {
+       "title": "Recovery position",
+       "why": "How and why to position someone who is breathing but unresponsive.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Recovery position"
+      },
+      {
+       "title": "Ready.gov",
+       "why": "Preparing your household for emergencies.",
+       "items": [
+        "ready-gov"
+       ],
+       "q": "first aid kit"
+      }
+     ],
+     "do": [
+      "Write your emergency numbers and home address on paper and keep them with your kit.",
+      "Build or check a kit with gloves, gauze, pressure bandages, a tourniquet, tape, trauma shears, a thermometer and a notepad.",
+      "Practice rolling a willing partner into the recovery position."
+     ],
+     "ready": "You can talk through checking the scene, calling for help and looking for life threats without notes."
+    },
+    {
+     "title": "Stop what kills quickly",
+     "goal": "Respond to cardiac arrest, choking, severe bleeding, anaphylaxis and overdose.",
+     "learn": [
+      "Unresponsive and not breathing normally: call for help, send for an AED and start CPR on a firm surface.",
+      "For adult CPR, push on the center of the chest at least 2 inches (5 cm) but no more than 2.4 inches (6 cm), 100 to 120 times a minute. Let the chest rise fully between compressions.",
+      "If you're trained and able, give 2 breaths after every 30 compressions. Otherwise keep doing compressions. Breaths matter most for children, drowning and overdose.",
+      "Turn on an AED as soon as it arrives and follow its voice prompts.",
+      "Choking adult who can't speak, cough or breathe: give 5 firm back blows, then 5 abdominal thrusts, and repeat. Use chest thrusts if you can't reach around them. If they become unresponsive, start CPR.",
+      "Choking infant: alternate 5 back blows with 5 chest thrusts. Never give an infant abdominal thrusts.",
+      "Severe bleeding: press hard and directly on the wound with a clean cloth and don't let up. If blood soaks through, add more on top.",
+      "If pressure can't control bleeding from an arm or leg, put a tourniquet 2 to 3 inches above the wound, not over a joint. Tighten until the bleeding stops, write down the time and don't loosen it. It will hurt.",
+      "A purpose-made tourniquet is far more reliable than an improvised one. For wounds at the neck, armpit or groin, pack the wound tightly with gauze or clean cloth and keep pressing.",
+      "Anaphylaxis can cause trouble breathing, swelling of the face or throat, hives, vomiting or collapse. Use an epinephrine auto-injector in the outer thigh right away and call for help. If there is no improvement after 5 to 15 minutes, give a second dose if you have one.",
+      "Suspected opioid overdose with no normal breathing: call for help, start CPR with breaths and give naloxone if you have it."
+     ],
+     "read": [
+      {
+       "title": "MedlinePlus: adult CPR",
+       "why": "Step-by-step CPR instructions.",
+       "items": [
+        "medlineplus"
+       ],
+       "q": "CPR adult"
+      },
+      {
+       "title": "MedlinePlus: choking",
+       "why": "Recognizing and relieving choking.",
+       "items": [
+        "medlineplus"
+       ],
+       "q": "Choking adult"
+      },
+      {
+       "title": "Emergency tourniquet",
+       "why": "How tourniquets work and when they're used.",
+       "items": [
+        "wikimed-maxi",
+        "wikimed-nopic",
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Emergency tourniquet"
+      },
+      {
+       "title": "Anaphylaxis",
+       "why": "Recognizing a severe allergic reaction.",
+       "items": [
+        "wikimed-maxi",
+        "wikimed-nopic",
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Anaphylaxis"
+      },
+      {
+       "title": "Army first aid manual",
+       "why": "Bleeding control and airway care with diagrams.",
+       "items": [
+        "docs-field-medicine"
+       ],
+       "doc": "ATP 4-02.11 First Aid"
+      }
+     ],
+     "do": [
+      "Take an in-person CPR and AED class.",
+      "Take a Stop the Bleed or similar class and practice with a real tourniquet.",
+      "Practice compressions on a firm cushion, never on a person, at 100 to 120 a minute for two minutes.",
+      "Check the expiration dates on any epinephrine and naloxone you keep."
+     ],
+     "ready": "You can say the steps for CPR, choking, severe bleeding and anaphylaxis from memory."
+    },
+    {
+     "title": "Sudden illness",
+     "goal": "Recognize emergencies that don't start with an injury.",
+     "learn": [
+      "Stroke: check Face drooping, Arm weakness and Speech difficulty, then note the Time and call immediately. Write down when the person was last known to be well.",
+      "Chest pain: call first, have the person sit and rest, and loosen tight clothing. If a clinician or dispatcher says to, and they aren't allergic or at risk from it, have them chew aspirin.",
+      "Seizure: help the person to the ground, clear the area, turn them on their side and stay with them. Don't restrain them or put anything in their mouth.",
+      "Call for a first seizure, one lasting over 5 minutes, repeated seizures, a seizure in water or in pregnancy, trouble breathing, injury, or if they aren't back to normal within 5 to 10 minutes.",
+      "Asthma attack: help the person use their own inhaler, with a spacer if available. A clean beverage bottle can serve as an improvised spacer.",
+      "Low blood sugar: if the person is awake and can swallow, give 15 grams of fast sugar, wait 15 minutes, recheck and repeat if still below 70 mg/dL. If they can't swallow safely, give nothing by mouth, use glucagon if available and call for help.",
+      "Poisoning: in the U.S., call Poison Help at 1-800-222-1222. Don't make the person vomit unless a professional tells you to."
+     ],
+     "read": [
+      {
+       "title": "MedlinePlus: stroke",
+       "why": "Warning signs and what happens next.",
+       "items": [
+        "medlineplus"
+       ],
+       "q": "Stroke"
+      },
+      {
+       "title": "MedlinePlus: heart attack first aid",
+       "why": "What to do for chest pain.",
+       "items": [
+        "medlineplus"
+       ],
+       "q": "Heart attack first aid"
+      },
+      {
+       "title": "MedlinePlus: seizures",
+       "why": "Recognizing seizures and giving first aid.",
+       "items": [
+        "medlineplus"
+       ],
+       "q": "Seizure first aid convulsions"
+      },
+      {
+       "title": "MedlinePlus: low blood sugar",
+       "why": "Causes and treatment of hypoglycemia.",
+       "items": [
+        "medlineplus"
+       ],
+       "q": "Low blood sugar"
+      },
+      {
+       "title": "Stroke",
+       "why": "A deeper explanation of the condition.",
+       "items": [
+        "wikimed-maxi",
+        "wikimed-nopic",
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Stroke"
+      }
+     ],
+     "do": [
+      "Say the FAST stroke check out loud, then practice it on someone.",
+      "List each household member's conditions, allergies and medicines on one sheet.",
+      "Add glucose tablets and aspirin to your kit if they're safe for your household."
+     ],
+     "ready": "You can recognize stroke, heart attack, seizure and low blood sugar, and you know when to call."
+    },
+    {
+     "title": "Injuries, heat and cold",
+     "goal": "Handle the injuries you're most likely to meet.",
+     "learn": [
+      "Burns: cool right away under clean, cool running water for about 10 to 20 minutes. Don't use ice. Remove rings, belts and anything tight, then cover loosely with a clean nonstick dressing.",
+      "Get care for deep burns and for burns bigger than the person's palm or on the face, hands, feet or genitals. Soot around the mouth or trouble breathing is an emergency.",
+      "Broken bones: control bleeding, don't straighten the limb and splint it so the areas above and below the break can't move.",
+      "Possible spine injury: keep the person still and hold the head and neck as you found them. If they vomit, roll them as one unit with helpers.",
+      "After a head injury, get urgent help for repeated vomiting, worsening headache, confusion, seizure, weakness, slurred speech, unequal pupils or trouble staying awake.",
+      "Hypothermia: move out of the cold, remove soaked clothing, insulate from the ground and cover the head, neck and body. Add a plastic or foil wind layer and give high-calorie food or drink only if the person is alert.",
+      "Don't rub or heat the arms and legs of someone with hypothermia. Don't use a warm bath or shower if they are drowsy or confused.",
+      "Frostbite: rewarm in 99 to 104°F (37 to 40°C) water only if it won't freeze again. Don't rub it, and treat serious hypothermia first.",
+      "Heat stroke is an emergency, often with confusion, collapse or seizures. Call for help and cool immediately, best in cold water or an ice bath. Otherwise soak the skin, fan them and put ice or cold cloths on the neck, armpits and groin.",
+      "Chemicals on skin or in the eyes: flush with plenty of water for at least 15 to 20 minutes.",
+      "Nosebleed: sit, lean slightly forward and pinch the nostrils for 10 to 15 minutes.",
+      "Knocked-out adult tooth: rinse for under 10 seconds and put it back in the socket. If you can't, wrap it in cling film or keep it in milk or saliva, not tap water, and get to a dentist.",
+      "Snakebite: call for help, keep the limb still and remove rings. Don't use ice, suction or a tourniquet."
+     ],
+     "read": [
+      {
+       "title": "MedlinePlus: burns",
+       "why": "Judging severity and caring for burns.",
+       "items": [
+        "medlineplus"
+       ],
+       "q": "Burns first aid"
+      },
+      {
+       "title": "MedlinePlus: broken bones",
+       "why": "Splinting and what to avoid.",
+       "items": [
+        "medlineplus"
+       ],
+       "q": "Broken bone"
+      },
+      {
+       "title": "MedlinePlus: head injury",
+       "why": "Warning signs after a blow to the head.",
+       "items": [
+        "medlineplus"
+       ],
+       "q": "Head injury first aid"
+      },
+      {
+       "title": "MedlinePlus: hypothermia",
+       "why": "Recognizing and treating dangerous cold.",
+       "items": [
+        "medlineplus"
+       ],
+       "q": "Hypothermia"
+      },
+      {
+       "title": "MedlinePlus: heat emergencies",
+       "why": "Heat cramps, exhaustion and heat stroke.",
+       "items": [
+        "medlineplus"
+       ],
+       "q": "Heat emergencies"
+      }
+     ],
+     "do": [
+      "Improvise a splint for a forearm with cardboard and cloth.",
+      "Find where you'd get enough clean water to cool a burn or flush an eye.",
+      "Add a foil blanket, a triangular bandage and cold packs to your kit."
+     ],
+     "ready": "You can give first aid for burns, fractures, heat illness and cold injury without looking it up."
+    },
+    {
+     "title": "When help is far away",
+     "goal": "Keep someone stable for hours or days, and know your limits.",
+     "learn": [
+      "Decide early whether to evacuate. Moving someone is easiest before they get worse, and a clear plan beats a late rescue attempt.",
+      "With several casualties, help first those who will die soonest without care and can be saved by what you have.",
+      "Track responsiveness, pulse, breathing, temperature, fluids and urine on a schedule. A worsening trend is often your earliest warning.",
+      "Clean small wounds with plenty of drinkable water, then cover them and keep them clean. Change dressings when wet or dirty.",
+      "Watch for spreading redness, swelling, heat, pus, red streaks or fever. These need medical care, especially for bites, punctures and dirty wounds.",
+      "Wash animal bites with soap and water for about 15 minutes and seek care quickly, because rabies is almost always fatal once symptoms begin.",
+      "For diarrhea, use oral rehydration salts if you have them. If not, mix 1 liter of clean water with 6 level teaspoons of sugar and half a level teaspoon of salt, measured exactly, and give small, frequent sips.",
+      "Keep a written list of medicines and doses, and don't stop essential prescriptions or share them without guidance.",
+      "Advanced manuals are written for trained medics. Don't attempt surgery or other invasive procedures from a book unless death is otherwise certain and no skilled help can be reached."
+     ],
+     "read": [
+      {
+       "title": "The Ship's Medicine Chest",
+       "why": "Written for people far from a doctor.",
+       "items": [
+        "docs-field-medicine"
+       ],
+       "doc": "The Ship's Medicine Chest and Medical Aid at Sea"
+      },
+      {
+       "title": "Special Forces Medical Handbook",
+       "why": "An advanced reference for trained medics.",
+       "items": [
+        "docs-field-medicine"
+       ],
+       "doc": "Special Forces Medical Handbook (ST 31-91B)"
+      },
+      {
+       "title": "Medical library for preppers",
+       "why": "Collected guides to austere medicine.",
+       "items": [
+        "zimgit-medicine"
+       ]
+      },
+      {
+       "title": "Military medicine manuals",
+       "why": "Field care, sanitation and emergency childbirth.",
+       "items": [
+        "military-medicine"
+       ]
+      },
+      {
+       "title": "Oral rehydration therapy",
+       "why": "Why simple fluids save lives.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Oral rehydration therapy"
+      },
+      {
+       "title": "Triage",
+       "why": "How to set priorities with many casualties.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Triage"
+      }
+     ],
+     "do": [
+      "Make a one-page patient log you can photocopy or redraw.",
+      "Pre-measure rehydration salts or buy packets for your kit.",
+      "Plan how you'd carry an injured adult to the nearest clinic or road.",
+      "Consider a wilderness first aid course."
+     ],
+     "ready": "You can monitor someone over time, spot infection and dehydration, and decide when they must be moved."
+    }
+   ]
+  },
+  {
+   "id": "cybersecurity",
+   "icon": "shield",
+   "title": "Cybersecurity",
+   "summary": "Protect your own devices and data, understand how attacks work, and build toward real defensive skill.",
+   "time": "Start in an afternoon; stage 3 takes a few weeks of practice.",
+   "safety": [
+    "Only test systems you own or have written permission to test. Unauthorized access is illegal, even out of curiosity.",
+    "Before changing security settings on an important computer, make a backup and confirm you can restore it."
+   ],
+   "stages": [
+    {
+     "title": "Protect yourself first",
+     "goal": "Make the changes that stop most real-world attacks.",
+     "learn": [
+      "Threat modeling: what do you have, who might want it, how bad would losing it be, and what will you do about it?",
+      "Use a long, random, unique password for every account, kept in a password manager. Sixteen or more characters is a good target.",
+      "Turn on multifactor authentication, starting with email, because email can reset everything else.",
+      "Install updates promptly, and be suspicious of urgent messages asking you to click, pay or sign in.",
+      "Keep backups using the 3-2-1 idea: three copies, two kinds of storage, one kept elsewhere. A backup you haven't restored is only a hope."
+     ],
+     "read": [
+      {
+       "title": "Threat model",
+       "why": "The way of thinking everything else builds on.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Threat model"
+      },
+      {
+       "title": "Phishing",
+       "why": "The most common way attackers get in.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Phishing"
+      },
+      {
+       "title": "Multi-factor authentication",
+       "why": "What it protects against, and its limits.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Multi-factor authentication"
+      },
+      {
+       "title": "Backup",
+       "why": "Backup strategies, including 3-2-1.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Backup"
+      }
+     ],
+     "do": [
+      "Write a one-page threat model for your household.",
+      "Turn on full-disk encryption (FileVault on a Mac).",
+      "Restore one file from your backup."
+     ],
+     "ready": "You can name your most valuable accounts and data, and how each one is protected."
+    },
+    {
+     "title": "Learn how computers and networks work",
+     "goal": "You can't defend what you can't see.",
+     "learn": [
+      "Users, permissions and processes: what a program is allowed to do, and why.",
+      "The network stack: IP addresses, ports, TCP, DNS and HTTP.",
+      "Encryption in transit (TLS) and what it does and doesn't hide.",
+      "Using the command line, the tool most security work relies on."
+     ],
+     "read": [
+      {
+       "title": "The Linux Command Line",
+       "why": "A complete, free book. Work through the first part at a keyboard.",
+       "items": [
+        "docs-programming"
+       ],
+       "doc": "The Linux Command Line"
+      },
+      {
+       "title": "Internet protocol suite",
+       "why": "The map of how networks fit together.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Internet protocol suite"
+      },
+      {
+       "title": "Domain Name System",
+       "why": "How names become addresses, and how that gets abused.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Domain Name System"
+      },
+      {
+       "title": "Transport Layer Security",
+       "why": "What the browser padlock really means.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Transport Layer Security"
+      },
+      {
+       "title": "Network Engineering Q&A",
+       "why": "Practical answers about real networks.",
+       "items": [
+        "qa-security"
+       ],
+       "q": "how does a firewall work"
+      }
+     ],
+     "do": [
+      "List the programs listening for connections on your computer (on a Mac or Linux: lsof -i -P).",
+      "Draw your home network: every device, plus the router.",
+      "Look up three unfamiliar processes running on your machine."
+     ],
+     "ready": "You can explain what happens, step by step, when you open a website."
+    },
+    {
+     "title": "Think like a defender",
+     "goal": "Harden a real system and prepare for when something goes wrong.",
+     "learn": [
+      "Least privilege: every person and program gets only the access it needs.",
+      "Reduce attack surface: remove what you don't use, close what needn't be open.",
+      "Segment networks so one compromised device can't reach everything.",
+      "Logs: know what normal looks like so you can spot what isn't.",
+      "Incident response: prepare, detect, contain, remove, recover, learn."
+     ],
+     "read": [
+      {
+       "title": "Principle of least privilege",
+       "why": "The most useful single design rule.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Principle of least privilege"
+      },
+      {
+       "title": "Firewall (computing)",
+       "why": "What firewalls can and can't do.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Firewall (computing)"
+      },
+      {
+       "title": "Computer security incident management",
+       "why": "How to respond calmly.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Computer security incident management"
+      },
+      {
+       "title": "Information Security Q&A",
+       "why": "Thousands of worked questions from practitioners.",
+       "items": [
+        "qa-security"
+       ],
+       "q": "how to secure home network"
+      },
+      {
+       "title": "Linux & sysadmin Q&A",
+       "why": "Practical hardening and troubleshooting.",
+       "items": [
+        "qa-computing"
+       ],
+       "q": "harden server ssh"
+      }
+     ],
+     "do": [
+      "Set up a spare computer or virtual machine and harden it from a written checklist.",
+      "Put guest or smart devices on a separate network.",
+      "Write a one-page plan for: \"my email was taken over.\""
+     ],
+     "ready": "You could notice, contain and recover from a compromised account without panicking."
+    },
+    {
+     "title": "Go deeper, legally",
+     "goal": "Understand how attacks and cryptography work so you can defend against them.",
+     "learn": [
+      "Common web weaknesses: injection, broken access control, cross-site scripting.",
+      "Cryptography concepts: hashing, symmetric and public-key encryption, signatures. Use proven libraries and never invent your own.",
+      "Build a private lab of your own machines for practice.",
+      "Secure programming in a language you already use."
+     ],
+     "read": [
+      {
+       "title": "Vulnerability (computer security)",
+       "why": "How weaknesses are found and classified.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Vulnerability (computer security)"
+      },
+      {
+       "title": "SQL injection",
+       "why": "A classic attack that teaches secure coding.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "SQL injection"
+      },
+      {
+       "title": "Public-key cryptography",
+       "why": "The idea underneath modern security.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Public-key cryptography"
+      },
+      {
+       "title": "Cryptography Q&A",
+       "why": "Careful explanations of how the mathematics is used.",
+       "items": [
+        "qa-security"
+       ],
+       "q": "difference between hashing and encryption"
+      },
+      {
+       "title": "Python documentation",
+       "why": "Reference for writing and reviewing code safely, including the standard library.",
+       "items": [
+        "devdocs"
+       ],
+       "book": "devdocs_en_python"
+      }
+     ],
+     "do": [
+      "In your own lab, fix one intentionally simple vulnerable program you wrote.",
+      "Explain a digital signature to a friend without notes.",
+      "Review one small program you use and list what it trusts."
+     ],
+     "ready": "You can read a vulnerability description and explain how to prevent it."
+    }
+   ]
+  },
+  {
+   "id": "power",
+   "icon": "bolt",
+   "title": "Power systems & electricity",
+   "summary": "Go from volts and amps to safely designing a small battery and solar system.",
+   "time": "Basics in a weekend; a first small system over a few weeks.",
+   "safety": [
+    "Mains voltage and large batteries can kill or start fires. Learn on low-voltage circuits, and leave house wiring to a qualified electrician.",
+    "Run generators outdoors only, at least 20 feet from buildings with exhaust pointed away. Carbon monoxide kills quickly, and open windows don't make indoor use safe.",
+    "Never plug a generator into a wall outlet. Backfeeding can electrocute utility workers and neighbors."
+   ],
+   "stages": [
+    {
+     "title": "The four quantities",
+     "goal": "Understand voltage, current, resistance and power well enough to do the math.",
+     "learn": [
+      "Voltage is electrical pressure, current is flow, resistance opposes flow.",
+      "Ohm's law: volts = amps × ohms.",
+      "Power: watts = volts × amps. Energy: watt-hours = watts × hours.",
+      "A 12 V, 100 Ah battery stores about 1,200 Wh. Usable energy depends on its chemistry and how deeply you discharge it."
+     ],
+     "read": [
+      {
+       "title": "Lessons In Electric Circuits, Volume I: DC",
+       "why": "A free, patient textbook. Read the first chapters.",
+       "items": [
+        "docs-energy"
+       ],
+       "doc": "Lessons In Electric Circuits - Volume I - DC"
+      },
+      {
+       "title": "Ohm's law",
+       "why": "A quick reference.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Ohm's law"
+      },
+      {
+       "title": "PhET circuit simulations",
+       "why": "Build circuits safely on screen.",
+       "items": [
+        "phet"
+       ]
+      }
+     ],
+     "do": [
+      "Work out how many watt-hours your phone, a lamp and your laptop use in a day.",
+      "Read the label on three chargers and calculate their watts."
+     ],
+     "ready": "Given any two of volts, amps and watts, you can find the third."
+    },
+    {
+     "title": "Build and measure small circuits",
+     "goal": "Get hands-on at low voltage with a multimeter.",
+     "learn": [
+      "Series and parallel circuits, for loads and for batteries.",
+      "How to measure volts, amps and continuity, and how not to blow the meter's fuse.",
+      "Wire size and voltage drop: low-voltage systems need thicker wire.",
+      "Fuses protect the wire. Put one close to every battery."
+     ],
+     "read": [
+      {
+       "title": "Lessons In Electric Circuits: Experiments",
+       "why": "Hands-on projects with simple parts.",
+       "items": [
+        "docs-energy"
+       ],
+       "doc": "Lessons In Electric Circuits - Volume VI - Experiments"
+      },
+      {
+       "title": "Lessons In Electric Circuits: Reference",
+       "why": "Wire tables and formulas.",
+       "items": [
+        "docs-energy"
+       ],
+       "doc": "Lessons In Electric Circuits - Volume V - Reference"
+      },
+      {
+       "title": "Electronics Q&A",
+       "why": "Answers to practical circuit questions.",
+       "items": [
+        "qa-electronics"
+       ],
+       "q": "how to choose fuse size battery"
+      },
+      {
+       "title": "Voltage drop",
+       "why": "Why long, thin wires waste power.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Voltage drop"
+      }
+     ],
+     "do": [
+      "Wire a small battery, inline fuse, switch and lamp.",
+      "Measure voltage at the battery and at the lamp under load, and explain the difference."
+     ],
+     "ready": "You can size a fuse and wire for a small 12 V load and check your work with a meter."
+    },
+    {
+     "title": "Design a small off-grid system",
+     "goal": "Size batteries, solar panels and a charge controller from real needs.",
+     "learn": [
+      "Start with a load list: each device's watts × hours per day. Cutting loads is the cheapest power.",
+      "Battery Wh ≈ daily Wh × days of backup ÷ (usable fraction × inverter efficiency). Example: 600 Wh/day for 2 days on lithium iron phosphate at 80% usable and 90% efficiency needs about 1,670 Wh, roughly 140 Ah at 12 V.",
+      "Solar watts ≈ daily Wh ÷ (peak sun hours × about 0.75). The same 600 Wh with 4 sun hours needs about 200 W.",
+      "Add a charge controller, fuses, a disconnect, and ventilation or protection suited to the battery."
+     ],
+     "read": [
+      {
+       "title": "Sizing Small-Scale Renewable Energy Systems",
+       "why": "A U.S. government sizing guide.",
+       "items": [
+        "docs-energy"
+       ],
+       "doc": "Sizing Small-Scale Renewable Energy Systems"
+      },
+      {
+       "title": "Photovoltaic Power Systems and the National Electrical Code",
+       "why": "How to wire solar safely.",
+       "items": [
+        "docs-energy"
+       ],
+       "q": "photovoltaic national electrical code"
+      },
+      {
+       "title": "energypedia",
+       "why": "Field experience with small renewable systems.",
+       "items": [
+        "energypedia"
+       ],
+       "q": "solar home system sizing"
+      },
+      {
+       "title": "Appropedia",
+       "why": "Practical, low-cost energy projects.",
+       "items": [
+        "appropedia"
+       ],
+       "q": "solar panel battery system"
+      }
+     ],
+     "do": [
+      "Make a load list for one week of essential needs.",
+      "Size a system on paper twice: once for all your wishes, once for true essentials."
+     ],
+     "ready": "You can justify every component size in a small system from your load list."
+    },
+    {
+     "title": "AC power, generators and the bigger picture",
+     "goal": "Understand household power and how energy systems fit together.",
+     "learn": [
+      "Alternating current, transformers, grounding and why breakers exist.",
+      "Inverters and generators: running vs surge watts, and fuel storage.",
+      "Connecting backup power to a house requires a proper transfer switch or interlock, installed to code.",
+      "Energy budgeting at household and national scale."
+     ],
+     "read": [
+      {
+       "title": "Lessons In Electric Circuits, Volume II: AC",
+       "why": "The next step after DC.",
+       "items": [
+        "docs-energy"
+       ],
+       "doc": "Lessons In Electric Circuits - Volume II - AC"
+      },
+      {
+       "title": "Sustainable Energy – Without the Hot Air",
+       "why": "Numbers-first thinking about energy.",
+       "items": [
+        "docs-energy"
+       ],
+       "doc": "Sustainable Energy - Without the Hot Air"
+      },
+      {
+       "title": "Home improvement Q&A",
+       "why": "Real questions about wiring and generators.",
+       "items": [
+        "qa-home"
+       ],
+       "q": "generator transfer switch"
+      },
+      {
+       "title": "Ready.gov",
+       "why": "Power outage and generator guidance.",
+       "items": [
+        "ready-gov"
+       ],
+       "q": "generator power outage"
+      },
+      {
+       "title": "Low-Tech Magazine",
+       "why": "Older and simpler energy technology.",
+       "items": [
+        "lowtech-magazine"
+       ],
+       "q": "battery"
+      }
+     ],
+     "do": [
+      "Find your home's main shutoff and label your breaker panel.",
+      "Write an outage plan: what stays on, for how long, and on what fuel."
+     ],
+     "ready": "You can explain how you'd power essentials safely in a week-long outage."
+    }
+   ]
+  },
+  {
+   "id": "water",
+   "icon": "droplet",
+   "title": "Water systems & filtration",
+   "summary": "Make water safe today, then learn to collect, treat, store and protect it.",
+   "time": "Stage 1 in an hour; the rest as projects.",
+   "safety": [
+    "Boiling and disinfecting don't remove fuel, heavy metals or industrial chemicals. If water may be chemically contaminated, find another source.",
+    "Follow your local authorities' instructions when they issue them. They know about local contamination."
+   ],
+   "stages": [
+    {
+     "title": "Make water safe right now",
+     "goal": "Know exactly what to do if the tap stops or can't be trusted.",
+     "learn": [
+      "Plan on at least one gallon per person per day for drinking and basic hygiene, and more for heat, illness or nursing.",
+      "Boiling is the most reliable field method: a rolling boil for 1 minute, or 3 minutes above 6,500 feet.",
+      "Plain, unscented household bleach (5–9% sodium hypochlorite): about 8 drops per gallon of clear water, 16 if cloudy after filtering. Stir and wait at least 30 minutes. Follow the label if it gives directions.",
+      "Bleach is weak against Cryptosporidium, so boil when you can.",
+      "Let cloudy water settle and strain it through clean cloth first."
+     ],
+     "read": [
+      {
+       "title": "Water treatment library",
+       "why": "Practical guides gathered for this situation.",
+       "items": [
+        "water-treatment"
+       ]
+      },
+      {
+       "title": "Ready.gov: water",
+       "why": "Official preparedness guidance.",
+       "items": [
+        "ready-gov"
+       ],
+       "q": "emergency water supply"
+      },
+      {
+       "title": "CDC Travelers' Health",
+       "why": "Food and water precautions.",
+       "items": [
+        "cdc-travel"
+       ],
+       "q": "water disinfection"
+      },
+      {
+       "title": "Portable water purification",
+       "why": "An overview of every field method.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Portable water purification"
+      }
+     ],
+     "do": [
+      "Store a 3-day supply for your household and date the containers.",
+      "Measure how many drops your dropper gives per milliliter, so bleach dosing is accurate.",
+      "Practice boiling and cooling a gallon, then store it in a clean covered container."
+     ],
+     "ready": "You could treat a gallon of questionable water from memory."
+    },
+    {
+     "title": "How treatment works",
+     "goal": "Understand what each step removes, so you can choose and improvise well.",
+     "learn": [
+      "Three kinds of germs: protozoa are large, bacteria smaller, viruses far smaller.",
+      "The usual sequence is settle, filter, disinfect, then store safely.",
+      "Filter claims matter: ordinary microfilters stop protozoa and bacteria, but most don't stop viruses.",
+      "Turbidity shields germs from sunlight and chlorine, so clear the water first.",
+      "Clean water is easily recontaminated by dirty hands and open containers."
+     ],
+     "read": [
+      {
+       "title": "Water purification",
+       "why": "The full process and vocabulary.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Water purification"
+      },
+      {
+       "title": "Turbidity",
+       "why": "Why clarity matters.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Turbidity"
+      },
+      {
+       "title": "Solar water disinfection",
+       "why": "A low-cost method and its limits.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Solar water disinfection"
+      },
+      {
+       "title": "Post-disaster resource library",
+       "why": "Field manuals for damaged communities.",
+       "items": [
+        "post-disaster"
+       ]
+      },
+      {
+       "title": "Microbiology textbook",
+       "why": "How these organisms behave.",
+       "items": [
+        "docs-openstax"
+       ],
+       "doc": "OpenStax Microbiology"
+      }
+     ],
+     "do": [
+      "Read the rating on any filter you own and write down what it does not remove.",
+      "Compare settled and unsettled muddy water side by side."
+     ],
+     "ready": "You can explain why a given source needs each treatment step."
+    },
+    {
+     "title": "Collect, store and protect water",
+     "goal": "Set up a dependable supply for a household.",
+     "learn": [
+      "Rainwater harvesting: clean catchment, a first-flush diverter, screens, covered dark storage.",
+      "Slow sand and biosand filters: how they work and why they need time to mature.",
+      "Keep toilets and latrines well away and downhill from water; about 30 meters (100 feet) is a common minimum.",
+      "Wells: protect the wellhead, and test after floods.",
+      "Inspect and clean tanks on a schedule."
+     ],
+     "read": [
+      {
+       "title": "Appropedia",
+       "why": "Designs for filters and rainwater systems.",
+       "items": [
+        "appropedia"
+       ],
+       "q": "rainwater harvesting"
+      },
+      {
+       "title": "Appropedia: biosand filter",
+       "why": "Build notes for household treatment.",
+       "items": [
+        "appropedia"
+       ],
+       "q": "biosand filter"
+      },
+      {
+       "title": "Home & garden Q&A",
+       "why": "Practical questions from homeowners.",
+       "items": [
+        "qa-home"
+       ],
+       "q": "rainwater collection"
+      },
+      {
+       "title": "Rainwater harvesting",
+       "why": "Systems and water-quality concerns",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Rainwater harvesting"
+      },
+      {
+       "title": "Slow sand filter",
+       "why": "The principle behind biosand filters.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Slow sand filter"
+      }
+     ],
+     "do": [
+      "Measure a roof area and estimate rainfall yield: about 0.6 gallons per square foot per inch of rain, before losses.",
+      "Sketch a household system: source, treatment, storage, sanitation."
+     ],
+     "ready": "You have a written plan for water beyond your stored supply."
+    },
+    {
+     "title": "Go deeper",
+     "goal": "Learn the science and community-scale practice.",
+     "learn": [
+      "Water chemistry: pH, hardness and chlorine demand.",
+      "Testing: what simple kits do and don't tell you.",
+      "Community systems: pumps, gravity distribution, operation and maintenance.",
+      "Waterborne disease and how outbreaks are controlled."
+     ],
+     "read": [
+      {
+       "title": "Water treatment library",
+       "why": "Return to the manuals with new understanding.",
+       "items": [
+        "water-treatment"
+       ]
+      },
+      {
+       "title": "Chemistry textbooks",
+       "why": "Underlying science.",
+       "items": [
+        "libretexts-science"
+       ],
+       "book": "libretexts.org_en_chem"
+      },
+      {
+       "title": "Water chlorination",
+       "why": "Dose, contact time and byproducts.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Water chlorination"
+      },
+      {
+       "title": "Medical references",
+       "why": "Recognizing and treating waterborne illness.",
+       "items": [
+        "wikimed-maxi",
+        "wikimed-nopic",
+        "medlineplus"
+       ],
+       "q": "waterborne disease dehydration"
+      }
+     ],
+     "do": [
+      "Learn to mix oral rehydration solution from a trusted reference.",
+      "Map every water source within walking distance and rate its risks."
+     ],
+     "ready": "You could help a neighborhood organize safe water during an outage."
+    }
+   ]
+  },
+  {
+   "id": "foraging",
+   "icon": "leaf",
+   "title": "Foraging & wild plants",
+   "summary": "Learn plant identification carefully, starting with what can hurt you.",
+   "time": "A full year of seasons; there are no safe shortcuts.",
+   "safety": [
+    "Never eat anything based on this guide, a photo, or an AI answer alone. Be certain of the identification through multiple features, ideally confirmed in person by an experienced local forager.",
+    "Some deadly plants and mushrooms closely resemble edible ones, and symptoms can appear too late for treatment. Beginners should not eat wild mushrooms.",
+    "Avoid roadsides, sprayed land, polluted water and industrial sites. Know whether collecting is legal where you are."
+   ],
+   "stages": [
+    {
+     "title": "Start with the rules",
+     "goal": "Build habits that keep a mistake from becoming a tragedy.",
+     "learn": [
+      "Identify first, every time: the whole plant, in more than one season if possible.",
+      "Learn the dangerous plants of your region before the edible ones.",
+      "Know which part is edible, when, and how it must be prepared. Many plants are edible only in part or only after cooking.",
+      "Try one new food at a time, in a small amount, so you can trace a reaction.",
+      "Take only a small share of any patch, and leave rare plants alone."
+     ],
+     "read": [
+      {
+       "title": "Foraging",
+       "why": "Background and terminology.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Foraging"
+      },
+      {
+       "title": "List of poisonous plants",
+       "why": "Know what to avoid.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "List of poisonous plants"
+      },
+      {
+       "title": "U.S. Army survival manual",
+       "why": "Survival guidance on wild food, for true emergencies.",
+       "items": [
+        "docs-survival-manuals"
+       ],
+       "doc": "ATP 3-50.21 Survival"
+      },
+      {
+       "title": "The Great Outdoors Q&A",
+       "why": "Practical questions from people in the field.",
+       "items": [
+        "qa-home"
+       ],
+       "q": "edible plants identify"
+      }
+     ],
+     "do": [
+      "Find out who publishes plant lists for your region, and note any local clubs or extension offices to contact while you can.",
+      "Start a notebook with dates, places, sketches and features."
+     ],
+     "ready": "You can explain why a single matching feature is never enough."
+    },
+    {
+     "title": "Learn how plants are identified",
+     "goal": "Describe a plant precisely enough to use a botanical key.",
+     "learn": [
+      "Plant parts: leaf shape, margin, arrangement, stem, flower parts, fruit and root.",
+      "Plant families: learning a family's pattern teaches you many species.",
+      "How dichotomous keys work.",
+      "Seasons: how the same plant changes through the year."
+     ],
+     "read": [
+      {
+       "title": "Plant identification",
+       "why": "Methods and tools.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Plant identification"
+      },
+      {
+       "title": "Glossary of leaf morphology",
+       "why": "The vocabulary used in keys.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Glossary of leaf morphology"
+      },
+      {
+       "title": "Gardenology",
+       "why": "Plant profiles to practice on.",
+       "items": [
+        "gardenology"
+       ],
+       "q": "leaf flower identification"
+      },
+      {
+       "title": "Botany books",
+       "why": "Classic field botany from Project Gutenberg.",
+       "items": [
+        "gutenberg-q"
+       ],
+       "q": "botany plants field"
+      },
+      {
+       "title": "Biology textbooks",
+       "why": "Plant structure and classification.",
+       "items": [
+        "libretexts-science"
+       ],
+       "book": "libretexts.org_en_bio"
+      }
+     ],
+     "do": [
+      "Key out ten common plants near you without eating any.",
+      "Follow one plant through a full season in your notebook."
+     ],
+     "ready": "You can identify a plant to family and describe how you know."
+    },
+    {
+     "title": "Know the deadly look-alikes",
+     "goal": "Be able to rule out what could kill you.",
+     "learn": [
+      "Poison hemlock and water hemlock resemble wild carrot and other members of the carrot family. Beginners should avoid that family entirely.",
+      "Foxglove leaves have been mistaken for comfrey and borage.",
+      "Death caps and destroying angels can look like edible mushrooms and may taste fine.",
+      "Berries are not safe just because birds or animals eat them."
+     ],
+     "read": [
+      {
+       "title": "Conium maculatum",
+       "why": "Poison hemlock.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Conium maculatum"
+      },
+      {
+       "title": "Cicuta",
+       "why": "Water hemlock, among the most toxic North American plants.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Cicuta"
+      },
+      {
+       "title": "Amanita phalloides",
+       "why": "The death cap.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Amanita phalloides"
+      },
+      {
+       "title": "Medical references",
+       "why": "What poisoning looks like and what to do.",
+       "items": [
+        "wikimed-maxi",
+        "wikimed-nopic",
+        "medlineplus"
+       ],
+       "q": "plant poisoning mushroom poisoning"
+      }
+     ],
+     "do": [
+      "For each edible plant you want to learn, write down its dangerous look-alikes and how to tell them apart.",
+      "Find these plants in photos and, if possible, in the field with an expert. Do not handle water hemlock or poison hemlock."
+     ],
+     "ready": "For every plant you'd consider eating, you can name its look-alikes."
+    },
+    {
+     "title": "Grow your knowledge and your food",
+     "goal": "Combine careful foraging with more dependable food sources.",
+     "learn": [
+      "Regional floras and ethnobotany: how people used local plants.",
+      "Preparation and preservation of what you can positively identify.",
+      "Gardening and seed saving yield far more reliable calories than foraging.",
+      "If you study mushrooms, work with a local society and use spore prints and microscopes, not photos."
+     ],
+     "read": [
+      {
+       "title": "Agriculture books",
+       "why": "Gardening, farming and country skills.",
+       "items": [
+        "gutenberg-s"
+       ],
+       "q": "wild plants food"
+      },
+      {
+       "title": "Gardener Handbook & homestead manuals",
+       "why": "Reliable food you can grow.",
+       "items": [
+        "docs-homestead"
+       ],
+       "doc": "Virginia Cooperative Extension Gardener Handbook"
+      },
+      {
+       "title": "Gardening Q&A",
+       "why": "Answers about growing and identifying plants.",
+       "items": [
+        "qa-home"
+       ],
+       "q": "identify plant"
+      },
+      {
+       "title": "Ethnobotany",
+       "why": "How cultures have used plants.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Ethnobotany"
+      },
+      {
+       "title": "Food for preppers",
+       "why": "Storing and preserving food.",
+       "items": [
+        "food-preparation"
+       ]
+      }
+     ],
+     "do": [
+      "Plant something edible this season.",
+      "Preserve one food using a tested method."
+     ],
+     "ready": "You have a realistic plan in which foraged food is a supplement, not your survival."
+    }
+   ]
+  },
+  {
+   "id": "agriculture",
+   "icon": "sprout",
+   "planner": true,
+   "title": "Agriculture & growing food",
+   "summary": "Decide what to grow for your place, season and resources, then build soil, staples and a food supply that lasts.",
+   "time": "First harvests in weeks; a dependable system takes a few seasons.",
+   "safety": [
+    "Don't count on a first-year garden for all your food. Plant more than you need, and keep stored food while you learn.",
+    "Soil near old buildings, roads or industrial sites can contain lead and other contaminants. Use raised beds with clean soil if you're unsure.",
+    "Preserve low-acid foods only with tested methods. Improper home canning can cause botulism, which can be fatal."
+   ],
+   "stages": [
+    {
+     "title": "Match the plan to your place",
+     "goal": "Know your growing window, sun, water and how much you can really tend.",
+     "learn": [
+      "Your frost dates set the calendar. They are averages, so hills, valleys and nearby pavement can shift them by weeks.",
+      "Most vegetables want six or more hours of direct sun; leafy crops manage with less.",
+      "Water is often the true limit. Find your source before you dig.",
+      "Start smaller than you think. A well-tended bed beats a neglected field."
+     ],
+     "read": [
+      {
+       "title": "Gardener Handbook",
+       "why": "A complete home-gardening course from Virginia Cooperative Extension.",
+       "items": [
+        "docs-homestead"
+       ],
+       "doc": "Virginia Cooperative Extension Gardener Handbook"
+      },
+      {
+       "title": "Growing season",
+       "why": "How frost and temperature define it.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Growing season"
+      },
+      {
+       "title": "Gardening Q&A",
+       "why": "Real questions about specific places and problems.",
+       "items": [
+        "qa-home"
+       ],
+       "q": "when to plant vegetables frost"
+      }
+     ],
+     "do": [
+      "Use the planner above with your own dates and resources.",
+      "Map a day of sun on your plot, checking morning, noon and late afternoon.",
+      "Measure how much water you can reliably deliver in a week."
+     ],
+     "ready": "You can name your frost dates, your best growing spot and your water source."
+    },
+    {
+     "title": "Build living soil",
+     "goal": "Create the fertility every later harvest depends on.",
+     "learn": [
+      "Soil is minerals, organic matter, water, air and life. Organic matter improves nearly all of them.",
+      "Compost mixes carbon materials like dry leaves with nitrogen materials like green scraps, kept moist and aerated.",
+      "Mulch saves water, suppresses weeds and feeds the soil.",
+      "Legumes such as beans and peas help supply nitrogen; rotating plant families reduces pests and disease."
+     ],
+     "read": [
+      {
+       "title": "Compost",
+       "why": "How composting works.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Compost"
+      },
+      {
+       "title": "Crop rotation",
+       "why": "Planning families across seasons.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Crop rotation"
+      },
+      {
+       "title": "Intensive Vegetable Gardening",
+       "why": "Peace Corps manual for productive small beds.",
+       "items": [
+        "docs-homestead"
+       ],
+       "doc": "Intensive Vegetable Gardening"
+      },
+      {
+       "title": "Appropedia",
+       "why": "Low-cost soil and composting methods.",
+       "items": [
+        "appropedia"
+       ],
+       "q": "compost soil fertility"
+      }
+     ],
+     "do": [
+      "Do a jar test: shake soil with water and watch sand, silt and clay settle.",
+      "Start a compost pile.",
+      "Mulch one bed and compare its moisture with a bare one."
+     ],
+     "ready": "You have a working compost pile and a plan to feed each bed."
+    },
+    {
+     "title": "Grow the crops that feed you",
+     "goal": "Move from salad to real calories and protein.",
+     "learn": [
+      "Fast greens and radishes give early food and confidence.",
+      "Potatoes, sweet potatoes, corn, winter squash and dry beans supply far more calories.",
+      "Beans with grains make a stronger protein base.",
+      "Stagger plantings so harvests don't all arrive at once.",
+      "Scout often: most pest and disease problems are easier to handle early."
+     ],
+     "read": [
+      {
+       "title": "Agriculture books",
+       "why": "Classic farming and gardening from Project Gutenberg.",
+       "items": [
+        "gutenberg-s"
+       ],
+       "q": "vegetable garden"
+      },
+      {
+       "title": "Three Sisters (agriculture)",
+       "why": "Corn, beans and squash grown together.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Three Sisters (agriculture)"
+      },
+      {
+       "title": "Gardenology",
+       "why": "Profiles of individual plants.",
+       "items": [
+        "gardenology"
+       ],
+       "q": "vegetable cultivation"
+      },
+      {
+       "title": "Gardening Q&A",
+       "why": "Diagnose pests and failures.",
+       "items": [
+        "qa-home"
+       ],
+       "q": "vegetable pest leaves"
+      }
+     ],
+     "do": [
+      "Pick one quick crop and one calorie crop this season.",
+      "Keep a dated log of what you plant and harvest.",
+      "Estimate how many days of meals your garden actually produced."
+     ],
+     "ready": "You've harvested a staple crop and know what you'd change next year."
+    },
+    {
+     "title": "Keep the harvest and the seed",
+     "goal": "Make this year's work carry into winter and next spring.",
+     "learn": [
+      "Cure and store potatoes, squash, onions and dry beans under the conditions each needs.",
+      "Follow tested recipes for canning, and match the method to the food's acidity.",
+      "Save seed from open-pollinated varieties. Hybrids may not grow true.",
+      "Beans, peas, tomatoes and lettuce are the easiest seeds to start with."
+     ],
+     "read": [
+      {
+       "title": "USDA Complete Guide to Home Canning",
+       "why": "The tested reference for safe canning.",
+       "items": [
+        "docs-home-canning"
+       ],
+       "doc": "USDA Complete Guide to Home Canning - Guide 1 - Principles of Home Canning"
+      },
+      {
+       "title": "Food for preppers",
+       "why": "Storage and preservation.",
+       "items": [
+        "food-preparation"
+       ]
+      },
+      {
+       "title": "Seed saving",
+       "why": "Which seeds are easy, and why.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Seed saving"
+      },
+      {
+       "title": "Open pollination",
+       "why": "Why some varieties breed true.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Open pollination"
+      }
+     ],
+     "do": [
+      "Dry and store one crop, then check it monthly.",
+      "Save seed from your best bean or tomato plant and label it.",
+      "Test germination by sprouting ten seeds in a damp towel."
+     ],
+     "ready": "You could start next season using seed and food you stored yourself."
+    },
+    {
+     "title": "Grow into a small farm",
+     "goal": "Add animals, perennials and resilience when the basics are steady.",
+     "learn": [
+      "Chickens and rabbits turn scraps and forage into eggs, meat and manure, but need daily care and predator protection.",
+      "Fruit trees, berries and perennial vegetables pay back over years.",
+      "Diversity is insurance against one bad season.",
+      "Trading with neighbors can beat trying to grow everything alone."
+     ],
+     "read": [
+      {
+       "title": "Practical Poultry Raising",
+       "why": "Peace Corps manual for small flocks.",
+       "items": [
+        "docs-homestead"
+       ],
+       "doc": "Practical Poultry Raising"
+      },
+      {
+       "title": "Backyard Rabbit Production",
+       "why": "Small-scale meat production.",
+       "items": [
+        "docs-homestead"
+       ],
+       "doc": "Backyard Rabbit Production"
+      },
+      {
+       "title": "Permaculture",
+       "why": "Designing for long-term yield.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Permaculture"
+      },
+      {
+       "title": "Sustainable living Q&A",
+       "why": "Practical experience from others.",
+       "items": [
+        "qa-home"
+       ],
+       "q": "homestead chickens garden"
+      }
+     ],
+     "do": [
+      "Plan feed, water and shelter for an animal before you get one.",
+      "Plant one perennial food.",
+      "Find out who nearby grows or raises food."
+     ],
+     "ready": "Your food system would survive one crop failing."
+    }
+   ]
+  },
+  {
+   "id": "programming",
+   "icon": "terminal",
+   "scratchpad": true,
+   "title": "Programming",
+   "summary": "Learn to give computers precise instructions, from your first program to building useful tools.",
+   "time": "First programs today; real fluency takes months of regular practice.",
+   "safety": [
+    "Run code you understand. Be careful with commands that delete files, and keep backups of work you care about."
+   ],
+   "stages": [
+    {
+     "title": "Write your first programs",
+     "goal": "Understand values, variables, decisions and repetition by using them.",
+     "learn": [
+      "A program is a precise list of steps. The computer does exactly what you wrote, not what you meant.",
+      "Variables name values. Conditions choose between paths. Loops repeat work.",
+      "Functions package steps so you can reuse them.",
+      "Errors are normal. Read them closely, change one thing, and run again."
+     ],
+     "read": [
+      {
+       "title": "Think Python",
+       "why": "A gentle, complete introduction, if Python is available on your computer.",
+       "items": [
+        "docs-programming"
+       ],
+       "doc": "Think Python"
+      },
+      {
+       "title": "Computer programming",
+       "why": "The big picture and vocabulary.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Computer programming"
+      },
+      {
+       "title": "JavaScript reference",
+       "why": "Look up everything the scratchpad above can do.",
+       "items": [
+        "devdocs"
+       ],
+       "book": "devdocs_en_javascript"
+      }
+     ],
+     "do": [
+      "Change the scratchpad program to add only the even numbers.",
+      "Write a function that converts Fahrenheit to Celsius.",
+      "Break a program on purpose and read the error."
+     ],
+     "ready": "You can write a short program with a loop, a condition and a function without copying one."
+    },
+    {
+     "title": "Organize data and solve problems",
+     "goal": "Choose good structures and break problems into steps.",
+     "learn": [
+      "Lists hold things in order; dictionaries or maps find things by name.",
+      "Solve a small version by hand before coding it.",
+      "Test with simple examples and with awkward ones, such as empty input.",
+      "Search, sorting and counting appear everywhere."
+     ],
+     "read": [
+      {
+       "title": "Structure and Interpretation of Computer Programs",
+       "why": "A deep classic on how to think about programs.",
+       "items": [
+        "docs-programming"
+       ],
+       "doc": "Structure and Interpretation of Computer Programs"
+      },
+      {
+       "title": "Data structure",
+       "why": "The common shapes of data.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Data structure"
+      },
+      {
+       "title": "Algorithm",
+       "why": "What makes one method better than another.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Algorithm"
+      },
+      {
+       "title": "Programming books",
+       "why": "Open textbooks and tutorials.",
+       "items": [
+        "wikibooks-maxi",
+        "wikibooks-nopic"
+       ],
+       "q": "programming"
+      }
+     ],
+     "do": [
+      "Count how often each word appears in a paragraph.",
+      "Sort a list by writing your own method.",
+      "Write three tests for one function."
+     ],
+     "ready": "You can plan a small program on paper, then build and test it."
+    },
+    {
+     "title": "Use the working programmer's tools",
+     "goal": "Work from the command line and keep a history of your code.",
+     "learn": [
+      "The shell lets you combine small tools.",
+      "Files, folders, permissions and processes are worth understanding.",
+      "Version control records each change so mistakes are recoverable.",
+      "Reading documentation is a core skill."
+     ],
+     "read": [
+      {
+       "title": "The Linux Command Line",
+       "why": "A full course in using the shell.",
+       "items": [
+        "docs-programming"
+       ],
+       "doc": "The Linux Command Line"
+      },
+      {
+       "title": "Pro Git",
+       "why": "The standard book on version control.",
+       "items": [
+        "docs-programming"
+       ],
+       "doc": "Pro Git"
+      },
+      {
+       "title": "Bash reference",
+       "why": "Reference for shell commands.",
+       "items": [
+        "devdocs"
+       ],
+       "book": "devdocs_en_bash"
+      }
+     ],
+     "do": [
+      "Use the terminal to find the five largest files in a folder.",
+      "Put a small project in Git and make three commits.",
+      "Undo a change using Git."
+     ],
+     "ready": "You can manage a project from the terminal and recover from a mistake."
+    },
+    {
+     "title": "Build something real",
+     "goal": "Finish a small tool people can use.",
+     "learn": [
+      "Choose a problem you actually have.",
+      "Store data with files or a database such as SQLite.",
+      "Web pages combine HTML, CSS and JavaScript.",
+      "Ship a small version first, then improve it."
+     ],
+     "read": [
+      {
+       "title": "SQLite reference",
+       "why": "The database used by countless small projects.",
+       "items": [
+        "devdocs"
+       ],
+       "book": "devdocs_en_sqlite"
+      },
+      {
+       "title": "HTML reference",
+       "why": "Every element and attribute.",
+       "items": [
+        "devdocs"
+       ],
+       "book": "devdocs_en_html"
+      },
+      {
+       "title": "CSS reference",
+       "why": "Every property and selector.",
+       "items": [
+        "devdocs"
+       ],
+       "book": "devdocs_en_css"
+      },
+      {
+       "title": "Stack Overflow",
+       "why": "Answers to specific programming problems.",
+       "items": [
+        "stackoverflow"
+       ],
+       "q": "how to read a file line by line"
+      },
+      {
+       "title": "Software testing",
+       "why": "How to trust what you built.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Software testing"
+      },
+      {
+       "title": "Linux & sysadmin Q&A",
+       "why": "Running software on real machines.",
+       "items": [
+        "qa-computing"
+       ],
+       "q": "run program at startup"
+      }
+     ],
+     "do": [
+      "Build a searchable list of supplies or notes.",
+      "Have someone else use it, and fix what confuses them.",
+      "Write down how to run it six months from now."
+     ],
+     "ready": "You've finished a tool that solves a real problem."
+    }
+   ]
+  },
+  {
+   "id": "wildlife",
+   "icon": "paw",
+   "title": "Wildlife: safety & hunting",
+   "summary": "Avoid dangerous encounters, respond when they happen, and learn the foundations of safe, legal hunting.",
+   "time": "Safety basics in an hour; hunting skills take seasons and in-person training.",
+   "safety": [
+    "Advice differs by species and place. Follow local wildlife agencies, and identify the animal before acting on any guidance here.",
+    "Hunting requires following local laws, licenses and seasons. Take an in-person hunter education course before handling firearms or hunting.",
+    "This guide can't replace hands-on firearm instruction. Treat every firearm as loaded, every time."
+   ],
+   "stages": [
+    {
+     "title": "Avoid trouble",
+     "goal": "Keep encounters from happening in the first place.",
+     "learn": [
+      "Give animals room. U.S. national parks commonly advise at least 100 yards from bears, wolves and cougars and 25 yards from other animals such as bison and elk, and some parks require more.",
+      "Never feed wildlife, and store food, trash and scented items securely.",
+      "Make noise in thick cover, travel in groups, and be most alert at dawn and dusk.",
+      "Mothers with young and animals on a carcass are especially dangerous.",
+      "Learn which dangerous animals actually live where you are."
+     ],
+     "read": [
+      {
+       "title": "Bear danger",
+       "why": "What leads to conflicts.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Bear danger"
+      },
+      {
+       "title": "Outdoors Q&A",
+       "why": "Practical questions from people in the field.",
+       "items": [
+        "qa-home"
+       ],
+       "q": "bear safety camping food"
+      },
+      {
+       "title": "U.S. Army survival manual",
+       "why": "Field guidance on animals and hazards.",
+       "items": [
+        "docs-survival-manuals"
+       ],
+       "doc": "ATP 3-50.21 Survival"
+      }
+     ],
+     "do": [
+      "List the dangerous animals in your area and when they are active.",
+      "Set up a campsite plan that separates cooking, food storage and sleeping."
+     ],
+     "ready": "You know what lives near you and how to avoid surprising it."
+    },
+    {
+     "title": "Respond to an encounter",
+     "goal": "Know what to do before adrenaline arrives.",
+     "learn": [
+      "Don't run from bears or mountain lions. Face the animal, stay calm and back away if you can.",
+      "Black bear attacking: don't play dead. Get to safety if possible, or fight back, aiming for the face and muzzle.",
+      "Brown or grizzly bear in a defensive attack: lie on your stomach, hands behind your neck, pack on. If it continues or seems predatory, fight back. Species can be hard to tell apart, so follow local guidance.",
+      "Bear spray is deployed at close range, about 60 feet or less. Practice reaching it quickly.",
+      "Mountain lion: look large, wave your arms, shout, throw things. Never play dead; fight back if attacked.",
+      "Snakebite: move away, keep the person calm, remove rings and tight clothing, wash and cover the bite, mark the swelling with the time, and get medical care without having the victim drive. Don't cut, suck, ice, immerse or use a tourniquet.",
+      "Tick: pull straight out with fine-tipped tweezers, close to the skin, then clean the area."
+     ],
+     "read": [
+      {
+       "title": "Medical references",
+       "why": "Bites, stings and wound care.",
+       "items": [
+        "wikimed-maxi",
+        "wikimed-nopic",
+        "medlineplus"
+       ],
+       "q": "snake bite animal bite rabies"
+      },
+      {
+       "title": "Field medicine manuals",
+       "why": "Treating injuries far from help.",
+       "items": [
+        "docs-field-medicine"
+       ],
+       "doc": "ATP 4-02.11 First Aid"
+      },
+      {
+       "title": "Rabies",
+       "why": "Why animal bites need prompt care.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Rabies"
+      },
+      {
+       "title": "Lyme disease",
+       "why": "What ticks can transmit.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Lyme disease"
+      }
+     ],
+     "do": [
+      "Rehearse out loud what you'd do for each dangerous animal nearby.",
+      "Add a marker, bandages and tweezers to your first-aid kit."
+     ],
+     "ready": "You can state the right response for each dangerous animal in your area."
+    },
+    {
+     "title": "Hunting foundations",
+     "goal": "Learn the rules, safety and ethics before going afield.",
+     "learn": [
+      "Complete hunter education and learn local seasons, licenses, limits and land permission.",
+      "Four firearm rules: treat every firearm as loaded, keep the muzzle pointed in a safe direction, keep your finger off the trigger until ready to shoot, and be sure of your target and what's beyond it.",
+      "Identify the animal fully before taking a shot.",
+      "Practice until you can place shots reliably, and know your effective range.",
+      "Learn animal sign, feeding patterns, wind and patience. Scouting matters more than gear."
+     ],
+     "read": [
+      {
+       "title": "Hunting and outdoor books",
+       "why": "Classic field knowledge from Project Gutenberg.",
+       "items": [
+        "gutenberg-s"
+       ],
+       "q": "hunting game tracking"
+      },
+      {
+       "title": "Outdoor recreation books",
+       "why": "Woodcraft and field skills.",
+       "items": [
+        "gutenberg-g"
+       ],
+       "q": "woodcraft hunting"
+      },
+      {
+       "title": "Hunter education",
+       "why": "What formal courses cover.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Hunter education"
+      },
+      {
+       "title": "Animal track",
+       "why": "Reading what passed by.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Animal track"
+      }
+     ],
+     "do": [
+      "Find your nearest hunter education course and license rules.",
+      "Spend a morning observing and recording animal sign without hunting."
+     ],
+     "ready": "You could explain the law, the safety rules and the shot you would and wouldn't take."
+    },
+    {
+     "title": "From field to table",
+     "goal": "Handle game so it stays safe to eat.",
+     "learn": [
+      "Aim for a quick, clean kill, then cool the meat quickly.",
+      "Wear gloves when field dressing, and keep meat clean.",
+      "Don't shoot, handle or eat animals that look sick or act strangely, and don't eat meat from animals found dead.",
+      "Where chronic wasting disease occurs, avoid brain and spine, don't use kitchen tools for processing, and consider testing deer and elk before eating.",
+      "Cook wild game thoroughly: recent CDC reports cite an internal temperature of at least 165 F (74 C), checked with a thermometer. Color isn't reliable."
+     ],
+     "read": [
+      {
+       "title": "Field dressing (hunting)",
+       "why": "Steps and hygiene.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Field dressing (hunting)"
+      },
+      {
+       "title": "Chronic wasting disease",
+       "why": "Where it occurs and why it matters.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Chronic wasting disease"
+      },
+      {
+       "title": "Trichinosis",
+       "why": "Why game must be cooked through.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Trichinosis"
+      },
+      {
+       "title": "Food for preppers",
+       "why": "Storing and preserving food.",
+       "items": [
+        "food-preparation"
+       ]
+      }
+     ],
+     "do": [
+      "Learn field dressing in person from an experienced hunter or course.",
+      "Write a plan for keeping meat cold from the field to home."
+     ],
+     "ready": "You can process and cook game without putting anyone at risk."
+    },
+    {
+     "title": "Small game and emergency food",
+     "goal": "Understand lower-risk protein and what true emergencies change.",
+     "learn": [
+      "Fishing is often the most dependable wild protein.",
+      "Small game teaches tracking and handling with less risk.",
+      "Traps and snares are heavily regulated and can catch the wrong animal. Learn them only where legal, or for a genuine survival emergency.",
+      "Food matters less than water and shelter in the first days of an emergency, and hunting can burn more energy than it returns."
+     ],
+     "read": [
+      {
+       "title": "U.S. Army survival manual",
+       "why": "Emergency food procurement.",
+       "items": [
+        "docs-survival-manuals"
+       ],
+       "doc": "ATP 3-50.21 Survival"
+      },
+      {
+       "title": "Fishing",
+       "why": "Methods and basics.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Fishing"
+      },
+      {
+       "title": "Agriculture books",
+       "why": "Raising small livestock and fish.",
+       "items": [
+        "gutenberg-s"
+       ],
+       "q": "fishing rabbits"
+      },
+      {
+       "title": "Backyard Rabbit Production",
+       "why": "Reliable protein you can raise.",
+       "items": [
+        "docs-homestead"
+       ],
+       "doc": "Backyard Rabbit Production"
+      }
+     ],
+     "do": [
+      "Learn your fishing rules and catch one fish.",
+      "Compare the effort of hunting with raising rabbits or chickens where you live."
+     ],
+     "ready": "You have a realistic protein plan beyond hoping to find game."
+    }
+   ]
+  },
+  {
+   "id": "navigation",
+   "icon": "compass",
+   "title": "Navigation without GPS",
+   "summary": "Read a map, use a compass, find direction from the sun and stars, and recover when you're lost.",
+   "time": "Learn the basics in a weekend. Confidence comes from practice outdoors.",
+   "safety": [
+    "Practice somewhere familiar before you depend on these skills, and tell someone where you're going and when you'll return.",
+    "Sun, watch and star methods give approximate directions. Use them to choose a general heading, then confirm it with landmarks.",
+    "A straight line on a map can cross cliffs, rivers and private land. Choose a route you can travel safely."
+   ],
+   "stages": [
+    {
+     "title": "Don't get lost",
+     "goal": "Build habits that keep you found.",
+     "learn": [
+      "Before leaving, study the route and note its landmarks, hazards, water, turnaround time and a way out.",
+      "Carry a paper map and compass even if you have a phone. Batteries die, screens break and signal can disappear.",
+      "Stop at junctions and look back, because the way home looks different from the other direction.",
+      "Use handrails, which are long features you can follow, such as a road or stream. Use backstops, which tell you you've gone too far.",
+      "Ark's maps are street maps. For backcountry travel, also get a topographic map before you need it.",
+      "If you feel lost, remember STOP: Stop, Think, Observe, Plan. Hurrying is how a small mistake becomes a serious one."
+     ],
+     "read": [
+      {
+       "title": "Ark's map",
+       "why": "Plan routes and find places offline.",
+       "items": [
+        "maps-world",
+        "maps-north-america",
+        "maps-usa"
+       ]
+      },
+      {
+       "title": "Wilderness backpacking",
+       "why": "Planning and traveling on foot.",
+       "items": [
+        "wikivoyage-maxi",
+        "wikivoyage-nopic"
+       ],
+       "q": "Wilderness backpacking"
+      },
+      {
+       "title": "Outdoors Q&A",
+       "why": "Practical navigation advice from hikers.",
+       "items": [
+        "qa-home"
+       ],
+       "q": "navigation map compass lost"
+      },
+      {
+       "title": "Army survival manual",
+       "why": "Includes movement and navigation for people on their own.",
+       "items": [
+        "docs-survival-manuals"
+       ],
+       "doc": "ATP 3-50.21 Survival"
+      }
+     ],
+     "do": [
+      "Copy your home area, two evacuation routes and a meeting place onto paper.",
+      "On a familiar walk, name your handrails and backstops as you pass them.",
+      "Write a one-page trip plan and leave it with someone."
+     ],
+     "ready": "You can plan a route and describe how you'd know if you went too far."
+    },
+    {
+     "title": "Read a map",
+     "goal": "Turn lines on paper into a picture of the land.",
+     "learn": [
+      "Scale links map and ground. On a 1:24,000 map, 1 inch equals 2,000 feet. On a 1:50,000 map, 2 cm equals 1 km.",
+      "Contour lines join points of equal height. Close lines mean steep ground, and wide spacing means gentle ground.",
+      "Contour Vs point uphill where they cross a stream or valley. On ridges they point downhill.",
+      "Learn the five main terrain features: hill, saddle, valley, ridge and depression.",
+      "Orient the map by turning it until its features line up with the land. Everything is easier when north on the map faces north.",
+      "Latitude and longitude or a grid such as UTM let you give an exact position over a radio."
+     ],
+     "read": [
+      {
+       "title": "Topographic map",
+       "why": "What these maps show.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Topographic map"
+      },
+      {
+       "title": "Contour line",
+       "why": "How height is drawn on paper.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Contour line"
+      },
+      {
+       "title": "Ark's map",
+       "why": "Practice finding places and planning routes.",
+       "items": [
+        "maps-world",
+        "maps-north-america",
+        "maps-usa"
+       ]
+      },
+      {
+       "title": "OpenStreetMap Wiki",
+       "why": "What the symbols and data in Ark's maps mean.",
+       "items": [
+        "osm-wiki"
+       ],
+       "q": "map features"
+      }
+     ],
+     "do": [
+      "Find your home on a topographic map and identify all five terrain features nearby.",
+      "Measure a route with string, then walk it and compare.",
+      "From a hilltop, orient the map and name three things you can see."
+     ],
+     "ready": "You can look at contour lines and predict the shape of the ground."
+    },
+    {
+     "title": "Use a compass",
+     "goal": "Follow a bearing and work out where you are.",
+     "learn": [
+      "To take a bearing, point the compass at the target, turn the dial until the needle sits in its outline, and read the number.",
+      "Declination is the angle between true north and magnetic north. True bearing = magnetic bearing + declination, with east positive and west negative.",
+      "Declination varies by place and changes over time, so an old map's value may be wrong. Write down a current value for your area while you can still look it up.",
+      "Keep compasses away from vehicles, power lines, fences, steel tools, phones and magnets.",
+      "A back bearing leads you the opposite way: add 180 if the bearing is under 180, otherwise subtract 180.",
+      "Walk from landmark to landmark along the bearing rather than staring at the needle.",
+      "Measure distance by pace count. Count each time one foot lands over a measured 100 meters, and expect more paces on hills, in mud, in the dark or with a load.",
+      "Aim deliberately to one side of a target on a long feature, so you know which way to turn when you reach it.",
+      "To find your position, take bearings to two or three known landmarks, correct them for declination and draw each back bearing from its landmark on the map. You are near where the lines cross."
+     ],
+     "read": [
+      {
+       "title": "Compass",
+       "why": "How compasses work.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Compass"
+      },
+      {
+       "title": "Magnetic declination",
+       "why": "Why magnetic north isn't true north.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Magnetic declination"
+      },
+      {
+       "title": "Dead reckoning",
+       "why": "Estimating position from heading, speed and time.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Dead reckoning"
+      },
+      {
+       "title": "Orienteering",
+       "why": "The sport that teaches these skills.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Orienteering"
+      },
+      {
+       "title": "Outdoors Q&A",
+       "why": "Field techniques and common compass mistakes.",
+       "items": [
+        "qa-home"
+       ],
+       "q": "compass bearing declination"
+      }
+     ],
+     "do": [
+      "Measure your pace count on flat ground and on a slope.",
+      "Walk a triangle using three bearings and see how close you finish to the start.",
+      "Find your position from two landmarks and check it on the map."
+     ],
+     "ready": "You can follow a bearing, measure distance by pacing and fix your position."
+    },
+    {
+     "title": "Direction from sun and stars",
+     "goal": "Find a heading with no instruments.",
+     "learn": [
+      "The sun rises roughly east and sets roughly west, but it's only close to due east and west near the equinoxes.",
+      "Shadow-stick method: mark the tip of a stick's shadow, wait about 15 minutes and mark it again. The first mark is west and the second is east, so with the first on your left you face north.",
+      "Watch method, northern hemisphere: point the hour hand at the sun. South is halfway between the hour hand and 12. During daylight time, use 1 instead of 12.",
+      "Watch method, southern hemisphere: point 12 at the sun. North is halfway between 12 and the hour hand. During daylight time, use 1 instead of 12. Both watch methods get unreliable near the tropics and around midday.",
+      "Northern sky: follow the two outer stars of the Big Dipper's bowl about five times their spacing to Polaris, which sits almost exactly over true north.",
+      "Southern sky: extend the long axis of the Southern Cross about 4.5 times its length, then drop straight down to the horizon for south.",
+      "Orion's belt rises almost due east and sets almost due west.",
+      "Polaris's height above the horizon is about your latitude. A fist at arm's length covers about 10 degrees.",
+      "Each hour of difference between local solar noon and noon at Greenwich equals about 15 degrees of longitude, but you need accurate time and small seasonal corrections.",
+      "Don't trust moss, tree growth or similar folklore for direction."
+     ],
+     "read": [
+      {
+       "title": "Polaris",
+       "why": "The northern pole star.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Polaris North Star"
+      },
+      {
+       "title": "Crux",
+       "why": "The Southern Cross.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Crux constellation"
+      },
+      {
+       "title": "Celestial navigation",
+       "why": "Finding position from the sky.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Celestial navigation"
+      },
+      {
+       "title": "Longitude",
+       "why": "How time reveals position.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Longitude"
+      },
+      {
+       "title": "Gutenberg: Naval Science",
+       "why": "Older books on seamanship and navigation.",
+       "items": [
+        "gutenberg-v"
+       ],
+       "q": "navigation"
+      },
+      {
+       "title": "Army survival manual",
+       "why": "Finding direction in the field.",
+       "items": [
+        "docs-survival-manuals"
+       ],
+       "doc": "ATP 3-50.21 Survival"
+      }
+     ],
+     "do": [
+      "Try the shadow-stick and watch methods, then check them with a compass.",
+      "Find Polaris or the south celestial pole on a clear night.",
+      "Estimate your latitude with your fist and compare it with a map."
+     ],
+     "ready": "You can find north within a rough margin by day and by night."
+    },
+    {
+     "title": "Travel and recover",
+     "goal": "Move efficiently, and get back on track when things go wrong.",
+     "learn": [
+      "Estimate travel time with Naismith's rule: about 3 miles per hour plus 1 hour per 2,000 feet of climb (5 km per hour plus 1 hour per 600 m). Add time for loads, rough ground and bad weather.",
+      "Leave a large margin before dark. Travel at night only when staying put is more dangerous.",
+      "If lost, go back to the last place you were sure of if you can do so safely.",
+      "If someone expects you and you're not in danger, staying put usually makes you easier to find. Make shelter and signal.",
+      "If you must move, head for a long feature you can't miss, such as a road, shoreline or power line. Mark your route.",
+      "Following water can lead to people, but streams can also run into cliffs and thick brush."
+     ],
+     "read": [
+      {
+       "title": "Naismith's rule",
+       "why": "Estimating hiking time.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Naismith's rule"
+      },
+      {
+       "title": "Cold weather",
+       "why": "Traveling safely when temperatures drop.",
+       "items": [
+        "wikivoyage-maxi",
+        "wikivoyage-nopic"
+       ],
+       "q": "Cold weather"
+      },
+      {
+       "title": "Outdoors Q&A",
+       "why": "What people did when they got lost.",
+       "items": [
+        "qa-home"
+       ],
+       "q": "lost hiking what to do"
+      },
+      {
+       "title": "Ready.gov: evacuation",
+       "why": "Planning to leave home in a hurry.",
+       "items": [
+        "ready-gov"
+       ],
+       "q": "evacuation"
+      }
+     ],
+     "do": [
+      "Time a known route with a pack and adjust your own travel estimate.",
+      "Plan a walking route from home to your meeting place that avoids main roads.",
+      "Practice STOP on a walk: pause, identify where you are and name the way out."
+     ],
+     "ready": "You can estimate travel time and explain what you'd do if you became lost."
+    }
+   ]
+  },
+  {
+   "id": "radio",
+   "icon": "broadcast",
+   "title": "Radio & emergency communications",
+   "summary": "Plan how your group will connect, get news when networks fail, talk locally and call for rescue.",
+   "time": "Make a plan and set up a receiver in an afternoon. An amateur license takes a few weeks of study.",
+   "safety": [
+    "Radio rules here are for the United States and can change. Check current FCC rules, or your own country's rules, before you transmit.",
+    "Keep antennas away from power lines. Disconnect outdoor antennas when lightning is near, and don't touch an antenna while transmitting.",
+    "Anyone can overhear ordinary radio. Don't announce that your home is empty, or what supplies you have."
+   ],
+   "stages": [
+    {
+     "title": "Make a communications plan",
+     "goal": "Agree what everyone will do before the network fails.",
+     "learn": [
+      "Plan four layers: your usual method, an alternate, a contingency and an emergency option. For example: phone, text, radio, then a note at a meeting place.",
+      "Keep important numbers on paper, because a dead phone can't show its contacts.",
+      "Choose an out-of-area contact, a neighborhood meeting place and a place outside the neighborhood.",
+      "When networks are busy, a short text may get through when a call won't. Keep calls brief.",
+      "Set check-in times, such as 10 minutes after each even hour, so radios can stay off between them.",
+      "Keep messages short: who you are, where you are, what happened, what you need and when you'll call next."
+     ],
+     "read": [
+      {
+       "title": "Ready.gov: family plan",
+       "why": "How to build and practice a household plan.",
+       "items": [
+        "ready-gov"
+       ],
+       "q": "family emergency communication plan"
+      },
+      {
+       "title": "Emergency communication system",
+       "why": "How alerts and emergency networks fit together.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Emergency communication system"
+      },
+      {
+       "title": "Post-disaster resource library",
+       "why": "Practical guides for rebuilding after a disaster.",
+       "items": [
+        "post-disaster"
+       ]
+      }
+     ],
+     "do": [
+      "Fill out a wallet card for everyone in your household.",
+      "Text your out-of-area contact and have everyone report in during a practice.",
+      "Agree on a radio channel and check-in schedule."
+     ],
+     "ready": "Everyone in your group knows how to reconnect if phones stop working."
+    },
+    {
+     "title": "Listen first",
+     "goal": "Get information without a license or a transmitter.",
+     "learn": [
+      "Listening is the cheapest and most useful radio skill. A battery or hand-crank AM/FM receiver can bring news when the internet is down.",
+      "NOAA Weather Radio uses seven channels from 162.400 to 162.550 MHz and needs a radio that can receive them. Reception is usually limited to about 40 miles from a transmitter.",
+      "Find your local emergency broadcast stations now and write them down.",
+      "A shortwave receiver can pick up distant stations when local ones are gone, especially at night.",
+      "Keep spare batteries, and test each radio every few months.",
+      "Treat rumors with care. Compare sources, and note the time you heard something."
+     ],
+     "read": [
+      {
+       "title": "NOAA Weather Radio",
+       "why": "Stations, frequencies and alerts.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "NOAA Weather Radio"
+      },
+      {
+       "title": "Emergency Alert System",
+       "why": "How official warnings reach radios.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Emergency Alert System"
+      },
+      {
+       "title": "Shortwave radio",
+       "why": "Why some signals travel so far.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Shortwave radio"
+      },
+      {
+       "title": "Ready.gov: alerts",
+       "why": "Official warning systems.",
+       "items": [
+        "ready-gov"
+       ],
+       "q": "emergency alerts"
+      }
+     ],
+     "do": [
+      "Buy or test a battery-powered radio and find your weather channel.",
+      "Write your local stations on a card and tape it to the radio.",
+      "Listen for one evening with the house power off."
+     ],
+     "ready": "You can get weather and news with no grid power or internet."
+    },
+    {
+     "title": "Talk locally",
+     "goal": "Choose a radio your household can use.",
+     "learn": [
+      "FRS needs no license: 22 channels, up to 2 watts, and 0.5 watts on channels 8 to 14. It's the simplest choice for family and neighbors.",
+      "GMRS needs an FCC license but no exam, and one license covers immediate family. It allows more power, plus repeaters. The fee was $35 for 10 years when this guide was written.",
+      "CB needs no license and has 40 channels. It allows 4 watts AM or 12 watts single sideband, and channel 9 is only for emergencies and traveler assistance.",
+      "Most of these signals travel about line of sight, so antenna height matters more than advertised range. Hills, buildings and trees cut range sharply.",
+      "Rough radio horizon in miles is 1.41 times the square root of antenna height in feet. Two handhelds at 5 feet reach about 6 miles over flat open ground at best.",
+      "These radios can't reach 911 directly. Someone has to hear you and relay the message.",
+      "Listen before talking, press the button before you speak, say who you're calling and who you are, and finish with “over.”"
+     ],
+     "read": [
+      {
+       "title": "Family Radio Service",
+       "why": "License-free handheld radio.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Family Radio Service"
+      },
+      {
+       "title": "General Mobile Radio Service",
+       "why": "Licensed family radio with repeaters.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "General Mobile Radio Service"
+      },
+      {
+       "title": "Citizens band radio",
+       "why": "Channels, range and common uses.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Citizens band radio"
+      },
+      {
+       "title": "Line-of-sight propagation",
+       "why": "Why height matters.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Line-of-sight propagation"
+      },
+      {
+       "title": "Q&A: vehicles, radio & making",
+       "why": "Answers from radio operators.",
+       "items": [
+        "qa-repair"
+       ],
+       "q": "GMRS FRS range antenna"
+      }
+     ],
+     "do": [
+      "Test your radios from home to your meeting place and record what works.",
+      "Practice sending a short message and having it repeated back.",
+      "Make a channel card and tape it to each radio."
+     ],
+     "ready": "Your group can reach each other across the distances you've actually tested."
+    },
+    {
+     "title": "Amateur radio",
+     "goal": "Earn the license that opens regional and long-distance communication.",
+     "learn": [
+      "Amateur radio requires a license. The entry-level Technician exam has 35 multiple-choice questions and takes 26 correct answers to pass.",
+      "Technician privileges include local VHF and UHF, where repeaters can greatly extend a handheld's reach. A General license adds much more long-distance HF.",
+      "146.52 MHz is the common 2-meter simplex calling frequency in North America.",
+      "A quarter-wave antenna is about 234 divided by the frequency in MHz, in feet. For 146.52 MHz that's about 19 inches.",
+      "FCC rules let amateur stations use any means available in a true distress, or for immediate safety of life and property when normal communications are unavailable. That isn't permission for everyday unlicensed use.",
+      "Practice before you need it. Local clubs and ARES groups run training nets and can help you set up.",
+      "Plan your power: spare batteries, a way to recharge them and low transmit power whenever it's enough."
+     ],
+     "read": [
+      {
+       "title": "Amateur radio",
+       "why": "An overview of the hobby and service.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Amateur radio"
+      },
+      {
+       "title": "Amateur radio emergency communications",
+       "why": "How operators help in disasters.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Amateur radio emergency communications"
+      },
+      {
+       "title": "Amateur radio repeater",
+       "why": "How repeaters extend range.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Amateur radio repeater"
+      },
+      {
+       "title": "Q&A: vehicles, radio & making",
+       "why": "Licensing, antennas and operating questions.",
+       "items": [
+        "qa-repair"
+       ],
+       "q": "amateur radio emergency antenna"
+      },
+      {
+       "title": "Q&A: electronics",
+       "why": "Understanding circuits, power and batteries.",
+       "items": [
+        "qa-electronics"
+       ],
+       "q": "radio antenna"
+      },
+      {
+       "title": "Lessons In Electric Circuits: AC",
+       "why": "The electronics behind radio.",
+       "items": [
+        "docs-energy"
+       ],
+       "doc": "Lessons In Electric Circuits - Volume II - AC"
+      }
+     ],
+     "do": [
+      "Study for the Technician exam and find a local test session.",
+      "After you're licensed, check into a local net.",
+      "Run your station from battery power for an hour."
+     ],
+     "ready": "You're licensed, or know exactly what remains, and have made a contact on your own equipment."
+    },
+    {
+     "title": "Call for rescue",
+     "goal": "Get help to the right place when life is at risk.",
+     "learn": [
+      "Try 911 first if there's any signal. Text-to-911 isn't available everywhere, so call if you can.",
+      "Give your location first: what you need can be sorted out later, but rescuers must be able to find you.",
+      "Some newer phones can send emergency messages by satellite. Find out whether yours can, and try its demo outdoors.",
+      "A 406 MHz personal locator beacon alerts rescuers by satellite. U.S.-coded beacons must be registered with NOAA, and it's for grave, life-threatening danger only.",
+      "After activating a beacon, leave it on and stay put if you safely can. If you set one off by accident, U.S. PLB owners should call the Air Force at 1-800-851-3051.",
+      "On the water, use VHF channel 16. Say “Mayday, Mayday, Mayday, this is” and your vessel name three times, then your position, the problem and the number of people aboard.",
+      "Three of anything signals distress: three whistle blasts, three fires or three flashes.",
+      "For aircraft, make large, high-contrast ground signals: V means need help, X means need medical help, an arrow means going this way, Y means yes and N means no."
+     ],
+     "read": [
+      {
+       "title": "Emergency position-indicating radiobeacon",
+       "why": "How distress beacons work.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Emergency position-indicating radiobeacon"
+      },
+      {
+       "title": "Mayday",
+       "why": "The international voice distress call.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Mayday distress signal"
+      },
+      {
+       "title": "Distress signal",
+       "why": "Signals recognized around the world.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Distress signal"
+      },
+      {
+       "title": "Army survival manual",
+       "why": "Signaling and recovery.",
+       "items": [
+        "docs-survival-manuals"
+       ],
+       "doc": "ATP 3-50.21 Survival"
+      },
+      {
+       "title": "Outdoors Q&A",
+       "why": "Experience with beacons and rescue signals.",
+       "items": [
+        "qa-home"
+       ],
+       "q": "personal locator beacon rescue signal"
+      }
+     ],
+     "do": [
+      "Write a rescue script with your location, situation, number of people and injuries.",
+      "Pack a whistle and signal mirror in each kit.",
+      "Register any beacon you own and keep its contact details current."
+     ],
+     "ready": "You can give a clear distress message and signal rescuers with or without electronics."
+    }
+   ]
+  },
+  {
+   "id": "shelter",
+   "icon": "tent",
+   "title": "Shelter, fire & home repair",
+   "summary": "Make a damaged home safe, stay warm or cool without utilities, build shelter and fire, and carry out urgent repairs.",
+   "time": "Do the home safety steps this week. Outdoor and repair skills build with practice.",
+   "safety": [
+    "Carbon monoxide can kill without warning. Never run generators, grills, camp stoves or charcoal indoors, and never heat a home with a gas oven.",
+    "Leave immediately if you smell gas, see fire, or the building seems unstable. No repair is worth your life.",
+    "Check local fire restrictions and building rules. Gas lines, main electrical panels and structural damage belong with qualified professionals whenever one can be reached."
+   ],
+   "stages": [
+    {
+     "title": "Make the home safe",
+     "goal": "Deal with what can kill you before you start fixing things.",
+     "learn": [
+      "If you smell gas or hear hissing, open a window and get everyone out. Shut off gas at the outside valve if you can do it safely, and call from elsewhere. Only a professional should turn it back on.",
+      "Never touch electrical equipment while it's wet or you're standing in water. Turn off power at the main only if you can reach it from a dry place.",
+      "Find your water, gas and electrical shutoffs before an emergency, and label them.",
+      "Stay out of a building that's sagging, shifted or badly cracked, or that fire or floodwater may have weakened, until someone qualified has checked it.",
+      "Carbon monoxide can cause headache, dizziness, weakness, nausea, chest pain and confusion. If you suspect it, get everyone into fresh air and call for help.",
+      "Keep battery or battery-backup CO alarms near sleeping areas, and smoke alarms on every level.",
+      "Run generators outdoors and at least 20 feet from doors, windows and vents, kept dry. Refuel outdoors.",
+      "Never plug a generator into a wall outlet. Backfeeding can electrocute utility workers and neighbors, so use heavy-duty cords or an electrician-installed transfer switch."
+     ],
+     "read": [
+      {
+       "title": "Ready.gov: safety skills",
+       "why": "Utility shutoffs and basic home safety.",
+       "items": [
+        "ready-gov"
+       ],
+       "q": "utility shut off safety"
+      },
+      {
+       "title": "Ready.gov: power outages",
+       "why": "Staying safe when the grid is down.",
+       "items": [
+        "ready-gov"
+       ],
+       "q": "power outages generator"
+      },
+      {
+       "title": "Carbon monoxide poisoning",
+       "why": "How it harms people and how to recognize it.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Carbon monoxide poisoning"
+      },
+      {
+       "title": "Post-disaster resource library",
+       "why": "Guides for shelter, tools and rebuilding.",
+       "items": [
+        "post-disaster"
+       ]
+      }
+     ],
+     "do": [
+      "Find and label your shutoffs, and keep any needed tool beside them.",
+      "Test every smoke and CO alarm.",
+      "Choose a generator spot at least 20 feet from openings."
+     ],
+     "ready": "Everyone in the home can shut off utilities and knows when to get out."
+    },
+    {
+     "title": "Stay warm or cool",
+     "goal": "Keep people safe indoors when utilities fail.",
+     "learn": [
+      "In cold, gather everyone into one small room, close off the rest, cover windows and block drafts under doors.",
+      "Wear dry layers and a hat, use sleeping bags and blankets, and insulate beds from cold floors. Eat and drink regularly.",
+      "Use fireplaces and wood stoves only if they're properly vented. Keep anything that can burn at least 3 feet from heat sources.",
+      "Stay in the room with a space heater, plug it directly into the wall and choose one with tip-over shutoff. Kerosene heaters take only clear K-1 fuel and shouldn't be overfilled.",
+      "To protect pipes, let exposed faucets drip and open cabinet doors. If you leave, drain the plumbing if you know how.",
+      "In heat, shade windows by day, open them when it's cooler outside, rest in the lowest room, drink water and wet your skin.",
+      "Go to a warming or cooling center if your home becomes dangerous. Check on neighbors, older adults and anyone with medical needs."
+     ],
+     "read": [
+      {
+       "title": "Ready.gov: winter weather",
+       "why": "Preparing for and surviving severe cold.",
+       "items": [
+        "ready-gov"
+       ],
+       "q": "winter weather"
+      },
+      {
+       "title": "Ready.gov: extreme heat",
+       "why": "Staying safe in dangerous heat.",
+       "items": [
+        "ready-gov"
+       ],
+       "q": "extreme heat"
+      },
+      {
+       "title": "Low-Tech Magazine",
+       "why": "Heat people and spaces with less energy.",
+       "items": [
+        "lowtech-magazine"
+       ],
+       "q": "insulation heating"
+      },
+      {
+       "title": "Thermal insulation",
+       "why": "How heat moves, and how to slow it.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Thermal insulation"
+      }
+     ],
+     "do": [
+      "Choose your winter room and measure its windows for covers.",
+      "Spend one night using only your outage plan.",
+      "Stock enough blankets or sleeping bags for everyone."
+     ],
+     "ready": "You could keep your household safe through several days without heat or power."
+    },
+    {
+     "title": "Emergency shelter outdoors",
+     "goal": "Stay dry, out of the wind and insulated from the ground.",
+     "learn": [
+      "If you're stranded with a vehicle, it's usually your best shelter and easier to spot. Run the engine about 10 minutes an hour for heat, keep the tailpipe clear and crack a window.",
+      "Avoid dead branches, leaning trees, dry washes, flood channels, rockfall and avalanche paths. Avoid exposed ridges during storms.",
+      "Cold ground pulls heat away quickly. Put a thick layer of dry leaves, pine boughs, packs or foam under you, thick enough to stay lofted when you lie on it.",
+      "A tarp on a tight ridgeline makes a fast A-frame. A lean-to works with its back to the wind. Pitch it so rain runs off.",
+      "Keep the shelter small so body heat counts. Leave ventilation to limit condensation.",
+      "Debris shelters need very thick walls, often 2 to 3 feet, and take far longer to build than people expect.",
+      "Never use a stove, grill or fire inside a tent or enclosed shelter.",
+      "Get dry before you get cold. Change out of wet clothes as soon as you have shelter."
+     ],
+     "read": [
+      {
+       "title": "Army survival manual",
+       "why": "Field shelters for different climates.",
+       "items": [
+        "docs-survival-manuals"
+       ],
+       "doc": "ATP 3-50.21 Survival"
+      },
+      {
+       "title": "A library of knots",
+       "why": "Ridgelines, guy lines and lashings.",
+       "items": [
+        "knots"
+       ]
+      },
+      {
+       "title": "Bivouac shelter",
+       "why": "Simple temporary shelters.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Bivouac shelter"
+      },
+      {
+       "title": "Cold weather",
+       "why": "Clothing and hazards in the cold.",
+       "items": [
+        "wikivoyage-maxi",
+        "wikivoyage-nopic"
+       ],
+       "q": "Cold weather"
+      },
+      {
+       "title": "Outdoors Q&A",
+       "why": "Field-tested shelter and tarp advice.",
+       "items": [
+        "qa-home"
+       ],
+       "q": "tarp shelter rain wind"
+      }
+     ],
+     "do": [
+      "Pitch a tarp in your yard in under 10 minutes.",
+      "Learn a bowline, a taut-line hitch and a trucker's hitch.",
+      "Sleep one night outside close to home, with a way to go inside."
+     ],
+     "ready": "You can make a dry, insulated shelter with what's in your kit."
+    },
+    {
+     "title": "Build and control fire",
+     "goal": "Light fire reliably, use it safely and put it completely out.",
+     "learn": [
+      "Fire needs heat, fuel and oxygen. Most failures come from damp fuel or from too little kindling.",
+      "Check restrictions first, and don't burn in dry or windy conditions.",
+      "Pick a flat spot at least 15 feet from tents, brush and low branches. Clear a 10-foot-wide area down to bare soil and use a ring or small pit.",
+      "Gather everything first: dry tinder, kindling from pencil-lead to thumb thickness, then larger fuel. Add wood gradually and leave gaps for air.",
+      "In wet weather, look for dead wood off the ground and split it to reach the dry center. Carry a lighter, waterproofed matches and prepared tinder.",
+      "Never use gasoline to start or boost a fire, and never leave a fire unattended.",
+      "To put it out: drown it, stir it, drown it again and feel with the back of your hand held near the ashes. If it's too hot to touch, it's too hot to leave.",
+      "Indoors, burn only dry wood. Have chimneys and stove pipes inspected and cleaned every year.",
+      "Put ashes in a covered metal container at least 10 feet from buildings. They can stay hot for days."
+     ],
+     "read": [
+      {
+       "title": "Fire making",
+       "why": "Methods from matches to friction.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Fire making"
+      },
+      {
+       "title": "Fire triangle",
+       "why": "What every fire needs.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Fire triangle"
+      },
+      {
+       "title": "Ready.gov: home fires",
+       "why": "Preventing and escaping house fires.",
+       "items": [
+        "ready-gov"
+       ],
+       "q": "home fires"
+      },
+      {
+       "title": "Appropedia",
+       "why": "Efficient stoves and practical heating.",
+       "items": [
+        "appropedia"
+       ],
+       "q": "rocket stove"
+      },
+      {
+       "title": "Army survival manual",
+       "why": "Firecraft in the field.",
+       "items": [
+        "docs-survival-manuals"
+       ],
+       "doc": "ATP 3-50.21 Survival"
+      }
+     ],
+     "do": [
+      "Where it's legal, light a fire with one match, then with a ferro rod.",
+      "Light one after rain, using only what you can find or carry.",
+      "Put your practice fire out until it's cold to the touch.",
+      "Practice your home fire escape plan."
+     ],
+     "ready": "You can start a fire in poor conditions and leave it safely out."
+    },
+    {
+     "title": "Urgent home repairs",
+     "goal": "Stop damage from spreading until a proper repair is possible.",
+     "learn": [
+      "Work in this order: make it safe, stop incoming water, dry things out, secure openings, then make lasting repairs.",
+      "Take photos before cleanup for insurance or aid claims if it's safe.",
+      "Tarp a roof from a ladder or stable platform if you can, and avoid walking on it. Stay away from power lines, and don't work in wind, rain or alone.",
+      "Set ladders 1 foot out for every 4 feet of height and extend them 3 feet above the roof edge.",
+      "For a burst pipe, shut off the water and drain the line, then use a clamp or repair coupling.",
+      "To thaw a pipe, open the faucet and use a hair dryer, warm towels or a space heater. Never use an open flame.",
+      "Dry wet areas within 24 to 48 hours to limit mold. You can usually clean under about 10 square feet yourself with gloves, goggles and an N-95. Discard moldy porous materials such as carpet and ceiling tiles.",
+      "Assume a flooded home that sat closed for days has mold. Floodwater and sewage carry contamination, so avoid skin contact and get expert help for sewage cleanup.",
+      "Never mix bleach with ammonia or other cleaners.",
+      "Homes built before 1978 may have lead paint: don't dry-sand or dry-scrape it. If you suspect asbestos, leave it undisturbed and call an accredited professional."
+     ],
+     "read": [
+      {
+       "title": "Q&A: home, garden & outdoors",
+       "why": "Answers on roofs, plumbing and repairs.",
+       "items": [
+        "qa-home"
+       ],
+       "q": "emergency roof leak repair"
+      },
+      {
+       "title": "Q&A: frozen pipes",
+       "why": "Thawing and fixing frozen plumbing.",
+       "items": [
+        "qa-home"
+       ],
+       "q": "frozen pipe burst repair"
+      },
+      {
+       "title": "Indoor mold",
+       "why": "Health effects and how mold spreads.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Indoor mold"
+      },
+      {
+       "title": "Post-disaster resource library",
+       "why": "Rebuilding guides for damaged communities.",
+       "items": [
+        "post-disaster"
+       ]
+      },
+      {
+       "title": "iFixit repair guides",
+       "why": "Step-by-step repairs for appliances and devices.",
+       "items": [
+        "ifixit"
+       ]
+      },
+      {
+       "title": "Gutenberg: Technology",
+       "why": "Older books on building and trades.",
+       "items": [
+        "gutenberg-t"
+       ],
+       "q": "carpentry"
+      }
+     ],
+     "do": [
+      "Assemble a repair kit with a tarp, plastic sheeting, duct tape, screws, pipe clamps, work gloves and N-95 masks.",
+      "Cut and label plywood for your most exposed windows.",
+      "Practice shutting off and draining your plumbing.",
+      "Find out when your home was built and what that means for lead and asbestos."
+     ],
+     "ready": "You can stop a leak, secure an opening and recognize work that needs a professional."
+    }
+   ]
+  },
+  {
+   "id": "change-ark",
+   "icon": "wrench",
+   "title": "Change Ark itself",
+   "summary": "Make your own version of Ark safely, from a small wording change to a new feature, with no internet.",
+   "time": "Your first change takes minutes. Learning the code takes as long as you enjoy it.",
+   "safety": [
+    "Work in a Workshop copy. The Ark you rely on is not changed by anything you do there.",
+    "Keep a working Ark before relying on your own version in an emergency.",
+    "Checks catch many mistakes but not all of them, especially in medical, safety or data-handling code."
+   ],
+   "stages": [
+    {
+     "title": "Make your first change",
+     "goal": "See a change appear without building anything.",
+     "learn": [
+      "Open Workshop and choose Make a copy of Ark. The copy is yours and separate from the Ark you are using.",
+      "Open in editor starts Vim, the editor that comes with macOS, in Terminal. Choose a file and press Return. Press i to type and Esc to stop typing. Type :w to save, :Ex to return to the file list and :q to quit, each followed by Return.",
+      "For a fuller lesson, type vimtutor in Terminal.",
+      "Ark's screens are plain files in the web folder: index.html, app.js and style.css.",
+      "Preview interface shows those files immediately, and the preview can't change your library or saved data."
+     ],
+     "read": [
+      {
+       "title": "HTML reference",
+       "why": "What page elements mean.",
+       "items": [
+        "devdocs"
+       ],
+       "book": "devdocs_en_html"
+      },
+      {
+       "title": "CSS reference",
+       "why": "Colors, spacing and layout.",
+       "items": [
+        "devdocs"
+       ],
+       "book": "devdocs_en_css"
+      }
+     ],
+     "do": [
+      "Make a copy of Ark and open it in the editor.",
+      "In web/index.html, change the name Ark beside the logo.",
+      "Choose Preview interface, then look at Changes to see exactly what you edited."
+     ],
+     "ready": "You can change a file, preview it and see the difference."
+    },
+    {
+     "title": "Find your way around",
+     "goal": "Know where each part of Ark lives.",
+     "learn": [
+      "AGENTS.md is a short map of the project, written for people and coding agents.",
+      "web/app.js holds the screens. Each screen is a function listed in routes.",
+      "internal/server holds the server, and catalog holds sources and guides."
+     ],
+     "read": [
+      {
+       "title": "JavaScript reference",
+       "why": "Language and browser features.",
+       "items": [
+        "devdocs"
+       ],
+       "book": "devdocs_en_javascript"
+      },
+      {
+       "title": "Go documentation",
+       "why": "The language of Ark's server.",
+       "items": [
+        "devdocs"
+       ],
+       "book": "devdocs_en_go"
+      },
+      {
+       "title": "The Linux Command Line",
+       "why": "Useful for Terminal and Mac shells alike.",
+       "items": [
+        "docs-programming"
+       ],
+       "doc": "The Linux Command Line"
+      }
+     ],
+     "do": [
+      "Read AGENTS.md.",
+      "Search web/app.js for function about and change one sentence on the About screen.",
+      "Find where the Workshop route is registered in internal/server/server.go."
+     ],
+     "ready": "You can find the code behind a screen or feature."
+    },
+    {
+     "title": "Use the safety net",
+     "goal": "Try things freely because you can always return.",
+     "learn": [
+      "Save a checkpoint before each experiment. Restoring saves your current state first.",
+      "Run checks looks for JavaScript errors, Go formatting problems and failed tests.",
+      "Build and run compiles your version and starts it on a temporary library made of links, so it can't alter the real one."
+     ],
+     "read": [
+      {
+       "title": "Pro Git",
+       "why": "Version control ideas, if you want more than checkpoints.",
+       "items": [
+        "docs-programming"
+       ],
+       "doc": "Pro Git"
+      },
+      {
+       "title": "Software testing",
+       "why": "Why tests catch what reading misses.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Software testing"
+      }
+     ],
+     "do": [
+      "Save a checkpoint, break something on purpose, and restore it.",
+      "Run checks and read the result.",
+      "Choose Build and run and confirm your change works there."
+     ],
+     "ready": "You can recover from a mistake without worrying."
+    },
+    {
+     "title": "Work with Pi",
+     "goal": "Use a coding agent without giving up control.",
+     "learn": [
+      "Pi reads AGENTS.md and Ark's task instructions automatically.",
+      "Ask for one small change at a time, and say how you'll know it worked.",
+      "Review Changes after Pi finishes. If you don't understand a change, ask Pi to explain it or restore the checkpoint Ark made."
+     ],
+     "read": [
+      {
+       "title": "Code review",
+       "why": "What to look for in a change.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Code review"
+      },
+      {
+       "title": "Think Python",
+       "why": "A gentle way to learn programming basics.",
+       "items": [
+        "docs-programming"
+       ],
+       "doc": "Think Python"
+      }
+     ],
+     "do": [
+      "Choose Open Pi and ask it to add a small button.",
+      "Have Pi run sh scripts/check.sh.",
+      "Read every changed line, then keep or restore the change."
+     ],
+     "ready": "You can get useful changes from Pi and judge them yourself."
+    },
+    {
+     "title": "Share what you made",
+     "goal": "Pass improvements to other people.",
+     "learn": [
+      "Ark's own code uses the BSD Zero Clause License, so you may share or sell your version with no conditions.",
+      "Bundled tools and library content keep their own licenses, listed in THIRD_PARTY.md and About.",
+      "Say what you changed and what you tested, especially for safety information."
+     ],
+     "read": [
+      {
+       "title": "Software license",
+       "why": "What licenses allow.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Software license"
+      },
+      {
+       "title": "Open-source software",
+       "why": "How shared software grows.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Open-source software"
+      }
+     ],
+     "do": [
+      "Write a short note describing your change.",
+      "Copy your project folder to a drive.",
+      "Ask someone else to follow your note and try it."
+     ],
+     "ready": "Someone else can understand and use your work."
+    }
+   ]
+  },
+  {
+   "id": "local-coding",
+   "icon": "terminal",
+   "title": "Coding with a local AI",
+   "summary": "Use Pi and an offline model on Ark or any project, and choose a model that suits your Mac.",
+   "time": "Set up in minutes. Good habits come with practice.",
+   "safety": [
+    "Treat AI-written code as untrusted until you have read and tested it.",
+    "Pi from the Workshop is limited to its project folder and can't reach the internet unless you allow it. Allow internet only for folders and tasks you trust.",
+    "Files, comments and web pages can contain instructions aimed at an AI. Don't let it act on sensitive material without checking."
+   ],
+   "stages": [
+    {
+     "title": "Start Pi",
+     "goal": "Run a coding agent on your own computer.",
+     "learn": [
+      "Pi works in Terminal. It reads files, edits them and runs commands to complete what you ask.",
+      "In Workshop, choose a copy of Ark or Open another folder, pick a model and choose Open Pi.",
+      "Type a request and press Return. Type / to see commands, press Escape to stop the current task, and type /quit to leave."
+     ],
+     "read": [
+      {
+       "title": "Command-line interface",
+       "why": "What a terminal is.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Command-line interface"
+      },
+      {
+       "title": "The Linux Command Line",
+       "why": "Commands Pi uses and you can too.",
+       "items": [
+        "docs-programming"
+       ],
+       "doc": "The Linux Command Line"
+      }
+     ],
+     "do": [
+      "Open a small folder in Workshop.",
+      "Ask Pi to explain what is in it.",
+      "Ask it to create a short notes file."
+     ],
+     "ready": "You can start Pi and give it a simple task."
+    },
+    {
+     "title": "Choose a model",
+     "goal": "Balance capability, speed and memory.",
+     "learn": [
+      "Small assistant (Qwen 3.5 4B): 3.4 GB download, 8 GB of memory or more. It completed 10 of 15 test changes to Ark, including 1 of 3 multi-file features, averaging 43 seconds each on a Mac with plenty of memory.",
+      "Medium assistant (Qwen 3.5 9B): 6.5 GB download, 16 GB of memory or more. It completed 14 of 15 test changes to Ark, including 2 of 3 multi-file features, averaging 66 seconds each on a Mac with plenty of memory.",
+      "Medium assistant (Gemma 4 12B): 7.2 GB download, 16 GB of memory or more. It completed 9 of 15 test changes to Ark, including 1 of 3 multi-file features, averaging 175 seconds each on a Mac with plenty of memory.",
+      "Large assistant (Gemma 4 26B MoE): 18.1 GB download, 32 GB of memory or more. It completed 14 of 15 test changes to Ark, including 3 of 3 multi-file features, averaging 76 seconds each on a Mac with plenty of memory.",
+      "Best starting point: the Medium Qwen model if you have 16 GB of memory or more. With 32 GB or more, the Large model is also a strong choice and was the only one to finish all three multi-file features.",
+      "The Small model is fine for small, clearly described changes, but check its work closely. The Medium Gemma model was slower and less reliable at coding than the others, so use it for chat instead. The Extra-large model was not tested.",
+      "These results come from five small Ark tasks, three tries each, on one fast Mac with 96 GB of memory. Treat them as a guide, not a guarantee. On a Mac with less than 16 GB, Ark gives the model less working room, so expect weaker results.",
+      "Close memory-hungry apps first. A model that barely fits runs slowly and can make the whole Mac sluggish."
+     ],
+     "read": [
+      {
+       "title": "Large language model",
+       "why": "What these models are.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Large language model"
+      },
+      {
+       "title": "Random-access memory",
+       "why": "Why memory limits which models can run.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Random-access memory"
+      }
+     ],
+     "do": [
+      "Check your Mac's memory in About.",
+      "Install the largest model that comfortably fits.",
+      "Try the same small task on two models if you have room."
+     ],
+     "ready": "You know which model suits your Mac."
+    },
+    {
+     "title": "Ask well",
+     "goal": "Get better results from limited models.",
+     "learn": [
+      "Name the file or feature if you know it, and state exactly what should change.",
+      "Give one task at a time. Split larger work into steps you can test.",
+      "Tell Pi how to verify the result, such as a command to run.",
+      "If it goes in circles, stop, restore a checkpoint and ask a smaller question."
+     ],
+     "read": [
+      {
+       "title": "Prompt engineering",
+       "why": "Why wording affects results.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Prompt engineering"
+      },
+      {
+       "title": "Test-driven development",
+       "why": "Using tests to define done.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Test-driven development"
+      }
+     ],
+     "do": [
+      "Rewrite a vague request so it names a file and a test.",
+      "Ask Pi to explain its plan before it edits.",
+      "Stop one attempt and restart with a narrower request."
+     ],
+     "ready": "Your requests are specific and testable."
+    },
+    {
+     "title": "Check the work",
+     "goal": "Stay in charge of what enters your project.",
+     "learn": [
+      "Compare changes against a checkpoint and read them line by line.",
+      "Run the project's tests yourself.",
+      "Look for deleted checks, invented functions and changes unrelated to your request."
+     ],
+     "read": [
+      {
+       "title": "Code review",
+       "why": "A practical checklist.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Code review"
+      },
+      {
+       "title": "Regression testing",
+       "why": "Keeping working things working.",
+       "items": [
+        "wikipedia-maxi",
+        "wikipedia-nopic",
+        "wikipedia-top1m",
+        "wikipedia-mini",
+        "wikipedia-top"
+       ],
+       "q": "Regression testing"
+      }
+     ],
+     "do": [
+      "Find one thing in an AI change you'd do differently.",
+      "Restore a checkpoint and confirm the project returned to normal."
+     ],
+     "ready": "You can decide whether a change deserves to stay."
+    },
+    {
+     "title": "Set up your own projects",
+     "goal": "Help Pi understand other work.",
+     "learn": [
+      "Pi reads AGENTS.md in a project folder. Use it to describe the layout, rules and test command.",
+      "Skills are folders with instructions for repeated tasks. Ark's are in .agents/skills.",
+      "Keep instructions short, because local models have limited memory."
+     ],
+     "read": [
+      {
+       "title": "Pro Git",
+       "why": "Tracking your own projects.",
+       "items": [
+        "docs-programming"
+       ],
+       "doc": "Pro Git"
+      },
+      {
+       "title": "Programming documentation",
+       "why": "References for common languages.",
+       "items": [
+        "devdocs"
+       ],
+       "book": "devdocs_en_python"
+      }
+     ],
+     "do": [
+      "Write a ten-line AGENTS.md for one of your projects.",
+      "Add the command that proves the project works.",
+      "Ask Pi to follow it for a small task."
+     ],
+     "ready": "Pi can work on your project with the right context."
+    }
+   ]
+  }
+ ]
+}

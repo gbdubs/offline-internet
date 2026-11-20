@@ -1,0 +1,2667 @@
+"use strict";
+// Ark web UI — plain JavaScript, no build step, works offline.
+
+const $ = (sel, el = document) => el.querySelector(sel);
+const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
+const main = $("#main");
+const state = {
+  status: null,
+  catalog: null,
+  selection: new Set(JSON.parse(localStorage.getItem("ark.selection") || "[]")),
+  openCats: new Set(JSON.parse(localStorage.getItem("ark.openCats") || '["reference","maps","medical","survival"]')),
+  chat: JSON.parse(sessionStorage.getItem("ark.chat") || "[]"),
+  jobs: [],
+};
+
+// ---------- helpers ----------
+// Icons come from web/icons.svg; see the standard described at the top of that file.
+function ic(name, size = "") { return `<svg class="icon ${size}" aria-hidden="true"><use href="/icons.svg#i-${name}"/></svg>`; }
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function fmtBytes(n) {
+  if (!n || n < 0) return "0 MB";
+  if (n >= 1e12) return (n / 1e12).toFixed(2) + " TB";
+  if (n >= 1e9) return (n / 1e9).toFixed(n >= 1e11 ? 0 : 1) + " GB";
+  if (n >= 1e6) return Math.round(n / 1e6) + " MB";
+  return Math.max(1, Math.round(n / 1e3)) + " KB";
+}
+function fmtDuration(s) {
+  if (!isFinite(s) || s <= 0) return "";
+  if (s < 90) return Math.round(s) + " sec";
+  if (s < 5400) return Math.round(s / 60) + " min";
+  if (s < 172800) return (s / 3600).toFixed(1) + " hours";
+  return Math.round(s / 86400) + " days";
+}
+async function api(path, body) {
+  const opts = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json", "X-Ark": "1" }, body: JSON.stringify(body) };
+  const r = await fetch(path, opts);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+function toast(msg, ms = 2600) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.classList.remove("show"), ms);
+}
+function modal({ title, body, ok = "OK", cancel = "Cancel", danger = false, extra = "", extraStyle = "danger", onOk }) {
+  return new Promise(resolve => {
+    const root = $("#modal-root");
+    root.innerHTML = `<div class="modal-bg"><div class="modal"><h3>${esc(title)}</h3><div class="muted">${body}</div>
+      <div class="row">${extra ? `<button class="btn ${extraStyle}" data-a="2">${esc(extra)}</button><span class="spacer"></span>` : ""}${cancel ? `<button class="btn" data-a="0">${esc(cancel)}</button>` : ""}
+      <button class="btn ${danger ? "danger" : "primary"}" data-a="1">${esc(ok)}</button></div></div></div>`;
+    root.onclick = e => {
+      const a = e.target.dataset.a;
+      if (a === undefined && !e.target.classList.contains("modal-bg")) return;
+      if (a === "1") onOk?.(root);
+      root.innerHTML = "";
+      resolve(a === "1" ? true : a === "2" ? "extra" : false);
+    };
+  });
+}
+function saveSelection() { localStorage.setItem("ark.selection", JSON.stringify([...state.selection])); }
+function catInfo(id) { return (state.catalog?.categories || []).find(c => c.id === id) || { id, title: id, icon: "folder" }; }
+
+// ---------- router ----------
+const routes = { "": home, ask, learn, library, maps, manage, downloads, copy, land, care, phone, saved, about, help, read, related, browse, workshop, search: home };
+let currentRoute = null;
+function parseHash() {
+  const h = location.hash.replace(/^#\/?/, "");
+  const [path, qs] = h.split("?");
+  return { route: path.split("/")[0], params: new URLSearchParams(qs || "") };
+}
+// Every screen is one entry in the browser's history, so Back and Forward work
+// across the whole app. Entries are numbered to know when either is possible.
+let histAt = 0, histMax = +sessionStorage.getItem("ark.histMax") || 0, replacingEntry = false;
+const nativeReplace = history.replaceState.bind(history);
+history.replaceState = (s, t, u) => nativeReplace({ ...(history.state || {}), ...(s || {}) }, t, u);
+function goReplace(hash) { replacingEntry = true; location.replace(hash); }
+function trackHistory() {
+  const known = history.state?.ark;
+  if (known) histAt = known;
+  else {
+    if (!replacingEntry || !histAt) { histAt += 1; histMax = histAt; }
+    nativeReplace({ ...(history.state || {}), ark: histAt }, "");
+  }
+  replacingEntry = false;
+  histMax = Math.max(histMax, histAt);
+  sessionStorage.setItem("ark.histMax", histMax);
+  $("#h-back").disabled = histAt <= 1;
+  $("#h-fwd").disabled = histAt >= histMax;
+  return !!known;
+}
+$("#h-back").onclick = () => history.back();
+$("#h-fwd").onclick = () => history.forward();
+function historyKeys(e) {
+  const back = (e.metaKey && e.key === "[") || (e.altKey && e.key === "ArrowLeft"), fwd = (e.metaKey && e.key === "]") || (e.altKey && e.key === "ArrowRight");
+  if (back || fwd) { e.preventDefault(); back ? history.back() : history.forward(); }
+}
+window.addEventListener("keydown", historyKeys);
+const scrollKey = () => "ark.scroll." + histAt;
+function rememberScroll() {
+  if (!histAt) return;
+  let frac = 0;
+  try { const d = $("#frame")?.contentDocument; if (d?.body) frac = readingPlace(d).fraction; } catch {}
+  sessionStorage.setItem(scrollKey(), JSON.stringify({ y: document.scrollingElement.scrollTop, m: main.scrollTop, frac }));
+}
+function savedScroll() { try { return JSON.parse(sessionStorage.getItem(scrollKey())) || {}; } catch { return {}; } }
+
+// ---------- Appearance ----------
+const themeChoice = () => localStorage.getItem("ark.theme") || "auto";
+const darkQuery = matchMedia("(prefers-color-scheme: dark)");
+const isDark = () => themeChoice() === "dark" || (themeChoice() === "auto" && darkQuery.matches);
+function themePage(doc) {
+  doc.getElementById("ark-dark")?.remove();
+  if (!isDark() || !/html/i.test(doc.contentType || "") || !doc.body) return;
+  const win = doc.defaultView, rgb = el => (win.getComputedStyle(el).backgroundColor.match(/[\d.]+/g) || []).map(Number);
+  const bg = [doc.body, doc.documentElement].map(rgb).find(c => c.length === 3 || (c.length === 4 && c[3] > 0));
+  if (bg && 0.2126 * bg[0] + 0.7152 * bg[1] + 0.0722 * bg[2] < 90) return; // already dark
+  const style = doc.createElement("style");
+  style.id = "ark-dark";
+  style.textContent = `html{filter:invert(.9) hue-rotate(180deg)!important;background:#fff!important}
+    img:not([src*=".svg"]),picture,video,canvas,embed,object,iframe,[style*="background-image"]{filter:invert(1) hue-rotate(180deg)!important}`;
+  (doc.head || doc.documentElement).append(style);
+}
+function themeMap(frame) {
+  const win = frame.contentWindow, map = win?.__openzim_map;
+  if (!map || win.matchMedia("(prefers-color-scheme: dark)").matches === isDark() && !frame._themed) return;
+  const base = win.location.href.replace(/[#?].*$/, "").replace(/[^/]*$/, "");
+  const abs = u => !u || u.includes("://") ? u : base + u.replace(/^\.\//, "");
+  frame._themed = true;
+  map.setStyle(`${base}assets/kiwix-${isDark() ? "dark" : "light"}`, { validate: false, transformStyle: (_, t) => ({ ...t, glyphs: abs(t.glyphs), sprite: abs(t.sprite),
+    sources: Object.fromEntries(Object.entries(t.sources || {}).map(([k, v]) => [k, { ...v, ...(v.url ? { url: abs(v.url) } : {}), ...(v.tiles ? { tiles: v.tiles.map(abs) } : {}) }])) }) });
+}
+function themeSwitch() {
+  const opt = [["auto", "sliders", "Automatic"], ["light", "sun", "Light"], ["dark", "moon", "Dark"]], c = themeChoice();
+  return opt.map(([id, i, t]) => `<button data-theme-set="${id}" class="${c === id ? "on" : ""}" title="${t}" aria-label="${t}">${ic(i, "xs")}<span>${t}</span></button>`).join("");
+}
+function applyTheme() {
+  const dark = isDark();
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  document.documentElement.style.colorScheme = dark ? "dark" : "light";
+  $$(".theme-sw").forEach(el => { el.innerHTML = themeSwitch(); });
+  try { const d = $("#frame")?.contentDocument; if (d) themePage(d); } catch {}
+  const m = $("#mapf"); if (m) { try { themeMap(m); } catch {} }
+}
+darkQuery.addEventListener("change", applyTheme);
+document.addEventListener("click", e => { const b = e.target.closest("[data-theme-set]"); if (b) { localStorage.setItem("ark.theme", b.dataset.themeSet); applyTheme(); } });
+applyTheme();
+
+// Screens wait for the server before drawing, and a slow answer for a screen
+// left behind must not draw over the one the person went to. Each navigation
+// is numbered; a screen asks onScreen() when it starts, and stops after each
+// wait if another navigation has begun since.
+let navSeq = 0;
+function onScreen() { const seq = navSeq; return () => seq === navSeq; }
+
+async function render() {
+  const seq = ++navSeq;
+  rememberScroll();
+  const returning = trackHistory();
+  const { route, params } = parseHash();
+  const fn = routes[route] || home;
+  currentRoute = route;
+  const here = route === "search" || !route ? "home" : route;
+  $$(".nav-links a, .more-links a").forEach(a => a.classList.toggle("active", a.dataset.route === here));
+  $("#more-btn").classList.toggle("active", $$(".more-links a").some(a => a.dataset.route === here));
+  document.body.classList.toggle("no-tb-search", here === "home"); // the home page has its own search box
+  pageBar("");
+  showMore(false);
+  main.className = "";
+  main.onclick = null;
+  stopPolling();
+  try { await fn(params, returning); } catch (e) { if (seq === navSeq) main.innerHTML = `<div class="notice error">${esc(e.message)}</div>`; }
+  if (seq !== navSeq) return; // another screen has taken over
+  if (main.className !== "full") main.insertAdjacentHTML("afterbegin", noticesHTML());
+  if (returning) { const s = savedScroll(); document.scrollingElement.scrollTop = s.y || 0; main.scrollTop = s.m || 0; }
+  else if (!returning) { document.scrollingElement.scrollTop = 0; main.scrollTop = 0; }
+}
+function noticesHTML() {
+  return (state.status?.notices || []).filter(n => !state.status.driveMissing).map(n => `<div class="notice notice-row ${n.level === "error" ? "error" : "warn"}"><span>${esc(n.text)}</span>${n.link && state.status.local ? `<a class="btn small" href="${esc(n.link)}">${esc(n.label)}</a>` : ""}</div>`).join("");
+}
+window.addEventListener("hashchange", render);
+
+// ---------- Header ----------
+// pageBar puts a page's own controls in the header. Pages are cleared on navigation.
+function pageBar(html) { $("#tb-page").innerHTML = html; }
+function showMore(open) {
+  const m = $("#more-menu"), b = $("#more-btn");
+  m.hidden = !open;
+  b.setAttribute("aria-expanded", open ? "true" : "false");
+  if (open) $$(".theme-sw", m).forEach(el => { el.innerHTML = themeSwitch(); });
+}
+$("#more-btn").onclick = e => { e.stopPropagation(); if ($("#more-menu").hidden) showActivity(false); showMore($("#more-menu").hidden); };
+document.addEventListener("click", e => { if (!e.target.closest(".tb-more") || e.target.closest(".more-links a")) showMore(false); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !$("#more-menu").hidden) { showMore(false); $("#more-btn").focus(); }
+  // "/" or Command-K jumps to search, like most search-first apps. Maps keeps "/" for its own search.
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "") || document.activeElement?.isContentEditable;
+  const slash = e.key === "/" && !typing && !e.metaKey && !e.ctrlKey && currentRoute !== "maps", cmdK = e.metaKey && e.key === "k";
+  if (slash || cmdK) {
+    const q = document.body.classList.contains("no-tb-search") ? $("#q") : $("#tq");
+    if (q) { e.preventDefault(); q.focus(); q.select(); }
+  }
+});
+{
+  const tq = $("#tq");
+  const submit = () => { const q = tq.value.trim(); if (!q) return; tq.blur(); tq.value = ""; goSearch(freshSearch(q)); };
+  attachSuggest(tq, $("#tq-sg"), submit);
+  $("#tb-search").onsubmit = e => { e.preventDefault(); submit(); };
+}
+// ---------- Background work ----------
+// Everything Ark is doing in the background — downloads, copies, building the
+// search index, loading the AI model, starting up — behind one button in the
+// top bar, which spins while anything runs and opens to show progress and how
+// long each is expected to take.
+const activity = { items: [], timer: 0, doneAt: 0 };
+function fmtLeft(a) {
+  if (a.seconds > 0) {
+    const left = `${a.guess ? "about " : ""}${fmtDuration(a.seconds)} left`;
+    if (a.seconds < 600) return left;
+    const at = new Date(Date.now() + a.seconds * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    return `${left} · done around ${at}`;
+  }
+  if (a.state === "queued") return "Waiting its turn";
+  if (a.state === "waiting") return "Paused";
+  if (a.fraction != null) return "Estimating time…";
+  return a.elapsed > 2 ? `Running for ${fmtDuration(a.elapsed)}` : "Just started";
+}
+function activityRow(a) {
+  const pct = a.fraction != null && (a.state === "running" || a.fraction > 0) ? Math.round(a.fraction * 100) : null;
+  const size = a.unit === "bytes" && a.total ? (a.done ? `${fmtBytes(a.done)} of ${fmtBytes(a.total)}` : fmtBytes(a.total)) : "";
+  const meta = [pct != null ? `${pct}%` : "", size].filter(Boolean).join(" · ");
+  return `<div class="act-item ${esc(a.state)}">
+    <div class="act-head"><b>${esc(a.title)}</b><span class="act-time">${esc(fmtLeft(a))}</span></div>
+    ${a.detail ? `<div class="act-detail">${esc(a.detail)}</div>` : ""}
+    ${pct == null && a.state !== "running" ? "" : `<div class="act-bar ${pct == null ? "indet" : ""}" role="progressbar" aria-label="${esc(a.title)}" ${pct != null ? `aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"` : ""}><span style="width:${pct ?? 0}%"></span></div>`}
+    <div class="act-foot"><span>${esc(meta)}</span><span class="act-acts">${a.link ? `<a href="${esc(a.link)}" data-act-open>Open</a>` : ""}${a.cancel ? `<button class="linkish" data-act-stop="${esc(a.cancel)}">Stop</button>` : ""}</span></div>
+  </div>`;
+}
+function drawActivity() {
+  const items = activity.items, box = $("#tb-act"), btn = $("#act-btn"), panel = $("#act-panel");
+  const finishing = !items.length && Date.now() - activity.doneAt < 4000;
+  box.hidden = !items.length && !finishing && panel.hidden;
+  box.classList.toggle("busy", items.some(a => a.state === "running"));
+  box.classList.toggle("finished", !items.length);
+  $("#act-n").textContent = items.length > 1 ? items.length : "";
+  const first = items[0];
+  btn.dataset.tip = first ? `${first.title}${first.seconds > 0 ? ` · ${fmtLeft(first).split(" · ")[0]}` : ""}${items.length > 1 ? ` (+${items.length - 1} more)` : ""}` : "All done";
+  btn.setAttribute("aria-label", first ? `Background work: ${items.length} running` : "Background work: all done");
+  if (panel.hidden) return;
+  panel.innerHTML = `<div class="act-top"><b>${items.length ? "Working in the background" : "All done"}</b><span class="muted small">${items.length ? `${items.length} ${items.length === 1 ? "task" : "tasks"}` : ""}</span></div>
+    ${items.length ? items.map(activityRow).join("") : `<p class="muted small act-empty">Nothing is running right now.</p>`}
+    <p class="act-note small muted">Times are estimated from how fast each has gone so far.</p>`;
+}
+async function pollActivity() {
+  clearTimeout(activity.timer);
+  if (state.status && !state.status.local) return;
+  try {
+    const r = await api("/api/activity");
+    if (activity.items.length && !r.items.length) activity.doneAt = Date.now();
+    activity.items = r.items || [];
+    drawActivity();
+  } catch (e) {}
+  const open = !$("#act-panel").hidden;
+  activity.timer = setTimeout(pollActivity, activity.items.length || open ? 1500 : 5000);
+}
+function showActivity(open) {
+  const p = $("#act-panel");
+  p.hidden = !open;
+  $("#act-btn").setAttribute("aria-expanded", open ? "true" : "false");
+  if (open) { showMore(false); drawActivity(); pollActivity(); } else drawActivity();
+}
+$("#act-btn").onclick = e => { e.stopPropagation(); showActivity($("#act-panel").hidden); };
+$("#act-panel").onclick = async e => {
+  e.stopPropagation();
+  if (e.target.closest("[data-act-open]")) return showActivity(false);
+  const stop = e.target.closest("[data-act-stop]")?.dataset.actStop;
+  if (stop) { await api(`/api/jobs/${stop}/cancel`, {}).catch(err => toast(err.message)); pollActivity(); }
+};
+document.addEventListener("click", e => { if (!$("#act-panel").hidden && !e.target.closest(".tb-act")) showActivity(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#act-panel").hidden) { showActivity(false); $("#act-btn").focus(); } });
+pollActivity();
+arkLinks.watch(document); // links to the web anywhere in Ark open in Ark when they can
+
+// In the Mac app the header is the title bar: drag it to move the window, double-click to zoom.
+{
+  const native = () => window.webkit?.messageHandlers?.ark;
+  const bare = e => !e.target.closest("a, button, input, select, textarea, label, form, .more-menu, .suggest-box, [data-tip]");
+  $("#top").addEventListener("mousedown", e => { if (e.button === 0 && bare(e) && native()) native().postMessage("drag"); });
+  $("#top").addEventListener("dblclick", e => { if (bare(e) && native()) native().postMessage("zoom"); });
+}
+
+let pollTimer = null;
+function startPolling(fn, ms = 1000) { stopPolling(); pollTimer = setInterval(fn, ms); }
+function stopPolling() { clearInterval(pollTimer); pollTimer = null; }
+
+// Screens use the status Ark refreshes every few seconds, so moving between
+// them doesn't wait on the server; only the first screen fetches it.
+let statusAt = 0;
+async function currentStatus() {
+  if (state.status && Date.now() - statusAt < 15000) return;
+  await loadStatus();
+}
+async function loadStatus() {
+  try {
+    state.status = await api("/api/status");
+    statusAt = Date.now();
+    document.body.classList.toggle("remote", !state.status.local);
+    const s = state.status;
+    $("#drive-lost").hidden = !s.driveMissing;
+    const care = (s.problems || 0) + (s.updates || 0), badge = $("#care-badge");
+    badge.hidden = !care; badge.textContent = care;
+    $("#more-dot").hidden = !care && $("#jobs-badge").hidden;
+    const floating = s.mode?.state === "floating";
+    $("#nav-foot").innerHTML = `<button class="mode-pill ${floating ? "floating" : "landed"} local-only" data-mode title="What does this mean?">${ic(floating ? "sailboat" : "anchor", "sm")}${floating ? "Floating" : "Landed"}</button>
+      ${floating ? `<button class="btn small nav-eject local-only" data-eject>${ic("eject", "sm")}Eject drive</button>` : ""}
+      <div><b>${esc(s.name)}</b></div><div>${fmtBytes(s.installedBytes)} of content</div>
+      <div>${fmtBytes(s.disk?.free)} free</div>`;
+  } catch (e) { /* server restarting */ }
+}
+async function loadCatalog(force) {
+  if (!state.catalog || force) state.catalog = await api("/api/catalog");
+  return state.catalog;
+}
+setInterval(loadStatus, 5000);
+setInterval(async () => {
+  if (!state.status?.local) return;
+  try {
+    const { jobs } = await api("/api/jobs");
+    state.jobs = jobs;
+    const active = jobs.filter(j => j.state === "running" || j.state === "queued").length;
+    const b = $("#jobs-badge");
+    b.hidden = !active;
+    b.textContent = active;
+    $("#more-dot").hidden = b.hidden && $("#care-badge").hidden;
+  } catch (e) {}
+}, 2000);
+
+// ---------- Landed / Floating ----------
+function floatingBanner() {
+  const s = state.status;
+  if (!s?.local || s.mode?.state !== "floating" || sessionStorage.getItem("ark.floatingDismissed")) return "";
+  const m = s.mode;
+  const body = m.landedExists
+    ? `<b>This Ark is floating, and a landed copy is already on this computer.</b> The landed copy runs much faster.`
+    : `<b>This Ark is floating</b> on ${esc(m.volume)}. USB drives are slow, so land it on this computer for much faster search and AI. You'll also keep your own backup.`;
+  const actions = m.landedExists
+    ? `${m.canOpenLanded ? `<button class="btn primary small" data-open-landed>Open landed Ark</button>` : ""}<a class="btn small" href="#/land">Update it from this drive</a>`
+    : `<a class="btn primary small" href="#/land">Land this Ark</a>`;
+  return `<div class="notice floating-banner"><div>${body}</div><div class="row">${actions}<button class="icon-btn" data-dismiss-floating title="Dismiss">${ic("x", "sm")}</button></div></div>`;
+}
+async function explainMode() {
+  const m = state.status.mode, floating = m.state === "floating";
+  const go = await modal(floating ? {
+    title: "This Ark is floating",
+    body: `<p>It's running directly from <b>${esc(m.volume)}</b>, an external drive. Everything works, but USB drives are slow, so search and the AI assistant will lag, and unplugging the drive stops Ark.</p>
+      <p><b>Landing</b> copies Ark onto this computer. It then runs at full speed without the drive, and you keep your own backup. The drive isn't changed, so you can still pass it on.</p>`,
+    ok: m.landedExists ? "Update landed Ark" : "Land this Ark", cancel: "Not now" } : {
+    title: "This Ark is landed",
+    body: `<p>It lives on this computer's own disk, so it runs at full speed and doesn't need any external drive.</p>
+      <p>To back it up or give someone a copy, use <b>Copy to Drive</b>. That copy will be <b>floating</b> until its owner lands it on their computer.</p>`,
+    ok: "Got it", cancel: "" });
+  if (go === true && floating) location.hash = "#/land";
+}
+async function ejectThisDrive() {
+  const m = state.status.mode;
+  const ok = await modal({ title: `Eject ${m.volume}?`, body: "Ark will close and the drive will eject a few seconds later. Wait for it to disappear from Finder before unplugging.", ok: "Close Ark and eject" });
+  if (!ok) return;
+  try { await api("/api/eject", {}); main.innerHTML = `<h1>Closing…</h1><p class="muted">The drive will eject in a few seconds.</p>`; }
+  catch (e) { toast(e.message, 6000); }
+}
+document.addEventListener("click", async e => {
+  if (e.target.closest("[data-mode]")) return explainMode();
+  if (e.target.closest("[data-eject]")) return ejectThisDrive();
+  if (e.target.closest("[data-dismiss-floating]")) {
+    sessionStorage.setItem("ark.floatingDismissed", "1");
+    e.target.closest(".floating-banner").remove();
+  }
+  if (e.target.closest("[data-open-landed]")) {
+    try { await api("/api/land/open", {}); main.innerHTML = `<h1>Opening your landed Ark…</h1><p class="muted">This window will close. You can then eject this drive.</p>`; }
+    catch (err) { toast(err.message, 5000); }
+  }
+});
+
+async function land() {
+  const live = onScreen(); // see render()
+  await currentStatus();
+  if (!live()) return;
+  await loadCatalog(true);
+  if (!live()) return;
+  const s = state.status, m = s.mode;
+  if (m.state === "landed") {
+    main.innerHTML = `<h1 class="ttl">${ic("anchor", "lg")}This Ark is landed</h1>
+      <p class="muted">It lives on this computer's own disk at <code>${esc(s.root)}</code>, so search and the AI assistant run at full speed, and it doesn't need any external drive.</p>
+      <h2>Launch a floating copy</h2><p class="muted">A floating Ark is one on a USB stick or external drive. It's how you back up your Ark or pass it to someone else, who can land it on their own computer.</p>
+      <a class="btn primary" href="#/copy">Copy to a drive</a>`;
+    return;
+  }
+  landState.sel = null;
+  main.innerHTML = `<h1>${m.landedExists ? "Update your landed Ark" : "Land this Ark"}</h1>
+    <p class="muted">This Ark is floating on <b>${esc(m.volume)}</b>. Landing copies it to <code>${esc(m.landedRoot)}</code>, where it runs much faster and no longer needs the drive. Pick what to bring; you can land more any time, and the drive isn't changed.</p>
+    <div id="lwarn"></div><div class="card" id="lmeter"></div>
+    <div class="row wrap" style="margin:14px 0"><span class="muted small">Quick picks:</span>
+      <button class="btn small" data-pick="suggested">Suggested</button><button class="btn small" data-pick="all">Everything missing</button><button class="btn small" data-pick="none">Nothing new</button></div>
+    <div id="lclean"></div><div id="ljobs"></div><div id="lcats"></div><div class="actionbar" id="actionbar"></div>`;
+  main.querySelector(".row.wrap").onclick = e => {
+    const pick = e.target.dataset.pick; if (!pick) return;
+    const items = landState.plan.items.filter(landable);
+    landState.sel = new Set(pick === "none" ? [] : items.filter(i => pick === "all" || i.suggested).map(i => i.id));
+    drawLand();
+  };
+  await refreshLand();
+  if (!live()) return;
+  startPolling(drawLandJobs, 1000);
+}
+
+const landState = { plan: null, landedOpen: false, sel: null, done: "" };
+const landable = i => ["new", "partial", "update"].includes(i.status);
+async function refreshLand() {
+  const r = await api("/api/land/plan");
+  landState.plan = r.plan; landState.landedOpen = r.landedOpen;
+  const can = new Set(r.plan.items.filter(landable).map(i => i.id));
+  landState.sel = landState.sel ? new Set([...landState.sel].filter(id => can.has(id))) : new Set(r.plan.items.filter(i => i.suggested).map(i => i.id));
+  await loadStatus();
+  drawLand();
+  drawLandJobs();
+}
+function landTotals() {
+  const p = landState.plan;
+  const copy = p.items.filter(i => landState.sel.has(i.id)).reduce((a, i) => a + i.remaining, 0);
+  const total = copy + (p.appNeeded ? p.appBytes : 0);
+  return { copy, total, after: p.free - total, fits: total + p.margin <= p.free, comfy: p.free - total >= p.reserve };
+}
+// Landed items a current choice makes redundant (other flavours, covered shelves).
+function replacedItems() {
+  const items = landState.plan.items, have = i => landState.sel.has(i.id) || ["landed", "landedNewer"].includes(i.status);
+  return items.filter(old => ["landed", "landedNewer", "landedOnly"].includes(old.status)).flatMap(old => {
+    const by = items.find(o => o.id !== old.id && have(o) && ((old.group && o.group === old.group && landState.sel.has(o.id)) || (o.covers || []).includes(old.id)));
+    return by ? [{ id: old.id, title: old.title, kind: "replaced", size: old.landedSize, onDrive: old.status !== "landedOnly", reason: `Replaced by “${by.title}”.` }] : [];
+  });
+}
+function drawLand() {
+  if (currentRoute !== "land" || !$("#lmeter")) return;
+  const p = landState.plan, t = landTotals();
+  const pct = n => (100 * Math.max(0, n) / p.total).toFixed(2) + "%";
+  const other = Math.max(0, p.total - p.free - p.landedBytes);
+  $("#lwarn").innerHTML = landState.landedOpen ? `<div class="notice warn">Your landed Ark is open. Close it before landing or removing anything.</div>` : "";
+  $("#lmeter").innerHTML = `<div class="row"><b>This computer</b><span class="spacer"></span><span style="${t.fits ? "" : "color:var(--danger);font-weight:600"}">${fmtBytes(p.free)} free</span></div>
+    <div class="meter" style="margin-top:10px"><div class="used" style="width:${pct(other)}"></div><div class="ark" style="width:${pct(p.landedBytes)}"></div><div class="${t.fits ? "sel" : "over"}" style="width:${pct(Math.min(t.total, p.free))}"></div></div>
+    <div class="legend"><span><i style="background:#9b978c"></i>Other files ${fmtBytes(other)}</span><span><i style="background:var(--accent)"></i>Landed ${fmtBytes(p.landedBytes)}</span><span><i style="background:#d99a2b"></i>To land ${fmtBytes(t.total)}</span></div>`;
+  const clean = [...p.cleanup, ...replacedItems()];
+  const short = t.fits ? (t.comfy ? 0 : p.reserve - t.after) : t.total + p.margin - p.free;
+  const dahlia = state.status.tools?.dahlia;
+  $("#lclean").innerHTML = clean.length || short > 0 ? `<h2>Make room</h2><div class="card stack">
+    ${short > 0 ? `<div class="${t.fits ? "muted" : ""}">${t.fits ? `This leaves only ${fmtBytes(t.after)} free. Freeing ${fmtBytes(short)} would keep ${fmtBytes(p.reserve)} spare.` : `<b>You need ${fmtBytes(short)} more space</b> for this selection. Bring less, delete something below, or clear other files.`}</div>` : ""}
+    ${clean.map(c => `<div class="row"><div><b>${esc(c.title)}</b> <span class="pill">${fmtBytes(c.size)}</span><div class="small muted">${esc(c.reason)}</div></div><span class="spacer"></span>
+      <button class="btn small danger" data-clean="${esc(c.id)}" data-kind="${esc(c.kind)}">Delete…</button></div>`).join("")}
+    ${short > 0 ? (dahlia ? `<button class="btn" data-dahlia>Find large files with Dahlia</button>` : `<div class="small muted">To find large files, open System Settings → General → Storage.</div>`) : ""}</div>` : "";
+  const groups = {};
+  for (const i of p.items) (groups[i.category] ||= []).push(i);
+  const pills = { new: "", partial: `<span class="pill warn">Partly copied</span>`, update: `<span class="pill warn">Newer on this drive</span>`, landed: `<span class="pill ok">${ic("anchor", "xs")}Landed</span>`, landedNewer: `<span class="pill ok">${ic("anchor", "xs")}Newer version landed</span>`, landedOnly: `<span class="pill ok">${ic("anchor", "xs")}Only on this computer</span>` };
+  $("#lcats").innerHTML = !p.items.length ? `<div class="notice">This drive has only the Ark app so far. Land it, then use <b>Get Content</b> to download onto this computer.</div>` :
+    state.catalog.categories.filter(c => groups[c.id]).map(c => `<h2 class="ttl">${ic(c.icon)}${esc(c.title)}</h2>` + groups[c.id].map(i => {
+      const can = landable(i), there = !can;
+      const chosen = new Set([...landState.sel, ...p.items.filter(x => !landable(x)).map(x => x.id)]);
+      const by = can ? p.items.find(o => o.id !== i.id && chosen.has(o.id) && (o.covers || []).includes(i.id)) : null;
+      const on = landState.sel.has(i.id) && !by;
+      return `<label class="item ${on ? "selected" : ""} ${by ? "included" : ""}" ${by ? `data-tip="This is included via ${esc(by.title)}"` : ""}><input type="checkbox" data-id="${esc(i.id)}" ${on || (there && !by) ? "checked" : ""} ${can && !by ? "" : "disabled"} ${by ? "data-half" : ""}>
+        <div class="main"><div class="row"><h3>${esc(i.title)}</h3><span class="spacer"></span><span class="sz">${fmtBytes(can ? i.remaining : i.landedSize || i.size)}</span></div>
+        ${i.reason ? `<div class="desc">${esc(i.reason)}</div>` : ""}
+        <div class="meta">${i.suggested ? `<span class="pill ok">Suggested</span>` : ""}${pills[i.status]}
+          ${there ? `<button class="btn small danger" type="button" data-clean="${esc(i.id)}" data-kind="landed">Remove from this computer…</button>` : ""}</div></div></label>`;
+    }).join("")).join("");
+  markHalfChecked($("#lcats"));
+  const n = landState.sel.size, active = landState.active;
+  const what = n ? `${n} item${n > 1 ? "s" : ""}${p.appNeeded ? " and the app" : ""}` : (p.appNeeded ? "The Ark app" : "Nothing new");
+  $("#actionbar").innerHTML = `<div><b>${esc(what)}${t.total ? ` · ${fmtBytes(t.total)}` : ""}</b>
+    <div class="small muted">${!t.total ? "Everything you selected is already here." : t.fits ? `${fmtBytes(t.after)} will be left free.` : `<span style="color:var(--danger)">Doesn't fit yet: ${fmtBytes(t.total + p.margin - p.free)} too much.</span>`}</div></div>
+    <span class="spacer"></span>${p.appLanded && !p.appNeeded && !active ? `<button class="btn big" data-open-landed>Open landed Ark</button>` : ""}
+    <button class="btn primary big" id="golanding" ${t.total && t.fits && !landState.landedOpen ? "" : "disabled"}>Land</button>`;
+  $("#golanding").onclick = async () => {
+    try { await api("/api/land", { app: p.appNeeded, ids: [...landState.sel] }); landState.sel = new Set(); toast("Landing started"); drawLand(); drawLandJobs(); }
+    catch (e) { toast(e.message, 5000); }
+  };
+  $("#lcats").onchange = e => {
+    const id = e.target.dataset.id; if (!id) return;
+    const it = p.items.find(i => i.id === id);
+    if (e.target.checked) {
+      landState.sel.add(id);
+      for (const o of p.items) if (o.id !== id && landable(o) && ((it.group && o.group === it.group) || (it.covers || []).includes(o.id))) landState.sel.delete(o.id);
+    } else landState.sel.delete(id);
+    drawLand();
+  };
+  main.onclick = async e => {
+    if (e.target.closest("[data-dahlia]")) { e.preventDefault(); api("/api/tools/dahlia", {}).catch(err => toast(err.message, 5000)); return; }
+    const b = e.target.closest("[data-clean]"); if (!b) return;
+    e.preventDefault();
+    const id = b.dataset.clean, kind = b.dataset.kind;
+    const c = [...p.cleanup, ...replacedItems()].find(x => x.id === id && x.kind === kind);
+    const it = p.items.find(i => i.id === id);
+    const title = c?.title || it.title, size = c?.size ?? it.landedSize, onDrive = c ? c.onDrive : it.status !== "landedOnly";
+    const ok = await modal({ title: `Delete ${title}?`, ok: "Delete", danger: true,
+      body: `This permanently deletes ${fmtBytes(size)} from this computer. ${onDrive ? "It's still on this drive, so you can land it again." : "<b>This is the only copy Ark knows about.</b> You'd need internet or another drive to get it back."}` });
+    if (!ok) return;
+    try { await api("/api/land/remove", { id, kind: kind === "partial" ? "partial" : "landed" }); toast("Deleted"); await refreshLand(); }
+    catch (err) { toast(err.message, 5000); }
+  };
+}
+async function drawLandJobs() {
+  if (currentRoute !== "land") return;
+  let jobs;
+  try { jobs = (await api("/api/jobs")).jobs.filter(j => j.kind === "land"); } catch (e) { return; }
+  const box = $("#ljobs"); if (!box) return;
+  const live = j => j.state === "running" || j.state === "queued";
+  const active = jobs.some(live);
+  if (active !== !!landState.active) { landState.active = active; drawLand(); }
+  const done = jobs.filter(j => j.state === "done").map(j => j.key).join(",");
+  if (done !== landState.done) { landState.done = done; if (done) { await refreshLand(); return; } }
+  if (!jobs.length) { box.innerHTML = ""; return; }
+  const left = jobs.filter(live).reduce((a, j) => a + Math.max(0, (j.total || 0) - (j.done || 0)), 0);
+  const speed = jobs.filter(j => j.state === "running").reduce((a, j) => a + (j.speed || 0), 0);
+  box.innerHTML = `<h2>Landing</h2><div class="card"><div class="row"><span>${active ? `${jobs.filter(live).length} to go${speed > 0 ? ` · ${fmtBytes(speed)}/s · about ${fmtDuration(left / speed)}` : ""}` : "Nothing in progress."}</span><span class="spacer"></span><button class="btn small" data-jobclear>Clear finished</button></div>
+    ${jobs.map(j => { const pct = j.total ? 100 * j.done / j.total : 0;
+      return `<div class="job"><div class="row"><b>${esc(j.title)}</b><span class="pill ${j.state === "done" ? "ok" : j.state === "failed" ? "warn" : ""}">${{ queued: "Waiting", running: "Landing", done: ic("anchor", "xs") + "Landed", failed: "Failed", canceled: "Paused" }[j.state]}</span><span class="spacer"></span>
+        <span class="small muted">${j.total ? `${fmtBytes(j.done)} of ${fmtBytes(j.total)}` : ""}</span>
+        ${live(j) ? `<button class="btn small" data-jobcancel="${j.id}">Pause</button>` : ""}${j.state === "failed" || j.state === "canceled" ? `<button class="btn small" data-jobretry="${j.id}">${j.state === "failed" ? "Retry" : "Resume"}</button>` : ""}</div>
+        ${j.message ? `<div class="small muted">${esc(j.message)}</div>` : ""}${j.error ? `<div class="small" style="color:var(--danger)">${esc(j.error)}</div>` : ""}${live(j) ? `<div class="bar"><div style="width:${pct.toFixed(1)}%"></div></div>` : ""}</div>`; }).join("")}</div>`;
+  box.onclick = async e => {
+    const d = e.target.dataset;
+    if (d.jobcancel) await api(`/api/jobs/${d.jobcancel}/cancel`, {});
+    if (d.jobretry) await api(`/api/jobs/${d.jobretry}/retry`, {});
+    if ("jobclear" in d) await api("/api/jobs/clear", {});
+    drawLandJobs();
+  };
+}
+
+// ---------- Home / search ----------
+const KIND_INFO = {
+  article: ["Article", "book"], place: ["Place", "pin"], pdf: ["PDF", "file"], guide: ["Guide", "compass"],
+  collection: ["Collection", "library"], page: ["In Ark", "sliders"], street: ["Street", "map"],
+};
+const TYPE_CHIPS = [["article", "Articles"], ["place", "Places"], ["street", "Streets"], ["pdf", "PDFs"], ["guide", "Guides"]];
+const SORTS = [["best", "Best match"], ["az", "Title A to Z"], ["za", "Title Z to A"], ["source", "Source"], ["newest", "Newest source"], ["longest", "Longest first"]];
+const WHY_LABEL = { alias: "Also known by this name", typo: "Similar spelling", begins: "Starts with your search", section: "Matches a section" };
+const OPERATOR_RE = /(^|\s)(-?)(in|source|from|not|type|kind|is|cat|category|sort|match|scope|lang|language):("[^"]*"|\S+)/gi;
+const csv = v => (v || "").split(",").map(x => x.trim()).filter(Boolean);
+const searchDefaults = () => { try { return JSON.parse(localStorage.getItem("ark.search.keep") || "null"); } catch { return null; } };
+
+function searchFromParams(p) {
+  const s = { q: p.get("q") || "", in: csv(p.get("in")), not: csv(p.get("not")), type: csv(p.get("type")), xtype: csv(p.get("xtype")),
+    sort: p.get("sort") || "", match: p.get("match") || "", scope: p.get("scope") || "", lang: p.has("lang") ? p.get("lang") : preferredLang() };
+  if (p.get("item")) s.in.push(p.get("item"));
+  return s;
+}
+function searchQS(s, extra = {}) {
+  const u = new URLSearchParams();
+  u.set("q", s.q);
+  for (const k of ["in", "not", "type", "xtype"]) if (s[k].length) u.set(k, s[k].join(","));
+  for (const k of ["sort", "match", "scope", "lang"]) if (s[k]) u.set(k, s[k]);
+  for (const [k, v] of Object.entries(extra)) u.set(k, v);
+  return u.toString();
+}
+function goSearch(s) { location.hash = "#/search?" + searchQS(s); }
+function freshSearch(q) {
+  const keep = searchDefaults() || {};
+  return { q, in: keep.in || [], not: keep.not || [], type: keep.type || [], xtype: keep.xtype || [], sort: keep.sort || "", match: keep.match || "", scope: keep.scope || "", lang: preferredLang() };
+}
+function resultHref(r, anchor) {
+  if (r.link.startsWith("#")) return r.link;
+  return `#/read?u=${encodeURIComponent(r.link + (anchor ? "#" + anchor : ""))}&t=${encodeURIComponent(r.title)}`;
+}
+
+// Suggestions as you type. Each keystroke cancels the request before it.
+function attachSuggest(input, box, submit) {
+  let timer, ctl, items = [], at = -1;
+  const close = () => { box.hidden = true; box.innerHTML = ""; items = []; at = -1; };
+  const mark = () => $$(".sg", box).forEach((el, i) => el.classList.toggle("on", i === at));
+  const load = async () => {
+    const q = input.value.trim();
+    ctl?.abort();
+    if (!q) return close();
+    ctl = new AbortController();
+    try {
+      const r = await fetch(`/api/find?live=1&limit=7&scope=names&q=${encodeURIComponent(q)}`, { signal: ctl.signal }).then(x => x.json());
+      if (document.activeElement !== input || input.value.trim() !== q) return;
+      items = r.response.results;
+      at = -1;
+      box.innerHTML = items.map((x, i) => `<a class="sg" data-i="${i}" href="${esc(resultHref(x))}">${ic((KIND_INFO[x.kind] || KIND_INFO.article)[1], "sm")}<span class="sg-t">${esc(x.title)}</span><span class="sg-s">${esc(x.kind === "street" ? x.snippet.split(" · ")[0] : x.source)}</span></a>`).join("") +
+        `<button type="button" class="sg all">${ic("search", "sm")}Search everything for “${esc(q)}”</button>`;
+      box.hidden = false;
+    } catch {}
+  };
+  input.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(load, 70); });
+  input.addEventListener("keydown", e => {
+    if (box.hidden) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const n = items.length;
+      at = e.key === "ArrowDown" ? (at + 1 > n - 1 ? -1 : at + 1) : (at < 0 ? n - 1 : at - 1);
+      mark();
+    } else if (e.key === "Enter" && at >= 0) {
+      e.preventDefault(); const x = items[at]; close(); location.hash = resultHref(x);
+    } else if (e.key === "Escape") close();
+  });
+  input.addEventListener("blur", () => setTimeout(close, 160));
+  box.addEventListener("mousedown", e => { if (e.target.closest(".all")) { e.preventDefault(); close(); submit(); } });
+  box.addEventListener("click", close);
+  return close;
+}
+
+async function home(params) {
+  const live = onScreen(); // see render()
+  await currentStatus();
+  if (!live()) return;
+  const s = state.status;
+  const lib = await api("/api/library").catch(() => ({ books: [], docs: [] }));
+  if (!live()) return;
+  const empty = !lib.books.length && !lib.docs.length;
+  await loadCatalog().catch(() => {});
+  if (!live()) return;
+  const st = searchFromParams(params);
+  if (st.q && !empty) return searchPage(st, lib);
+  main.innerHTML = `${floatingBanner()}
+    <div class="hero"><h1>What do you need to know?</h1><p class="muted">Everything here works without the internet.</p></div>
+    <form class="searchbar" id="sf"><div class="sb-field"><input type="search" id="q" placeholder="Search ${lib.books.length} collections…" autocomplete="off" spellcheck="false" ${empty ? "disabled" : ""}><div class="suggest-box" id="sg" hidden></div></div>
+      <button class="btn primary">Search</button></form>
+    <div id="results"></div>`;
+  if (empty) {
+    $("#results").innerHTML = s?.local ? `<div class="card" style="max-width:640px;margin:20px auto;text-align:center">
+      <h2 style="margin-top:0">Your library is empty</h2>
+      <p class="muted">Choose what to download — a Pocket set fits a 64 GB USB stick, a Complete set fits 1 TB. Download while you still have internet; everything works offline afterwards.</p>
+      ${s.mode?.state === "floating" && !s.mode.landedExists
+        ? `<p class="muted">Land this Ark first, so the downloads go to this computer's faster disk instead of this drive.</p>
+           <div class="row" style="justify-content:center"><a class="btn primary big" href="#/land">Land this Ark</a><a class="btn big" href="#/manage">Download to this drive</a></div>`
+        : `<a class="btn primary big" href="#/manage">Choose content</a>`}</div>`
+      : `<div class="notice">This library has no content yet.</div>`;
+    return;
+  }
+  const submit = () => { const v = $("#q").value.trim(); if (v) goSearch(freshSearch(v)); };
+  $("#sf").onsubmit = e => { e.preventDefault(); submit(); };
+  attachSuggest($("#q"), $("#sg"), submit);
+  $("#q").focus();
+  const hasMaps = lib.books.some(b => b.category === "maps");
+  const tile = (href, icon, title, sub) => `<a class="card tile" href="${href}"><div class="t-icon">${ic(icon)}</div><h3>${title}</h3><div class="muted small">${sub}</div></a>`;
+  const recent = s?.local ? (await api("/api/saved/history?limit=25").catch(() => ({ items: [] }))).items.find(v => v.available && v.fraction > 0.03 && v.fraction < 0.97) : null;
+  if (!live()) return;
+  $("#results").innerHTML = `${recent ? `<a class="card continue" href="${readHref(recent)}">${ic("book")}<div><div class="small muted">Continue reading</div><b>${esc(recent.title)}</b><div class="small muted">${esc(recent.section || recent.book || "")} · ${Math.round(recent.fraction * 100)}% through</div></div></a>` : ""}<div class="tiles">
+    ${tile("#/ask", "message", "Ask a question", s?.llm?.models?.length ? "Your AI assistant reads the library for you" : "Add an AI model to enable")}
+    ${hasMaps ? tile("#/maps", "map", "Maps", "Offline street maps") : ""}
+    ${lib.books.some(b => b.category === "medical") ? tile("#/learn?g=first-aid", "medical", "First aid", "What to do in the first minutes") : ""}
+    ${tile("#/learn", "compass", "Learn something", "Guided paths for any subject")}
+    ${s?.local ? tile("#/saved", "bookmark", "Saved", "Bookmarks, history and conversations") : ""}
+    ${tile("#/library", "library", "Browse the library", `${lib.books.length} collections, ${lib.docs.length} documents`)}
+  </div>`;
+}
+
+let searchRun = 0;
+function librarySources(lib) {
+  const m = new Map();
+  for (const b of lib.books) if (b.itemId && !m.has(b.itemId)) m.set(b.itemId, { id: b.itemId, title: (state.catalog?.items || []).find(i => i.id === b.itemId)?.title || b.title, category: b.category || "extra" });
+  for (const d of lib.docs) if (!m.has(d.itemId)) m.set(d.itemId, { id: d.itemId, title: d.item, category: d.category || "extra" });
+  m.set("guides", { id: "guides", title: "Learning guides", category: "guides" });
+  return [...m.values()];
+}
+function titleKey(r) { return r.title.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim(); }
+function linkKey(r) { try { return decodeURIComponent(r.link.split("#")[0]).toLowerCase(); } catch { return r.link.toLowerCase(); } }
+
+// Combines fast name matches with full-text matches by rank, which needs no
+// common scale between the two. A name match on every word leads.
+function mergeSearch(st, run) {
+  const sort = st.sort || "best";
+  const byLink = new Map(), byTitle = new Map(), out = [];
+  const nameWeight = run.partial ? 0.2 : 1.5;
+  const add = (r, rank, weight) => {
+    const tk = titleKey(r) + "|" + (r.book || r.source);
+    const hit = r.why === "text" && (byLink.get(linkKey(r)) || byTitle.get(tk));
+    if (hit) { hit._rank += weight / (50 + rank); hit.snippet ||= r.snippet; if (r.why !== "text" && hit.why === "text") hit.why = r.why; return; }
+    const x = { ...r, _rank: weight / (50 + rank) };
+    byLink.set(linkKey(r), x); byTitle.set(tk, x); out.push(x);
+  };
+  run.names.forEach((r, i) => add(r, i, nameWeight));
+  run.text.forEach((r, i) => add(r, i, 1));
+  const cmp = {
+    best: (a, b) => b._rank - a._rank,
+    az: (a, b) => titleKey(a).localeCompare(titleKey(b)), za: (a, b) => titleKey(b).localeCompare(titleKey(a)),
+    source: (a, b) => a.source.localeCompare(b.source) || b._rank - a._rank,
+    newest: (a, b) => (b.updated || "").localeCompare(a.updated || "") || b._rank - a._rank,
+    longest: (a, b) => (b.size || 0) - (a.size || 0) || b._rank - a._rank,
+  }[sort] || ((a, b) => b._rank - a._rank);
+  return out.sort(cmp);
+}
+
+async function searchPage(st, lib) {
+  const live = onScreen(); // see render()
+  const id = ++searchRun;
+  const sources = librarySources(lib);
+  const catTitle = c => c === "guides" ? "Guides" : catInfo(c).title;
+  const run = { names: [], text: [], facets: { sources: [], types: [], langs: [] }, textOther: 0, nameTotal: 0, textTotal: 0, nameMore: false, offset: 0, textLoading: false, partial: false, notes: null, millis: 0, panel: false, options: false, filter: "", peeked: new Map() };
+  main.innerHTML = `${floatingBanner()}
+    <form class="searchbar s-top" id="sf"><div class="sb-field"><input type="search" id="q" value="${esc(st.q)}" autocomplete="off" spellcheck="false" aria-label="Search"><div class="suggest-box" id="sg" hidden></div></div><button class="btn primary">Search</button></form>
+    <div id="stools"></div><div id="spanel"></div><div id="smeta" class="s-meta"></div><div id="results"></div><div id="smore"></div>`;
+  const submit = () => { const v = $("#q").value.trim(); if (v) { st.q = v; goSearch(st); } };
+  $("#sf").onsubmit = e => { e.preventDefault(); closeSuggest(); submit(); };
+  const closeSuggest = attachSuggest($("#q"), $("#sg"), submit);
+  const change = fn => { fn(); goSearch(st); };
+
+  const toggleIn = (list, v) => { const i = list.indexOf(v); if (i >= 0) list.splice(i, 1); else list.push(v); };
+  const srcName = v => sources.find(x => x.id === v)?.title || (catInfo(v).title !== v ? catInfo(v).title : v);
+
+  function langOptions() {
+    const counts = Object.fromEntries(run.facets.langs.map(l => [l.id, l])), c = id => counts[id] ? ` (${counts[id].count.toLocaleString()})` : "";
+    const cur = st.lang || "en", others = run.facets.langs.filter(l => l.id !== "en");
+    if (cur !== "en" && cur !== "all" && !counts[cur]) others.push({ id: cur, title: cur });
+    return `<option value="" ${cur === "en" ? "selected" : ""}>English${c("en")}</option><option value="all" ${cur === "all" ? "selected" : ""}>All languages</option>${others.map(l => `<option value="${esc(l.id)}" ${cur === l.id ? "selected" : ""}>${esc(l.title)}${c(l.id)}</option>`).join("")}`;
+  }
+  const setLang = v => change(() => { st.lang = v; v ? localStorage.setItem("ark.lang", v) : localStorage.removeItem("ark.lang"); });
+  function drawTools() {
+    const tc = Object.fromEntries(run.facets.types.map(t => [t.id, t.count]));
+    const all = !st.type.length;
+    const scoped = st.in.length + st.not.length;
+    const active = [
+      ...st.in.map(v => ["in", v, srcName(v), ""]), ...st.not.map(v => ["not", v, srcName(v), "x"]),
+      ...st.xtype.map(v => ["xtype", v, (KIND_INFO[v] || [v])[0] + "s", "x"]),
+    ];
+    if (st.match === "exact") active.push(["match", "", "Exact words", ""]);
+    if (st.scope) active.push(["scope", "", st.scope === "names" ? "Names only" : "Full text only", ""]);
+    $("#stools").innerHTML = `<div class="s-tools">
+      <div class="s-types"><button class="chip ${all ? "active" : ""}" data-type="">All</button>${TYPE_CHIPS.map(([k, t]) =>
+        `<button class="chip ${st.type.includes(k) ? "active" : ""}" data-type="${k}" title="Click to show only these. Alt-click to leave them out.">${ic(KIND_INFO[k][1], "sm")}${t}${tc[k] ? `<span class="c">${tc[k].toLocaleString()}</span>` : ""}</button>`).join("")}</div>
+      <span class="spacer"></span>
+      <button class="btn small ${run.panel || scoped ? "on" : ""}" id="s-src">${ic("library", "sm")}Sources${scoped ? ` · ${scoped}` : ""}</button>
+      <select class="s-lang" id="s-lang" aria-label="Language">${langOptions()}</select>
+      <label class="s-sort">${ic("sliders", "sm")}<select id="s-sort" aria-label="Sort by">${SORTS.map(([k, t]) => `<option value="${k}" ${(st.sort || "best") === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+      <button class="btn small ${run.options ? "on" : ""}" id="s-opt" aria-label="Search options">${ic("question", "sm")}Options</button></div>
+      ${active.length ? `<div class="s-active">${active.map(([k, v, t, x]) => `<button class="f-chip ${x ? "out" : ""}" data-del="${k}" data-v="${esc(v)}" title="Remove this filter">${x ? "Not " : ""}${esc(t)}${ic("x", "xs")}</button>`).join("")}<button class="linkish" id="s-clear">Clear all</button></div>` : ""}`;
+    $("#s-src").onclick = () => { run.panel = !run.panel; run.options = false; drawTools(); drawPanel(); };
+    $("#s-opt").onclick = () => { run.options = !run.options; run.panel = false; drawTools(); drawPanel(); };
+    $("#s-lang").onchange = e => setLang(e.target.value);
+    $("#s-sort").onchange = e => change(() => st.sort = e.target.value === "best" ? "" : e.target.value);
+    $("#s-clear") && ($("#s-clear").onclick = () => change(() => { st.in = []; st.not = []; st.type = []; st.xtype = []; st.match = ""; st.scope = ""; }));
+    $("#stools").onclick = e => {
+      const t = e.target.closest("[data-type]");
+      if (t) return change(() => {
+        const k = t.dataset.type;
+        if (!k) { st.type = []; st.xtype = []; return; }
+        if (e.altKey) { toggleIn(st.xtype, k); st.type = st.type.filter(x => x !== k); return; }
+        st.type = st.type.length === 1 && st.type[0] === k ? [] : [k]; st.xtype = st.xtype.filter(x => x !== k);
+      });
+      const d = e.target.closest("[data-del]");
+      if (d) change(() => { const k = d.dataset.del; if (k === "match" || k === "scope") st[k] = ""; else st[k] = st[k].filter(x => x !== d.dataset.v); });
+    };
+  }
+
+  function drawPanel() {
+    const box = $("#spanel");
+    if (run.options) {
+      const keep = !!searchDefaults();
+      box.innerHTML = `<div class="card s-card"><div class="s-opts">
+        <div><b>How to match</b>
+          <label class="check"><input type="radio" name="m" value="" ${st.match ? "" : "checked"}><span>Smart: forgive typos, try related terms</span></label>
+          <label class="check"><input type="radio" name="m" value="exact" ${st.match ? "checked" : ""}><span>Exact: only the words I typed</span></label></div>
+        <div><b>Where to look</b>
+          <label class="check"><input type="radio" name="sc" value="" ${st.scope ? "" : "checked"}><span>Names and full text</span></label>
+          <label class="check"><input type="radio" name="sc" value="names" ${st.scope === "names" ? "checked" : ""}><span>Names only: instant, even on a slow drive</span></label>
+          <label class="check"><input type="radio" name="sc" value="text" ${st.scope === "text" ? "checked" : ""}><span>Full text only</span></label></div>
+        <div><b>Next time</b><label class="check"><input type="checkbox" id="s-keep" ${keep ? "checked" : ""}><span>Start new searches with these filters</span></label></div></div>
+        <details class="s-help"><summary>Type filters directly</summary><table>
+          <tr><td><code>"first aid"</code></td><td>exact phrase</td></tr><tr><td><code>bleeding -nose</code></td><td>leave out a word</td></tr>
+          <tr><td><code>tourn*</code></td><td>word beginning</td></tr><tr><td><code>=mercury</code></td><td>this exact word</td></tr>
+          <tr><td><code>title:compass</code></td><td>only in names</td></tr><tr><td><code>in:medical</code> <code>-in:gutenberg</code></td><td>choose sources or categories</td></tr>
+          <tr><td><code>type:pdf</code> <code>-type:place</code></td><td>choose kinds of result</td></tr><tr><td><code>sort:az</code></td><td>best, az, za, source, newest, longest</td></tr>
+          <tr><td><code>scope:names</code></td><td>names, text</td></tr><tr><td><code>match:exact</code></td><td>no typo matching</td></tr></table><p class="small muted">Press <kbd>/</kbd> to jump to the search box.</p></details></div>`;
+      box.onchange = e => {
+        if (e.target.name === "m") change(() => st.match = e.target.value);
+        else if (e.target.name === "sc") change(() => st.scope = e.target.value);
+        else if (e.target.id === "s-keep") { if (e.target.checked) { const { q, ...f } = st; localStorage.setItem("ark.search.keep", JSON.stringify(f)); toast("New searches will start with these filters"); } else localStorage.removeItem("ark.search.keep"); }
+      };
+      box.oninput = null; box.onclick = null;
+      return;
+    }
+    if (!run.panel) { box.innerHTML = ""; return; }
+    const counts = Object.fromEntries(run.facets.sources.map(f => [f.id, f]));
+    const f = run.filter.toLowerCase();
+    const list = sources.filter(x => !f || x.title.toLowerCase().includes(f) || x.id.includes(f));
+    const cats = [...new Set(list.map(x => x.category))].sort((a, b) => catTitle(a).localeCompare(catTitle(b)));
+    const stateOf = v => st.in.includes(v) ? "in" : st.not.includes(v) ? "out" : "";
+    const row = x => { const c = counts[x.id], s = stateOf(x.id);
+      return `<div class="s-row ${s}"><button class="s-pick" data-pick="${esc(x.id)}" title="Search only selected sources"><span class="box">${s === "in" ? ic("check", "xs") : ""}</span><span class="t">${esc(x.title)}</span></button>
+        ${c ? `<span class="c">${c.count.toLocaleString()}${c.more ? "+" : ""}</span>` : ""}<button class="s-hide" data-hide="${esc(x.id)}" title="${s === "out" ? "Include this source again" : "Leave this source out"}">${ic(s === "out" ? "plus" : "x", "xs")}</button></div>`; };
+    const had = document.activeElement?.id === "s-filter";
+    box.innerHTML = `<div class="card s-card"><div class="row"><input id="s-filter" placeholder="Filter sources…" value="${esc(run.filter)}"><span class="small muted nowrap">Tick to search only those. <span class="ix">${ic("x", "xs")}</span> leaves one out.</span></div>
+      <div class="rz-box s-groups-box" data-resize="bottom" data-resize-key="search-filters" data-resize-min="120" data-resize-max="80vh" data-resize-label="Drag to show more or fewer filters"><div class="s-groups">${cats.map(c => { const s = stateOf(c); return `<div class="s-group"><div class="s-ghead ${s}"><button class="linkish" data-pick="${esc(c)}">${esc(catTitle(c))}</button><button class="s-hide" data-hide="${esc(c)}" title="${s === "out" ? "Include this category again" : "Leave this category out"}">${ic(s === "out" ? "plus" : "x", "xs")}</button></div>${list.filter(x => x.category === c).map(row).join("")}</div>`; }).join("")}</div></div></div>`;
+    if (had) { const i = $("#s-filter"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+    box.onchange = null;
+    box.oninput = e => { if (e.target.id === "s-filter") { run.filter = e.target.value; drawPanel(); } };
+    box.onclick = e => {
+      const p = e.target.closest("[data-pick]"), h = e.target.closest("[data-hide]");
+      if (p) change(() => { const v = p.dataset.pick; toggleIn(st.in, v); st.not = st.not.filter(x => x !== v); });
+      else if (h) change(() => { const v = h.dataset.hide; toggleIn(st.not, v); st.in = st.in.filter(x => x !== v); });
+    };
+  }
+
+  function drawMeta(index) {
+    const n = run.notes || {};
+    const fix = (n.corrections || []).map(c => `<b>${esc(c.to)}</b>`).join(", ");
+    const total = Math.max(run.nameTotal, 0) + run.textTotal;
+    const bits = [];
+    if (fix) bits.push(`<div class="s-note">Showing results for ${fix}. <a href="#/search?${searchQS({ ...st, q: st.q, match: "exact" })}">Search only for “${esc(st.q)}”</a></div>`);
+    if (n.synonym) bits.push(`<div class="s-note">Also tried <b>${esc(n.synonym)}</b>, which means the same thing.</div>`);
+    if (n.didYouMean) bits.push(`<div class="s-note">Did you mean <a href="#/search?${searchQS({ ...st, q: n.didYouMean })}">${esc(n.didYouMean)}</a>?</div>`);
+    const hiddenLang = (st.lang || "en") === "en" ? run.facets.langs.filter(l => l.id !== "en").reduce((a, l) => a + l.count, 0) + run.textOther : 0;
+    if (hiddenLang) bits.push(`<div class="s-note">${hiddenLang.toLocaleString()} result${hiddenLang > 1 ? "s" : ""} in other languages hidden. <a href="#" id="s-showlang">Show all languages</a></div>`);
+    if (n.partial && !run.text.length && !run.textLoading) bits.push(`<div class="s-note">No name has all of those words. These match most of them.</div>`);
+    const ready = index && index.archives ? (index.ready < index.archives ? ` · name index ${index.ready} of ${index.archives} collections` : "") : "";
+    $("#smeta").innerHTML = bits.join("") + `<div class="row"><p class="muted small">${total ? `${total.toLocaleString()}${run.nameMore ? "+" : ""} matches` : ""}${run.millis ? ` · names in ${run.millis < 1000 ? run.millis + " ms" : (run.millis / 1000).toFixed(1) + " s"}` : ""}${run.textLoading ? ` · <span class="s-busy">searching full text…</span>` : ""}${ready}</p><span class="spacer"></span>
+      ${state.status?.llm?.models?.length ? `<a class="btn small" href="#/ask?q=${encodeURIComponent(st.q)}">${ic("message", "sm")}Ask the assistant instead</a>` : ""}</div>`;
+    const sl = $("#s-showlang"); if (sl) sl.onclick = e => { e.preventDefault(); setLang("all"); };
+  }
+
+  function drawResults() {
+    const box = $("#results");
+    // Names matching only some words of a long question are a weak guess, so
+    // wait for the full-text results rather than leading with them.
+    if (run.partial && run.textLoading && !run.text.length) { box.innerHTML = `<p class="muted">Searching the full text…</p>`; $("#smore").innerHTML = ""; return; }
+    const list = mergeSearch(st, run);
+    const shown = list.slice(0, 40 + run.offset);
+    if (!shown.length) {
+      box.innerHTML = run.textLoading ? `<p class="muted">Searching…</p>` : `<div class="s-empty"><p><b>Nothing found.</b></p><p class="muted">Try fewer words${st.in.length + st.not.length + st.type.length ? ", or remove a filter" : ""}.</p></div>`;
+      $("#smore").innerHTML = "";
+      return;
+    }
+    box.innerHTML = shown.map((r, i) => {
+      const [kindName, icon] = KIND_INFO[r.kind] || KIND_INFO.article;
+      const p = run.peeked.get(r.link) || {};
+      const snip = p.snippet || r.snippet || "";
+      const why = p.section ? `In section: ${p.section}` : r.kind === "street" && r.why !== "typo" ? "" : WHY_LABEL[r.why];
+      return `<div class="result" data-i="${i}"><a class="title" href="${esc(resultHref(r, p.anchor))}">${ic(icon, "sm")}<span>${esc(r.title)}</span></a>${why ? `<span class="why">${esc(why)}</span>` : ""}
+        <div class="src"><span>${esc(r.source)}</span>${r.kind !== "article" ? ` · ${kindName}` : ""}${(r.also || []).length ? ` · also in ${r.also.slice(0, 3).map(a => `<a href="#/read?u=${encodeURIComponent(a.link)}&t=${encodeURIComponent(r.title)}">${esc(a.source)}</a>`).join(", ")}` : ""}
+        ${r.lang ? ` · ${esc(r.lang.toUpperCase())}` : ""}${r.item && r.item !== "ark" ? `<span class="r-act">${r.link.startsWith("/kiwix/") && !r.lat ? `<a href="#/related?u=${encodeURIComponent(r.link)}&t=${encodeURIComponent(r.title)}">Related</a>` : ""}<button data-only="${esc(r.item)}">Only this source</button><button data-drop="${esc(r.item)}">Hide this source</button></span>` : ""}</div>
+        ${snip ? `<div class="snip">${r.why === "text" && !p.snippet ? esc(snip).slice(0, 320) : esc(snip)}</div>` : ""}</div>`;
+    }).join("");
+    box.onclick = e => {
+      const o = e.target.closest("[data-only]"), d = e.target.closest("[data-drop]");
+      if (o) change(() => { st.in = [o.dataset.only]; st.not = st.not.filter(x => x !== o.dataset.only); });
+      else if (d) change(() => { st.not = [...new Set([...st.not, d.dataset.drop])]; st.in = st.in.filter(x => x !== d.dataset.drop); });
+    };
+    const more = list.length > shown.length || run.nameMoreAvail || run.textMoreAvail;
+    $("#smore").innerHTML = more ? `<div class="s-morebar"><button class="btn" id="s-more">Show more</button></div>` : "";
+    if (more) $("#s-more").onclick = loadMore;
+    peekVisible(shown);
+  }
+
+  // Previews come from the pages themselves, only for what's on screen.
+  async function peekVisible(shown) {
+    const todo = shown.slice(0, 12).filter(r => !run.peeked.has(r.link) && r.link.startsWith("/kiwix/") && r.kind !== "street" && (!r.snippet || r.why === "section"));
+    let i = 0;
+    const worker = async () => {
+      while (i < todo.length && id === searchRun) {
+        const r = todo[i++];
+        run.peeked.set(r.link, {});
+        const p = await api(`/api/find/peek?link=${encodeURIComponent(r.link)}&q=${encodeURIComponent(r.why === "section" ? run.text0 || st.q : "")}`).catch(() => ({}));
+        if (id !== searchRun) return;
+        run.peeked.set(r.link, p);
+        const list = mergeSearch(st, run), at = list.findIndex(x => x.link === r.link), el = $(`.result[data-i="${at}"]`);
+        if (!el) continue;
+        if (p.snippet && !el.querySelector(".snip")) el.insertAdjacentHTML("beforeend", `<div class="snip">${esc(p.snippet)}</div>`);
+        if (p.section) { const w = el.querySelector(".why"); if (w) w.textContent = `In section: ${p.section}`; el.querySelector("a.title").href = resultHref(r, p.anchor); }
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
+  }
+
+  async function fetchNames(offset) {
+    if (st.scope === "text") return null;
+    return api(`/api/find?${searchQS(st, { limit: 40, offset })}`);
+  }
+  async function fetchText(offset) {
+    if (st.scope === "names") return;
+    run.textLoading = true; drawMeta(run.index); if (!run.names.length) drawResults();
+    const fixed = run.notes?.rewritten ? { text: run.notes.rewritten } : {};
+    const t = await api(`/api/find/text?${searchQS(st, { limit: 30, offset, ...fixed })}`).catch(e => ({ results: [], total: 0, error: e.message }));
+    if (id !== searchRun) return;
+    run.textLoading = false; run.text.push(...t.results); run.textTotal = t.total || 0; run.textOther += t.otherLanguages || 0;
+    run.textMoreAvail = t.results.length >= 30 && run.text.length < (t.total || 0);
+    drawMeta(run.index); drawResults(); drawTools();
+  }
+  async function loadMore() {
+    run.offset += 40;
+    if (run.nameMoreAvail) {
+      const r = await fetchNames(run.names.length); if (id !== searchRun || !r) return;
+      run.names.push(...r.response.results); run.nameMoreAvail = r.response.results.length >= 40;
+    }
+    drawResults();
+    if (run.textMoreAvail) fetchText(run.text.length);
+  }
+
+  drawTools(); drawPanel();
+  $("#results").innerHTML = `<p class="muted">Searching…</p>`;
+  const r = await fetchNames(0).catch(e => ({ error: e.message }));
+  if (!live()) return;
+  if (id !== searchRun) return;
+  const qi = r?.query || findLocalQuery(st);
+  // Filters typed into the box move into the controls, where they can be seen and removed.
+  if (OPERATOR_RE.test(st.q)) {
+    OPERATOR_RE.lastIndex = 0;
+    const text = st.q.replace(OPERATOR_RE, (m, sp, neg, key, val) => (key.toLowerCase() === "is" && !/^(articles?|pages?|places?|maps?|pdfs?|docs?|documents?|books?|guides?|collections?)$/i.test(val)) ? m : sp).replace(/\s+/g, " ").trim();
+    Object.assign(st, { q: text, in: [...new Set(qi.in || [])], not: [...new Set(qi.not || [])], type: [...new Set(qi.types || [])], xtype: [...new Set(qi.notTypes || [])], sort: qi.sort === "best" ? "" : qi.sort || st.sort, match: qi.match === "smart" ? "" : qi.match || st.match, scope: qi.scope === "all" ? "" : qi.scope || st.scope, lang: qi.lang === "en" ? "" : qi.lang || st.lang });
+    history.replaceState(null, "", "#/search?" + searchQS(st));
+    $("#q").value = st.q;
+    if (!st.q) { drawTools(); $("#results").innerHTML = `<p class="muted">Filters set. Type something to search.</p>`; return; }
+  }
+  OPERATOR_RE.lastIndex = 0;
+  if (r?.response) {
+    const x = r.response;
+    run.names = x.results; run.nameTotal = x.total; run.nameMore = !!x.more; run.partial = !!x.partial; run.millis = x.millis; run.index = r.index;
+    run.nameMoreAvail = x.results.length >= 40; run.text0 = r.query?.text;
+    run.facets = { sources: x.sources, types: x.types, langs: x.langs || [] }; run.notes = x;
+  }
+  drawTools(); drawPanel(); drawMeta(run.index); drawResults();
+  fetchText(0);
+}
+function findLocalQuery(st) { return { in: st.in, not: st.not, types: st.type, notTypes: st.xtype, sort: st.sort, match: st.match, scope: st.scope }; }
+window.addEventListener("keydown", e => {
+  if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "")) return;
+  const q = $("#q"); if (q) { e.preventDefault(); q.focus(); q.select(); }
+});
+
+// ---------- Reader ----------
+const stableLink = l => l.replace(/^(\/kiwix\/content\/[^/?#]+?)_\d{4}-\d{2}[a-z]?(?=[/?#]|$)/, "$1");
+function readHref(x) {
+  let h = `#/read?u=${encodeURIComponent(x.link)}&t=${encodeURIComponent(x.title || "")}`;
+  if (x.fraction) h += `&at=${x.fraction.toFixed(4)}`;
+  if (x.page) h += `&page=${x.page}`;
+  return h;
+}
+// Library pages may scroll the window or an inner panel.
+function scrollerOf(doc) {
+  const root = doc.scrollingElement || doc.documentElement;
+  if (root.scrollHeight - root.clientHeight > 40) return root;
+  let best = root, room = 0, seen = 0;
+  for (const el of doc.querySelectorAll("main,article,section,div")) {
+    if (++seen > 3000) break;
+    const r = el.scrollHeight - el.clientHeight;
+    if (r > room && /(auto|scroll)/.test(doc.defaultView.getComputedStyle(el).overflowY)) { room = r; best = el; }
+  }
+  return best;
+}
+function readingPlace(doc) {
+  const el = scrollerOf(doc), span = el.scrollHeight - el.clientHeight;
+  let section = "";
+  for (const h of doc.querySelectorAll("h1,h2,h3")) {
+    if (h.getBoundingClientRect().top > 90) break;
+    section = h.textContent.trim().slice(0, 100);
+  }
+  return { fraction: span > 0 ? Math.min(1, el.scrollTop / span) : 0, section };
+}
+// Adds side margins to pages whose text runs up against the window's edges.
+function fitPageMargins(doc) {
+  if (!/html/i.test(doc.contentType || "")) return;
+  doc.getElementById("ark-margins")?.remove();
+  const win = doc.defaultView, width = doc.documentElement.clientWidth;
+  if (!win || !width) return;
+  for (const el of doc.querySelectorAll("canvas,video,iframe,embed")) { // full-window apps manage their own space
+    const r = el.getBoundingClientRect();
+    if (r.width > width * 0.8 && r.height > win.innerHeight * 0.6) return;
+  }
+  const measure = (sel = "p,h1,h2,h3,li,dd,blockquote") => {
+    let left = Infinity, right = -Infinity, n = 0;
+    for (const el of doc.body.querySelectorAll(sel)) {
+      if (n >= 300) break;
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height || !el.textContent.trim() || (sel === "a,div,span" && el.children.length)) continue;
+      const s = win.getComputedStyle(el);
+      if (s.visibility === "hidden" || s.position === "fixed") continue;
+      left = Math.min(left, r.left + parseFloat(s.paddingLeft)); right = Math.max(right, r.right - parseFloat(s.paddingRight)); n++;
+    }
+    return { left, right, n };
+  };
+  let m = measure();
+  if (m.n < 2) m = measure("a,div,span"); // pages laid out without paragraphs
+  if (m.n < 2 || (m.left >= 8 && m.right <= width - 8)) return;
+  const style = doc.createElement("style");
+  style.id = "ark-margins";
+  style.textContent = "html body{box-sizing:border-box!important;padding-left:clamp(14px,2.5vw,28px)!important;padding-right:clamp(14px,2.5vw,28px)!important}";
+  doc.head.append(style);
+  if (measure().left < 8) style.textContent = "html{box-sizing:border-box!important;padding-left:clamp(14px,2.5vw,28px)!important;padding-right:clamp(14px,2.5vw,28px)!important}";
+}
+// Links inside a page become ordinary Ark navigation, so Back and Forward treat
+// them like everything else. Coordinates open on Ark's own map.
+function routeFrameLinks(doc, pageTitle) {
+  doc.addEventListener("keydown", historyKeys);
+  doc.addEventListener("click", e => {
+    const a = e.target.closest?.("a[href]");
+    if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || a.hasAttribute("download")) return;
+    const g = parseGeo(a.getAttribute("href"));
+    if (g) {
+      e.preventDefault(); e.stopPropagation();
+      if (a.dataset.zoom) g.zoom = +a.dataset.zoom;
+      const listing = a.closest(".vcard, .h-card")?.querySelector(".fn, .org, .listing-name, .p-name");
+      g.label ||= listing?.textContent.trim() || pageTitle() || "";
+      location.hash = geoHash(g);
+      return;
+    }
+    const target = a.getAttribute("target");
+    if (target && !/^_(self|top|parent)$/i.test(target)) return;
+    let url; try { url = new URL(a.href, doc.baseURI); } catch { return; }
+    if (url.origin !== location.origin || !/^\/(kiwix\/content|files)\//.test(url.pathname)) return;
+    const here = doc.defaultView.location;
+    e.preventDefault();
+    if (url.pathname === here.pathname && url.search === here.search) {
+      if (url.hash) (doc.getElementById(decodeURIComponent(url.hash.slice(1))) || doc.getElementsByName(decodeURIComponent(url.hash.slice(1)))[0])?.scrollIntoView();
+      return;
+    }
+    location.hash = `#/read?u=${encodeURIComponent(url.pathname + url.search + url.hash)}&t=${encodeURIComponent(a.textContent.trim().slice(0, 120))}`;
+  }, true);
+}
+async function read(params, returning) {
+  const live = onScreen(); // see render()
+  const u = params.get("u");
+  if (!u || !(u.startsWith("/kiwix/") || u.startsWith("/files/"))) { location.hash = "#/"; return; }
+  const at = parseFloat(params.get("at") || ""), page = +params.get("page") || 0, isDoc = u.startsWith("/files/"), local = state.status?.local;
+  const spot = mapSpotFromLink(u);
+  if (spot) { goReplace("#/maps?" + new URLSearchParams({ ...spot, label: params.get("t") || "" })); return; }
+  main.className = "full";
+  // The article's controls live in the header, beside its title.
+  const shellLink = (link, title) => `/#/read?${new URLSearchParams({ u: link, t: title || "" })}`;
+  pageBar(`<span class="tb-title" id="rt">${esc(params.get("t") || "")}</span><button class="btn small tb-pill" id="resume" hidden>Continue where you left off</button><span class="grow"></span>
+    ${isDoc ? "" : `<a class="tb-icon" id="rel" data-tip="Related pages" aria-label="Related pages">${ic("link")}</a><a class="tb-icon" id="srcb" data-tip="Browse this source" aria-label="Browse this source">${ic("list")}</a>`}
+    ${local ? `<button class="tb-icon" id="mark" data-tip="Bookmark" aria-label="Bookmark">${ic("bookmark")}</button>` : ""}
+    ${state.status?.llm?.models?.length && !isDoc ? `<button class="tb-icon" id="askthis" data-tip="Ask about this page" aria-label="Ask about this page">${ic("message")}</button>` : ""}
+    <a class="tb-icon" id="newtab" href="${esc(shellLink(u, params.get("t")))}" target="_blank" data-tip="Open in new window" aria-label="Open in new window">${ic("window")}</a>`);
+  main.innerHTML = `<div class="reader"><iframe id="frame" title="Page" src="${esc(page ? `${u}#page=${page}` : u)}"></iframe></div>`;
+  const backTo = returning ? savedScroll().frac || 0 : 0;
+  const frame = $("#frame"), cur = { link: u, title: params.get("t") || "" };
+  let marks = local ? (await api("/api/saved/bookmarks").catch(() => ({ items: [] }))).items : [];
+  if (!live()) return;
+  const markFor = () => marks.find(m => stableLink(m.link) === stableLink(cur.link));
+  const paintMark = () => { const b = $("#mark"); if (!b) return; const on = !!markFor(); b.classList.toggle("on", on); b.dataset.tip = on ? "Bookmarked: edit" : "Bookmark"; };
+  let first = true, lastSent = 0, seenDoc = null;
+  const onFrame = async () => {
+    let doc;
+    try { doc = frame.contentDocument; cur.link = frame.contentWindow.location.pathname + frame.contentWindow.location.search; } catch (e) { doc = null; }
+    if (doc && doc === seenDoc) return; // this page has already been set up
+    seenDoc = doc;
+    if (doc?.title) { cur.title = doc.title; $("#rt").textContent = doc.title; }
+    $("#newtab").href = shellLink(cur.link, cur.title);
+    if (!isDoc) {
+      $("#rel").href = `#/related?u=${encodeURIComponent(cur.link)}&t=${encodeURIComponent(cur.title)}`;
+      const m = /^\/kiwix\/content\/([^/]+)/.exec(cur.link);
+      $("#srcb").href = m ? `#/browse?book=${encodeURIComponent(m[1])}&at=${encodeURIComponent(cur.title)}` : "#/library";
+    }
+    paintMark();
+    if (local) api("/api/saved/history", { link: cur.link, title: cur.title }).catch(() => {});
+    const textDoc = doc && doc.documentElement && !isDoc;
+    if (textDoc) {
+      const moveTo = f => { const el = scrollerOf(doc); el.scrollTop = f * (el.scrollHeight - el.clientHeight); };
+      if (first && (at > 0 || backTo > 0)) setTimeout(() => moveTo(at || backTo), 60);
+      else if (local) {
+        const p = await api("/api/saved/place?link=" + encodeURIComponent(cur.link)).catch(() => null), r = $("#resume");
+        if (p?.found && p.place.fraction > 0.03 && p.place.fraction < 0.97 && r) { r.hidden = false; r.onclick = () => { moveTo(p.place.fraction); r.hidden = true; }; }
+      }
+      if (local) doc.addEventListener("scroll", () => {
+        if (Date.now() - lastSent < 2500) return;
+        lastSent = Date.now();
+        api("/api/saved/place", { link: cur.link, ...readingPlace(doc) }).catch(() => {});
+      }, true);
+    }
+    first = false;
+  };
+  // Each page gets margins and map links as soon as it can be read.
+  const prepared = new WeakMap();
+  const prepare = () => {
+    let doc;
+    try { doc = frame.contentDocument; } catch { return; }
+    if (!doc?.body || doc.readyState === "loading" || doc.URL === "about:blank" || isDoc) return;
+    const stage = doc.readyState === "complete" ? 2 : 1, was = prepared.get(doc) || 0;
+    if (was >= stage) return;
+    prepared.set(doc, stage);
+    if (!was) { routeFrameLinks(doc, () => cur.title); arkFind.watch(doc); arkLinks.watch(doc); arkInspect.watch(doc); }
+    fitPageMargins(doc);
+    themePage(doc);
+  };
+  startPolling(prepare, 120);
+  frame.onload = () => { prepare(); onFrame(); };
+  if (frame.contentDocument?.readyState === "complete" && frame.contentWindow.location.href !== "about:blank") onFrame();
+  const mb = $("#mark");
+  if (mb) mb.onclick = async () => {
+    const existing = markFor(); let place = { fraction: 0, section: "" };
+    try { if (!isDoc) place = readingPlace(frame.contentDocument); } catch (e) {}
+    let note = existing?.note || "", pg = existing?.page || page || "";
+    const { folders = [] } = await api("/api/saved/bookmarks").catch(() => ({}));
+    let folder = existing?.folder ?? (localStorage.getItem("ark.lastFolder") || "");
+    if (!folders.some(f => f.id === folder)) folder = "";
+    const kids = (id, d) => folders.filter(f => (f.parent || "") === id).map(f => `<option value="${esc(f.id)}" ${f.id === folder ? "selected" : ""}>${"\u00a0\u00a0".repeat(d)}${esc(f.name)}</option>` + kids(f.id, d + 1)).join("");
+    const r = await modal({ title: existing ? "Edit bookmark" : "Save bookmark", ok: "Save", extra: existing ? "Remove" : "",
+      body: `<p><b>${esc(cur.title)}</b>${place.section ? `<br>${esc(place.section)}` : ""}${place.fraction ? `<br>${Math.round(place.fraction * 100)}% through` : ""}</p>
+        ${isDoc ? `<label class="fld">Page you're on<input type="number" min="1" id="bm-page" value="${esc(pg)}"></label>` : ""}
+        <label class="fld">Folder<select id="bm-folder"><option value="">No folder</option>${kids("", 0)}</select></label>
+        <label class="fld">Note (optional)<textarea id="bm-note" rows="2">${esc(note)}</textarea></label>`,
+      onOk: root => { note = $("#bm-note", root).value; pg = +($("#bm-page", root)?.value || 0); folder = $("#bm-folder", root).value; } });
+    if (r === "extra") { await api("/api/saved/bookmarks/remove", { id: existing.id }); marks = marks.filter(m => m !== existing); toast("Bookmark removed"); }
+    else if (r === true) {
+      const saved = await api("/api/saved/bookmarks", { id: existing?.id || "", link: cur.link, title: cur.title, section: place.section, fraction: place.fraction, page: pg || 0, note, folder });
+      localStorage.setItem("ark.lastFolder", folder);
+      marks = [saved, ...marks.filter(m => m !== existing)]; toast("Bookmark saved");
+    }
+    paintMark();
+  };
+  const ab = $("#askthis");
+  if (ab) ab.onclick = () => { location.hash = `#/ask?ctx=${encodeURIComponent(cur.link)}&ctxt=${encodeURIComponent(cur.title)}`; };
+}
+
+// ---------- Related articles and browsing ----------
+const preferredLang = () => localStorage.getItem("ark.lang") || "";
+function listRow(r, current) {
+  const [kind, icon] = KIND_INFO[r.kind] || KIND_INFO.article;
+  return `<div class="list-row ${current ? "on" : ""}">${ic(icon, "sm")}<div class="grow"><a href="${esc(resultHref(r))}">${esc(r.title)}</a>${r.snippet ? `<div class="small muted clip">${esc(r.snippet)}</div>` : ""}</div>${r.source && r.showSource ? `<span class="small muted nowrap">${esc(r.source)}</span>` : ""}${r.link.startsWith("/kiwix/") && !r.lat ? `<a class="list-rel" href="#/related?u=${encodeURIComponent(r.link)}&t=${encodeURIComponent(r.title)}" title="See what's connected to this">${ic("link", "xs")}</a>` : ""}</div>`;
+}
+async function related(params) {
+  const live = onScreen(); // see render()
+  await currentStatus();
+  if (!live()) return;
+  const u = params.get("u") || "", t = params.get("t") || "", lang = preferredLang();
+  const q = new URLSearchParams({ link: u, title: t, lang });
+  main.innerHTML = `<a class="backlink" href="#/read?u=${encodeURIComponent(u)}&t=${encodeURIComponent(t)}">${ic("arrow-left", "sm")}Back to the article</a><h1 style="margin-top:8px">${esc(t || "Related")}</h1><div id="relsrc" class="muted"></div><div id="rel"><p class="muted">Looking for connections…</p></div><div id="relm"></div>`;
+  const r = await api("/api/related?" + q), l = r.links, box = $("#rel");
+  if (!live()) return;
+  if (!box) return;
+  const title = r.title || t;
+  $("h1", main).textContent = title;
+  if (l.book) $("#relsrc").innerHTML = `From <a href="#/browse?book=${encodeURIComponent(l.book)}&at=${encodeURIComponent(title)}">${esc(l.source)}</a>`;
+  const section = (head, sub, items) => items.length ? `<h2>${esc(head)}</h2>${sub ? `<p class="muted small">${sub}</p>` : ""}<div class="card list-card">${items.map(x => listRow(x)).join("")}</div>` : "";
+  const more = l.linkedFromTotal > l.linkedFrom.length ? `${l.linkedFromTotal.toLocaleString()} pages link here. These are the most prominent.` : "";
+  box.innerHTML = section("Pages that link here", more, l.linkedFrom) + section("Linked from this page", "", l.linksTo) +
+    section("Same topic elsewhere", "", r.sameTopic.map(x => ({ ...x, showSource: true }))) +
+    (l.nearby.length ? `<h2>Next to it in ${esc(l.source)}</h2><div class="card list-card">${l.nearby.map(x => listRow(x)).join("")}</div><a class="btn small" style="margin-top:8px" href="#/browse?book=${encodeURIComponent(l.book)}&at=${encodeURIComponent(title)}">${ic("list", "sm")}Browse all of ${esc(l.source)}</a>` : "") +
+    (l.found && !l.linksKnown ? `<div class="notice" style="margin-top:12px">Links between pages are still being indexed for this collection.</div>` : "");
+  const m = $("#relm"); m.innerHTML = `<p class="muted small">Searching the full text for mentions…</p>`;
+  const x = await api("/api/related/mentions?" + q).catch(() => ({ results: [] }));
+  if (!live()) return;
+  if ($("#relm") === m) m.innerHTML = section("Mentioned in", x.total > x.results.length ? `About ${x.total.toLocaleString()} pages mention this.` : "", x.results.map(y => ({ ...y, showSource: true })));
+}
+async function browse(params) {
+  const live = onScreen(); // see render()
+  await currentStatus();
+  if (!live()) return;
+  const lib = await api("/api/library"), book = params.get("book");
+  if (!live()) return;
+  if (!book) {
+    main.innerHTML = `<h1>Browse</h1><div class="card list-card">${lib.books.map(b => `<div class="list-row">${ic("library", "sm")}<a class="grow" href="#/browse?book=${encodeURIComponent(b.name)}">${esc(b.title)}</a></div>`).join("")}</div>`;
+    return;
+  }
+  const at = params.get("at") || "", pos = params.get("pos") || "", lang = preferredLang();
+  const p = await api("/api/browse?" + new URLSearchParams({ book, at, pos, lang, limit: 60 }));
+  if (!live()) return;
+  const info = lib.books.find(b => b.name === book);
+  const go = o => `#/browse?` + new URLSearchParams({ book, ...o });
+  const pager = `<div class="row browse-pager">${p.prev >= 0 ? `<a class="btn small" href="${go({ pos: p.prev })}">${ic("arrow-left", "sm")}Previous</a>` : ""}<span class="spacer"></span>${p.next >= 0 ? `<a class="btn small" href="${go({ pos: p.next })}">Next${ic("arrow-right", "sm")}</a>` : ""}</div>`;
+  const wanted = at.toLowerCase();
+  main.innerHTML = `<h1>${esc(info?.title || p.source || book)}</h1><p class="muted">${info?.link ? `<a href="#/read?u=${encodeURIComponent(info.link + "/")}&t=${encodeURIComponent(info.title)}">Open its home page</a> · ` : ""}${p.total ? `${p.total.toLocaleString()} entries` : ""}</p>
+    <form id="bf" class="searchbar s-top"><input type="search" id="bq" placeholder="Jump to a title…" value="${esc(at)}" autocomplete="off" aria-label="Jump to a title"><button class="btn">Jump</button><button class="btn" type="button" id="brs">Search inside</button></form>
+    <div class="az">${"#ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(c => `<a href="${go({ at: c === "#" ? "0" : c })}">${c}</a>`).join("")}</div>
+    ${p.items.length ? pager + `<div class="card list-card">${p.items.map(x => listRow(x, wanted && x.title.toLowerCase() === wanted)).join("")}</div>` + pager : `<div class="notice">${p.total ? "Nothing here in your chosen language." : "This collection is still being indexed, or has nothing to list."}</div>`}`;
+  $("#bf").onsubmit = e => { e.preventDefault(); location.hash = go({ at: $("#bq").value.trim() }); };
+  $("#brs").onclick = () => { const v = $("#bq").value.trim(); if (v) location.hash = "#/search?" + new URLSearchParams({ q: v, in: book }); else $("#bq").focus(); };
+}
+
+// ---------- Saved ----------
+function whenText(iso) { const d = new Date(iso), t = new Date(); return d.toDateString() === t.toDateString() ? d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: d.getFullYear() === t.getFullYear() ? undefined : "numeric" }); }
+async function saved(params) {
+  const live = onScreen(); // see render()
+  await currentStatus();
+  if (!live()) return;
+  const tab = params.get("tab") || "bookmarks", q = params.get("q") || "";
+  const tabs = [["bookmarks", "Bookmarks", "bookmark"], ["history", "History", "clock"], ["chats", "Conversations", "message"]];
+  main.innerHTML = `<h1>Saved</h1><p class="muted">Stored on this Ark only. Copies you make for other people don't include any of this.</p>
+    <div class="tabs">${tabs.map(([id, t, i]) => `<a class="chip ${id === tab ? "active" : ""}" href="#/saved?tab=${id}">${ic(i, "sm")}${t}</a>`).join("")}</div><div id="sv"></div>`;
+  const box = $("#sv");
+  const row = (href, title, sub, id, off) => `<div class="res">${ic("file", "sm")}<div class="grow">${off ? `<b class="muted">${esc(title)}</b>` : `<a href="${href}"><b>${esc(title)}</b></a>`}<div class="small muted">${esc(sub)}</div></div><button class="icon-btn" data-del="${esc(id)}" title="Remove">${ic("trash", "sm")}</button></div>`;
+  const place = x => [x.section, x.page ? `page ${x.page}` : "", x.fraction > 0.03 ? `${Math.round(x.fraction * 100)}% through` : ""].filter(Boolean);
+  if (tab === "bookmarks") {
+    const { items, folders } = await api("/api/saved/bookmarks");
+    const cur = params.get("f") || "all", open = folders.find(f => f.id === cur);
+    const kids = id => folders.filter(f => (f.parent || "") === id);
+    const under = id => [id, ...kids(id).flatMap(f => under(f.id))];
+    const count = id => { const s = new Set(under(id)); return items.filter(b => s.has(b.folder || "")).length; };
+    const link = (id, label, n, depth = 0, icon = "folder") => `<a class="fold ${cur === id ? "on" : ""}" data-drop="${esc(id)}" style="padding-left:${8 + depth * 14}px" href="#/saved?tab=bookmarks&f=${encodeURIComponent(id)}">${ic(icon, "sm")}<span class="grow">${esc(label)}</span><span class="small muted">${n}</span></a>`;
+    const tree = (id, d) => kids(id).map(f => link(f.id, f.name, count(f.id), d) + tree(f.id, d + 1)).join("");
+    const opts = (sel, skip = "") => { const walk = (id, d) => kids(id).filter(f => f.id !== skip).map(f => `<option value="${esc(f.id)}" ${f.id === sel ? "selected" : ""}>${"  ".repeat(d)}${esc(f.name)}</option>` + walk(f.id, d + 1)).join(""); return walk("", 0); };
+    const shown = cur === "all" ? items : cur === "none" ? items.filter(b => !b.folder) : items.filter(b => new Set(under(cur)).has(b.folder || ""));
+    const pathOf = id => { const f = folders.find(x => x.id === id); return f ? [...(f.parent ? pathOf(f.parent) : []), f.name] : []; };
+    box.innerHTML = `<div class="marks"><aside class="folds" data-resize="right" data-resize-key="saved-folders" data-resize-min="150" data-resize-max="45%" data-resize-label="Drag to change the width of the folder list">${link("all", "All bookmarks", items.length, 0, "bookmark")}${link("none", "Not in a folder", items.filter(b => !b.folder).length, 0, "file")}${tree("", 0)}<button class="btn small" id="newf">${ic("plus", "sm")}New folder</button></aside>
+      <div class="grow marks-main">${open ? `<div class="row"><h2 class="ttl" style="margin:0">${ic("folder")}${esc(pathOf(open.id).join(" / "))}</h2><span class="spacer"></span><button class="btn small" id="subf">New folder inside</button><button class="btn small" id="renf">Rename</button><button class="btn small" id="delf">Delete</button></div>` : ""}
+      ${shown.length ? `<div class="card">${shown.map(b => `<div class="res mark" draggable="true" data-id="${esc(b.id)}">${ic("file", "sm")}<div class="grow">${b.available ? `<a href="${readHref(b)}"><b>${esc(b.title)}</b></a>` : `<b class="muted">${esc(b.title)}</b>`}<div class="small muted">${esc([b.book, ...place(b), whenText(b.at), b.note, b.available ? "" : "Not in this library"].filter(Boolean).join(" · "))}</div></div>
+        <select class="mv" aria-label="Move to folder"><option value="">${folders.length ? "No folder" : "No folders yet"}</option>${opts(b.folder || "")}</select><button class="icon-btn" data-del="${esc(b.id)}" title="Remove">${ic("x", "sm")}</button></div>`).join("")}</div>` : `<div class="card muted">${items.length ? "Nothing in this folder yet. Drag a bookmark here, or use the menu beside it." : "Open any article and press Bookmark to save your place."}</div>`}</div></div>`;
+    const ask = async (title, value) => { let name = null; const ok = await modal({ title, ok: "Save", body: `<label class="fld">Name<input id="fn" value="${esc(value)}"></label>`, onOk: r => { name = $("#fn", r).value; } }); return ok === true ? name?.trim() : ""; };
+    const addIn = async parent => { const name = await ask("New folder", ""); if (name) { const f = await api("/api/saved/folders", { name, parent }); location.hash = `#/saved?tab=bookmarks&f=${f.id}`; } };
+    $("#newf").onclick = () => addIn("");
+    if (open) {
+      $("#subf").onclick = () => addIn(open.id);
+      $("#renf").onclick = async () => { const name = await ask("Rename folder", open.name); if (name) { await api("/api/saved/folders", { ...open, name }); saved(params); } };
+      $("#delf").onclick = async () => { if (await modal({ title: `Delete “${open.name}”?`, body: `Its bookmarks and folders move up one level. Nothing else is deleted.`, ok: "Delete", danger: true })) { await api("/api/saved/folders/remove", { id: open.id }); location.hash = `#/saved?tab=bookmarks${open.parent ? "&f=" + open.parent : ""}`; } };
+    }
+    const move = async (id, folder) => { await api("/api/saved/bookmarks/move", { ids: [id], folder: folder === "none" || folder === "all" ? "" : folder }); saved(params); };
+    box.onchange = e => { if (e.target.classList.contains("mv")) move(e.target.closest("[data-id]").dataset.id, e.target.value); };
+    box.ondragstart = e => { const r = e.target.closest?.("[data-id]"); if (r) e.dataTransfer.setData("text/ark-mark", r.dataset.id); };
+    box.ondragover = e => { const f = e.target.closest(".fold"); if (f) { e.preventDefault(); f.classList.add("over"); } };
+    box.ondragleave = e => e.target.closest?.(".fold")?.classList.remove("over");
+    box.ondrop = e => { const f = e.target.closest(".fold"), id = e.dataTransfer.getData("text/ark-mark"); if (f && id) { e.preventDefault(); move(id, f.dataset.drop); } };
+    box.onclick = async e => { const b = e.target.closest("[data-del]"); if (b) { await api("/api/saved/bookmarks/remove", { id: b.dataset.del }); saved(params); } };
+  } else if (tab === "history") {
+    const h = await api(`/api/saved/history?q=${encodeURIComponent(q)}`);
+    box.innerHTML = `<div class="row wrap" style="margin-bottom:10px"><form id="hf" class="grow"><input type="search" id="hq" placeholder="Search history" value="${esc(q)}"></form>
+      <label class="check"><input type="checkbox" id="hk" ${h.keep ? "checked" : ""}><span>Keep history</span></label><button class="btn small" id="hc">Clear history</button></div>
+      ${h.items.length ? `<div class="card">${h.items.map(v => row(readHref(v), v.title || v.link, [v.book, ...place(v), whenText(v.at), v.available ? "" : "Not in this library"].filter(Boolean).join(" · "), v.id, !v.available)).join("")}</div>` : `<div class="card muted">Pages you read will appear here.</div>`}`;
+    $("#hf").onsubmit = e => { e.preventDefault(); location.hash = `#/saved?tab=history&q=${encodeURIComponent($("#hq").value)}`; };
+    $("#hk").onchange = e => api("/api/saved/history/settings", { keep: e.target.checked });
+    $("#hc").onclick = async () => { if (await modal({ title: "Clear all history?", body: "This also forgets your place in every article. Bookmarks and conversations stay.", ok: "Clear", danger: true })) { await api("/api/saved/history/clear", {}); saved(params); } };
+    box.onclick = async e => { const b = e.target.closest("[data-del]"); if (b) { await api("/api/saved/history/remove", { id: b.dataset.del }); saved(params); } };
+  } else {
+    const { items } = await api("/api/conversations");
+    box.innerHTML = items.length ? `<div class="card">${items.map(c => row(`#/ask?c=${c.id}`, c.title, `${whenText(c.updated)} · ${c.messages} messages`, c.id)).join("")}</div>` : `<div class="card muted">Conversations from Ask will appear here.</div>`;
+    box.onclick = async e => { const b = e.target.closest("[data-del]"); if (b) { await api(`/api/conversations/${b.dataset.del}/delete`, {}); saved(params); } };
+  }
+}
+
+// ---------- Library ----------
+async function library() {
+  const live = onScreen(); // see render()
+  await currentStatus();
+  if (!live()) return;
+  await loadCatalog().catch(() => {});
+  if (!live()) return;
+  const lib = await api("/api/library");
+  if (!live()) return;
+  const groups = {};
+  for (const b of lib.books) (groups[b.category || "extra"] ||= { books: [], docs: [] }).books.push(b);
+  for (const d of lib.docs) (groups[d.category || "extra"] ||= { books: [], docs: [] }).docs.push(d);
+  const order = (lib.categories || []).map(c => c.id);
+  const keys = Object.keys(groups).sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  const closed = new Set(JSON.parse(localStorage.getItem("ark.libClosed") || "[]"));
+  const saveClosed = () => localStorage.setItem("ark.libClosed", JSON.stringify([...closed]));
+  const st = state.status;
+  const bookCard = b => `<div class="book-wrap" data-find="${esc(`${b.title} ${b.summary} ${b.tags || ""} ${b.name}`.toLowerCase())}"><a class="card book" href="#/read?u=${encodeURIComponent(b.link + "/")}&t=${encodeURIComponent(b.title)}">
+      <img src="${esc(b.icon)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><h3>${esc(b.title)}</h3><p>${esc(b.summary)}</p></div></a>
+      <a class="book-browse" href="#/browse?book=${encodeURIComponent(b.name)}" title="List everything in this collection">${ic("list", "xs")}Browse</a></div>`;
+  const docCard = d => `<div class="book-wrap" data-find="${esc(`${d.title} ${d.item}`.toLowerCase())}"><a class="card book" href="#/read?u=${encodeURIComponent(d.link)}&t=${encodeURIComponent(d.title)}">
+      <div class="bi">${ic("file")}</div><div><h3>${esc(d.title)}</h3><p>${esc(d.item)} · ${fmtBytes(d.size)}</p></div></a></div>`;
+  main.innerHTML = `<h1>Library</h1><p class="muted">${lib.books.length} collections and ${lib.docs.length} documents on <b>${esc(st?.name)}</b>.</p>
+    ${st?.kiwix?.error ? `<div class="notice warn">${esc(st.kiwix.error)}</div>` : ""}
+    ${Object.entries(st?.kiwix?.bad || {}).map(([f, m]) => `<div class="notice error"><b>${esc(f)}</b>: ${esc(m)}</div>`).join("")}
+    ${keys.length ? `<div class="lib-tools"><input type="search" id="libq" placeholder="Find a collection by name or subject…" autocomplete="off" aria-label="Find in library"><button class="btn small" id="libtoggle"></button></div><p class="muted small" id="libnone" hidden>Nothing in your library matches that.</p>`
+      : `<div class="notice">Nothing here yet. ${st?.local ? `<a href="#/manage">Choose content to download →</a>` : ""}</div>`}
+    ${keys.map(k => {
+      const c = catInfo(k), n = groups[k].books.length + groups[k].docs.length;
+      return `<details class="lib-sec" data-cat="${esc(k)}" data-title="${esc(c.title.toLowerCase())}" ${closed.has(k) ? "" : "open"}><summary><span class="chev">${ic("chevron", "sm")}</span>${ic(c.icon)}<span class="lib-t">${esc(c.title)}</span><span class="muted small lib-n">${n}</span></summary>
+        <div class="grid">${groups[k].books.map(bookCard).join("")}${groups[k].docs.map(docCard).join("")}</div></details>`;
+    }).join("")}
+    ${(lib.apps || []).length ? `<h2 class="ttl">${ic("phone")}For other devices</h2><div class="grid">${lib.apps.map(a => `<a class="card book" href="${esc(a.link)}" download>
+      <div class="bi">${ic("phone")}</div><div><h3>${esc(a.title)}</h3><p>${esc(a.description)}</p></div></a>`).join("")}</div>` : ""}`;
+  const q = $("#libq"); if (!q) return;
+  const secs = $$(".lib-sec"), toggle = $("#libtoggle");
+  const paintToggle = () => { toggle.textContent = secs.every(s => s.open) ? "Collapse all" : "Expand all"; };
+  paintToggle();
+  secs.forEach(s => s.addEventListener("toggle", () => {
+    if (q.value.trim()) return; // opened only to show matches
+    s.open ? closed.delete(s.dataset.cat) : closed.add(s.dataset.cat);
+    saveClosed(); paintToggle();
+  }));
+  toggle.onclick = () => {
+    const open = !secs.every(s => s.open);
+    secs.forEach(s => { s.open = open; open ? closed.delete(s.dataset.cat) : closed.add(s.dataset.cat); });
+    saveClosed(); paintToggle();
+  };
+  q.oninput = () => {
+    const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let any = false;
+    for (const s of secs) {
+      const hit = t => words.every(w => t.includes(w));
+      const whole = words.length && hit(s.dataset.title);
+      let n = 0;
+      for (const c of $$(".book-wrap", s)) { const on = !words.length || whole || hit(c.dataset.find); c.hidden = !on; n += on; }
+      s.hidden = !n; any ||= !!n;
+      $(".lib-n", s).textContent = n;
+      s.open = words.length ? !!n : !closed.has(s.dataset.cat);
+    }
+    $("#libnone").hidden = any;
+  };
+}
+
+// ---------- Maps ----------
+const PIN_COLORS = ["#c62f25", "#1f6fd1", "#1b8a4b", "#9b3fc4", "#d9730d", "#0f8b8d", "#c2277a", "#5b6472"];
+const usesMiles = /^en-(US|GB|LR|MM)/i.test(navigator.language || "");
+function mapSpotFromLink(u) {
+  const m = /^\/kiwix\/content\/(maps_[^/]+)\/index\.html#(.*)$/.exec(u || "");
+  if (!m) return null;
+  const h = new URLSearchParams(m[2]);
+  return h.has("lat") && h.has("lon") ? { book: m[1], lat: h.get("lat"), lon: h.get("lon"), zoom: h.get("zoom") || 14 } : null;
+}
+function kmBetween(a, b) {
+  const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
+  return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+function fmtDistance(km) {
+  const v = usesMiles ? km * 0.621371 : km, unit = usesMiles ? "mi" : "km";
+  return `${v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString()} ${unit}`;
+}
+function fmtCoords(p) { return `${(+p.lat).toFixed(5)}, ${(+p.lon).toFixed(5)}`; }
+const boxHas = (b, lat, lon) => b && lat >= b[0][1] && lat <= b[1][1] && (b[0][0] <= b[1][0] ? lon >= b[0][0] && lon <= b[1][0] : lon >= b[0][0] || lon <= b[1][0]);
+const boxArea = b => ((b[1][0] - b[0][0] + 360) % 360 || 360) * (b[1][1] - b[0][1]);
+
+// Draws Ark's pins on the map inside the viewer's frame.
+function mapPins(frame, onPick, onMoved) {
+  let map = null, win = null, layer = null, pins = [], spot = null, picked = -1, els = [], spotEl = null, inset = 0;
+  const styleFns = [];
+  const ready = new Promise(done => {
+    const started = Date.now();
+    const wait = () => {
+      if (!frame.isConnected) return;
+      try { win = frame.contentWindow; map = win.__openzim_map; } catch { map = null; }
+      if (!map) { if (Date.now() - started < 30000) setTimeout(wait, 100); return; }
+      const doc = frame.contentDocument, style = doc.createElement("style");
+      style.textContent = `.ark-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+        .ark-pin{position:absolute;left:0;top:0;width:30px;height:40px;margin:-40px 0 0 -15px;pointer-events:auto;cursor:pointer;transform-origin:50% 100%;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
+        .ark-pin svg{position:absolute;inset:0;width:30px;height:40px}.ark-pin b{position:absolute;left:0;right:0;top:6px;text-align:center;color:#fff;font:700 13px/18px -apple-system,system-ui,sans-serif}
+        .ark-pin i{display:none;position:absolute;bottom:43px;left:50%;transform:translateX(-50%);white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis;background:#fff;color:#1d1c1a;border-radius:6px;padding:3px 8px;font:600 12px/16px -apple-system,system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+        .button-container{left:auto!important;right:10px!important}.ark-pin:hover i,.ark-pin.on i,.ark-pin.spot i{display:block}.ark-pin:hover,.ark-pin.on{z-index:900}.ark-pin.on .p{transform-box:fill-box}`;
+      doc.head.append(style);
+      layer = doc.createElement("div"); layer.className = "ark-layer";
+      map.getCanvasContainer().append(layer);
+      map.on("move", place); map.on("resize", place);
+      map.on("moveend", e => { if (e.originalEvent) onMoved?.(); });
+      map.on("style.load", () => styleFns.forEach(f => { try { f(); } catch (err) { console.error(err); } }));
+      try { themeMap(frame); } catch {}
+      arkFind.watch(doc);
+      arkInspect.watch(doc);
+      let settled = false;
+      const go = () => { if (!settled) { settled = true; setTimeout(done, 1150); } }; // the viewer repositions itself just after loading
+      map.once("load", go);
+      if (map.loaded()) go();
+      setTimeout(go, 9000);
+    };
+    frame.addEventListener("load", wait, { once: true });
+  });
+  function pinEl(color, number, label, cls) {
+    const el = layer.ownerDocument.createElement("div");
+    el.className = "ark-pin " + cls;
+    el.innerHTML = `<svg viewBox="0 0 30 40"><path class="p" fill="${color}" stroke="#fff" stroke-width="2" d="M15 39S3 25.5 3 15a12 12 0 0 1 24 0c0 10.500-12 24-12 24z"/>${number ? "" : `<circle cx="15" cy="15" r="4.500" fill="#fff"/>`}</svg>${number ? `<b>${number}</b>` : ""}<i>${esc(label)}</i>`;
+    layer.append(el);
+    return el;
+  }
+  function place() {
+    const at = (el, p, scale) => {
+      const q = map.project([p.lon, p.lat]);
+      el.style.transform = `translate(${q.x}px,${q.y}px) scale(${scale})`;
+    };
+    els.forEach((el, i) => at(el, pins[i], i === picked ? 1.22 : 1));
+    if (spotEl) at(spotEl, spot, 1.1);
+  }
+  function draw() {
+    if (!layer) return;
+    layer.textContent = "";
+    els = pins.map((p, i) => {
+      const el = pinEl(p.color, i + 1, p.title, i === picked ? "on" : "");
+      el.style.zIndex = 500 - i;
+      el.onclick = () => onPick?.(i, false);
+      return el;
+    });
+    spotEl = spot ? pinEl("#c62f25", 0, spot.title, "spot") : null;
+    if (spotEl) spotEl.style.zIndex = 800;
+    place();
+  }
+  return {
+    ready,
+    view: () => { if (!map) return null; const c = map.getCenter(); return { lat: c.lat, lon: c.lng, zoom: map.getZoom() }; },
+    setSpot(p) { spot = p; ready.then(draw); },
+    setPins(list) { pins = list; picked = -1; ready.then(draw); },
+    setInset(px) { inset = px; }, // how much of the map's left side the results cover
+    map: () => map,
+    onStyle(fn) { // layers must be added again whenever the style changes
+      styleFns.push(fn);
+      const run = () => { try { fn(); } catch (err) { console.error("map layers:", err); } };
+      ready.then(() => { if (map?.isStyleLoaded()) run(); else map?.once("idle", run); });
+    },
+    pick(i, fly) {
+      picked = i;
+      els.forEach((el, k) => { el.classList.toggle("on", k === i); el.style.zIndex = k === i ? 900 : 500 - k; });
+      place();
+      if (fly && pins[i]) map?.flyTo({ center: [pins[i].lon, pins[i].lat], offset: [inset / 2, 0], zoom: Math.max(map.getZoom(), Math.min(pins[i].zoom || 14, 14)), duration: 700 });
+    },
+    fit() {
+      if (!map || !pins.length) return;
+      const top = pins[0], first = pins.slice(0, 12), b = map.getBounds();
+      // Results already around the current view stay in place; otherwise show
+      // the closest group, or everything when they're spread out.
+      if (map.getZoom() >= 9 && first.filter(p => b.contains([p.lon, p.lat])).length >= Math.min(3, pins.length)) return;
+      const group = first.filter(p => kmBetween(top, p) < 80), shown = group.length >= 2 || kmBetween(top, first[1] || top) > 400 ? group : first;
+      if (shown.length === 1) { map.flyTo({ center: [top.lon, top.lat], offset: [inset / 2, 0], zoom: Math.min(top.zoom || 14, 14), duration: 800 }); return; }
+      const lons = shown.map(p => p.lon), lats = shown.map(p => p.lat);
+      map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: { top: 90, bottom: 70, right: 70, left: inset + 70 }, maxZoom: 14, duration: 800 });
+    },
+  };
+}
+
+async function maps(params) {
+  const live = onScreen(); // see render()
+  await currentStatus();
+  if (!live()) return;
+  const lib = await api("/api/library");
+  if (!live()) return;
+  const books = lib.books.filter(b => /^maps_/.test(b.name));
+  if (!books.length) {
+    const g = params.has("lat") ? `<div class="notice">Location: <b>${esc(fmtCoords({ lat: params.get("lat"), lon: params.get("lon") }))}</b>${params.get("label") ? ` (${esc(params.get("label"))})` : ""}</div>` : "";
+    main.innerHTML = `<h1>Maps</h1>${g}<div class="notice">No maps installed. ${state.status?.local ? `<a href="#/manage?cat=maps">Add a map →</a>` : ""}</div>
+      <p class="muted small">Tip: for turn-by-turn directions on your phone, also install a free offline navigation app (Organic Maps or CoMaps) and download your region while you have internet.</p>`;
+    return;
+  }
+  await Promise.all(books.map(async b => { b.box = (await fetch(`${b.link}/content/config.json`).then(r => r.json()).catch(() => ({}))).boundingBox; }));
+  if (!live()) return;
+  const lat = parseFloat(params.get("lat")), lon = parseFloat(params.get("lon")), hasSpot = isFinite(lat) && isFinite(lon);
+  const covering = hasSpot ? books.filter(b => boxHas(b.box, lat, lon)).sort((a, b) => boxArea(a.box) - boxArea(b.box)) : [];
+  const saved = localStorage.getItem("ark.map");
+  const book = books.find(b => b.name === params.get("book")) || covering[0] || books.find(b => b.name === saved) || books[0];
+  localStorage.setItem("ark.map", book.name);
+  const covered = hasSpot && boxHas(book.box, lat, lon) !== false;
+  const zoom = Math.min(+params.get("zoom") || 13, 14);
+  const spot = hasSpot && covered ? { lat, lon, zoom, title: params.get("label") || fmtCoords({ lat, lon }), link: `${book.link}/index.html#lat=${lat}&lon=${lon}&zoom=${zoom}` } : null;
+  main.className = "full";
+  main.innerHTML = `<div class="mapview"><div class="map-stage"><iframe id="mapf" title="Map" src="${esc(book.link)}/index.html${spot ? `#lat=${lat}&lon=${lon}&zoom=${zoom}` : ""}"></iframe></div>
+    <button class="map-open" id="mopen" title="Search the map (/)" aria-label="Search the map" hidden>${ic("search")}</button>
+    <div class="map-float" id="mfloat">
+      <form class="map-search" id="mf">${ic("search", "sm")}<input type="search" id="mq" placeholder="Search streets, addresses, places…" value="${esc(params.get("q") || "")}" autocomplete="off" spellcheck="false" aria-label="Search the map">
+        <button type="button" class="map-x" id="mhide" title="Hide search (Esc)" aria-label="Hide search">${ic("arrow-left", "sm")}</button></form>
+      ${books.length > 1 ? `<select id="mbook" aria-label="Map">${books.map(b => `<option value="${esc(b.name)}" ${b === book ? "selected" : ""}>${esc(b.title)}</option>`).join("")}</select>` : ""}
+      <div class="map-panel" id="mpanel" data-resize="right" data-resize-target=".map-float" data-resize-key="map-results" data-resize-min="260" data-resize-max="70%" data-resize-label="Drag to change the width of the results" hidden><div class="map-head"><b id="mcount"></b><button class="linkish small" id="mfold"></button></div>
+        <div class="map-body" id="mbody"><div id="mspot"></div><button class="btn small" id="marea" hidden>${ic("refresh", "sm")}Search this area</button><div id="mnote"></div><div id="mres"></div><div id="mmore"></div></div></div>
+    </div></div>`;
+  const input = $("#mq"), box = $("#mres"), note = $("#mnote"), area = $("#marea"), float = $("#mfloat"), panel = $("#mpanel"), body = $("#mbody"), more = $("#mmore"), opener = $("#mopen"), count = $("#mcount"), fold = $("#mfold");
+  let pins = [], run = 0, timer, ctl, folded = false;
+  const libraryLink = q => `#/search?${new URLSearchParams({ q })}`;
+  const actions = p => `<div class="map-acts">${state.status?.local ? `<button class="btn small" data-act="route">${ic("route", "sm")}${tools.hasFix() ? "Route from my location" : "Route here"}</button>` : ""}${p.article ? `<a class="btn small" href="${esc(resultHref({ link: p.article, title: p.title }))}">${ic("book", "sm")}Read article</a>` : ""}<button class="btn small" data-act="copy">${ic("file", "sm")}Copy coordinates</button>${state.status?.local ? `<button class="btn small" data-act="save">${ic("bookmark", "sm")}Bookmark</button>` : ""}</div>`;
+  const doAct = async (act, p, btn) => {
+    if (act === "copy") { if (await copyText(fmtCoords(p))) flashCopied(btn); }
+    else if (act === "route") tools.routeTo(p);
+    else if (act === "save") { await api("/api/saved/bookmarks", { id: "", link: p.link, title: p.title, section: p.near || "", fraction: 0, page: 0, note: "" }); toast("Bookmark saved"); }
+  };
+  const view = mapPins($("#mapf"), (i, fly) => pick(i, fly), () => { if (input.value.trim() && !panel.hidden) area.hidden = false; });
+  const tools = mapTools({ view, book: book.name, host: $(".mapview"), local: state.status?.local });
+  // The search bar floats over the map. Results open beneath it only once there is something to show.
+  function layout() {
+    body.hidden = folded;
+    fold.textContent = folded ? "Show" : "Hide";
+    const open = !float.hidden && !panel.hidden && !folded;
+    view.setInset(open && innerWidth > 760 ? float.offsetWidth + 12 : 0);
+  }
+  function showPanel(on) { panel.hidden = !on; if (on) folded = false; layout(); }
+  function showBar(on, focus) {
+    float.hidden = !on; opener.hidden = on;
+    localStorage.setItem("ark.mapBar", on ? "" : "hidden");
+    layout();
+    if (on && focus) input.focus();
+  }
+  if (hasSpot && !covered) { note.innerHTML = `<div class="notice warn">${esc(params.get("label") || "This location")} (${esc(fmtCoords({ lat, lon }))}) is outside your installed maps.${state.status?.local ? ` <a href="#/manage?cat=maps">Add a larger map</a>` : ""}</div>`; count.textContent = "Location"; showPanel(true); }
+  if (spot) {
+    view.setSpot(spot);
+    $("#mspot").innerHTML = `<div class="map-card"><b>${esc(spot.title)}</b><div class="small muted">${esc(fmtCoords(spot))}</div>${actions(spot)}</div>`;
+    $("#mspot").onclick = e => { const b = e.target.closest("[data-act]"); if (b) doAct(b.dataset.act, spot, b); };
+    count.textContent = "Location"; showPanel(true);
+    if (state.status?.local) api("/api/saved/history", { link: spot.link, title: spot.title }).catch(() => {});
+  }
+  function pick(i, fly) {
+    if (folded) { folded = false; layout(); }
+    $$(".map-row", box).forEach((r, k) => {
+      r.classList.toggle("on", k === i);
+      r.querySelector(".map-acts")?.remove();
+      if (k === i) { r.insertAdjacentHTML("beforeend", actions(pins[i])); r.scrollIntoView({ block: "nearest" }); }
+    });
+    view.pick(i, fly);
+    if (fly && innerWidth <= 760) { folded = true; layout(); } // on a phone the list would cover the spot
+  }
+  const kindText = p => p.type || (({ place: "Place", landmark: p.source.split(" (")[0], intersection: "Intersection", street: "Street", trail: "Trail", coordinates: "" })[p.kind] ?? p.source);
+  function nothingFound(r, q, live) {
+    if (live) return `<p class="muted map-tip">Nothing yet. Press Return to look further.</p>`;
+    const e = r.elsewhere || {}, out = r.outside || [], maps = e.maps || [], lib = e.library || [];
+    return `<p class="map-tip"><b>Nothing on this map for “${esc(q)}”.</b></p>
+      ${out.length ? `<h4 class="map-h">Outside this map</h4>${out.map(p => `<a class="map-link" href="${esc(resultHref({ link: p.article, title: p.title }))}">${ic("book", "sm")}<span>${esc(p.title)}<small class="muted">${esc(p.source)}</small></span></a>`).join("")}${state.status?.local ? `<a class="small" href="#/manage?cat=maps">Add a larger map</a>` : ""}` : ""}
+      ${maps.length ? `<h4 class="map-h">On your other maps</h4>${maps.map(m => `<a class="map-link" href="#/maps?${esc(new URLSearchParams({ q, book: m.book }).toString())}">${ic("map", "sm")}<span>${esc(m.title)}<small class="muted">${m.count.toLocaleString()} found, such as ${esc(m.first)}</small></span></a>`).join("")}` : ""}
+      ${lib.length ? `<h4 class="map-h">In your library</h4>${lib.map(x => `<a class="map-link" href="${esc(resultHref(x))}">${ic(x.kind === "guide" ? "compass" : "file", "sm")}<span>${esc(x.title)}<small class="muted">${esc(x.source)}</small></span></a>`).join("")}` : ""}
+      <a class="btn small map-all" href="${esc(libraryLink(q))}">${ic("search", "sm")}Search the whole library${e.libraryTotal > lib.length ? ` (${e.libraryTotal.toLocaleString()})` : ""}</a>`;
+  }
+  function show(r, q, live) {
+    const center = view.view(), colors = new Map(), u = r.understood || {};
+    pins = r.pins.map(p => { if (!colors.has(p.title)) colors.set(p.title, PIN_COLORS[colors.size % PIN_COLORS.length]); return { ...p, color: colors.get(p.title) }; });
+    view.setPins(pins);
+    const top = pins[0], notes = [], fix = (r.corrections || []).map(c => `<b>${esc(c.to)}</b>`).join(", ");
+    if (fix) notes.push(`<div class="s-note">Showing results for ${fix}.</div>`);
+    if (r.relaxed === "place") notes.push(`<div class="s-note">Not found in that place. Showing matches elsewhere.</div>`);
+    if (r.relaxed === "words") notes.push(`<div class="s-note">No exact match. These fit some of your words.</div>`);
+    if (u.house && top && (top.kind === "street" || top.kind === "intersection")) notes.push(`<div class="s-note">This map has street names but not house numbers, so the pin is on <b>${esc(top.title)}</b>, not at number ${esc(u.house)}.</div>`);
+    if (!r.streets) notes.push(`<div class="notice">Street names are still being added to the search index. Places are searchable now.</div>`);
+    note.innerHTML = notes.join("");
+    count.textContent = pins.length ? `${pins.length === 1 ? "1 result" : `${pins.length} results`}` : "No results";
+    box.innerHTML = pins.length ? pins.map((p, i) => `<div class="map-row" data-i="${i}"><button class="map-hit"><span class="map-num" style="background:${p.color}">${i + 1}</span><span class="map-t"><b>${esc(p.title)}</b><span class="small muted">${esc([p.near, kindText(p), center ? fmtDistance(kmBetween(center, p)) : ""].filter(Boolean).join(" · "))}</span></span></button></div>`).join("") : nothingFound(r, q, live);
+    more.innerHTML = pins.length && !live ? `${(r.outside || []).length ? `<h4 class="map-h">Outside this map</h4>${r.outside.map(p => `<a class="map-link" href="${esc(resultHref({ link: p.article, title: p.title }))}">${ic("book", "sm")}<span>${esc(p.title)}<small class="muted">${esc(p.source)}</small></span></a>`).join("")}` : ""}<a class="small map-all" href="${esc(libraryLink(q))}">Search the whole library for “${esc(q)}”</a>` : "";
+    showPanel(true);
+  }
+  function reset() {
+    run++; ctl?.abort(); clearTimeout(timer); pins = []; view.setPins([]); box.innerHTML = ""; more.innerHTML = ""; area.hidden = true;
+    if (covered || !hasSpot) note.innerHTML = "";
+    if (spot || (hasSpot && !covered)) count.textContent = "Location";
+    showPanel(!!spot || (hasSpot && !covered));
+  }
+  async function search({ live = false, fit = true } = {}) {
+    const q = input.value.trim(), id = ++run;
+    ctl?.abort();
+    area.hidden = true;
+    history.replaceState(null, "", "#/maps?" + new URLSearchParams({ ...(q ? { q } : {}), book: book.name, ...(hasSpot ? { lat, lon, zoom, label: params.get("label") || "" } : {}) }));
+    if (!q) { reset(); return; }
+    ctl = new AbortController();
+    const c = view.view() || (spot ? { lat, lon, zoom } : null);
+    const qs = new URLSearchParams({ q, book: book.name, ...(c ? { lat: c.lat, lon: c.lon, zoom: c.zoom } : {}), ...(live ? { live: 1 } : {}) });
+    let r;
+    try { r = await fetch("/api/find/map?" + qs, { signal: ctl.signal }).then(x => x.json()); } catch { return; }
+    if (id !== run || !r.pins) return;
+    show(r, q, live);
+    if (fit && pins.length) { await view.ready; if (id === run) view.fit(); }
+  }
+  box.onclick = e => {
+    const b = e.target.closest("[data-act]"), row = e.target.closest(".map-row");
+    if (b) doAct(b.dataset.act, pins[+row.dataset.i], b);
+    else if (e.target.closest(".map-hit")) pick(+row.dataset.i, true);
+  };
+  fold.onclick = () => { folded = !folded; layout(); };
+  $("#mhide").onclick = () => showBar(false);
+  opener.onclick = () => showBar(true, true);
+  $("#mf").onsubmit = e => { e.preventDefault(); clearTimeout(timer); search(); };
+  input.oninput = () => { clearTimeout(timer); if (!input.value.trim()) { search(); return; } timer = setTimeout(() => search({ live: true, fit: false }), 220); };
+  input.onkeydown = e => { if (e.key === "Escape") { e.preventDefault(); if (input.value) { input.value = ""; search(); } else showBar(false); } };
+  area.onclick = () => search({ fit: false });
+  const onKey = e => {
+    if (!input.isConnected) { document.removeEventListener("keydown", onKey); return; }
+    if (e.key === "/" && !e.metaKey && !e.ctrlKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "")) { e.preventDefault(); showBar(true, true); }
+  };
+  document.addEventListener("keydown", onKey);
+  if ($("#mbook")) $("#mbook").onchange = e => { localStorage.setItem("ark.map", e.target.value); location.hash = "#/maps?" + new URLSearchParams({ book: e.target.value, ...(input.value.trim() ? { q: input.value.trim() } : {}) }); };
+  const wanted = input.value.trim();
+  showBar(!!wanted || !!spot || localStorage.getItem("ark.mapBar") !== "hidden", !wanted && !hasSpot);
+  if (wanted) { count.textContent = "Searching…"; showPanel(true); await view.ready; if ($("#mq") === input) search(); }
+}
+
+// ---------- Ask ----------
+let chatAbort = null;
+function newConversationId() { return `c-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`; }
+async function persistChat() {
+  sessionStorage.setItem("ark.convId", state.convId || "");
+  if (!state.status?.local) { sessionStorage.setItem("ark.chat", JSON.stringify(state.chat.slice(-30))); return; }
+  if (!state.chat.length) return;
+  state.convId ||= newConversationId();
+  sessionStorage.setItem("ark.convId", state.convId);
+  const first = state.chat.find(m => m.role === "user");
+  const title = (first?.text || "Conversation").replace(/^\(I'm reading[^\n]*\n+/, "").slice(0, 80);
+  let photos = 0;
+  const chat = state.chat.map(m => { const c = { ...m }; delete c.pending; for (const i of c.images || []) photos += i.length; if (photos > 4e6) delete c.images; return c; });
+  await api(`/api/conversations/${state.convId}`, { title, chat }).catch(() => {});
+}
+
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch {}
+  const t = document.createElement("textarea"); // for phones on plain http, and older web views
+  t.value = text; t.style.cssText = "position:fixed;opacity:0"; document.body.append(t); t.select();
+  let ok = false; try { ok = document.execCommand("copy"); } catch {}
+  t.remove();
+  if (!ok) toast("Couldn't copy. Select the text and copy it instead.");
+  return ok;
+}
+function flashCopied(btn) {
+  btn._html ??= btn.innerHTML;
+  btn.innerHTML = `${ic("check", "xs")}Copied`;
+  clearTimeout(btn._t); btn._t = setTimeout(() => { btn.innerHTML = btn._html; }, 1400);
+}
+const plainQuestion = t => (t || "").replace(/^\(I'm reading[^\n]*\n+/, "");
+function messageText(m) {
+  if (m.role === "user") return plainQuestion(m.text);
+  const cited = (m.sources || []).filter(s => m.text?.includes(`[${s.n}]`));
+  return (m.text || "") + (cited.length ? "\n\nSources:\n" + cited.map(s => `[${s.n}] ${s.title}${s.book ? ` (${s.book})` : ""}`).join("\n") : "");
+}
+const conversationText = chat => chat.filter(m => m.text).map(m => `**${m.role === "user" ? "You" : "Ark"}**\n\n${messageText(m)}`).join("\n\n---\n\n");
+
+function msgHTML(m, i) {
+  const copy = i === undefined || !m.text || m.pending ? "" : `<div class="msg-actions"><button class="msg-copy" data-copy-msg="${i}">${ic("file", "xs")}Copy</button></div>`;
+  if (m.role === "user") {
+    return `<div class="msg user"><div class="bubble">${esc(m.text)}${(m.images || []).map(i => `<img src="${i}">`).join("")}</div>${copy}</div>`;
+  }
+  const steps = (m.steps || []).map(s => `<div>${esc(s)}</div>`).join("");
+  const think = m.thinking ? `<details class="think" ${m.pending && !m.text ? "open" : ""}><summary>Reasoning</summary><div class="thinking">${esc(m.thinking)}</div></details>` : "";
+  // Show the cited sources; if the model didn't cite any, show what it consulted.
+  let srcs = (m.sources || []).filter(s => m.text && m.text.includes(`[${s.n}]`));
+  const consulted = !srcs.length && !m.pending;
+  if (consulted) srcs = (m.sources || []).slice(0, 5);
+  return `<div class="msg assistant">${steps ? `<div class="steps">${steps}</div>` : ""}${think}
+    <div class="bubble">${m.text ? renderMarkdown(m.text, m.sources) : (m.pending ? `<span class="muted">…</span>` : "")}</div>${copy}
+    ${m.error ? `<div class="notice error">${esc(m.error)}</div>` : ""}
+    ${srcs.length ? `<div class="sources">${consulted ? `<span class="muted small">Consulted:</span>` : ""}${srcs.map(s => `<a href="${esc(resultHref(s))}" title="${esc(s.book)}">[${s.n}] ${esc(s.title)}</a>`).join("")}</div>` : ""}</div>`;
+}
+
+async function ask(params) {
+  const live = onScreen(); // see render()
+  await currentStatus();
+  if (!live()) return;
+  const llm = await api("/api/llm");
+  if (!live()) return;
+  main.className = "full";
+  const models = llm.models || [];
+  if (llm.unsupported) {
+    main.className = "";
+    main.innerHTML = `<h1>Ask</h1><div class="notice warn">${esc(llm.unsupported)}</div>
+      <a class="btn" href="#/">Search the library</a>`;
+    return;
+  }
+  if (!models.length) {
+    main.className = "";
+    main.innerHTML = `<h1>Ask</h1><div class="card" style="max-width:640px"><h2 style="margin-top:0">No AI model installed</h2>
+      <p class="muted">The assistant runs entirely on this Mac. It searches your library, reads the relevant articles and answers with citations.</p>
+      <p class="muted">Your Mac has <b>${llm.ramGB} GB</b> of memory. ${llm.ramGB >= 32 ? "A Large model will run well." : llm.ramGB >= 16 ? "A Medium model is a good fit." : "Choose the Small model."}</p>
+      ${state.status?.local ? `<a class="btn primary" href="#/manage?cat=ai">Choose a model</a>` : ""}</div>`;
+    return;
+  }
+  const chosen = localStorage.getItem("ark.model") || llm.default;
+  const local = state.status?.local, wanted = params.get("c") || (params.get("q") || params.get("ctx") ? "" : sessionStorage.getItem("ark.convId") || "");
+  if (local) {
+    state.chat = []; state.convId = "";
+    if (wanted) { const c = await api(`/api/conversations/${wanted}`).catch(() => null); if (c) { state.chat = c.chat || []; state.convId = c.id; } }
+  }
+  main.innerHTML = `<div class="chat-wrap">${local ? `<aside class="convs" data-resize="right" data-resize-key="chat-list" data-resize-min="160" data-resize-max="40%" data-resize-label="Drag to change the width of the conversation list"><button class="btn small" id="newchat2">${ic("plus", "sm")}New conversation</button><div id="convlist"></div></aside>` : ""}<div class="chat">
+    <div class="chat-head"><b>Ask</b>
+      <select id="model">${models.map(m => `<option value="${esc(m.id)}" ${m.id === chosen ? "selected" : ""}>${esc(m.title)}${m.fits ? "" : " — needs " + m.minRamGB + " GB"}</option>`).join("")}</select>
+      <span class="muted small" id="llmstate">${llm.running ? "Ready" : "Starts when you ask"}</span>
+      <span class="spacer"></span><button class="btn small" id="copychat">${ic("file", "sm")}Copy conversation</button><button class="btn small" id="newchat">New conversation</button></div>
+    <div class="msgs" id="msgs"></div>
+    <div class="composer">
+      <form class="cbox" id="cf" data-resize="top" data-resize-key="chat-input" data-resize-min="76" data-resize-max="65vh" data-resize-label="Drag to change the height of the message box">
+        <div class="attach-preview" id="ap"></div>
+        <textarea id="ci" rows="1" aria-label="Message" placeholder="Ask anything — e.g. “How do I purify water from a stream?”"></textarea>
+        <div class="cbox-bar">
+          <label class="cbox-btn tip-up" data-tip="Attach a photo" aria-label="Attach a photo, such as a plant, a rash or a part">${ic("paperclip")}<input type="file" accept="image/*" id="img" hidden></label>
+          <span class="cbox-hint">Enter to send · Shift-Enter for a new line</span>
+          <button class="cbox-send tip-up" id="send" data-tip="Send" aria-label="Send">${ic("send")}</button>
+        </div>
+      </form>
+      <div class="disclaimer">Answers come from a local AI and your offline library. The AI can make mistakes; check the cited sources, especially for medical decisions.</div>
+    </div></div></div>`;
+  const drawConvs = async () => {
+    const box = $("#convlist"); if (!box) return;
+    const { items } = await api("/api/conversations").catch(() => ({ items: [] }));
+    box.innerHTML = items.slice(0, 60).map(c => `<a class="conv ${c.id === state.convId ? "on" : ""}" href="#/ask?c=${c.id}" title="${esc(c.title)}">${esc(c.title)}<span class="small muted">${esc(whenText(c.updated))}</span></a>`).join("");
+  };
+  drawConvs();
+  const msgs = $("#msgs"), ci = $("#ci");
+  let images = [];
+  const draw = () => {
+    msgs.innerHTML = state.chat.length ? state.chat.map(msgHTML).join("") : `<div class="msg"><h2 style="text-align:center">What would you like to know?</h2>
+      <div class="suggest">${["How do I treat a deep cut without a hospital?", "How can I make stream water safe to drink?", "What vegetables grow fastest from seed?", "How do I size a small solar battery system?"]
+        .map(q => `<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div></div>`;
+    msgs.scrollTop = msgs.scrollHeight;
+    arkLinks.mark(document);
+  };
+  draw();
+  msgs.onclick = async e => {
+    const q = e.target.dataset?.q; if (q) { ci.value = q; send(); return; }
+    const code = e.target.closest("[data-copy-code]"), one = e.target.closest("[data-copy-msg]");
+    if (code && await copyText(code.closest(".code-block").querySelector("code").textContent)) flashCopied(code);
+    if (one && await copyText(messageText(state.chat[+one.dataset.copyMsg]))) flashCopied(one);
+  };
+  $("#copychat").onclick = async e => {
+    const b = e.currentTarget, text = conversationText(state.chat);
+    if (!text) return toast("Nothing to copy yet");
+    if (await copyText(text)) flashCopied(b);
+  };
+  $("#model").onchange = e => { localStorage.setItem("ark.model", e.target.value); };
+  const startNew = () => { chatAbort?.abort(); state.chat = []; state.convId = ""; sessionStorage.removeItem("ark.chat"); sessionStorage.setItem("ark.convId", ""); history.replaceState(null, "", "#/ask"); draw(); drawConvs(); ci.focus(); };
+  $("#newchat").onclick = startNew;
+  if ($("#newchat2")) $("#newchat2").onclick = startNew;
+  $("#img").onchange = async e => {
+    for (const f of e.target.files) images.push(await resizeImage(f, 1024));
+    $("#ap").innerHTML = images.map(i => `<img src="${i}">`).join("") + (images.length ? ` <button class="icon-btn" id="clrimg">${ic("x", "sm")}</button>` : "");
+    const c = $("#clrimg"); if (c) c.onclick = () => { images = []; $("#ap").innerHTML = ""; };
+    e.target.value = "";
+  };
+  // The box grows with what's typed, until its height is set by dragging its top edge.
+  const cbox = $("#cf");
+  ci.oninput = () => { if (cbox.classList.contains("rz-sized")) { ci.style.height = ""; return; } ci.style.height = "auto"; ci.style.height = Math.min(240, ci.scrollHeight) + "px"; };
+  cbox.addEventListener("ark-resize", () => ci.oninput());
+  cbox.addEventListener("click", e => { if (!e.target.closest("button, label, textarea, img")) ci.focus(); });
+  ci.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } };
+  $("#cf").onsubmit = e => { e.preventDefault(); send(); };
+
+  async function send() {
+    const text = ci.value.trim();
+    if (!text && !images.length) return;
+    if (chatAbort) return;
+    let full = text || "What is in this photo?";
+    if (params.get("ctx")) {
+      full = `(I'm reading “${params.get("ctxt")}” at library path ${params.get("ctx")} — read it with read_article using that path.)\n\n` + full;
+      history.replaceState(null, "", "#/ask");
+      params.delete("ctx");
+    }
+    state.chat.push({ role: "user", text: full, images });
+    const reply = { role: "assistant", text: "", steps: [], sources: [], thinking: "", pending: true };
+    state.chat.push(reply);
+    ci.value = ""; images = []; $("#ap").innerHTML = ""; ci.oninput();
+    draw();
+    $("#send").disabled = true;
+    $("#llmstate").textContent = "Working…";
+    chatAbort = new AbortController();
+    const history_ = state.chat.slice(0, -1).map(m => ({ role: m.role, text: m.text, images: m.images }));
+    // Only the newest message keeps its photos.
+    history_.forEach((m, i) => { if (i < history_.length - 1) delete m.images; });
+    try {
+      const r = await fetch("/api/chat", { method: "POST", signal: chatAbort.signal, headers: { "Content-Type": "application/json", "X-Ark": "1" },
+        body: JSON.stringify({ model: $("#model").value, messages: history_ }) });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
+      const reader = r.body.getReader();
+      const dec = new TextDecoder();
+      let buf = "", last = 0;
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf("\n\n")) >= 0) {
+          const line = buf.slice(0, i); buf = buf.slice(i + 2);
+          if (!line.startsWith("data:")) continue;
+          const ev = JSON.parse(line.slice(5));
+          if (ev.type === "status" || ev.type === "tool") reply.steps.push(ev.text);
+          else if (ev.type === "thinking") reply.thinking += ev.text;
+          else if (ev.type === "delta") reply.text += ev.text;
+          else if (ev.type === "sources" || ev.type === "done") { if (ev.sources) reply.sources = ev.sources; }
+          else if (ev.type === "error") reply.error = ev.text;
+        }
+        if (Date.now() - last > 80) { last = Date.now(); const el = msgs.lastElementChild; if (el) el.outerHTML = msgHTML(reply); msgs.scrollTop = msgs.scrollHeight; }
+      }
+    } catch (e) {
+      if (e.name !== "AbortError") reply.error = e.message;
+    }
+    reply.pending = false;
+    chatAbort = null;
+    await persistChat();
+    if (state.convId) history.replaceState(null, "", `#/ask?c=${state.convId}`);
+    drawConvs();
+    draw();
+    $("#send").disabled = false;
+    $("#llmstate").textContent = "Ready";
+  }
+  if (params.get("q")) { ci.value = params.get("q"); history.replaceState(null, "", "#/ask"); send(); }
+  else if (params.get("ctx")) { ci.placeholder = `Ask about “${params.get("ctxt")}”…`; ci.focus(); }
+  else ci.focus();
+}
+
+function resizeImage(file, max) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      resolve(c.toDataURL("image/jpeg", 0.85));
+      URL.revokeObjectURL(img.src);
+    };
+    img.onerror = reject;
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+// ---------- Manage ----------
+function itemsById() { return Object.fromEntries((state.catalog?.items || []).map(i => [i.id, i])); }
+function selectionInfo() {
+  const byId = itemsById();
+  const sel = [...state.selection].filter(id => byId[id]);
+  const covered = new Set(sel.flatMap(id => byId[id].covers || []));
+  // Anything already queued has its own progress row and space set aside.
+  const pending = new Set(state.status?.downloads?.pending || []);
+  const toInstall = sel.filter(id => !byId[id].installed && !covered.has(id) && !pending.has(id));
+  const download = toInstall.reduce((n, id) => n + byId[id].size, 0);
+  return { sel, download, toInstall, pending };
+}
+
+// The item that already provides this one's content, among those chosen.
+function includedBy(item, chosen) {
+  return state.catalog.items.find(o => o.id !== item.id && chosen.has(o.id) && (o.covers || []).includes(item.id));
+}
+const markHalfChecked = box => $$("input[data-half]", box).forEach(x => { x.indeterminate = true; });
+const manageChosen = () => new Set([...state.selection, ...state.catalog.items.filter(i => i.installed).map(i => i.id)]);
+function toggleItem(id, on) {
+  const byId = itemsById();
+  const it = byId[id];
+  if (on) {
+    state.selection.add(id);
+    // Picking one flavour of a group (e.g. Wikipedia with/without images) drops the others,
+    // unless they're already downloaded.
+    if (it.group) for (const o of state.catalog.items) if (o.group === it.group && o.id !== id && !o.installed) state.selection.delete(o.id);
+    for (const c of it.covers || []) state.selection.delete(c);
+    for (const o of state.catalog.items) if ((o.covers || []).includes(id) && state.selection.has(o.id)) state.selection.delete(o.id);
+  } else state.selection.delete(id);
+  saveSelection();
+}
+
+async function manage(params) {
+  const live = onScreen(); // see render()
+  await currentStatus();
+  if (!live()) return;
+  await loadCatalog(true);
+  if (!live()) return;
+  const cat = state.catalog;
+  // Installed items always count as part of the plan.
+  for (const it of cat.items) if (it.installed && !it.required) state.selection.add(it.id);
+  if (params.get("cat")) state.openCats.add(params.get("cat"));
+  main.innerHTML = `<h1>Get Content</h1>
+    <p class="muted">Pick what you want on <b>${esc(state.status.name)}</b>. Start with a preset, then add or remove anything. Downloads resume automatically if your connection drops.</p>
+    ${floatingBanner()}<div id="online"></div>
+    <div class="card" id="storage"></div>
+    <h2>Start from a preset</h2><div class="presets" id="presets"></div>
+    <div id="jobs"></div>
+    <div class="row" style="margin-top:22px"><h2 style="margin:0">Choose individually</h2><span class="spacer"></span>
+      <button class="btn small" id="expand">Expand all</button>
+      <button class="btn small" id="refresh">Check for updates</button></div>
+    <div id="cats"></div>
+    <h2 class="ttl">${ic("plus")}Browse the full Kiwix library</h2>
+    <p class="muted small">Thousands more archives in many languages: other Wikipedias, Stack Exchange sites, TED talks, textbooks, and more.</p>
+    <input type="search" id="kq" placeholder="Search the Kiwix library (e.g. “spanish wikipedia”, “woodworking”, “ted”)">
+    <div id="kres"></div>
+    <div class="actionbar" id="actionbar"></div>`;
+  if (!cat.online) $("#online").innerHTML = `<div class="notice warn">You're offline. You can plan your library now; downloads start when the connection returns. (Sizes are from ${esc((cat.snapshotDate || "").slice(0, 10))}.)</div>`;
+  drawPresets();
+  drawCats();
+  drawStorage();
+  drawJobs();
+  $("#expand").onclick = () => { const all = $$(".cat").every(c => c.classList.contains("open")); $$(".cat").forEach(c => { c.classList.toggle("open", !all); all ? state.openCats.delete(c.dataset.cat) : state.openCats.add(c.dataset.cat); }); localStorage.setItem("ark.openCats", JSON.stringify([...state.openCats])); };
+  $("#refresh").onclick = async e => {
+    e.target.disabled = true; e.target.textContent = "Checking…";
+    try { state.catalog = await api("/api/catalog/refresh", {}); drawCats(); drawStorage(); const n = state.catalog.items.filter(i => i.updateAvailable).length; toast(n ? `${n} update${n > 1 ? "s" : ""} available` : "Everything is up to date"); }
+    catch (err) { toast(err.message, 5000); }
+    e.target.disabled = false; e.target.textContent = "Check for updates";
+  };
+  let kt;
+  $("#kq").oninput = e => { clearTimeout(kt); kt = setTimeout(() => kiwixSearch(e.target.value), 250); };
+  startPolling(drawJobs, 1000);
+}
+
+function drawPresets() {
+  const cat = state.catalog;
+  const byId = itemsById();
+  const tools = cat.bundledRuntime ? 0 : cat.items.filter(i => i.required).reduce((a, i) => a + i.size, 0);
+  $("#presets").innerHTML = cat.presets.map(p => {
+    const covered = new Set(p.items.flatMap(id => byId[id]?.covers || []));
+    const size = p.items.filter(id => !covered.has(id)).reduce((a, id) => a + (byId[id]?.size || 0), 0) + tools;
+    const chosen = manageChosen();
+    const active = p.items.every(id => chosen.has(id) || (byId[id] && includedBy(byId[id], chosen)));
+    return `<div class="card preset ${active ? "selected" : ""}" data-p="${esc(p.id)}" style="${active ? "border-color:var(--accent)" : ""}">
+      <div class="row"><h3>${esc(p.title)}</h3><span class="spacer"></span>${active ? `<span class="pill ok">Selected</span>` : ""}</div>
+      <div class="size">${fmtBytes(size)}</div><p class="muted small">${esc(p.description)}</p>
+      <button class="btn small ${active ? "" : "primary"}">${active ? "Selected" : "Use this preset"}</button></div>`;
+  }).join("");
+  $("#presets").onclick = async e => {
+    const card = e.target.closest(".preset"); if (!card) return;
+    const p = cat.presets.find(x => x.id === card.dataset.p);
+    const extra = [...state.selection].filter(id => !p.items.includes(id) && !byId[id]?.installed);
+    if (extra.length && !(await modal({ title: `Switch to ${p.title}?`, body: `This replaces your current choices (installed content is kept).`, ok: "Switch" }))) return;
+    state.selection = new Set([...state.selection].filter(id => byId[id]?.installed));
+    for (const id of p.items) toggleItem(id, true);
+    saveSelection();
+    drawPresets(); drawCats(); drawStorage();
+  };
+}
+
+function drawCats() {
+  const cat = state.catalog;
+  const box = $("#cats");
+  const groupsSeen = new Set();
+  box.innerHTML = cat.categories.filter(c => c.id !== "system").map(c => {
+    const items = cat.items.filter(i => i.category === c.id && !i.required);
+    if (!items.length) return "";
+    const selN = items.filter(i => state.selection.has(i.id)).length;
+    const selSize = items.filter(i => state.selection.has(i.id)).reduce((a, i) => a + i.size, 0);
+    return `<div class="cat ${state.openCats.has(c.id) ? "open" : ""}" data-cat="${esc(c.id)}">
+      <div class="cat-head"><span class="chev">${ic("chevron", "sm")}</span>${ic(c.icon)}<span class="ct">${esc(c.title)}</span>
+        <span class="muted small">${esc(c.description)}</span><span class="spacer"></span>
+        ${selN ? `<span class="pill ok">${selN} · ${fmtBytes(selSize)}</span>` : ""}</div>
+      <div class="cat-body">${items.map(i => {
+        let groupNote = "";
+        if (i.group && !groupsSeen.has(i.group)) { groupsSeen.add(i.group); }
+        const by = i.installed ? null : includedBy(i, manageChosen());
+        const sel = state.selection.has(i.id) && !by;
+        const noAI = i.model && state.status.llm?.unsupported;
+        const ram = noAI ? `<span class="pill warn">won't run on this version of macOS</span>` : i.model ? `<span class="pill ${state.status.ramGB >= i.model.minRamGB ? "ok" : "warn"}">needs ${i.model.minRamGB} GB memory${state.status.ramGB >= i.model.minRamGB ? "" : ` (this Mac has ${state.status.ramGB})`}</span>` : "";
+        return `<label class="item ${sel ? "selected" : ""} ${i.installed ? "installed" : ""} ${by ? "included" : ""}" ${by ? `data-tip="This is included via ${esc(by.title)}"` : ""}>
+          <input type="checkbox" data-id="${esc(i.id)}" ${sel ? "checked" : ""} ${by ? "disabled data-half" : ""}>
+          <div class="main"><div class="row"><h3>${esc(i.title)}</h3><span class="spacer"></span><span class="sz">${by ? "Included" : fmtBytes(i.installed ? i.installedSize || i.size : i.size)}</span></div>
+            <div class="desc">${esc(i.description)}</div>
+            <div class="meta">${(state.status.downloads?.pending || []).includes(i.id) ? `<span class="pill">${ic("download", "xs")}Downloading</span>` : ""}${i.installed ? `<span class="pill ok">${ic("check", "xs")}On this drive${i.installedVersion ? " · " + esc(i.installedVersion) : ""}</span>` : ""}
+              ${i.updateAvailable ? `<span class="pill warn">Update available (${esc(i.updated)})</span>` : ""}
+              ${by ? `<span class="pill ok">${ic("check", "xs")}Included in ${esc(by.title)}</span>` : ""}
+              ${(i.tags || []).includes("essential") ? `<span class="pill">essential</span>` : ""}
+              ${ram}${i.license ? `<span class="pill">${esc(i.license)}</span>` : ""}${groupNote}
+              ${i.installed ? `<button class="btn small danger" data-remove="${esc(i.id)}" type="button">Remove</button>` : ""}
+              ${i.updateAvailable ? `<button class="btn small" data-update="${esc(i.id)}" type="button">Update</button>` : ""}</div></div></label>`;
+      }).join("")}</div></div>`;
+  }).join("");
+  markHalfChecked(box);
+  box.onclick = async e => {
+    const head = e.target.closest(".cat-head");
+    if (head) {
+      const c = head.parentElement; c.classList.toggle("open");
+      c.classList.contains("open") ? state.openCats.add(c.dataset.cat) : state.openCats.delete(c.dataset.cat);
+      localStorage.setItem("ark.openCats", JSON.stringify([...state.openCats]));
+      return;
+    }
+    const rm = e.target.dataset.remove;
+    if (rm) {
+      e.preventDefault();
+      const it = itemsById()[rm];
+      if (!(await modal({ title: `Remove ${it.title}?`, body: `This deletes ${fmtBytes(it.installedSize)} from this drive. You'll need internet to download it again.`, ok: "Remove", danger: true }))) return;
+      try { await api("/api/remove", { id: rm }); state.selection.delete(rm); saveSelection(); toast("Removed"); await loadCatalog(true); drawCats(); drawStorage(); drawPresets(); }
+      catch (err) { toast(err.message, 5000); }
+      return;
+    }
+    const up = e.target.dataset.update;
+    if (up) { e.preventDefault(); await api("/api/install", { ids: [up] }); toast("Update queued"); drawJobs(); }
+  };
+  box.onchange = e => {
+    const id = e.target.dataset.id; if (!id) return;
+    const it = itemsById()[id];
+    if (!e.target.checked && it.installed) {
+      e.target.checked = true;
+      toast("Already on this drive — use Remove to delete it.");
+      return;
+    }
+    toggleItem(id, e.target.checked);
+    drawCats(); drawStorage(); drawPresets();
+  };
+}
+
+function drawStorage() {
+  const s = state.status;
+  const disk = s.disk || {};
+  const { download, toInstall, pending } = selectionInfo();
+  const total = disk.total || 1;
+  const ark = s.installedBytes;
+  const dl = s.downloads || { held: 0, promised: 0, available: disk.free };
+  const other = Math.max(0, total - disk.free - ark - dl.held);
+  const available = dl.available ?? disk.free;
+  const fits = download <= available - 256e6;
+  const pct = n => (100 * Math.max(0, n) / total).toFixed(2) + "%";
+  $("#storage").innerHTML = `<div class="row"><b>${esc(s.name)}</b><span class="muted small">${esc(disk.fsType || "")} · ${fmtBytes(disk.total)}</span>
+      <span class="spacer"></span><span class="${fits ? "muted" : ""}" style="${fits ? "" : "color:var(--danger);font-weight:600"}">${fmtBytes(available)} available</span></div>
+    <div class="meter" style="margin-top:10px"><div class="used" style="width:${pct(other)}"></div><div class="ark" style="width:${pct(ark)}"></div>
+      <div class="dling" style="width:${pct(dl.promised)}"></div><div class="${fits ? "sel" : "over"}" style="width:${pct(Math.min(download, available))}"></div></div>
+    <div class="legend"><span><i style="background:#9b978c"></i>Other files ${fmtBytes(other)}</span><span><i style="background:var(--accent)"></i>Ark content ${fmtBytes(ark)}</span>
+      ${dl.promised ? `<span><i class="dling"></i>Downloading ${fmtBytes(dl.promised)}</span>` : ""}<span><i style="background:#d99a2b"></i>To download ${fmtBytes(download)}</span></div>
+    ${disk.maxFileSize ? `<div class="notice warn">This drive is formatted FAT32, which can't store files over 4 GB (Wikipedia and maps are bigger). Reformat it as exFAT in Disk Utility.</div>` : ""}`;
+  const bar = $("#actionbar");
+  const online = state.catalog.online;
+  bar.innerHTML = `<div><b>${toInstall.length ? `${toInstall.length} item${toInstall.length > 1 ? "s" : ""} to download · ${fmtBytes(download)}` : pending.size ? `${pending.size} item${pending.size > 1 ? "s" : ""} downloading` : "Nothing new selected"}</b>
+      <div class="small muted">${toInstall.length ? (fits ? `Fits, leaving ${fmtBytes(available - download)} available.` : `<span style="color:var(--danger)">Doesn't fit: ${fmtBytes(download - available)} too much. Deselect something or use a bigger drive.</span>`) : pending.size ? `Their space is set aside, with ${fmtBytes(available)} left over.` : "Tick items above or pick a preset."}</div></div>
+    <span class="spacer"></span>
+    <button class="btn primary big" id="dl" ${toInstall.length && fits && online ? "" : "disabled"}>${online ? "Download" : "Offline"}</button>`;
+  $("#dl").onclick = async () => {
+    const { toInstall, download } = selectionInfo();
+    if (download > 20e9 && !(await modal({ title: `Download ${fmtBytes(download)}?`, body: `On a typical home connection this can take many hours. You can keep using Ark meanwhile, and if the connection drops it picks up where it left off.`, ok: "Start download" }))) return;
+    try { await api("/api/install", { ids: toInstall }); toast("Added to the Download Manager"); await loadStatus(); drawStorage(); drawCats(); drawJobs(); }
+    catch (e) { toast(e.message, 5000); }
+  };
+}
+
+async function drawJobs() {
+  if (currentRoute !== "manage") return;
+  let jobs;
+  try { jobs = (await api("/api/jobs")).jobs; } catch (e) { return; }
+  const box = $("#jobs");
+  if (!box) return;
+  const visible = jobs.filter(j => j.kind === "install");
+  const unfinished = visible.filter(j => j.state !== "done").map(j => j.key).sort().join(",");
+  if (unfinished !== drawJobs._unfinished) { drawJobs._unfinished = unfinished; await loadStatus(); if ($("#storage")) { drawStorage(); drawCats(); } }
+  if (!visible.length) { box.innerHTML = ""; return; }
+  const active = visible.filter(j => j.state === "running" || j.state === "queued");
+  const remain = active.reduce((a, j) => a + Math.max(0, (j.total || 0) - (j.done || 0)), 0);
+  const speed = visible.filter(j => j.state === "running").reduce((a, j) => a + (j.speed || 0), 0);
+  const failed = visible.filter(j => j.state === "failed").length;
+  box.innerHTML = `<div class="card" style="margin-top:14px"><div class="row"><b>${active.length ? `${active.length} download${active.length > 1 ? "s" : ""} in the queue` : "No downloads running"}</b>
+    <span class="muted small">${active.length ? `${fmtBytes(remain)} left${speed > 0 ? ` · about ${fmtDuration(remain / speed)}` : ""}` : ""}${failed ? ` · ${failed} need attention` : ""}</span><span class="spacer"></span><a class="btn small" href="#/downloads">Open Download Manager</a></div></div>`;
+  // Refresh installed state when downloads finish.
+  const doneIds = visible.filter(j => j.state === "done").map(j => j.key).join(",");
+  if (doneIds !== drawJobs._done) {
+    drawJobs._done = doneIds;
+    await loadStatus(); await loadCatalog(true); drawCats(); drawStorage();
+  }
+}
+
+async function kiwixSearch(q) {
+  const box = $("#kres");
+  if (!q.trim()) { box.innerHTML = ""; return; }
+  const r = await api(`/api/kiwix-library?q=${encodeURIComponent(q)}&lang=all`);
+  box.innerHTML = r.entries.length ? r.entries.slice(0, 60).map(e => `<div class="item"><div class="main"><div class="row"><h3>${esc(e.title)} ${e.flavour ? `<span class="pill">${esc(e.flavour)}</span>` : ""}</h3>
+      <span class="spacer"></span><span class="sz">${fmtBytes(e.size)}</span>
+      ${e.installed ? `<span class="pill ok">${ic("check", "xs")}Installed</span>` : `<button class="btn small" data-add="${esc(e.id)}">Download</button>`}</div>
+      <div class="desc">${esc(e.summary)} <span class="pill">${esc(e.lang)}</span> <span class="pill">${esc(e.date)}</span></div></div></div>`).join("")
+    : `<p class="muted">No matches.</p>`;
+  box.onclick = async e => {
+    const id = e.target.dataset.add; if (!id) return;
+    try { await api("/api/install", { ids: [id] }); e.target.outerHTML = `<span class="pill">Queued</span>`; drawJobs(); }
+    catch (err) { toast(err.message, 5000); }
+  };
+}
+
+// ---------- Download Manager ----------
+function fmtRate(n) {
+  if (!n || n < 1) return "0 KB/s";
+  return n < 1e6 ? Math.round(n / 1e3).toLocaleString() + " KB/s" : (n / 1e6).toFixed(n < 1e8 ? 1 : 0) + " MB/s";
+}
+function fmtSpan(s) {
+  if (!isFinite(s) || s <= 0) return "";
+  if (s < 90) return "under 2 min";
+  const m = Math.round(s / 60);
+  if (m < 60) return m + " min";
+  const h = Math.floor(m / 60);
+  return h < 48 ? `${h} hr ${m % 60} min` : `${Math.round(h / 24)} days`;
+}
+function fmtClock(iso) {
+  const d = new Date(iso), today = new Date(), sameDay = d.toDateString() === today.toDateString();
+  const time = d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  return sameDay ? time : `${d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}, ${time}`;
+}
+async function downloads() {
+  const live = onScreen(); // see render()
+  main.innerHTML = `<h1>Download Manager</h1><p class="muted">What's in the queue, how fast it's moving, and when it should finish.</p>
+    <div id="dm"></div>`;
+  await drawDownloads();
+  if (!live()) return;
+  startPolling(drawDownloads, 2000);
+}
+async function drawDownloads() {
+  if (currentRoute !== "downloads") return;
+  let d; try { d = await api("/api/downloads"); } catch (e) { return; }
+  const box = $("#dm"); if (!box) return;
+  if (!d.queue.length) { box.innerHTML = `<div class="card"><h3>Nothing in the queue</h3><p class="muted">Choose sources to download and they'll appear here.</p><a class="btn primary" href="#/manage">Get Content</a></div>`; return; }
+  const p = d.projection, n = d.now, pct = d.totalBytes ? 100 * d.doneBytes / d.totalBytes : 0;
+  const paused = d.queue.filter(q => q.state === "canceled" || q.state === "failed").length;
+  const why = { drive: `The drive is the limit: data arrives faster than it can be written.`, network: `The network is the limit: the drive is keeping up.`, waiting: `Waiting for data to arrive.` }[n.limitedBy];
+  const tile = (label, value, sub) => `<div class="card stat"><div class="small muted">${label}</div><div class="stat-v">${value}</div><div class="small muted">${sub}</div></div>`;
+  const remain = !d.active ? (paused ? "Paused" : "Done") : p.ready ? fmtSpan(p.seconds) : "Estimating";
+  box.innerHTML = `<div class="stats">
+      ${tile("Time left", esc(remain), d.active ? (p.ready ? `Around ${esc(fmtClock(p.finishAt))} · likely ${esc(fmtSpan(p.fastest))} to ${esc(fmtSpan(p.slowest))}` : "Needs about 20 seconds of data") : "")}
+      ${tile("From the network", fmtRate(d.active ? n.net : 0), (d.active && n.net >= 1e6) ? `${Math.round(n.net / 1e3).toLocaleString()} KB/s received` : "Received by Ark")}
+      ${tile("Written to the drive", fmtRate(d.active ? n.drive : 0), n.driveMeasured ? "Measured at the drive" : "As reported by Ark")}
+      ${tile("Progress", pct.toFixed(pct < 10 ? 1 : 0) + "%", `${fmtBytes(d.doneBytes)} of ${fmtBytes(d.totalBytes)}`)}
+    </div>
+    <div class="bar" style="margin:12px 0"><div style="width:${pct.toFixed(1)}%"></div></div>
+    ${d.active ? `<p class="row small muted">${ic("info", "sm")}${why}</p>` : ""}
+    <div class="card viz"><div class="row"><h3>Speed, last 10 minutes</h3><span class="spacer"></span>
+      <span class="legend" style="margin:0"><span><i class="key net"></i>Network</span><span><i class="key drive"></i>Drive writes</span></span></div>
+      <div id="dmchart"></div>
+      <details class="small"><summary class="muted">Show as a table</summary><div id="dmtable"></div></details></div>
+    <div class="row" style="margin-top:20px"><h2 style="margin:0">Queue</h2><span class="spacer"></span>
+      ${d.active ? `<button class="btn small" data-all="pause">Pause all</button>` : ""}${paused ? `<button class="btn small" data-all="resume">Resume all</button>` : ""}<button class="btn small" data-clear>Clear finished</button></div>
+    <div class="card" style="margin-top:8px">${d.queue.map((q, i) => queueRow(q, i, p)).join("")}</div>`;
+  drawRateChart(d.history);
+  box.onclick = async e => {
+    const t = e.target.closest("[data-all],[data-clear],[data-c],[data-r]"); if (!t) return;
+    if (t.dataset.all) await api(`/api/downloads/${t.dataset.all}`, {});
+    if ("clear" in t.dataset) await api("/api/jobs/clear", {});
+    if (t.dataset.c) await api(`/api/jobs/${t.dataset.c}/cancel`, {});
+    if (t.dataset.r) await api(`/api/jobs/${t.dataset.r}/retry`, {});
+    drawDownloads();
+  };
+}
+function queueRow(q, i, p) {
+  const live = q.state === "running" || q.state === "queued", pct = q.size ? 100 * q.done / q.size : 0;
+  const label = { queued: "Waiting", running: q.phase === "verifying" ? "Checking" : "Downloading", done: "Done", failed: "Failed", canceled: "Paused" }[q.state];
+  const when = q.state === "done" ? (q.finished ? "Finished " + fmtClock(q.finished) : "") : live && p.ready && q.seconds ? "Done around " + fmtClock(new Date(Date.now() + q.seconds * 1000).toISOString()) : "";
+  return `<div class="job"><div class="row"><span class="q-n">${i + 1}</span><b>${esc(q.title)}</b><span class="pill ${q.state === "done" ? "ok" : q.state === "failed" ? "warn" : ""}">${label}</span><span class="spacer"></span>
+    <span class="small muted">${q.state === "running" && q.phase !== "verifying" && q.speed > 0 ? fmtRate(q.speed) + " · " : ""}${fmtBytes(q.done)} of ${fmtBytes(q.size)}</span>
+    ${live ? `<button class="btn small" data-c="${q.id}">Pause</button>` : ""}${q.state === "failed" || q.state === "canceled" ? `<button class="btn small" data-r="${q.id}">${q.state === "failed" ? "Retry" : "Resume"}</button>` : ""}</div>
+    ${when ? `<div class="small muted q-sub">${esc(when)}</div>` : ""}${q.message ? `<div class="small muted q-sub">${esc(q.message)}</div>` : ""}${q.error ? `<div class="small q-sub" style="color:var(--danger)">${esc(q.error)}</div>` : ""}
+    ${q.state === "running" ? `<div class="bar q-sub"><div style="width:${pct.toFixed(1)}%"></div></div>` : ""}</div>`;
+}
+function drawRateChart(points) {
+  const box = $("#dmchart"), table = $("#dmtable");
+  if (!box) return;
+  if (points.length < 2) { box.innerHTML = `<p class="muted small" style="padding:30px 0;text-align:center">The chart starts once a few seconds of data arrive.</p>`; table.textContent = ""; return; }
+  const W = Math.max(320, box.clientWidth), H = 190, L = 58, R = 12, T = 10, B = 24;
+  const peak = Math.max(1e5, ...points.flatMap(p => [p.net, p.drive]));
+  const mag = 10 ** Math.floor(Math.log10(peak)), top = [1, 2, 5, 10].map(m => m * mag).find(v => v >= peak);
+  const x = at => L + (W - L - R) * (1 - Math.min(600, points.at(-1).at - at) / 600), y = v => T + (H - T - B) * (1 - v / top);
+  const line = key => points.map((p, i) => `${i ? "L" : "M"}${x(p.at).toFixed(1)} ${y(p[key]).toFixed(1)}`).join("");
+  const grid = [0, .25, .5, .75, 1].map(f => `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(top * f)}" y2="${y(top * f)}"/><text class="tick" x="${L - 8}" y="${y(top * f) + 4}" text-anchor="end">${fmtRate(top * f).replace(".0 ", " ")}</text>`).join("");
+  const xs = [600, 300, 0].map(a => `<text class="tick" x="${L + (W - L - R) * (1 - a / 600)}" y="${H - 6}" text-anchor="${a === 600 ? "start" : a ? "middle" : "end"}">${a ? a / 60 + " min ago" : "now"}</text>`).join("");
+  box.innerHTML = `<div class="chart-wrap"><svg width="${W}" height="${H}" role="img" aria-label="Network and drive write speed over the last ten minutes">${grid}${xs}
+    <path class="ln net" d="${line("net")}"/><path class="ln drive" d="${line("drive")}"/><line class="cross" y1="${T}" y2="${H - B}" hidden/><circle class="pt net" r="4" hidden/><circle class="pt drive" r="4" hidden/></svg><div class="tip" hidden></div></div>`;
+  const svg = $("svg", box), cross = $(".cross", svg), tip = $(".tip", box), pn = $(".pt.net", svg), pd = $(".pt.drive", svg);
+  svg.onpointerleave = () => { cross.setAttribute("hidden", ""); pn.setAttribute("hidden", ""); pd.setAttribute("hidden", ""); tip.hidden = true; };
+  svg.onpointermove = e => {
+    const px = e.clientX - svg.getBoundingClientRect().left;
+    const p = points.reduce((a, b) => Math.abs(x(b.at) - px) < Math.abs(x(a.at) - px) ? b : a), cx = x(p.at);
+    cross.setAttribute("x1", cx); cross.setAttribute("x2", cx); cross.removeAttribute("hidden");
+    for (const [c, k] of [[pn, "net"], [pd, "drive"]]) { c.setAttribute("cx", cx); c.setAttribute("cy", y(p[k])); c.removeAttribute("hidden"); }
+    tip.replaceChildren();
+    const head = document.createElement("div"); head.className = "muted"; head.textContent = new Date(p.at * 1000).toLocaleTimeString(); tip.append(head);
+    for (const [k, name] of [["net", "Network"], ["drive", "Drive writes"]]) { const r = document.createElement("div"), key = document.createElement("i"), v = document.createElement("b"); key.className = "key " + k; v.textContent = fmtRate(p[k]); r.append(key, v, " " + name); tip.append(r); }
+    tip.hidden = false; tip.style.left = Math.min(cx + 12, W - 170) + "px";
+  };
+  table.innerHTML = `<table class="simple"><tr><th>Time</th><th>Network</th><th>Drive writes</th></tr>${points.slice(-30).reverse().map(p => `<tr><td>${esc(new Date(p.at * 1000).toLocaleTimeString())}</td><td>${fmtRate(p.net)}</td><td>${fmtRate(p.drive)}</td></tr>`).join("")}</table>`;
+}
+
+// ---------- Copy to drive ----------
+const copyState = { dest: null, items: null, plan: null, step: 1 };
+async function copy() {
+  const live = onScreen(); // see render()
+  await currentStatus();
+  if (!live()) return;
+  await loadCatalog(true);
+  if (!live()) return;
+  main.innerHTML = `<h1>Copy to Another Drive</h1>
+    <p class="muted">Launch a floating copy of this Ark, app included, on a USB stick or external drive. Choose how much to include to fit the space available.</p>
+    <div class="steps-nav" id="sn"></div><div id="cstep"></div>`;
+  drawCopy();
+}
+function drawCopy() {
+  const labels = [[1, "1 · Destination"], [2, "2 · What to include"], [3, "3 · Copy"]];
+  $("#sn").innerHTML = labels.map(([n, t]) => `<span class="${copyState.step === n ? "on" : ""}">${t}</span>`).join("");
+  ({ 1: copyStep1, 2: copyStep2, 3: copyStep3 })[copyState.step]();
+}
+async function copyStep1() {
+  const box = $("#cstep");
+  box.innerHTML = `<p class="muted">Looking for drives…</p>`;
+  const { volumes } = await api("/api/volumes");
+  box.innerHTML = `<div class="grid">${volumes.map((v, i) => {
+      const d = v.disk;
+      const dis = v.current || d.readOnly;
+      return `<div class="card vol ${dis ? "disabled" : ""} ${copyState.dest === d.path ? "sel" : ""}" data-i="${i}">
+        <div class="row">${ic(d.name.startsWith("This Mac") ? "laptop" : "drive", "lg")}<h3>${esc(d.name)}</h3></div>
+        <div class="muted small">${fmtBytes(d.free)} free of ${fmtBytes(d.total)} · ${esc(d.fsType)}</div>
+        ${v.current ? `<div class="small">This is the drive you're using now</div>` : ""}${d.readOnly ? `<div class="small" style="color:var(--warn)">Read-only</div>` : ""}
+        ${d.maxFileSize ? `<div class="small" style="color:var(--warn)">FAT32: can't hold files over 4 GB</div>` : ""}
+        ${d.name.startsWith("This Mac") ? `<div class="small muted">Copies into ${esc(v.target)}</div>` : ""}</div>`;
+    }).join("")}</div>
+    <div class="row" style="margin-top:16px"><button class="btn" id="rescan">${ic("refresh", "sm")}Refresh</button><span class="muted small">Plug in a drive, then refresh. New USB sticks often come formatted as FAT32 — reformat them as <b>exFAT</b> in Disk Utility first.</span></div>`;
+  box.onclick = e => {
+    const v = e.target.closest(".vol");
+    if (v && !v.classList.contains("disabled") && volumes[+v.dataset.i].disk.name.startsWith("This Mac") && state.status.mode?.state === "floating") { location.hash = "#/land"; return; }
+    if (v && !v.classList.contains("disabled")) { copyState.dest = volumes[+v.dataset.i].disk.path; copyState.step = 2; copyState.items = null; drawCopy(); }
+    if (e.target.id === "rescan") copyStep1();
+  };
+}
+async function copyStep2() {
+  const box = $("#cstep");
+  const installed = state.catalog.items.filter(i => i.installed && !i.required);
+  const budget = free => free - 512e6;
+  if (!installed.length) { box.innerHTML = `<div class="notice">Nothing is installed on this drive yet, so there's nothing to copy. <a href="#/manage">Get content first →</a></div>`; return; }
+  const disk = (await api("/api/volumes")).volumes.find(v => v.disk.path === copyState.dest)?.disk;
+  if (!copyState.items) copyState.items = new Set(fillToFit(installed, budget(disk.free)));
+  const presets = state.catalog.presets.map(p => ({ ...p, ids: p.items.filter(id => installed.some(i => i.id === id)) })).filter(p => p.ids.length);
+  const draw = async () => {
+    const plan = await api("/api/clone/plan", { dest: copyState.dest, items: [...copyState.items] });
+    copyState.plan = plan;
+    const pctUsed = Math.min(100, 100 * plan.bytes / Math.max(1, plan.free));
+    box.innerHTML = `<div class="card"><div class="row"><b>${esc(disk.name)}</b><span class="spacer"></span>
+        <span>${fmtBytes(plan.bytes)} of ${fmtBytes(plan.free)} free</span></div>
+      <div class="meter" style="margin-top:8px"><div class="${plan.fits ? "ark" : "over"}" style="width:${pctUsed}%"></div></div>
+      ${plan.blockers.map(b => `<div class="notice error">${esc(b)}</div>`).join("")}
+      ${plan.warnings.map(w => `<div class="notice warn">${esc(w)}</div>`).join("")}</div>
+      <div class="row wrap" style="margin:14px 0"><span class="muted small">Quick picks:</span>
+        <button class="btn small" data-q="fit">Fill to fit</button><button class="btn small" data-q="all">Everything</button><button class="btn small" data-q="none">Nothing</button>
+        ${presets.map(p => `<button class="btn small" data-preset="${esc(p.id)}">${esc(p.title)} preset</button>`).join("")}</div>
+      ${installed.map(i => { const by = includedBy(i, copyState.items), on = copyState.items.has(i.id) && !by;
+        return `<label class="item ${on ? "selected" : ""} ${by ? "included" : ""}" ${by ? `data-tip="This is included via ${esc(by.title)}"` : ""}><input type="checkbox" data-id="${esc(i.id)}" ${on ? "checked" : ""} ${by ? "disabled data-half" : ""}>
+        <div class="main"><div class="row"><h3 class="ttl">${ic(catInfo(i.category).icon, "sm")}${esc(i.title)}</h3><span class="spacer"></span><span class="sz">${by ? "Included" : fmtBytes(i.installedSize)}</span></div></div></label>`; }).join("")}
+      <div class="row" style="margin-top:16px"><button class="btn" id="back1">${ic("arrow-left", "sm")}Back</button><span class="spacer"></span>
+        <button class="btn primary big" id="next" ${plan.blockers.length ? "disabled" : ""}>Continue</button></div>`;
+  };
+  const redraw = async () => { await draw(); markHalfChecked(box); };
+  await redraw();
+  box.onchange = e => { const id = e.target.dataset.id; if (!id) return; if (e.target.checked) { copyState.items.add(id); for (const c of state.catalog.items.find(x => x.id === id)?.covers || []) copyState.items.delete(c); } else copyState.items.delete(id); redraw(); };
+  box.onclick = e => {
+    const q = e.target.dataset.q, p = e.target.dataset.preset;
+    if (q === "fit") copyState.items = new Set(fillToFit(installed, budget(disk.free)));
+    if (q === "all") copyState.items = new Set(installed.map(i => i.id));
+    if (q === "none") copyState.items = new Set();
+    if (p) copyState.items = new Set(presets.find(x => x.id === p).ids);
+    if (q || p) redraw();
+    if (e.target.id === "back1") { copyState.step = 1; drawCopy(); }
+    if (e.target.id === "next") { copyState.step = 3; drawCopy(); }
+  };
+}
+// Greedy fill: essentials first, then smaller items, so the copy is as useful as possible.
+function fillToFit(items, budget) {
+  const pri = i => ((i.tags || []).includes("essential") ? 0 : 1);
+  const order = { ai: 1, medical: 0, survival: 0, maps: 0, reference: 0 };
+  const sorted = [...items].sort((a, b) => pri(a) - pri(b) || (order[a.category] ?? 2) - (order[b.category] ?? 2) || a.installedSize - b.installedSize);
+  const out = [];
+  let used = 0;
+  const groups = new Set();
+  for (const i of sorted) {
+    if (i.group && groups.has(i.group)) continue;
+    if (used + i.installedSize <= budget) { out.push(i.id); used += i.installedSize; if (i.group) groups.add(i.group); }
+  }
+  return out;
+}
+async function copyStep3() {
+  const box = $("#cstep");
+  const plan = copyState.plan;
+  box.innerHTML = `<div class="card stack"><div><b>${copyState.items.size} items</b> and the Ark app · ${fmtBytes(plan.bytes)} to copy to <code>${esc(plan.target)}</code></div>
+    <label>Name for the new library<input type="text" id="cname" value="${esc(state.status.name)}"></label>
+    <label class="row"><input type="checkbox" id="verify"> <span>Verify every file after copying (slower; recommended for cheap USB sticks)</span></label>
+    <div class="row"><button class="btn" id="back2">${ic("arrow-left", "sm")}Back</button><span class="spacer"></span><button class="btn primary big" id="go">Start copying</button></div></div>
+    <div id="cprog"></div>`;
+  $("#back2").onclick = () => { copyState.step = 2; drawCopy(); };
+  $("#go").onclick = async () => {
+    $("#go").disabled = true;
+    $("#back2").hidden = true;
+    try {
+      const { job } = await api("/api/clone", { dest: copyState.dest, items: [...copyState.items], name: $("#cname").value, verify: $("#verify").checked });
+      startPolling(async () => {
+        const j = (await api("/api/jobs")).jobs.find(x => x.id === job);
+        if (!j) return;
+        const pct = j.total ? 100 * j.done / j.total : 0;
+        $("#cprog").innerHTML = `<div class="card" style="margin-top:12px"><div class="row"><b>${{ queued: "Waiting…", running: "Copying…", done: ic("check", "sm") + "Copy complete", failed: "Copy failed", canceled: "Stopped" }[j.state]}</b>
+          <span class="spacer"></span><span class="muted small">${fmtBytes(j.done)} of ${fmtBytes(j.total)}${j.speed > 0 ? ` · ${fmtBytes(j.speed)}/s · about ${fmtDuration((j.total - j.done) / j.speed)} left` : ""}</span>
+          ${j.state === "running" ? `<button class="btn small" id="stopc">Stop</button>` : ""}${j.state === "failed" || j.state === "canceled" ? `<button class="btn small" id="retryc">Try again</button>` : ""}</div>
+          <div class="bar"><div style="width:${pct.toFixed(1)}%"></div></div><div class="small muted">${esc(j.message || "")}</div>
+          ${j.error ? `<div class="notice error">${esc(j.error)}</div>` : ""}
+          ${j.state === "done" ? `<div class="notice">Done! This floating copy is ready. On another Mac, double-click <b>Ark.app</b> on the drive and land it.</div>${plan.target.startsWith("/Volumes/") ? `<button class="btn primary" id="ejectc">Eject this drive safely</button>` : ""}` : ""}</div>`;
+        const ej = $("#ejectc"); if (ej) ej.onclick = async () => { try { await api("/api/eject", { path: "/Volumes/" + plan.target.split("/")[2] }); stopPolling(); ej.outerHTML = `<div class="notice">Ejected. You can unplug the drive.</div>`; } catch (e) { toast(e.message, 6000); } };
+        const s = $("#stopc"); if (s) s.onclick = () => api(`/api/jobs/${job}/cancel`, {});
+        const r = $("#retryc"); if (r) r.onclick = () => api(`/api/jobs/${job}/retry`, {});
+        if (j.state === "done") stopPolling();
+      }, 1000);
+    } catch (e) { toast(e.message, 6000); $("#go").disabled = false; }
+  };
+}
+
+// ---------- Phone ----------
+async function phone() {
+  const live = onScreen(); // see render()
+  await currentStatus();
+  if (!live()) return;
+  const p = await api("/api/phone"), link = p.links[0], url = link?.url, local = state.status?.local;
+  if (!live()) return;
+  const fileRows = p.files.map(f => `<tr data-find="${esc((f.title + " " + f.file).toLowerCase())}"><td><b>${esc(f.title)}</b><div class="small muted"><code>${esc(f.file)}</code></div></td><td class="nowrap">${fmtBytes(f.size)}</td>${local ? "" : `<td><a class="btn small" href="${esc(f.link)}" download>${ic("download", "sm")}Save</a></td>`}</tr>`).join("");
+  const files = `<input type="search" id="pfq" placeholder="Find a collection…" aria-label="Find a collection"><div class="rz-box" data-resize="bottom" data-resize-key="phone-files" data-resize-min="120" data-resize-max="85vh" data-resize-label="Drag to show more or fewer rows"><div class="table-scroll"><table class="simple" id="pft">${fileRows}</table></div></div>`;
+  const kiwixHelp = `<details class="phone-help"><summary>Kiwix says “The selected ZIM file could not be found”</summary>
+      <p>Kiwix couldn't read the file from where you picked it. This usually happens when the file is still on a USB drive, or when Kiwix came from the Play Store.</p>
+      <ol class="steps-list"><li>Copy the <code>.zim</code> file into the phone's <b>Download</b> folder and pick that copy.</li>
+      <li>Never pick a file whose name starts with <code>._</code>. Those are small leftovers from macOS, not collections.</li>
+      <li>If you installed Kiwix from the Play Store, Google limits which folders it can read. When Kiwix offers to copy or move the file into its own folder, accept. Or install <b>Kiwix-Android.apk</b> from this Ark, which can open files from any folder once you allow access to all files.</li></ol></details>`;
+  if (!local) {
+    main.innerHTML = `<h1>Save to this phone</h1><p class="muted">Save collections here to read them in Kiwix when you aren't connected to the Mac. Keep this page open until each download finishes.</p>
+      <h2>1. Install Kiwix</h2><div class="card stack"><p>Kiwix is the free app that opens these collections.</p>
+      ${p.apkSize ? `<a class="btn" href="/android/Kiwix-Android.apk" download>${ic("download", "sm")}Download Kiwix for Android · ${fmtBytes(p.apkSize)}</a><p class="small muted">When it finishes, tap the download to install it. Android may ask you to allow installs from your browser.</p>` : `<p class="muted">The installer isn't included with this Ark. Install Kiwix from your app store.</p>`}</div>
+      <h2>2. Save collections</h2><div class="card stack"><p class="small muted">Files go to your phone's Download folder. Check that you have room first.</p>${files}</div>
+      <h2>3. Open them in Kiwix</h2><div class="card stack"><ol class="steps-list"><li>Open Kiwix and allow access to files if it asks.</li><li>Go to its <b>Library</b> and choose the option to select a file.</li><li>Open the <b>Download</b> folder and tap the collection.</li></ol>${kiwixHelp}</div>`;
+  } else {
+    const steps = p.enabled && !link ? `<div class="phone-steps"><div><h3>${ic("phone", "sm")}iPhone or iPad</h3><ol class="steps-list"><li>Connect it to this Mac with its charging cable. If it asks, tap <b>Trust</b> and enter your passcode.</li>
+          <li>On the iPhone, open the <b>Settings</b> app, tap <b>Personal Hotspot</b>, and turn on <b>Allow Others to Join</b>.</li><li>Stay on that screen until an address appears here.</li></ol><p class="small muted">If Personal Hotspot isn't listed, your mobile plan doesn't include it, and this method won't work on that phone.</p></div>
+        <div><h3>${ic("phone", "sm")}Android</h3><ol class="steps-list"><li>Connect it to this Mac with a USB cable that carries data. Some cables only charge.</li>
+          <li>On the phone, open the <b>Settings</b> app and search for <b>USB tethering</b>. It's usually under Network &amp; internet, then Hotspot &amp; tethering.</li><li>Turn it on and wait for an address to appear here.</li></ol></div></div>
+        <p class="small muted">While connected, this Mac may use the phone's mobile data. Turn tethering off when you finish.</p>` : "";
+    main.innerHTML = `<h1>Use Ark on a Phone</h1><p class="muted">There are two ways. Reading from this Mac needs nothing installed. Keeping collections on an Android phone works anywhere.</p>
+      <h2>Read this library from the Mac</h2><div class="card stack"><p>The phone uses its web browser to read this Ark over a cable. The Mac must stay on and connected. Ark doesn't use Wi-Fi for this.</p>
+        <label class="row"><input type="checkbox" id="tether" ${p.enabled ? "checked" : ""}><b>Allow a phone connected by cable</b></label>
+        ${!p.enabled ? `<p class="small muted">Turn this on to see the steps.</p>` : link ? `<div><b>${esc(link.name)} is connected</b><ol class="steps-list"><li>Open the phone's web browser.</li><li>Type this address exactly, then go to it:</li></ol><code style="display:inline-block;font-size:20px;padding:8px 12px;user-select:all">${esc(url)}</code></div>` : `<div class="notice">Waiting for a phone. This page updates by itself.</div>${steps}`}
+        <p class="small muted">A connected phone can search, read, use maps and ask the assistant. Only this Mac can download, delete or copy content.</p></div>
+      <h2>Keep collections on an Android phone</h2><div class="card stack"><p>Copies stay on the phone and work without this Mac, using the free Kiwix app. Maps and the assistant aren't included.</p>
+        <ol class="steps-list"><li><b>Connect the phone by cable</b> using the steps above and open Ark in its browser.</li><li>In Ark on the phone, open <b>Phone</b>. Install Kiwix from there, then tap <b>Save</b> beside the collections you want.</li><li>Open Kiwix, go to its <b>Library</b>, choose the option to select a file, and pick the collection from the <b>Download</b> folder.</li></ol>
+        <details class="phone-help"><summary>Using a USB drive instead of the Mac</summary><ol class="steps-list"><li>Connect the drive to the phone and open it in the phone's <b>Files</b> app.</li><li>Open <b>For Android</b> and tap <b>Kiwix-Android.apk</b> to install it.</li><li>Open <code>ark/content/zim</code> and <b>copy</b> the files you want into the phone's <b>Download</b> folder. The list below shows which file is which.</li><li>Open them in Kiwix from the Download folder.</li></ol></details>
+        ${kiwixHelp}
+        <details class="phone-help"><summary>Which file is which (${p.files.length})</summary>${files}</details>
+        ${p.apkSize ? `<a class="btn small" style="align-self:flex-start" href="/android/Kiwix-Android.apk" download>${ic("download", "sm")}Save the Kiwix installer to this Mac · ${fmtBytes(p.apkSize)}</a>` : ""}</div>`;
+    $("#tether").onchange = async e => { await api("/api/phone", { enabled: e.target.checked }); phone(); };
+    const sig = JSON.stringify(p.links);
+    startPolling(async () => { const n = await api("/api/phone").catch(() => null); if (n && JSON.stringify(n.links) !== sig) phone(); }, 3000);
+  }
+  const fq = $("#pfq");
+  if (fq) fq.oninput = () => { const w = fq.value.toLowerCase().trim(); $$("#pft tr").forEach(r => { r.hidden = !!w && !r.dataset.find.includes(w); }); };
+}
+
+// ---------- Workshop ----------
+async function workshop(params) {
+  const live = onScreen(); // see render()
+  await currentStatus();
+  if (!live()) return;
+  const id = params.get("p");
+  return id ? workshopProject(id) : workshopHome();
+}
+async function workshopHome() {
+  const live = onScreen(); // see render()
+  const w = await api("/api/workshop");
+  if (!live()) return;
+  main.innerHTML = `<h1>Workshop</h1><p class="muted">Change a private copy of Ark, or work on any project, with no internet. The Ark you're using stays as it is.</p>
+    ${w.available ? "" : `<div class="notice warn">${esc(w.reason)}</div>`}
+    <div class="row wrap" style="margin:12px 0">${w.available ? `<button class="btn primary" id="wnew">${ic("plus", "sm")}Make a copy of Ark</button><button class="btn" id="wfold">${ic("folder", "sm")}Open another folder</button>` : ""}
+      <a class="btn" href="#/learn?g=change-ark">${ic("compass", "sm")}How to change Ark</a><a class="btn" href="#/learn?g=local-coding">${ic("terminal", "sm")}Coding with a local AI</a></div>
+    ${w.projects.length ? `<div class="card list-card">${w.projects.map(x => `<div class="list-row">${ic(x.project.kind === "ark" ? "sailboat" : "folder", "sm")}<div class="grow"><a href="#/workshop?p=${esc(x.project.id)}"><b>${esc(x.project.name)}</b></a><div class="small muted clip">${x.project.missing ? "Not available · " : ""}${x.project.kind === "ark" ? "Copy of Ark" : esc(x.project.path)}</div></div></div>`).join("")}</div>`
+      : `<div class="card"><h3 style="margin-top:0">What's included</h3><ul><li><b>Ark's complete source code</b>, free to change and share with no conditions.</li><li><b>Vim</b>, the code editor that comes with macOS, with syntax highlighting.</li><li><b>Pi</b>, a coding agent that runs in Terminal and can use your local AI models.</li><li><b>Go</b>, so changes to Ark's server can be built offline.</li></ul></div>`}`;
+  if (!w.available) return;
+  $("#wnew").onclick = async () => {
+    let name = "My Ark";
+    if (await modal({ title: "Make a copy of Ark", ok: "Create", body: `<label class="fld">Name<input id="wn" value="My Ark"></label>`, onOk: r => { name = $("#wn", r).value; } }) !== true) return;
+    toast("Copying Ark…");
+    const p = await api("/api/workshop/projects", { name }).catch(e => toast(e.message, 5000));
+    if (p?.id) location.hash = `#/workshop?p=${p.id}`;
+  };
+  $("#wfold").onclick = async () => { const p = await api("/api/workshop/folders", {}).catch(e => toast(e.message, 5000)); if (p?.id) location.hash = `#/workshop?p=${p.id}`; };
+}
+async function workshopProject(id) {
+  const live = onScreen(); // see render()
+  const act = (name, body = {}) => api(`/api/workshop/projects/${id}/${name}`, body);
+  const [w, first] = await Promise.all([api("/api/workshop"), api(`/api/workshop/projects/${id}`)]);
+  if (!live()) return;
+  const p = first.project, isArk = p.kind === "ark", usable = w.models.filter(m => m.fits);
+  const removeProject = async () => { if (await modal({ title: isArk ? `Delete “${p.name}”?` : `Remove “${p.name}”?`, body: isArk ? "This deletes the copy and its checkpoints. Your Ark isn't affected." : "The folder and its files stay where they are.", ok: isArk ? "Delete" : "Remove", danger: true }) === true) { await act("remove"); location.hash = "#/workshop"; } };
+  if (p.missing) {
+    main.innerHTML = `<a class="backlink" href="#/workshop">${ic("arrow-left", "sm")}Workshop</a><h1 style="margin-top:8px">${esc(p.name)}</h1><p class="muted small clip">${esc(p.path)}</p>
+      <div class="card stack"><p>This project's folder isn't available. If it's on a drive, connect the drive and open this page again.</p><div class="row"><button class="btn danger" id="wrm">${isArk ? "Delete this copy" : "Remove from Workshop"}</button></div></div>`;
+    $("#wrm").onclick = removeProject;
+    return;
+  }
+  let base = first.base, shown = "", d = first;
+  const best = localStorage.getItem("ark.piModel") || ["llm-medium", "llm-large", "llm-small"].find(id => usable.some(m => m.id === id)); // the best coders in our tests
+  main.innerHTML = `<a class="backlink" href="#/workshop">${ic("arrow-left", "sm")}Workshop</a><h1 style="margin-top:8px">${esc(p.name)}</h1><p class="muted small clip">${esc(p.path)}</p>
+    <div class="card stack"><div class="row wrap"><button class="btn" id="wed">${ic("file", "sm")}Open in editor</button>${isArk ? `<button class="btn" id="wprev">${ic("search", "sm")}Preview interface</button><button class="btn" id="wchk">${ic("check", "sm")}Run checks</button><button class="btn" id="wbuild">${ic("wrench", "sm")}Build and run</button>` : ""}<button class="btn" id="wsave">${ic("bookmark", "sm")}Save checkpoint</button><button class="btn" id="wstop" hidden>${ic("x", "sm")}Stop</button></div>
+      <p class="small muted">The editor is Vim, in Terminal. Pick a file and press Return. Press <b>i</b> to type, <b>Esc</b> to stop typing, then <b>:w</b> to save and <b>:q</b> to quit, each followed by Return.</p>
+      <div class="ws-pi"><b>${ic("terminal", "sm")}Pi coding agent</b><select id="wmodel" aria-label="AI model">${w.models.map(m => `<option value="${esc(m.id)}" ${m.id === best ? "selected" : ""} ${m.fits ? "" : "disabled"}>${esc(m.title)}${m.fits ? "" : " (needs more memory)"}</option>`).join("") || `<option value="">No AI model installed</option>`}</select>
+        <label class="check"><input type="checkbox" id="wnet"><span>Allow internet</span></label><button class="btn primary" id="wpi">Open Pi</button></div>
+      <p class="small muted">Pi opens in Terminal and can change files only in this project. It can't reach the internet unless you allow it.${isArk ? " Ark saves a checkpoint first." : ""}${usable.length ? "" : ` <a href="#/manage?cat=ai">Get an AI model</a>`}</p></div>
+    <div id="wtask"></div><div id="wframe"></div>
+    <h2>Changes</h2><div class="row"><label class="small muted">Compared with</label><select id="wbase" class="s-lang"></select></div><div id="wchg"></div><div id="wdiff"></div>
+    <h2>Checkpoints</h2><div id="wcp"></div>
+    <div class="row" style="margin-top:22px"><button class="btn danger" id="wrm">${isArk ? "Delete this copy" : "Remove from Workshop"}</button></div>`;
+  const frame = url => { $("#wframe").innerHTML = url ? `<div class="ws-frame" data-resize="bottom" data-resize-key="workshop-preview" data-resize-min="240" data-resize-max="90vh" data-resize-label="Drag to change the height of the preview"><div class="row small"><b>Your version</b><span class="muted clip grow">${esc(url)}</span><button class="btn small" id="wrel">${ic("refresh", "sm")}Reload</button></div><iframe id="wf" title="Your version" src="${esc(url)}"></iframe></div>` : ""; const r = $("#wrel"); if (r) r.onclick = () => { $("#wf").src = url; }; };
+  let lastTask = "", lastURL = "";
+  function drawTask() {
+    const t = d.task, sig = JSON.stringify(t);
+    if (sig !== lastTask) {
+      lastTask = sig;
+      const names = { check: "Checks", build: "Build" };
+      $("#wtask").innerHTML = t ? `<div class="card ws-log" data-resize="bottom" data-resize-key="workshop-log" data-resize-min="120" data-resize-max="85vh" data-resize-label="Drag to show more or less of the log"><b>${names[t.kind] || "Task"}: ${t.state === "running" ? "working…" : t.state === "done" ? "finished" : "failed"}</b><pre>${esc(t.log || "")}</pre></div>` : "";
+      const pre = $("#wtask pre"); if (pre) pre.scrollTop = pre.scrollHeight;
+    }
+    const busy = t?.state === "running";
+    for (const b of ["#wchk", "#wbuild"]) if ($(b)) $(b).disabled = busy;
+    const url = d.run || d.preview || "";
+    $("#wstop").hidden = !url;
+    if (url !== lastURL) { lastURL = url; frame(url); }
+  }
+  function drawLists() {
+    $("#wbase").innerHTML = d.checkpoints.map(c => `<option value="${c.id}" ${c.id === d.base ? "selected" : ""}>${esc(c.label)} · ${esc(whenText(c.at))}</option>`).join("");
+    $("#wchg").innerHTML = d.changes.length ? `<div class="card list-card">${d.changes.map(c => `<div class="list-row"><span class="ws-st ${c.state}">${c.state}</span><button class="linkish grow" style="text-align:left" data-file="${esc(c.path)}">${esc(c.path)}</button></div>`).join("")}</div>` : `<p class="muted">${d.checkpoints.length ? "No changes." : "Save a checkpoint to track changes."}</p>`;
+    $("#wcp").innerHTML = d.checkpoints.length ? `<div class="card list-card">${d.checkpoints.map(c => `<div class="list-row"><div class="grow"><b>${esc(c.label)}</b><div class="small muted">${esc(whenText(c.at))} · ${fmtBytes(c.size)}</div></div><button class="btn small" data-restore="${c.id}">Restore</button></div>`).join("")}</div>` : `<p class="muted">None yet.</p>`;
+  }
+  const refresh = async full => {
+    const n = await api(`/api/workshop/projects/${id}${base ? `?base=${base}` : ""}`).catch(() => null); if (!n || !$("#wtask")) return;
+    const keep = JSON.stringify([d.changes, d.checkpoints]) === JSON.stringify([n.changes, n.checkpoints]);
+    d = n; base = n.base; drawTask(); if (full || !keep) drawLists();
+  };
+  drawTask(); drawLists();
+  startPolling(() => refresh(false), 1500);
+  const run = (sel, fn) => { const b = $(sel); if (b) b.onclick = async () => { try { await fn(b); await refresh(true); } catch (e) { toast(e.message, 6000); } }; };
+  if (!live()) return;
+  run("#wed", () => act("editor"));
+  run("#wprev", () => act("preview"));
+  run("#wchk", () => act("check"));
+  run("#wbuild", () => act("build"));
+  run("#wstop", () => act("stop"));
+  run("#wpi", async () => { const model = $("#wmodel").value; localStorage.setItem("ark.piModel", model); await act("pi", { model, internet: $("#wnet").checked }); toast("Pi is opening in Terminal"); });
+  if (!live()) return;
+  run("#wsave", async () => { let label = ""; if (await modal({ title: "Save checkpoint", ok: "Save", body: `<label class="fld">Name<input id="wl" placeholder="What works now?"></label>`, onOk: r => { label = $("#wl", r).value; } }) === true) await act("checkpoint", { label }); });
+  if (!live()) return;
+  $("#wbase").onchange = e => { base = e.target.value; $("#wdiff").innerHTML = ""; refresh(true); };
+  $("#wrm").onclick = removeProject;
+  main.onclick = async e => {
+    const f = e.target.closest("[data-file]"), r = e.target.closest("[data-restore]");
+    if (f) {
+      if (shown === f.dataset.file) { shown = ""; $("#wdiff").innerHTML = ""; return; }
+      shown = f.dataset.file;
+      const x = await api(`/api/workshop/projects/${id}/diff?` + new URLSearchParams({ base, file: shown }));
+      $("#wdiff").innerHTML = `<div class="card ws-diff" data-resize="bottom" data-resize-key="workshop-diff" data-resize-min="120" data-resize-max="85vh" data-resize-label="Drag to show more or less of the changes"><b>${esc(shown)}</b><pre>${x.lines.map(l => `<span class="d${l.op === "+" ? "a" : l.op === "-" ? "r" : ""}">${esc(l.op + " " + l.text)}</span>`).join("\n")}</pre></div>`;
+    } else if (r && await modal({ title: "Restore this checkpoint?", body: "The project's files go back to that point. Ark saves the current state first, so you can return to it.", ok: "Restore" }) === true) {
+      await act("restore", { checkpoint: r.dataset.restore }); await refresh(true); toast("Restored");
+    }
+  };
+}
+
+// ---------- About ----------
+async function help(params) {
+  const live = onScreen(); // see render()
+  await currentStatus();
+  if (!live()) return;
+  const { pages } = await api("/api/help"), id = params.get("p"), p = pages.find(x => x.id === id), local = state.status?.local;
+  if (!live()) return;
+  const macOnly = href => href === "#/workshop" || href.startsWith("#/manage") || href.startsWith("#/copy") || href.startsWith("#/land") || href.startsWith("#/care");
+  const action = (href, label, primary) => href && (local || !macOnly(href)) ? `<a class="btn ${primary ? "primary" : ""}" href="${esc(href)}">${esc(label)}</a>` : "";
+  if (p) {
+    main.innerHTML = `<a class="backlink" href="#/help">${ic("arrow-left", "sm")}Help</a><h1 style="margin-top:8px">${esc(p.title)}</h1><p class="muted">${esc(p.summary)}</p>
+      <div class="card stack">${p.text.map(t => `<p>${esc(t)}</p>`).join("")}<div class="row wrap">${action(p.link, p.linkLabel, true)}${action(p.guide, p.guideLabel)}</div></div>
+      <p class="small muted"><a href="#/ask?q=${encodeURIComponent(`Tell me more about this part of Ark: ${p.title}`)}">Ask the assistant about this</a></p>`;
+    return;
+  }
+  main.innerHTML = `<h1>Help</h1><p class="muted">How Ark works and how to use it. You can also ask the assistant about Ark.</p>
+    <input type="search" id="hq" placeholder="Search help…" aria-label="Search help" style="width:100%;margin-bottom:12px">
+    <div class="card list-card" id="hl">${pages.map(x => `<div class="list-row" data-find="${esc(`${x.title} ${x.summary} ${x.keywords}`.toLowerCase())}">${ic("question", "sm")}<div class="grow"><a href="#/help?p=${esc(x.id)}"><b>${esc(x.title)}</b></a><div class="small muted">${esc(x.summary)}</div></div></div>`).join("")}</div>`;
+  $("#hq").oninput = e => { const w = e.target.value.toLowerCase().trim().split(/\s+/); $$("#hl .list-row").forEach(r => { r.style.display = w.every(x => r.dataset.find.includes(x)) ? "" : "none"; }); };
+}
+
+async function about() {
+  const live = onScreen(); // see render()
+  await currentStatus();
+  if (!live()) return;
+  await loadCatalog().catch(() => {});
+  if (!live()) return;
+  const s = state.status;
+  const inst = (state.catalog?.items || []).filter(i => i.installed);
+  main.innerHTML = `<h1>About Ark</h1>
+    <p>Ark is an offline library: a copy of the most useful parts of the internet that runs from a drive with no connection.</p>
+    <p>Ark's own code is free to use, change, sell and share with no conditions, under the BSD Zero Clause License. Its source is included${s.local ? `, and you can <a href="#/workshop">change it in the Workshop</a>` : ""}.</p>
+    <h2>Appearance</h2><div class="theme-sw">${themeSwitch()}</div><h2>This Ark</h2>
+    <div class="card"><table class="simple">
+      <tr><th>Version</th><td>${esc(s.version)}</td></tr>
+      <tr><th>Mode</th><td>${s.mode?.state === "floating" ? "Floating" : "Landed"}</td></tr>
+      <tr><th>Library</th><td>${esc(s.name)} — <code>${esc(s.root)}</code></td></tr>
+      <tr><th>This computer</th><td>${esc(s.platform)} · ${s.ramGB} GB memory</td></tr>
+      <tr><th>Content</th><td>${s.installedCount} items · ${fmtBytes(s.installedBytes)}</td></tr>
+      <tr><th>Search engine</th><td>${s.kiwix.running ? `Running (${s.kiwix.books} archives)` : "Not running"}</td></tr>
+      <tr><th>AI assistant</th><td>${s.llm.running ? "Running " + esc(s.llm.model) : ((s.llm.models || []).length ? "Starts when you ask a question" : "No model installed")}</td></tr>
+    </table></div>
+    <h2>Sources & licenses</h2><p class="muted small">All content is public domain or freely licensed. Wikipedia and Stack Exchange are CC BY-SA; map data © OpenStreetMap contributors (ODbL).</p>
+    <div class="card"><table class="simple"><tr><th>Item</th><th>License</th><th>Version</th></tr>
+      ${inst.map(i => `<tr><td>${esc(i.title)}</td><td>${esc(i.license || "")}</td><td>${esc(i.installedVersion || "")}</td></tr>`).join("") || `<tr><td colspan=3 class="muted">Nothing installed yet.</td></tr>`}</table></div>
+    <h2>Built on</h2><p class="muted small"><a href="https://kiwix.org" target="_blank">Kiwix</a> (archives and search), <a href="https://github.com/ggml-org/llama.cpp" target="_blank">llama.cpp</a> (local AI),
+      Project Gutenberg, Wikipedia, OpenStreetMap, Stack Exchange, and many public-domain government publications.</p>`;
+}
+
+// ---------- Learn ----------
+function checked(key) { return localStorage.getItem("ark.learn." + key) === "1"; }
+async function learn(params) {
+  const live = onScreen(); // see render()
+  await currentStatus();
+  if (!live()) return;
+  const { guides } = await api("/api/guides");
+  if (!live()) return;
+  const id = params.get("g"), topic = params.get("topic");
+  if (id) {
+    guideView(guides.find(g => g.id === id) || guides[0]);
+    const at = $$(".stage")[+params.get("s")];
+    if (params.has("s") && at) at.scrollIntoView();
+    return;
+  }
+  if (topic) return topicView(topic, guides);
+  main.innerHTML = `<div class="hero"><h1>What do you want to learn?</h1><p class="muted">Pick a guided path, or name any subject and Ark will build a reading list from your library.</p></div>
+    <form class="searchbar" id="lf"><input type="search" id="lq" placeholder="e.g. beekeeping, radio, first aid, bread" autocomplete="off"><button class="btn primary">Start</button></form>
+    <h2>Guided paths</h2><div class="grid">${guides.map(g => {
+      const steps = g.stages.flatMap((st, i) => st.do.map((_, j) => `${g.id}.${i}.${j}`)), done = steps.filter(checked).length;
+      return `<a class="card tile" href="#/learn?g=${g.id}"><div class="t-icon">${ic(g.icon)}</div><h3>${esc(g.title)}</h3><div class="muted small">${esc(g.summary)}</div>
+        <div class="meta" style="margin-top:8px"><span class="pill ${g.have === g.total ? "ok" : ""}">${g.have} of ${g.total} sources here</span>${done ? ` <span class="pill ok">${done} of ${steps.length} exercises done</span>` : ""}</div></a>`; }).join("")}</div>`;
+  $("#lf").onsubmit = e => { e.preventDefault(); const v = $("#lq").value.trim(); if (v) location.hash = "#/learn?topic=" + encodeURIComponent(v); };
+  $("#lq").focus();
+}
+function guideView(g) {
+  const planning = g.planner;
+  const hasAI = (state.status.llm?.models || []).length && !state.status.llm?.unsupported;
+  main.innerHTML = `<a class="backlink" href="#/learn">${ic("arrow-left", "sm")}All paths</a><h1 class="ttl" style="margin-top:8px">${ic(g.icon, "lg")}${esc(g.title)}</h1><p class="muted">${esc(g.summary)} ${esc(g.time)}</p>
+    <div class="notice warn"><b>Safety first</b><ul style="margin:6px 0 0;padding-left:1.2rem">${g.safety.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
+    ${planning ? `<div id="planner"></div>` : ""}${g.scratchpad ? scratchpadHTML() : ""}
+    ${g.stages.map((st, i) => `<div class="card stage"><h2 style="margin:0"><span class="stage-num">${i + 1}</span>${esc(st.title)}</h2><p class="muted" style="margin-top:6px">${esc(st.goal)}</p>
+      <h4>Understand</h4><ul>${st.learn.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+      <h4>Read</h4>${st.read.map(r => `<div class="res"><div>${r.available ? `<a href="${esc(r.link)}"><b>${esc(r.title)}</b></a>` : `<b class="muted">${esc(r.title)}</b>`}<div class="small muted">${esc(r.why)}</div></div>
+        ${r.available ? "" : r.item && state.status.local ? `<button class="btn small" data-get="${esc(r.item)}" title="${esc(r.itemTitle || "")}">Get · ${fmtBytes(r.size)}</button>` : `<span class="pill">Not in this library</span>`}</div>`).join("")}
+      <h4>Try it</h4>${st.do.map((x, j) => { const k = `${g.id}.${i}.${j}`; return `<label class="check"><input type="checkbox" data-step="${k}" ${checked(k) ? "checked" : ""}><span>${esc(x)}</span></label>`; }).join("")}
+      <div class="ready"><b>You're ready to move on when:</b> ${esc(st.ready)}</div>
+      ${hasAI ? `<a class="btn small" style="margin-top:10px" href="#/ask?q=${encodeURIComponent(`Teach me "${st.title}" from the subject ${g.title}. Use my offline library, start from the basics, and quiz me at the end.`)}">${ic("message", "sm")}Ask the assistant to teach this</a>` : ""}</div>`).join("")}`;
+  if (planning) plannerView();
+  if (g.scratchpad) scratchpadInit();
+  main.onchange = e => { const k = e.target.dataset.step; if (k) localStorage.setItem("ark.learn." + k, e.target.checked ? "1" : "0"); };
+  main.onclick = async e => {
+    const id = e.target.dataset.get; if (!id) return;
+    try { await api("/api/install", { ids: [id] }); e.target.outerHTML = `<a class="btn small" href="#/manage">Downloading…</a>`; } catch (err) { toast(err.message, 5000); }
+  };
+}
+// ---------- Code scratchpad ----------
+function scratchpadHTML() {
+  return `<div class="card stage"><h2 class="ttl" style="margin:0">${ic("terminal")}Try code right here</h2><p class="muted" style="margin-top:6px">This runs JavaScript in a sealed sandbox, with nothing to install. Use <code>print()</code> to show results.</p>
+    <textarea id="code" rows="7" spellcheck="false">// Add up the numbers from 1 to 10\nlet total = 0;\nfor (let n = 1; n <= 10; n++) {\n  total += n;\n}\nprint("The total is", total);</textarea>
+    <div class="row" style="margin:8px 0"><button class="btn primary small" id="runcode">Run</button></div><pre class="code-out" id="codeout">Output appears here.</pre><iframe id="codebox" sandbox="allow-scripts" hidden></iframe></div>`;
+}
+function scratchpadInit() {
+  const out = $("#codeout"), box = $("#codebox"); let timer;
+  window.onmessage = e => { if (e.source !== box.contentWindow) return; const d = e.data || {}; if (d.line !== undefined) out.textContent += d.line + "\n"; if (d.done) clearTimeout(timer); };
+  $("#runcode").onclick = () => {
+    clearTimeout(timer); out.textContent = "";
+    const code = JSON.stringify($("#code").value).replace(/</g, "\\u003c");
+    box.srcdoc = `<script>const send=m=>parent.postMessage(m,"*");const print=(...a)=>send({line:a.map(x=>typeof x==="object"?JSON.stringify(x):String(x)).join(" ")});console.log=print;try{(0,eval)(${code});}catch(e){print("Error: "+e.message)}send({done:true})<\/script>`;
+    timer = setTimeout(() => { box.removeAttribute("srcdoc"); box.src = "about:blank"; out.textContent += "Stopped: the program ran too long.\n"; }, 4000);
+  };
+}
+
+// ---------- Seasonal planner ----------
+const planDefaults = { climate: "frost", zone: "6", lastFrost: "04-20", firstFrost: "10-20", south: false, rainStart: 0, rainMonths: 0, space: "bed", water: "limited", sun: "full", protection: "none", indoors: true, seeds: "any", have: [], goal: "quick" };
+const shortDate = iso => new Date(iso + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
+const localToday = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+async function plannerView() {
+  const box = $("#planner"), data = await api("/api/planner");
+  const p = { ...planDefaults, ...JSON.parse(localStorage.getItem("ark.plan") || "{}"), today: localToday() };
+  const sel = (key, label, opts) => `<label>${label}<select data-p="${key}">${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(p[key]) === String(v) ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
+  const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const form = () => {
+    box.innerHTML = `<div class="card stage"><h2 class="ttl" style="margin:0">${ic("calendar")}Plan for your place and season</h2>
+      <p class="muted" style="margin-top:6px">Tell Ark where you are and what you have. Everything stays on this computer.</p>
+      <div class="plan-form">
+        <label>Date<input type="date" data-p="today" value="${esc(p.today)}"></label>
+        ${sel("climate", "Climate", [["frost", "Has frost"], ["frost-free", "Frost-free or tropical"]])}
+        ${p.climate === "frost" ? `${sel("zone", "Quick estimate", [["", "I'll enter my own dates"], ...data.zones.map(z => [z.id, z.label])])}${sel("south", "Hemisphere", [["false", "Northern"], ["true", "Southern"]])}
+          <label>Last spring frost (MM-DD)<input type="text" data-p="lastFrost" value="${esc(p.lastFrost)}" pattern="[0-9]{2}-[0-9]{2}"></label><label>First fall frost (MM-DD)<input type="text" data-p="firstFrost" value="${esc(p.firstFrost)}" pattern="[0-9]{2}-[0-9]{2}"></label>`
+        : `${sel("south", "Hemisphere", [["false", "Northern"], ["true", "Southern"]])}${sel("rainStart", "Rainy season starts", [["0", "Not relevant"], ...months.map((m, i) => [i + 1, m])])}${sel("rainMonths", "Rainy season length", [["0", "Not sure"], ...[2, 3, 4, 5, 6, 8].map(n => [n, n + " months"])])}`}
+        ${sel("space", "Growing space", [["containers", "Containers or balcony"], ["bed", "A bed or small yard"], ["plot", "A large plot"]])}
+        ${sel("water", "Water", [["plenty", "Plenty"], ["limited", "Limited"], ["rain", "Rain only"]])}
+        ${sel("sun", "Sun", [["full", "6+ hours"], ["part", "Under 6 hours"]])}
+        ${sel("protection", "Frost protection", [["none", "None"], ["cover", "Row cover or sheets"], ["frame", "Cold frame"], ["greenhouse", "Unheated greenhouse"]])}
+        ${sel("indoors", "Can start seedlings indoors", [["true", "Yes"], ["false", "No"]])}
+        ${sel("seeds", "Seeds", [["any", "I can get any seed"], ["grocery", "Only what's in the pantry or store"], ["have", "Only specific seeds I have"]])}
+        ${sel("goal", "Priority", [["quick", "Food as soon as possible"], ["calories", "The most calories"], ["nutrition", "Vitamins and protein"], ["storage", "Food that keeps"]])}
+      </div>
+      ${p.seeds === "have" ? `<h4>Seeds you have</h4><div class="seed-pick">${data.crops.map(c => `<label><input type="checkbox" data-have="${c.id}" ${p.have.includes(c.id) ? "checked" : ""}>${esc(c.name)}</label>`).join("")}</div>` : ""}
+      ${p.climate === "frost" ? `<p class="small muted">Zone dates are rough: zones measure winter cold, and local frost dates can differ by weeks. Use dates from neighbors, a local grower or your own records when you can.</p>` : ""}
+      <div id="planout"></div></div>`;
+    run();
+  };
+  const crop = (s, line) => `<div class="crop"><b>${esc(s.name)}</b><div class="small">${esc(s.how)} ${line}</div><div class="small muted">${esc(s.why)}</div>${s.grocery ? `<div class="small muted">Source: ${esc(s.grocery)}</div>` : ""}</div>`;
+  const run = async () => {
+    localStorage.setItem("ark.plan", JSON.stringify({ ...p, today: undefined }));
+    const out = $("#planout");
+    try {
+      const r = await api("/api/planner", { ...p, south: String(p.south) === "true", indoors: String(p.indoors) === "true", rainStart: +p.rainStart, rainMonths: +p.rainMonths });
+      const section = (title, icon, list, line) => list.length ? `<h4 class="ttl">${ic(icon, "sm")}${title}</h4><div class="plan-grid">${list.slice(0, 9).map(s => crop(s, line(s))).join("")}</div>${list.length > 9 ? `<p class="small muted">Also suitable: ${esc(list.slice(9).map(s => s.name).join(", "))}.</p>` : ""}` : "";
+      out.innerHTML = `<div class="ready" style="margin-top:14px"><b>${esc(r.phase)}</b> ${esc(r.detail)}${r.seasonDays ? ` Your frost-free season is about ${r.seasonDays} days.` : ""}</div>
+        ${section("Plant now", "sprout", r.now, s => `by ${shortDate(s.until)} · food around ${shortDate(s.ready)}`)}
+        ${section("Start indoors now", "sun", r.start, s => `by ${shortDate(s.until)} · food around ${shortDate(s.ready)}`)}
+        ${section("Coming up", "calendar", r.soon, s => `from ${shortDate(s.from)}`)}
+        <h4>Do now</h4><ul>${r.tasks.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+        ${r.strategy.length ? `<h4>For your situation</h4><ul>${r.strategy.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+        <h4>The year ahead</h4><div class="months">${r.months.map(m => `<div class="month"><b>${esc(m.label)}</b><div class="muted">${m.crops.length ? esc(m.crops.join(", ")) : "Rest and prepare"}</div></div>`).join("")}</div>
+        <p class="small muted">Dates are estimates. Soil, weather and variety matter, so check seed packets and watch the forecast.</p>`;
+    } catch (e) { out.innerHTML = `<div class="notice warn">${esc(e.message)}</div>`; }
+  };
+  box.onchange = e => {
+    const t = e.target;
+    if (t.dataset.have) { p.have = t.checked ? [...p.have, t.dataset.have] : p.have.filter(x => x !== t.dataset.have); return run(); }
+    const k = t.dataset.p; if (!k) return;
+    p[k] = t.value;
+    const zone = data.zones.find(z => z.id === p.zone);
+    const flip = md => { const [m, d] = md.split("-").map(Number); return `${String((m + 5) % 12 + 1).padStart(2, "0")}-${String(Math.min(d, 28)).padStart(2, "0")}`; };
+    if ((k === "zone" || k === "south") && zone) { const south = String(p.south) === "true"; p.lastFrost = south ? flip(zone.lastFrost) : zone.lastFrost; p.firstFrost = south ? flip(zone.firstFrost) : zone.firstFrost; }
+    if (k === "lastFrost" || k === "firstFrost") p.zone = "";
+    ["climate", "zone", "south", "seeds"].includes(k) ? form() : run();
+  };
+  form();
+}
+
+async function topicView(topic, guides) {
+  const live = onScreen(); // see render()
+  main.innerHTML = `<a class="backlink" href="#/learn">${ic("arrow-left", "sm")}Learn</a><h1 style="margin-top:8px">Learning: ${esc(topic)}</h1><p class="muted">Building a reading list from your library…</p>`;
+  const r = await api("/api/learn?topic=" + encodeURIComponent(topic));
+  if (!live()) return;
+  const words = topic.toLowerCase().split(/\s+/);
+  const match = guides.filter(g => words.some(w => w.length > 3 && (g.title + " " + g.summary).toLowerCase().includes(w)));
+  const hasAI = (state.status.llm?.models || []).length && !state.status.llm?.unsupported;
+  main.innerHTML = `<a class="backlink" href="#/learn">${ic("arrow-left", "sm")}Learn</a><h1 style="margin-top:8px">Learning: ${esc(topic)}</h1>
+    ${match.map(g => `<div class="notice notice-row"><span>There's a full guided path for this: <b>${esc(g.title)}</b></span><a class="btn small primary" href="#/learn?g=${g.id}">Open it</a></div>`).join("")}
+    ${hasAI ? `<a class="btn" href="#/ask?q=${encodeURIComponent(`I want to learn everything I can about ${topic}. Using my offline library, give me a beginner-to-advanced plan with what to read first, key concepts, and practice exercises.`)}">${ic("message", "sm")}Ask the assistant to plan this with me</a>` : ""}
+    ${r.sections.length ? r.sections.map((sec, i) => `<div class="card stage"><h2 style="margin:0"><span class="stage-num">${i + 1}</span>${esc(sec.title)}</h2><p class="muted" style="margin-top:6px">${esc(sec.why)}</p>
+      ${sec.items.map(x => `<div class="res"><div><a href="${esc(x.link)}"><b>${esc(x.title)}</b></a><div class="small muted">${esc(x.source)}</div></div></div>`).join("")}</div>`).join("") : `<div class="notice">Nothing in this library matches yet. Try a broader word, or add sources under <a href="#/manage">Get Content</a>.</div>`}`;
+}
+
+// ---------- Care & Updates ----------
+const careState = { updates: null, picked: new Set(), warning: "" };
+async function care() {
+  const live = onScreen(); // see render()
+  await currentStatus();
+  if (!live()) return;
+  const [u, h] = await Promise.all([api("/api/updates"), api("/api/health")]);
+  if (!live()) return;
+  careState.updates = u; careState.health = h;
+  careState.picked = new Set(u.items.map(i => i.id));
+  main.innerHTML = `<h1>Care &amp; Updates</h1><p class="muted">Keep this Ark current and confirm its files are intact.</p>
+    <div id="cjobs"></div><h2>Updates</h2><div id="cupd"></div><h2>Library health</h2><div id="chealth"></div><h2>Search index</h2><div id="cindex"></div>`;
+  drawUpdates(); drawHealth(); drawCareJobs(); drawSearchIndex();
+  let tick = 0;
+  startPolling(() => { drawCareJobs(); if (++tick % 3 === 0) drawSearchIndex(); }, 1000);
+}
+async function drawSearchIndex() {
+  const box = $("#cindex"); if (!box) return;
+  const { index: x, deep } = await api("/api/find/status").catch(() => ({ index: null }));
+  if (!x || !$("#cindex")) return;
+  const line = x.building ? `${x.stage === "Streets" ? "Adding street names" : x.stage === "Headings" ? "Adding section headings" : "Indexing names"} in ${esc(x.building)} (${Math.round(x.progress * 100)}%)` : x.paused ? esc(x.paused) : x.ready >= x.archives ? "Up to date" : "Waiting to continue";
+  const html = `<div class="card stack"><div class="row"><div><b>${x.ready} of ${x.archives} collections ready</b>
+    <div class="small muted">${x.docs.toLocaleString()} names in ${fmtBytes(x.bytes)} · ${x.deep} with headings or streets · ${line}</div>${(x.failed || []).length ? `<div class="small" style="color:var(--danger)">Couldn't index: ${x.failed.map(esc).join(", ")}</div>` : ""}</div><span class="spacer"></span><button class="btn small" id="ix-rebuild">Rebuild</button></div>
+    <label class="check"><input type="checkbox" id="ix-deep" ${deep ? "checked" : ""}><span>Include section headings and street names. This reads whole archives once, when no downloads are running, and adds a little to the index.</span></label></div>`;
+  if (box.dataset.h === html) return;
+  box.dataset.h = html; box.innerHTML = html;
+  $("#ix-deep").onchange = e => api("/api/find/settings", { deep: e.target.checked }).then(drawSearchIndex);
+  $("#ix-rebuild").onclick = async () => { await api("/api/find/rebuild", {}); toast("Rebuilding the search index"); drawSearchIndex(); };
+}
+function drawUpdates() {
+  const u = careState.updates, a = u.app, size = u.items.filter(i => careState.picked.has(i.id)).reduce((n, i) => n + i.size, 0);
+  const when = u.checkedAt && !u.checkedAt.startsWith("0001") ? new Date(u.checkedAt).toLocaleString() : "not yet this session";
+  $("#cupd").innerHTML = `<div class="card stack">
+    <div class="row"><span>Last checked: ${esc(when)}</span><span class="spacer"></span><button class="btn" id="chk">Check now</button></div>
+    ${careState.warning ? `<div class="notice warn">${esc(careState.warning)}</div>` : ""}
+    <div class="row"><div><b>Ark ${esc(a.current)}</b><div class="small muted">${a.restartNeeded ? "A new version is installed." : a.available ? `Version ${esc(a.latest)} is available. ${esc(a.notes || "")}` : a.configured ? (a.latest ? "This is the latest version." : a.error ? "Couldn't check for a new version." : "Check to look for a new version.") : "This build updates through new copies of Ark, from a drive or a download."}</div></div><span class="spacer"></span>
+      ${a.restartNeeded ? `<button class="btn primary" id="restart">Restart Ark</button>` : a.available && a.canInstall ? `<button class="btn primary" id="appup">Update · ${fmtBytes(a.size)}</button>` : ""}</div>
+    ${u.items.length ? u.items.map(i => `<label class="item ${careState.picked.has(i.id) ? "selected" : ""}"><input type="checkbox" data-up="${esc(i.id)}" ${careState.picked.has(i.id) ? "checked" : ""}><div class="main"><div class="row"><h3>${esc(i.title)}</h3><span class="spacer"></span><span class="sz">${fmtBytes(i.size)}</span></div>
+      <div class="desc">${esc(i.from.startsWith("sha-") ? "Revised version" : i.from + " → " + i.to)} · ${i.source === "internet" ? "from the internet" : "from " + esc(i.source)}</div></div></label>`).join("") + `<div class="row"><span class="muted small">The current version stays usable until its replacement is complete and verified. ${size + 2e9 > u.free ? "<b>There may not be enough free space for all of these at once.</b>" : ""}</span><span class="spacer"></span><button class="btn primary" id="apply" ${size ? "" : "disabled"}>Update ${careState.picked.size} · ${fmtBytes(size)}</button></div>` : `<p class="muted">No content updates found. Newer content on any connected Ark drive appears here too, with no internet needed.</p>`}
+    <label class="check"><input type="checkbox" id="autoc" ${u.autoCheck ? "checked" : ""}><span>Look for updates automatically when online</span></label>
+    <label class="check"><input type="checkbox" id="autou" ${u.autoUpdate ? "checked" : ""} ${u.autoCheck ? "" : "disabled"}><span>Also download content updates automatically, keeping 20 GB free</span></label></div>`;
+  $("#chk").onclick = async e => { e.target.disabled = true; e.target.textContent = "Checking…"; try { const r = await api("/api/updates/check", {}); careState.updates = r; careState.warning = r.warning || ""; careState.picked = new Set(r.items.map(i => i.id)); } catch (err) { toast(err.message, 5000); } drawUpdates(); loadStatus(); };
+  $("#cupd").onchange = async e => {
+    const id = e.target.dataset.up;
+    if (id) { e.target.checked ? careState.picked.add(id) : careState.picked.delete(id); return drawUpdates(); }
+    if (e.target.id === "autoc" || e.target.id === "autou") { u.autoCheck = $("#autoc").checked; u.autoUpdate = u.autoCheck && $("#autou").checked; await api("/api/updates/settings", { autoCheck: u.autoCheck, autoUpdate: u.autoUpdate }); drawUpdates(); }
+  };
+  const ap = $("#apply"); if (ap) ap.onclick = async () => { await api("/api/updates/apply", { ids: [...careState.picked] }); toast("Updates started"); drawCareJobs(); };
+  const au = $("#appup"); if (au) au.onclick = async () => { await api("/api/updates/apply", { ids: [], app: true }); drawCareJobs(); };
+  const rs = $("#restart"); if (rs) rs.onclick = () => api("/api/restart", {}).then(() => { main.innerHTML = "<h1>Restarting…</h1>"; });
+}
+function drawHealth() {
+  const r = careState.health.report, problems = r?.problems || [];
+  const labels = { missing: "Missing", "wrong-size": "Incomplete", damaged: "Damaged", unreadable: "Unreadable" };
+  $("#chealth").innerHTML = `<div class="card stack"><div class="row"><div><b>${problems.length ? `${problems.length} problem${problems.length > 1 ? "s" : ""} found` : "No problems found"}</b>
+      <div class="small muted">${r ? `${r.full ? "Full check" : "Quick check"} of ${r.items} items, ${fmtBytes(r.bytes)} · ${new Date(r.checkedAt).toLocaleString()}` : "Not checked yet"}</div></div><span class="spacer"></span>
+      <button class="btn" id="fullchk">Check every file</button></div>
+    <div class="small muted">A quick check runs at every start. A full check reads everything to catch silent damage, and can be paused and resumed.</div>
+    ${problems.map(p => `<div class="row"><span class="pill warn">${labels[p.kind] || p.kind}</span><span>${esc(p.title)}</span><span class="spacer"></span><span class="small muted">${esc(p.path.split("/").pop())}</span></div>`).join("")}
+    ${problems.length ? `<div class="row"><span class="small muted">Ark repairs from another connected Ark first, then the internet.</span><span class="spacer"></span><button class="btn primary" id="repair">Repair</button></div>` : ""}</div>`;
+  $("#fullchk").onclick = async () => { await api("/api/health/check", {}); drawCareJobs(); };
+  const b = $("#repair"); if (b) b.onclick = async () => {
+    const x = await api("/api/health/repair", {});
+    if (x.unfixable.length) await modal({ title: "Some items can't be repaired right now", body: `No good copy is available for ${esc(x.unfixable.join(", "))}. Connect another Ark drive or the internet, then try again.`, cancel: "" });
+    drawCareJobs();
+  };
+}
+async function drawCareJobs() {
+  if (currentRoute !== "care") return;
+  const all = (await api("/api/jobs").catch(() => ({ jobs: [] }))).jobs;
+  const jobs = all.filter(j => ["verify", "repair", "update", "app-update"].includes(j.kind) || (j.kind === "install" && /^Repair /.test(j.title)) || (j.kind === "install" && careState.updates?.items.some(i => i.id === j.key)));
+  const box = $("#cjobs"); if (!box) return;
+  const live = j => j.state === "running" || j.state === "queued";
+  box.innerHTML = jobs.length ? `<h2>In progress</h2><div class="card">${jobs.map(j => `<div class="job"><div class="row"><b>${esc(j.title)}</b><span class="pill">${{ queued: "Waiting", running: "Working", done: "Done", failed: "Failed", canceled: "Paused" }[j.state]}</span><span class="spacer"></span><span class="small muted">${j.total ? `${fmtBytes(j.done)} of ${fmtBytes(j.total)}` : ""}</span>
+    ${live(j) ? `<button class="btn small" data-c="${j.id}">Pause</button>` : ""}${j.state === "failed" || j.state === "canceled" ? `<button class="btn small" data-r="${j.id}">${j.state === "failed" ? "Retry" : "Resume"}</button>` : ""}</div>${j.message ? `<div class="small muted">${esc(j.message)}</div>` : ""}${j.error ? `<div class="small" style="color:var(--danger)">${esc(j.error)}</div>` : ""}${live(j) ? `<div class="bar"><div style="width:${(j.total ? 100 * j.done / j.total : 0).toFixed(1)}%"></div></div>` : ""}</div>`).join("")}</div>` : "";
+  box.onclick = async e => { const c = e.target.dataset.c, r = e.target.dataset.r; if (c) await api(`/api/jobs/${c}/cancel`, {}); if (r) await api(`/api/jobs/${r}/retry`, {}); drawCareJobs(); };
+  const sig = jobs.filter(j => j.state === "done").map(j => j.id).join();
+  if (sig !== careState.doneSig) { const first = careState.doneSig === undefined; careState.doneSig = sig; if (!first) { careState.health = await api("/api/health"); careState.updates = await api("/api/updates"); drawHealth(); drawUpdates(); loadStatus(); } }
+}
+
+// ---------- boot ----------
+loadStatus().then(render);

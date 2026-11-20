@@ -1,0 +1,305 @@
+package catalog
+
+import (
+	"path"
+	"strings"
+	"testing"
+)
+
+func load(t *testing.T) (*Catalog, *Snapshot) {
+	t.Helper()
+	snap, err := LoadSnapshot(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cat, err := Load("", snap)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return cat, snap
+}
+
+func TestKiwixSourcesExist(t *testing.T) {
+	cat, snap := load(t)
+	for _, it := range cat.Items {
+		for _, s := range it.Sources {
+			if s.Kiwix != "" && snap.Lookup(s.Kiwix, s.Flavour) == nil {
+				t.Errorf("%s: %s (%q) not in Kiwix snapshot", it.ID, s.Kiwix, s.Flavour)
+			}
+		}
+	}
+}
+
+func TestItemsWellFormed(t *testing.T) {
+	cat, _ := load(t)
+	cats := map[string]bool{}
+	for _, c := range cat.Categories {
+		cats[c.ID] = true
+	}
+	for _, it := range cat.Items {
+		if !cats[it.Category] {
+			t.Errorf("%s: unknown category %q", it.ID, it.Category)
+		}
+		if len(it.Sources) == 0 {
+			t.Errorf("%s: no sources", it.ID)
+		}
+		if it.Size <= 0 {
+			t.Errorf("%s: unknown size", it.ID)
+		}
+		for _, s := range it.Sources {
+			if (it.Kind == KindModel || it.Kind == KindFile) && (s.SHA256 == "" || s.Size == 0 || s.Name == "") {
+				t.Errorf("%s: %s sources need name, size and sha256", it.ID, it.Kind)
+			}
+			if ext := path.Ext(s.Name); it.Kind == KindPlaces && ((ext != ".places" && ext != ".lands") || s.Bundled != "places/"+it.ID+ext || s.Name != it.ID+ext || s.Size == 0) {
+				t.Errorf("%s: places sets ship inside Ark as places/%s.places (or .lands), with a size", it.ID, it.ID)
+			}
+			if it.Kind == KindTerrain && (s.Terrain == "" || s.Name != it.ID+".dem" || s.Size == 0) {
+				t.Errorf("%s: elevation sources name an area, a file %s.dem and its expected size", it.ID, it.ID)
+			}
+		}
+		for _, c := range it.Covers {
+			if cat.Item(c) == nil {
+				t.Errorf("%s covers unknown item %s", it.ID, c)
+			}
+		}
+	}
+}
+
+func TestPresetsFitBudgets(t *testing.T) {
+	cat, _ := load(t)
+	var tools int64
+	for _, it := range cat.RequiredItems() {
+		tools += it.Size
+	}
+	for _, p := range cat.Presets {
+		total := cat.TotalSize(p.Items) + tools
+		if total > p.Budget {
+			t.Errorf("preset %s is %.1f GB, over its %.1f GB budget", p.ID, float64(total)/1e9, float64(p.Budget)/1e9)
+		}
+		groups := map[string]string{}
+		for _, id := range p.Items {
+			it := cat.Item(id)
+			if it.Group == "" {
+				continue
+			}
+			if other, dup := groups[it.Group]; dup {
+				t.Errorf("preset %s has both %s and %s from group %s", p.ID, other, id, it.Group)
+			}
+			groups[it.Group] = id
+		}
+	}
+}
+
+func TestTotalSizeSkipsCovered(t *testing.T) {
+	cat, _ := load(t)
+	all := cat.Item("gutenberg-all").Size
+	got := cat.TotalSize([]string{"gutenberg-all", "gutenberg-s", "gutenberg-t"})
+	if got != all {
+		t.Errorf("covered shelves should not add size: got %d want %d", got, all)
+	}
+}
+
+func TestGuidesPointAtRealContent(t *testing.T) {
+	cat, _ := load(t)
+	guides, err := LoadGuides()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]bool{"cybersecurity": true, "power": true, "water": true, "foraging": true, "agriculture": true, "programming": true, "wildlife": true,
+		"first-aid": true, "navigation": true, "radio": true, "shelter": true, "change-ark": true, "local-coding": true}
+	pocket := map[string]bool{}
+	for _, id := range cat.Preset("pocket").Items {
+		pocket[id] = true
+	}
+	for _, g := range guides {
+		delete(want, g.ID)
+		if len(g.Stages) < 3 || len(g.Safety) == 0 {
+			t.Errorf("%s: too thin", g.ID)
+		}
+		for _, st := range g.Stages {
+			if len(st.Learn) == 0 || len(st.Do) == 0 || st.Ready == "" || len(st.Read) == 0 {
+				t.Errorf("%s / %s: incomplete stage", g.ID, st.Title)
+			}
+			inPocket := false
+			for _, r := range st.Read {
+				for _, id := range r.Items {
+					it := cat.Item(id)
+					if it == nil {
+						t.Errorf("%s: unknown item %s", r.Title, id)
+						continue
+					}
+					inPocket = inPocket || pocket[id]
+					if r.Doc != "" {
+						found := false
+						for _, s := range it.Sources {
+							found = found || s.Name == r.Doc+".pdf"
+						}
+						if !found {
+							t.Errorf("%s: %s has no document %q", r.Title, id, r.Doc)
+						}
+					}
+				}
+			}
+			if !inPocket {
+				t.Errorf("%s / %s: nothing usable on a Pocket drive", g.ID, st.Title)
+			}
+		}
+	}
+	if len(want) != 0 {
+		t.Errorf("missing guides: %v", want)
+	}
+}
+
+// A guide link that searches an archive with no search index opens an empty
+// results page, so those links must open the archive instead.
+func TestGuideSearchesUseSearchableArchives(t *testing.T) {
+	cat, snap := load(t)
+	guides, err := LoadGuides()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Advertises an index, but searches of it return nothing.
+	unsearchable := map[string]bool{"military-medicine": true}
+	searchable := func(it *Item) bool {
+		if it.Kind != KindZIM { // documents have Ark's own search
+			return true
+		}
+		if unsearchable[it.ID] {
+			return false
+		}
+		for _, s := range it.Sources {
+			if e := snap.Lookup(s.Kiwix, s.Flavour); e != nil && !strings.Contains(e.Tags, "_ftindex:no") {
+				return true
+			}
+		}
+		return false
+	}
+	for _, g := range guides {
+		for _, st := range g.Stages {
+			for _, r := range st.Read {
+				for _, id := range r.Items {
+					it := cat.Item(id)
+					if it == nil {
+						continue
+					}
+					if r.Book != "" {
+						found := false
+						for _, src := range it.Sources {
+							found = found || src.Kiwix == r.Book
+						}
+						if !found {
+							t.Errorf("%s: %q opens %s, which isn't part of %s", g.ID, r.Title, r.Book, id)
+						}
+					}
+					if r.Q != "" && !searchable(it) {
+						t.Errorf("%s / %s: %q searches %s, which can't be searched", g.ID, st.Title, r.Title, id)
+					}
+				}
+			}
+		}
+	}
+}
+
+func TestCoverageIsConsistent(t *testing.T) {
+	cat, _ := load(t)
+	for _, it := range cat.Items {
+		for _, id := range it.Covers {
+			c := cat.Item(id)
+			if c.Size > it.Size {
+				t.Errorf("%s (%d) covers larger %s (%d)", it.ID, it.Size, id, c.Size)
+			}
+			for _, back := range c.Covers {
+				if back == it.ID {
+					t.Errorf("%s and %s cover each other", it.ID, id)
+				}
+			}
+		}
+	}
+	for _, p := range cat.Presets {
+		have := map[string]bool{}
+		for _, id := range p.Items {
+			have[id] = true
+		}
+		for _, id := range p.Items {
+			for _, c := range cat.Item(id).Covers {
+				if have[c] {
+					t.Errorf("preset %s has %s and the %s it includes", p.ID, id, c)
+				}
+			}
+		}
+	}
+}
+
+func TestVersionComparison(t *testing.T) {
+	cases := []struct {
+		a, b string
+		want bool
+	}{{"2026-11", "2026-10", true}, {"2026-11a", "2026-11", true}, {"2026-10", "2026-11", false}, {"sha-a", "sha-b", true}, {"sha-a", "sha-a", false}, {"2026-11", "", false}}
+	for _, c := range cases {
+		if got := IsNewer(c.a, c.b); got != c.want {
+			t.Errorf("IsNewer(%q,%q)=%v", c.a, c.b, got)
+		}
+	}
+	e := &KiwixEntry{URL: "https://x/gutenberg_en_lcc-s_2026-11a.zim", Date: "2026-12"}
+	if e.Version() != "2026-11a" {
+		t.Errorf("version %q", e.Version())
+	}
+}
+
+func TestHandbookPagesAreComplete(t *testing.T) {
+	pages, err := LoadHandbook()
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]bool{}
+	for _, p := range pages {
+		if seen[p.ID] || p.Title == "" || p.Summary == "" || p.Keywords == "" || len(p.Text) == 0 || !strings.HasPrefix(p.Link, "#/") || p.LinkLabel == "" {
+			t.Errorf("incomplete or repeated page: %+v", p.ID)
+		}
+		seen[p.ID] = true
+	}
+}
+
+func TestFindHandbook(t *testing.T) {
+	ids := func(msgs ...string) []string {
+		out := []string{}
+		for _, p := range FindHandbook(msgs) {
+			out = append(out, p.ID)
+		}
+		return out
+	}
+	has := func(got []string, want string) bool {
+		for _, g := range got {
+			if g == want {
+				return true
+			}
+		}
+		return false
+	}
+	for _, c := range []struct {
+		msgs []string
+		want string
+	}{
+		{[]string{"How does Arc work - is it easy/possible to edit it?"}, "change-ark"},
+		{[]string{"How does Arc work - is it easy/possible to edit it?"}, "how-it-works"},
+		{[]string{"How does Arc work - is it easy/possible to edit it?", "Sorry I meant Ark - the app we’re runningg in"}, "change-ark"},
+		{[]string{"What is Ark?"}, "overview"},
+		{[]string{"Can I change this app?"}, "change-ark"},
+		{[]string{"How do I copy Ark to a friend's USB drive?"}, "copy"},
+		{[]string{"What license is Ark under?"}, "license"},
+		{[]string{"Tell me about Ark", "can I edit it?"}, "change-ark"},
+	} {
+		if got := ids(c.msgs...); !has(got, c.want) {
+			t.Errorf("%q: got %v, want %s", c.msgs, got, c.want)
+		}
+	}
+	for _, m := range [][]string{
+		{"How long was Noah's ark?"}, {"How does arc welding work?"}, {"Is the source code of the Arc web browser open?"}, {"How does an electric arc work?"},
+		{"How do I treat a burn?"}, {"How big was the ark?"}, {"Does Ark have anything about snake bites?"},
+		{"What is Ark?", "How do I purify water from a stream in the mountains after a flood has contaminated the wells nearby?"},
+	} {
+		if got := ids(m...); len(got) != 0 {
+			t.Errorf("%q should go to the library, got %v", m, got)
+		}
+	}
+}

@@ -1,0 +1,541 @@
+{
+ "crops": [
+  {
+   "id": "peas",
+   "name": "Peas",
+   "cool": true,
+   "direct": [
+    -6,
+    -2
+   ],
+   "days": 60,
+   "tol": 0,
+   "fall": true,
+   "cal": 1,
+   "pro": 2,
+   "vit": 1,
+   "store": 2,
+   "water": 2,
+   "space": 1,
+   "pot": true,
+   "shade": true,
+   "grocery": "Whole dried peas, not split ones"
+  },
+  {
+   "id": "spinach",
+   "name": "Spinach",
+   "cool": true,
+   "direct": [
+    -6,
+    -1
+   ],
+   "days": 42,
+   "tol": 3,
+   "fall": true,
+   "vit": 3,
+   "store": 0,
+   "water": 2,
+   "space": 1,
+   "pot": true,
+   "shade": true
+  },
+  {
+   "id": "lettuce",
+   "name": "Lettuce",
+   "cool": true,
+   "direct": [
+    -4,
+    3
+   ],
+   "days": 45,
+   "tol": 1,
+   "fall": true,
+   "vit": 2,
+   "store": 0,
+   "water": 2,
+   "space": 1,
+   "pot": true,
+   "shade": true
+  },
+  {
+   "id": "kale",
+   "name": "Kale",
+   "cool": true,
+   "direct": [
+    -4,
+    0
+   ],
+   "days": 55,
+   "tol": 5,
+   "fall": true,
+   "cal": 1,
+   "vit": 3,
+   "store": 1,
+   "water": 2,
+   "space": 1,
+   "pot": true,
+   "shade": true
+  },
+  {
+   "id": "radish",
+   "name": "Radishes",
+   "cool": true,
+   "direct": [
+    -4,
+    2
+   ],
+   "days": 28,
+   "tol": 1,
+   "fall": true,
+   "vit": 1,
+   "store": 1,
+   "water": 2,
+   "space": 1,
+   "pot": true,
+   "shade": true
+  },
+  {
+   "id": "turnip",
+   "name": "Turnips",
+   "cool": true,
+   "direct": [
+    -4,
+    0
+   ],
+   "days": 50,
+   "tol": 3,
+   "fall": true,
+   "cal": 1,
+   "vit": 2,
+   "store": 2,
+   "water": 2,
+   "space": 1,
+   "pot": false,
+   "shade": true
+  },
+  {
+   "id": "beet",
+   "name": "Beets",
+   "cool": true,
+   "direct": [
+    -3,
+    2
+   ],
+   "days": 55,
+   "tol": 2,
+   "fall": true,
+   "cal": 1,
+   "vit": 2,
+   "store": 2,
+   "water": 2,
+   "space": 1,
+   "pot": true,
+   "shade": true
+  },
+  {
+   "id": "carrot",
+   "name": "Carrots",
+   "cool": true,
+   "direct": [
+    -2,
+    3
+   ],
+   "days": 70,
+   "tol": 3,
+   "fall": true,
+   "cal": 1,
+   "vit": 3,
+   "store": 3,
+   "water": 2,
+   "space": 1,
+   "pot": true,
+   "shade": false
+  },
+  {
+   "id": "onion",
+   "name": "Onions",
+   "cool": true,
+   "direct": [
+    -4,
+    0
+   ],
+   "days": 100,
+   "tol": 0,
+   "fall": false,
+   "cal": 1,
+   "vit": 1,
+   "store": 3,
+   "water": 2,
+   "space": 1,
+   "pot": true,
+   "shade": false,
+   "grocery": "Sprouting onions, planted for greens and seed"
+  },
+  {
+   "id": "potato",
+   "name": "Potatoes",
+   "cool": true,
+   "direct": [
+    -3,
+    2
+   ],
+   "days": 90,
+   "tol": 0,
+   "fall": false,
+   "cal": 3,
+   "pro": 1,
+   "vit": 1,
+   "store": 3,
+   "water": 2,
+   "space": 2,
+   "pot": true,
+   "shade": false,
+   "grocery": "Sprouted potatoes, though store ones may carry disease or be treated to slow sprouting"
+  },
+  {
+   "id": "cabbage",
+   "name": "Cabbage",
+   "cool": true,
+   "transplant": [
+    -4,
+    0
+   ],
+   "lead": 6,
+   "days": 70,
+   "tol": 3,
+   "fall": true,
+   "vit": 2,
+   "store": 2,
+   "water": 3,
+   "space": 2,
+   "pot": false,
+   "shade": false
+  },
+  {
+   "id": "broccoli",
+   "name": "Broccoli",
+   "cool": true,
+   "transplant": [
+    -3,
+    1
+   ],
+   "lead": 6,
+   "days": 60,
+   "tol": 2,
+   "fall": true,
+   "vit": 3,
+   "store": 0,
+   "water": 2,
+   "space": 2,
+   "pot": false,
+   "shade": false
+  },
+  {
+   "id": "garlic",
+   "name": "Garlic",
+   "cool": true,
+   "garlic": true,
+   "days": 240,
+   "tol": 0,
+   "fall": true,
+   "vit": 1,
+   "store": 3,
+   "water": 1,
+   "space": 1,
+   "pot": true,
+   "shade": false,
+   "grocery": "Cloves from a whole bulb, though some store garlic grows poorly"
+  },
+  {
+   "id": "bush-beans",
+   "name": "Green beans",
+   "direct": [
+    1,
+    10
+   ],
+   "succession": true,
+   "days": 55,
+   "tol": 0,
+   "cal": 1,
+   "pro": 1,
+   "vit": 2,
+   "store": 1,
+   "water": 2,
+   "space": 1,
+   "pot": true,
+   "shade": false
+  },
+  {
+   "id": "dry-beans",
+   "name": "Dry beans",
+   "direct": [
+    1,
+    6
+   ],
+   "days": 95,
+   "tol": 0,
+   "cal": 2,
+   "pro": 3,
+   "vit": 1,
+   "store": 3,
+   "water": 2,
+   "space": 1,
+   "pot": false,
+   "shade": false,
+   "grocery": "Dried pantry beans, not canned; test that they sprout first"
+  },
+  {
+   "id": "cowpeas",
+   "name": "Cowpeas (black-eyed peas)",
+   "direct": [
+    2,
+    8
+   ],
+   "days": 75,
+   "tol": 0,
+   "cal": 2,
+   "pro": 3,
+   "vit": 1,
+   "store": 3,
+   "water": 1,
+   "space": 1,
+   "pot": false,
+   "shade": false,
+   "heat": true,
+   "grocery": "Dried black-eyed peas; test that they sprout first"
+  },
+  {
+   "id": "corn",
+   "name": "Corn",
+   "direct": [
+    1,
+    6
+   ],
+   "days": 85,
+   "tol": 0,
+   "cal": 3,
+   "pro": 1,
+   "store": 3,
+   "water": 3,
+   "space": 3,
+   "pot": false,
+   "shade": false,
+   "grocery": "Popcorn or whole dried corn, planted in a block"
+  },
+  {
+   "id": "summer-squash",
+   "name": "Summer squash",
+   "direct": [
+    1,
+    8
+   ],
+   "succession": true,
+   "days": 50,
+   "tol": 0,
+   "vit": 1,
+   "store": 0,
+   "water": 3,
+   "space": 2,
+   "pot": true,
+   "shade": false
+  },
+  {
+   "id": "winter-squash",
+   "name": "Winter squash",
+   "direct": [
+    1,
+    5
+   ],
+   "days": 100,
+   "tol": 0,
+   "cal": 2,
+   "vit": 3,
+   "store": 3,
+   "water": 2,
+   "space": 3,
+   "pot": false,
+   "shade": false,
+   "grocery": "Seeds from a store squash, though offspring may vary"
+  },
+  {
+   "id": "cucumber",
+   "name": "Cucumbers",
+   "direct": [
+    1,
+    8
+   ],
+   "succession": true,
+   "days": 55,
+   "tol": 0,
+   "vit": 1,
+   "store": 0,
+   "water": 3,
+   "space": 1,
+   "pot": true,
+   "shade": false
+  },
+  {
+   "id": "tomato",
+   "name": "Tomatoes",
+   "transplant": [
+    1,
+    5
+   ],
+   "lead": 7,
+   "days": 70,
+   "tol": 0,
+   "vit": 2,
+   "store": 1,
+   "water": 2,
+   "space": 1,
+   "pot": true,
+   "shade": false,
+   "grocery": "Seeds from a ripe tomato, though hybrids may vary"
+  },
+  {
+   "id": "pepper",
+   "name": "Peppers",
+   "transplant": [
+    2,
+    6
+   ],
+   "lead": 9,
+   "days": 75,
+   "tol": 0,
+   "vit": 3,
+   "store": 1,
+   "water": 2,
+   "space": 1,
+   "pot": true,
+   "shade": false,
+   "heat": true
+  },
+  {
+   "id": "sweet-potato",
+   "name": "Sweet potatoes",
+   "transplant": [
+    3,
+    7
+   ],
+   "lead": 5,
+   "days": 105,
+   "tol": 0,
+   "cal": 3,
+   "pro": 1,
+   "vit": 3,
+   "store": 3,
+   "water": 2,
+   "space": 2,
+   "pot": false,
+   "shade": false,
+   "heat": true,
+   "grocery": "Slips sprouted from a store sweet potato",
+   "slips": true
+  },
+  {
+   "id": "peanut",
+   "name": "Peanuts",
+   "direct": [
+    3,
+    6
+   ],
+   "days": 130,
+   "tol": 0,
+   "cal": 3,
+   "pro": 2,
+   "vit": 1,
+   "store": 3,
+   "water": 2,
+   "space": 2,
+   "pot": false,
+   "shade": false,
+   "heat": true,
+   "grocery": "Raw peanuts in the shell, not roasted"
+  },
+  {
+   "id": "sunflower",
+   "name": "Sunflowers",
+   "direct": [
+    0,
+    6
+   ],
+   "days": 85,
+   "tol": 0,
+   "cal": 2,
+   "pro": 1,
+   "store": 2,
+   "water": 2,
+   "space": 2,
+   "pot": false,
+   "shade": false
+  },
+  {
+   "id": "amaranth",
+   "name": "Amaranth greens",
+   "direct": [
+    2,
+    8
+   ],
+   "succession": true,
+   "days": 45,
+   "tol": 0,
+   "vit": 2,
+   "store": 0,
+   "water": 1,
+   "space": 1,
+   "pot": true,
+   "shade": false,
+   "heat": true
+  }
+ ],
+ "zones": [
+  {
+   "id": "3",
+   "label": "Zone 3 · very short season",
+   "lastFrost": "05-20",
+   "firstFrost": "09-15"
+  },
+  {
+   "id": "4",
+   "label": "Zone 4 · short season",
+   "lastFrost": "05-15",
+   "firstFrost": "09-25"
+  },
+  {
+   "id": "5",
+   "label": "Zone 5 · cold winters",
+   "lastFrost": "05-01",
+   "firstFrost": "10-10"
+  },
+  {
+   "id": "6",
+   "label": "Zone 6 · moderate",
+   "lastFrost": "04-20",
+   "firstFrost": "10-20"
+  },
+  {
+   "id": "7",
+   "label": "Zone 7 · mild winters",
+   "lastFrost": "04-05",
+   "firstFrost": "10-30"
+  },
+  {
+   "id": "8",
+   "label": "Zone 8 · long season",
+   "lastFrost": "03-20",
+   "firstFrost": "11-15"
+  },
+  {
+   "id": "9",
+   "label": "Zone 9 · very long season",
+   "lastFrost": "02-20",
+   "firstFrost": "12-01"
+  },
+  {
+   "id": "10",
+   "label": "Zone 10 · rare frost",
+   "lastFrost": "01-30",
+   "firstFrost": "12-15"
+  }
+ ]
+}
