@@ -787,6 +787,11 @@ table.simple td, table.simple th { text-align: left; padding: 6px 8px; border-bo
 .ml-seg button:hover { color: var(--text); }
 .ml-seg button.on { background: var(--accent); color: #fff; }
 .ml-seg button[data-v="off"].on { background: var(--muted); }
+input.ml-color { -webkit-appearance: none; appearance: none; width: 12px; height: 12px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+input.ml-color::-webkit-color-swatch-wrapper { padding: 0; }
+input.ml-color::-webkit-color-swatch { border: 0; border-radius: 50%; }
+input.ml-color::-moz-color-swatch { border: 0; border-radius: 50%; }
+input.ml-color:hover, input.ml-color:focus-visible { outline: 2px solid var(--line); outline-offset: 1px; }
 .ml-kinds { display: flex; flex-direction: column; gap: 2px; padding: 2px 0 6px 18px; }
 .ml-kinds .check { display: flex; align-items: center; gap: 6px; }
 .ml-range { display: flex; align-items: center; gap: 8px; font-size: .88rem; margin: 2px 0 6px; }
