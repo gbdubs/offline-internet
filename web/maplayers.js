@@ -5,6 +5,9 @@
 // source installed, shaded relief, contour lines and 3D terrain. Each of those
 // drawn in one color can have its color changed, and those that cover areas
 // (shaded relief, contour lines, public lands) can be made more see-through.
+// On the Mac all of this belongs to the map view chosen at the top of the
+// panel, which also lists the maps people make that it shows (web/mapfiles.js);
+// phones keep it in the browser.
 "use strict";
 
 // Groups of the base map, by the OpenMapTiles layers and classes they draw.
@@ -28,22 +31,29 @@ const MAP_BASE_GROUPS = [
   { id: "poi", title: "Shops and landmarks", layers: ["poi"], color: "#0c8599", hi: "dot", minzoom: 12 },
 ];
 
-function mapLayers({ map, own, panel, overlays, reload, local }) {
+function mapLayers({ map, own, panel, overlays, reload, local, views }) {
   const KEY = "ark.mapLayers";
   const blank = () => ({ base: {}, ark: {}, kinds: {}, colors: {}, opacity: {}, fade: 100, labels: true, relief: "on", contours: "on", terrain3d: false });
+  const clean = from => {
+    const st = { ...blank(), ...(from || {}) };
+    for (const k of ["base", "ark", "kinds"]) if (typeof st[k] !== "object" || !st[k]) st[k] = {};
+    st.colors = Object.fromEntries(Object.entries(st.colors || {}).filter(([, v]) => /^#[0-9a-f]{6}$/i.test(v)));
+    st.opacity = Object.fromEntries(Object.entries(st.opacity || {}).filter(([, v]) => v >= 10 && v <= 100));
+    return st;
+  };
   let state = blank();
-  try { state = { ...state, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch {}
-  state.colors = Object.fromEntries(Object.entries(state.colors || {}).filter(([, v]) => /^#[0-9a-f]{6}$/i.test(v)));
-  state.opacity = Object.fromEntries(Object.entries(state.opacity || {}).filter(([, v]) => v >= 10 && v <= 100));
-  // Ark's earlier one-button toggles carry over.
-  const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+  try { state = clean(JSON.parse(localStorage.getItem(KEY) || "{}")); } catch {}
+  // With views, the view keeps the state; phones keep it here.
+  const save = () => views ? views.save(JSON.parse(JSON.stringify(state))) : localStorage.setItem(KEY, JSON.stringify(state));
+  // Ark's earlier one-button toggles carry over. They go where the state was
+  // kept before views, and the first view takes them from there.
   for (const [k, id] of [["ark.mapOutdoors", "outdoors"], ["ark.mapArticles", "articles"], ["ark.mapLands", "lands"]]) {
     if (localStorage.getItem(k) === null) continue;
     if (localStorage.getItem(k) === "off" && !state.ark[id]) state.ark[id] = "off";
     localStorage.removeItem(k);
-    save();
+    localStorage.setItem(KEY, JSON.stringify(state));
   }
-  const available = new Set(["outdoors", "services", ...(local ? ["mine"] : [])]);
+  const available = new Set(["outdoors", "services"]);
   let terrain = null; // { maxZoom } once the elevation source is known to be installed
   const open = new Set(); // overlays whose kinds are listed
 
@@ -286,9 +296,10 @@ function mapLayers({ map, own, panel, overlays, reload, local }) {
     }).join("");
     shownFar = farKey();
     const scroll = panel.querySelector(".ml-body")?.scrollTop || 0; // redrawing keeps the place in the list
-    panel.innerHTML = `<div class="map-head"><b>Layers</b><span class="grow"></span><button class="btn small" data-a="reset" title="Show everything as it was">Reset</button><button class="map-x" data-a="close" aria-label="Close">${ic("x", "sm")}</button></div>
+    panel.innerHTML = `<div class="map-head"><b>Layers</b><span class="grow"></span><button class="btn small" data-a="reset" title="Show the base map and Ark's layers as they were">Reset</button><button class="map-x" data-a="close" aria-label="Close">${ic("x", "sm")}</button></div>
       <div class="map-body ml-body">
-        <div class="ml-sec">View</div>
+        ${views ? views.bar() + views.section(seg, far) : ""}
+        <div class="ml-sec">Look</div>
         <label class="ml-range"><span>Base map</span><input type="range" min="10" max="100" step="5" value="${+state.fade || 100}" data-a="fade" aria-label="How strongly the base map shows"><span class="muted small" id="ml-fade">${+state.fade || 100}%</span></label>
         <label class="check small"><input type="checkbox" data-a="labels" ${state.labels ? "checked" : ""}><span>Map labels</span></label>
         ${terrain && typeof map()?.setTerrain === "function" ? `<label class="check small"><input type="checkbox" data-a="terrain3d" ${state.terrain3d ? "checked" : ""}><span>3D terrain <span class="muted">(drag with the right button or Control to tilt)</span></span></label>` : ""}
@@ -303,6 +314,7 @@ function mapLayers({ map, own, panel, overlays, reload, local }) {
     const body = panel.querySelector(".ml-body"); if (body) body.scrollTop = scroll;
   }
   panel.addEventListener("click", e => {
+    if (views?.event(e)) return;
     const b = e.target.closest("[data-l], [data-a], [data-k]"); if (!b) return;
     if (b.dataset.a === "close") { panel.hidden = true; panel.dispatchEvent(new Event("ark-close")); return; }
     if (b.dataset.a === "reset") return change(() => { state = blank(); }, { refetch: true });
@@ -314,6 +326,7 @@ function mapLayers({ map, own, panel, overlays, reload, local }) {
     else if (kind === "contours") change(() => { state.contours = v; }, { refetch: true });
   });
   panel.addEventListener("input", e => {
+    if (views?.event(e)) return;
     const key = e.target.dataset.color;
     if (key) { state.colors[key] = e.target.value; save(); apply(); return; }
     const op = e.target.dataset.opacity;
@@ -328,6 +341,7 @@ function mapLayers({ map, own, panel, overlays, reload, local }) {
     const n = panel.querySelector("#ml-fade"); if (n) n.textContent = `${state.fade}%`;
   });
   panel.addEventListener("change", e => {
+    if (views?.event(e)) return;
     const t = e.target;
     if (t.dataset.a === "labels") change(() => { state.labels = t.checked; });
     if (t.dataset.a === "terrain3d") change(() => { state.terrain3d = t.checked; });
@@ -337,6 +351,8 @@ function mapLayers({ map, own, panel, overlays, reload, local }) {
   checkTerrain();
   return {
     attach, render, loadContours, checkTerrain,
+    // The view changed: show the map as it says.
+    useState(from) { state = clean(from); if (map()) { apply(); loadContours(); reload(); } render(); },
     shown: id => !available.has(id) || arkOf(id) !== "off",
     setAvailable(id, yes) { if (available.has(id) === !!yes) return; yes ? available.add(id) : available.delete(id); apply(); render(); },
     terrain: () => terrain,

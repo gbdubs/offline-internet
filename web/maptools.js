@@ -1,5 +1,6 @@
-// Map tools: trails and outdoor overlay, drawing markers and paths that can
-// follow trails and roads, saved maps in folders, and a USB GPS receiver.
+// Map tools: trails and outdoor overlay, quick markers and paths that can
+// follow trails and roads, the maps people make (web/mapfiles.js, edited in
+// web/mapedit.js) drawn as the map view says, and a USB GPS receiver.
 // Everything is drawn with the map viewer's own engine; nothing is added to it.
 "use strict";
 
@@ -32,6 +33,7 @@ function fmtMinutes(minutes) {
 }
 const lineOf = pts => ({ type: "LineString", coordinates: pts.map(p => [p[1], p[0]]) });
 const ptOf = p => ({ type: "Point", coordinates: [p[1], p[0]] });
+const polyOf = pts => ({ type: "Polygon", coordinates: [[...pts, pts[0]].map(p => [p[1], p[0]])] });
 function circleOf(center, meters) {
   const out = [], lat = center[0] * Math.PI / 180;
   for (let i = 0; i <= 48; i++) {
@@ -43,21 +45,26 @@ function circleOf(center, meters) {
 
 // mapTools adds the tools to a map screen. host is the element holding the map.
 function mapTools({ view, book, host, local }) {
-  let items = [], folders = [], tool = null, back = null, draft = null, gps = null, gpsTimer = 0, follow = false, recording = null, firstFix = true;
-  const openFolders = new Set(JSON.parse(localStorage.getItem("ark.mapOpenFolders") || "[]"));
+  // The maps people make: the list, folders and views, and what is drawn on
+  // each map shown, kept until the map changes.
+  const lib = { maps: [], folders: [], views: { active: "", views: [] }, shown: {}, icons: [] };
+  const mapCache = new Map();
+  let editing = null;
+  let tool = null, back = null, draft = null, gps = null, gpsTimer = 0, follow = false, recording = null, firstFix = true;
   host.insertAdjacentHTML("beforeend", `<div class="map-tools" role="toolbar" aria-label="Map tools">
       ${local ? `<button id="tgps" title="Where am I? (USB GPS receiver)" aria-label="Where am I">${ic("locate")}</button>` : ""}
       <button id="tlay" title="Layers: choose what the map shows, highlight it, or fade the rest" aria-label="Layers">${ic("layers")}</button>
       ${local ? `<button id="tmark" title="Add a marker" aria-label="Add a marker">${ic("pin")}</button>
       <button id="tpath" title="Draw a path or route" aria-label="Draw a path">${ic("route")}</button>
       <button id="tclose" title="Mark a road or area closed. Routes go around it." aria-label="Mark a road closed">${ic("block")}</button>
-      <button id="tmine" title="My maps" aria-label="My maps">${ic("folder")}</button>` : ""}</div>
-    <div class="map-mine" id="tpanel" data-resize="left" data-resize-key="map-mine" data-resize-min="240" data-resize-max="70%" data-resize-label="Drag to change the width of My maps" hidden></div>
+      <button id="tmine" title="Your maps: make, edit and choose which show" aria-label="Your maps">${ic("folder")}</button>` : ""}</div>
+    <div class="map-mine" id="tpanel" data-resize="left" data-resize-key="map-mine" data-resize-min="260" data-resize-max="70%" data-resize-label="Drag to change the width of Your maps" hidden></div>
+    <div class="map-edit" id="tedit" data-resize="right" data-resize-key="map-edit" data-resize-min="280" data-resize-max="70%" data-resize-label="Drag to change the width of the editor" hidden></div>
     <div class="map-mine map-layers" id="tlayers" data-resize="left" data-resize-key="map-layers" data-resize-min="280" data-resize-max="70%" data-resize-label="Drag to change the width of Layers" hidden></div>
-    <div class="map-bottom"><div class="map-gps" id="tgpsbox" hidden></div><div class="map-draw" id="tdraw" hidden></div><div class="map-draw map-profile" id="tprof" hidden></div><div class="map-draw map-place" id="tplace" hidden></div></div>`);
+    <div class="map-bottom"><div class="map-gps" id="tgpsbox" hidden></div><div class="map-draw" id="tdraw" hidden></div><div class="map-draw map-profile" id="tprof" hidden></div><div class="map-draw map-place" id="tplace" hidden></div><div class="map-draw" id="tedbar" hidden></div></div>`);
   const $t = s => host.querySelector(s);
   const btn = { gps: $t("#tgps"), lay: $t("#tlay"), mark: $t("#tmark"), path: $t("#tpath"), close: $t("#tclose"), mine: $t("#tmine") };
-  const panel = $t("#tpanel"), bar = $t("#tdraw"), gpsBox = $t("#tgpsbox"), placeCard = $t("#tplace"), profBox = $t("#tprof"), layPanel = $t("#tlayers");
+  const panel = $t("#tpanel"), editPanel = $t("#tedit"), editBar = $t("#tedbar"), bar = $t("#tdraw"), gpsBox = $t("#tgpsbox"), placeCard = $t("#tplace"), profBox = $t("#tprof"), layPanel = $t("#tlayers");
   const map = () => view.map();
   // The viewer runs in its own frame, and its workers only accept that frame's objects.
   const own = x => { const w = map()?.getContainer().ownerDocument.defaultView; return w ? w.JSON.parse(JSON.stringify(x)) : x; };
@@ -69,7 +76,7 @@ function mapTools({ view, book, host, local }) {
   }
   function addLayers() {
     const m = map();
-    if (!m || m.getSource("ark-items")) return;
+    if (!m || m.getSource("ark-user")) return;
     const dark = isDark(), font = textFont(m), halo = dark ? "#1d1c1a" : "#ffffff", ink = dark ? "#f2efe8" : "#2a2824";
     const trail = dark ? "#ff9f6b" : "#b23a12";
     if (m.getSource("openmaptiles")) {
@@ -102,7 +109,7 @@ function mapTools({ view, book, host, local }) {
           "text-field": ["coalesce", ["get", "name"], ["match", ["get", "subclass"], ["drinking_water", "water_point"], "Water", "spring", "Spring", "toilets", "Toilet", "shelter", "Shelter", ["camp_site"], "Campsite", ""]] },
         paint: { "text-color": color, "text-halo-color": halo, "text-halo-width": 1.4 } }));
     }
-    for (const id of ["ark-items", "ark-closed", "ark-draft", "ark-gps", "ark-places", "ark-articles", "ark-lands"]) m.addSource(id, own({ type: "geojson", data: { type: "FeatureCollection", features: [] } }));
+    for (const id of ["ark-user", "ark-closed", "ark-draft", "ark-gps", "ark-places", "ark-articles", "ark-lands", "ark-edit"]) m.addSource(id, own({ type: "geojson", data: { type: "FeatureCollection", features: [] } }));
     // Public lands: a light wash with an outline, colored by who manages them.
     // Wilderness, drawn over the land it lies in, gets a dashed outline.
     const landVis = "visible";
@@ -143,24 +150,59 @@ function mapTools({ view, book, host, local }) {
     m.addLayer(own({ id: "ark-gps-track", type: "line", source: "ark-gps", filter: ["==", ["geometry-type"], "LineString"], paint: { "line-color": "#1f6fd1", "line-width": 3, "line-opacity": 0.7 } }));
     m.addLayer(own({ id: "ark-gps-dot", type: "circle", source: "ark-gps", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 7, "circle-color": "#1f6fd1", "circle-stroke-color": "#fff", "circle-stroke-width": 2.5 } }));
     // Roads and areas marked closed: a red wash and dashed edge, and a dot to click.
-    m.addLayer(own({ id: "ark-closed-fill", type: "fill", source: "ark-closed", filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": CLOSED_COLOR, "fill-opacity": dark ? 0.2 : 0.14 } }));
+    const op = k => ["*", k, ["coalesce", ["get", "op"], 1]];
+    m.addLayer(own({ id: "ark-closed-fill", type: "fill", source: "ark-closed", filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": CLOSED_COLOR, "fill-opacity": op(dark ? 0.2 : 0.14) } }));
     m.addLayer(own({ id: "ark-closed-line", type: "line", source: "ark-closed", filter: ["==", ["geometry-type"], "Polygon"],
-      paint: { "line-color": CLOSED_COLOR, "line-width": 2, "line-dasharray": [2, 1.5], "line-opacity": 0.9 } }));
+      paint: { "line-color": CLOSED_COLOR, "line-width": 2, "line-dasharray": [2, 1.5], "line-opacity": op(0.9) } }));
     m.addLayer(own({ id: "ark-closed-dot", type: "circle", source: "ark-closed", filter: ["==", ["geometry-type"], "Point"],
-      paint: { "circle-radius": 7, "circle-color": CLOSED_COLOR, "circle-stroke-color": "#fff", "circle-stroke-width": 2.5 } }));
+      paint: { "circle-radius": ["case", ["==", ["get", "sel"], 1], 9, 7], "circle-color": CLOSED_COLOR, "circle-stroke-color": "#fff", "circle-stroke-width": 2.5, "circle-opacity": op(1), "circle-stroke-opacity": op(1) } }));
     m.addLayer(own({ id: "ark-closed-name", type: "symbol", source: "ark-closed", filter: ["==", ["geometry-type"], "Point"], minzoom: 9,
       layout: { "text-field": ["get", "title"], "text-font": font, "text-size": 12, "text-offset": [0, 1.1], "text-anchor": "top", "text-optional": true },
-      paint: { "text-color": dark ? "#ff8787" : CLOSED_COLOR, "text-halo-color": halo, "text-halo-width": 1.8 } }));
-    m.addLayer(own({ id: "ark-items-line", type: "line", source: "ark-items", filter: ["==", ["geometry-type"], "LineString"], layout: { "line-cap": "round", "line-join": "round" },
-      paint: { "line-color": ["get", "color"], "line-width": ["interpolate", ["linear"], ["zoom"], 8, 2.5, 15, 5], "line-opacity": 0.85 } }));
-    m.addLayer(own({ id: "ark-items-line-name", type: "symbol", source: "ark-items", filter: ["==", ["geometry-type"], "LineString"], minzoom: 11,
+      paint: { "text-color": dark ? "#ff8787" : CLOSED_COLOR, "text-halo-color": halo, "text-halo-width": 1.8, "text-opacity": op(1) } }));
+    // The maps people make. Each feature carries how it looks: its color,
+    // width, line style, fill and icon, and from the view, how strongly it
+    // shows (op) and whether it is highlighted (hi).
+    const poly = ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], true, false], notPoint = ["!=", ["get", "kind"], "point"];
+    const wz = (lo, hi) => ["interpolate", ["linear"], ["zoom"], 6, ["*", ["get", "w"], ["case", ["==", ["get", "hi"], 1], lo * 1.6, lo]], 16, ["*", ["get", "w"], ["case", ["==", ["get", "hi"], 1], hi * 1.6, hi]]];
+    m.addLayer(own({ id: "ark-u-fill", type: "fill", source: "ark-user", filter: poly, paint: { "fill-color": ["get", "color"], "fill-opacity": ["get", "fill"] } }));
+    m.addLayer(own({ id: "ark-u-glow", type: "line", source: "ark-user", filter: ["all", notPoint, ["==", ["get", "hi"], 1]], layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": ["get", "color"], "line-width": wz(2.6, 4.4), "line-opacity": ["*", 0.28, ["get", "op"]], "line-blur": 2 } }));
+    m.addLayer(own({ id: "ark-u-casing", type: "line", source: "ark-user", filter: ["==", ["get", "kind"], "track"], layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": halo, "line-width": wz(1.25, 1.75), "line-opacity": ["*", 0.85, ["get", "op"]] } }));
+    for (const [suffix, dash] of [["", ""], ["-dash", "dash"], ["-dot", "dot"]]) {
+      m.addLayer(own({ id: `ark-u-line${suffix}`, type: "line", source: "ark-user", filter: ["all", notPoint, ["==", ["get", "dash"], dash]],
+        layout: { "line-cap": dash === "dash" ? "butt" : "round", "line-join": "round" },
+        paint: { "line-color": ["get", "color"], "line-width": wz(0.75, 1.2), "line-opacity": ["*", 0.92, ["get", "op"]], ...(dash ? { "line-dasharray": dash === "dash" ? [3, 2] : [0.01, 2] } : {}) } }));
+    }
+    m.addLayer(own({ id: "ark-u-line-name", type: "symbol", source: "ark-user", filter: ["match", ["get", "kind"], ["line", "track"], true, false], minzoom: 10,
       layout: { "symbol-placement": "line", "text-field": ["get", "title"], "text-font": font, "text-size": 12, "symbol-spacing": 400 },
-      paint: { "text-color": ["get", "color"], "text-halo-color": halo, "text-halo-width": 2 } }));
-    m.addLayer(own({ id: "ark-items-point", type: "circle", source: "ark-items", filter: ["==", ["geometry-type"], "Point"],
-      paint: { "circle-radius": 7, "circle-color": ["get", "color"], "circle-stroke-color": "#fff", "circle-stroke-width": 2 } }));
-    m.addLayer(own({ id: "ark-items-point-name", type: "symbol", source: "ark-items", filter: ["==", ["geometry-type"], "Point"],
-      layout: { "text-field": ["get", "title"], "text-font": font, "text-size": 12, "text-offset": [0, 1], "text-anchor": "top", "text-optional": true },
-      paint: { "text-color": ink, "text-halo-color": halo, "text-halo-width": 1.8 } }));
+      paint: { "text-color": ["get", "color"], "text-halo-color": halo, "text-halo-width": 2, "text-opacity": ["get", "op"] } }));
+    // An area's name sits on one point inside it; labeling the shape itself names it once per tile.
+    m.addLayer(own({ id: "ark-u-area-name", type: "symbol", source: "ark-user", filter: ["==", ["get", "kind"], "area-name"], minzoom: 8,
+      layout: { "text-field": ["get", "title"], "text-font": font, "text-size": 12, "text-optional": true, "text-max-width": 10 },
+      paint: { "text-color": ink, "text-halo-color": halo, "text-halo-width": 2, "text-opacity": ["get", "op"] } }));
+    m.addLayer(own({ id: "ark-u-point", type: "circle", source: "ark-user", filter: ["==", ["get", "kind"], "point"],
+      paint: { "circle-radius": ["case", ["==", ["get", "hi"], 1], 13, 11], "circle-color": ["get", "color"], "circle-stroke-color": ["case", ["==", ["get", "sel"], 1], ink, "#ffffff"],
+        "circle-stroke-width": ["case", ["==", ["get", "sel"], 1], 3, 2], "circle-opacity": ["get", "op"], "circle-stroke-opacity": ["get", "op"] } }));
+    m.addLayer(own({ id: "ark-u-icon", type: "symbol", source: "ark-user", filter: ["==", ["get", "kind"], "point"],
+      layout: { "icon-image": ["concat", "ark-ic-", ["get", "icon"]], "icon-size": ["case", ["==", ["get", "hi"], 1], 1.15, 1], "icon-allow-overlap": true, "icon-ignore-placement": true },
+      paint: { "icon-opacity": ["get", "op"] } }));
+    m.addLayer(own({ id: "ark-u-point-name", type: "symbol", source: "ark-user", filter: ["==", ["get", "kind"], "point"],
+      layout: { "text-field": ["get", "title"], "text-font": font, "text-size": 12, "text-offset": [0, 1.35], "text-anchor": "top", "text-optional": true },
+      paint: { "text-color": ink, "text-halo-color": halo, "text-halo-width": 1.8, "text-opacity": ["get", "op"] } }));
+    // The editor's handles: points to drag, points between to add one, the
+    // line being drawn, and where the pointer snaps.
+    const accent = "#d9480f";
+    m.addLayer(own({ id: "ark-edit-fill", type: "fill", source: "ark-edit", filter: ["==", ["get", "h"], "pa"], paint: { "fill-color": accent, "fill-opacity": 0.12 } }));
+    m.addLayer(own({ id: "ark-edit-line", type: "line", source: "ark-edit", filter: ["match", ["get", "h"], ["p", "t"], true, false], layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": accent, "line-width": ["case", ["==", ["get", "h"], "t"], 3.5, 2], "line-dasharray": ["literal", [2, 1.5]] } }));
+    m.addLayer(own({ id: "ark-edit-mid", type: "circle", source: "ark-edit", filter: ["==", ["get", "h"], "m"],
+      paint: { "circle-radius": 4.5, "circle-color": "#ffffff", "circle-stroke-color": accent, "circle-stroke-width": 1.5, "circle-opacity": 0.85 } }));
+    m.addLayer(own({ id: "ark-edit-vtx", type: "circle", source: "ark-edit", filter: ["match", ["get", "h"], ["v", "d"], true, false],
+      paint: { "circle-radius": ["case", ["==", ["get", "on"], 1], 8, 6], "circle-color": ["case", ["==", ["get", "on"], 1], accent, "#ffffff"], "circle-stroke-color": accent, "circle-stroke-width": 2.5 } }));
+    m.addLayer(own({ id: "ark-edit-snap", type: "circle", source: "ark-edit", filter: ["==", ["get", "h"], "s"],
+      paint: { "circle-radius": 10, "circle-opacity": 0, "circle-stroke-color": ["match", ["get", "how"], "map", "#1f6fd1", accent], "circle-stroke-width": 2.5 } }));
+    addIcons(m);
     m.addLayer(own({ id: "ark-draft-line", type: "line", source: "ark-draft", filter: ["==", ["geometry-type"], "LineString"], layout: { "line-cap": "round", "line-join": "round" },
       paint: { "line-color": ["coalesce", ["get", "color"], "#d9480f"], "line-width": 4, "line-dasharray": ["case", ["get", "gap"], ["literal", [1, 1.5]], ["literal", [1, 0]]] } }));
     m.addLayer(own({ id: "ark-draft-point", type: "circle", source: "ark-draft", filter: ["==", ["geometry-type"], "Point"],
@@ -169,7 +211,7 @@ function mapTools({ view, book, host, local }) {
     m.addLayer(own({ id: "ark-probe", type: "circle", source: "ark-probe", paint: { "circle-radius": 6, "circle-color": "#d9480f", "circle-stroke-color": "#fff", "circle-stroke-width": 2.5 } }));
     layers.attach();
     drawItems(); drawDraft(); drawGPS(); loadPlaces(); loadArticles(); loadLands();
-    if (!m._arkPlaces) { m._arkPlaces = true; m.on("moveend", () => { clearTimeout(placesTimer); placesTimer = setTimeout(() => { loadPlaces(); loadArticles(); loadLands(); layers.loadContours(); }, 250); }); }
+    if (!m._arkPlaces) { m._arkPlaces = true; m.on("moveend", () => { clearTimeout(placesTimer); placesTimer = setTimeout(() => { loadPlaces(); loadArticles(); loadLands(); layers.loadContours(); if (Object.values(lib.shown).some(x => x.minZoom)) drawItems(); }, 250); }); }
   }
   // Fetches the places in view; the server decides which matter at this zoom.
   let placesTimer = 0, placesRun = 0;
@@ -311,142 +353,189 @@ function mapTools({ view, book, host, local }) {
     if (a === "close") showPlace(null);
     if (a === "copy" && await copyText(fmtCoords(p))) flashCopied(e.target.closest("button"));
     if (a === "route") { showPlace(null); routeTo({ lat: p.lat, lon: p.lon, title: p.name }); }
-    if (a === "save") { showPlace(null); editItem({ kind: "marker", title: p.name, note: [p.type, p.source].filter(Boolean).join(" · "), points: [[p.lat, p.lon]] }); }
+    if (a === "save") { showPlace(null); saveFeature({ kind: "point", title: p.name, note: [p.type, p.source].filter(Boolean).join(" · "), points: [[p.lat, p.lon]] }); }
   });
   function setData(id, features) { try { map()?.getSource(id)?.setData(own({ type: "FeatureCollection", features })); } catch {} }
+  // Point icons, drawn white from web/icons.svg for the map's own engine.
+  let iconSyms = null;
+  const iconsReady = fetch("/icons.svg").then(r => r.text()).then(t => { iconSyms = new DOMParser().parseFromString(t, "image/svg+xml"); }).catch(() => {});
+  function addIcons(m) {
+    if (!iconSyms) { iconsReady.then(() => { if (map() === m) { addIcons(m); drawItems(); } }); return; }
+    const px = 30; // drawn at twice the 15 pixels shown
+    for (const name of lib.icons.length ? lib.icons : ["pin"]) {
+      const id = `ark-ic-${name}`, sym = iconSyms.getElementById(`i-${name}`);
+      if (!sym || m.hasImage(id)) continue;
+      const c = document.createElement("canvas"); c.width = c.height = px;
+      const g = c.getContext("2d");
+      g.scale(px / 24, px / 24); g.strokeStyle = "#fff"; g.lineWidth = 2.2; g.lineCap = "round"; g.lineJoin = "round";
+      for (const el of sym.children) {
+        const a = n => +el.getAttribute(n) || 0;
+        let p;
+        if (el.tagName === "path") p = new Path2D(el.getAttribute("d"));
+        else if (el.tagName === "circle") { p = new Path2D(); p.arc(a("cx"), a("cy"), a("r"), 0, 2 * Math.PI); }
+        else if (el.tagName === "rect") { p = new Path2D(); p.roundRect ? p.roundRect(a("x"), a("y"), a("width"), a("height"), a("rx")) : p.rect(a("x"), a("y"), a("width"), a("height")); }
+        if (p) g.stroke(p);
+      }
+      const d = g.getImageData(0, 0, px, px);
+      try { m.addImage(id, { width: px, height: px, data: d.data }, { pixelRatio: 2 }); } catch (e) { console.warn("map icon:", e.message); }
+    }
+  }
+  // Everything the view shows from the maps people make, and while editing,
+  // the map being edited at full strength over the others.
   function drawItems() {
-    const shown = items.filter(i => !i.hidden);
-    setData("ark-items", shown.filter(i => i.kind !== "closed").map(i => ({ type: "Feature", properties: { id: i.id, title: i.title, color: i.color || MAP_COLORS[0] },
-      geometry: i.kind === "marker" ? ptOf(i.points[0]) : lineOf(i.points) })));
-    setData("ark-closed", shown.filter(i => i.kind === "closed").flatMap(i => [
-      { type: "Feature", properties: { id: i.id }, geometry: circleOf(i.points[0], i.meters || 30) },
-      { type: "Feature", properties: { id: i.id, title: i.title }, geometry: ptOf(i.points[0]) }]));
+    const z = map()?.getZoom() ?? 0, user = [], closed = [], ed = editing, selId = ed?.selected();
+    const put = (mapId, f, s, dim) => {
+      if (f.hidden || !f.points?.length) return;
+      const op = ((s.opacity || 100) / 100) * dim, hi = s.mode === "hi" || f.id === selId ? 1 : 0, sel = f.id === selId ? 1 : 0;
+      const title = s.noLabels ? "" : f.title || "";
+      if (f.kind === "closed") {
+        closed.push({ type: "Feature", properties: { id: f.id, map: mapId, op, sel }, geometry: circleOf(f.points[0], f.meters || 30) },
+          { type: "Feature", properties: { id: f.id, map: mapId, title, op, sel }, geometry: ptOf(f.points[0]) });
+        return;
+      }
+      if ((f.kind === "area" && f.points.length < 3) || (f.kind !== "point" && f.points.length < 2)) return;
+      const geometry = f.kind === "point" ? ptOf(f.points[0]) : f.kind === "area" ? polyOf(f.points) : lineOf(f.points);
+      user.push({ type: "Feature", geometry, properties: { id: f.id, map: mapId, kind: f.kind, title, color: f.color || MAP_COLORS[0], op, hi, sel,
+        w: f.width || { line: 3, track: 4, area: 2 }[f.kind] || 3, dash: f.dash || "", fill: ((f.fill ?? 25) / 100) * op, icon: f.icon || "pin" } });
+      if (f.kind === "area" && title) {
+        const c = f.points.reduce((a, p) => [a[0] + p[0] / f.points.length, a[1] + p[1] / f.points.length], [0, 0]);
+        user.push({ type: "Feature", geometry: ptOf(c), properties: { id: f.id, map: mapId, kind: "area-name", title, op, hi: 0, sel: 0, dash: "none" } });
+      }
+    };
+    for (const [id, s] of Object.entries(lib.shown)) {
+      if (id === ed?.id || (s.minZoom && z < s.minZoom)) continue;
+      for (const f of mapCache.get(id)?.features || []) put(id, f, s, ed ? 0.55 : 1);
+    }
+    if (ed) for (const f of ed.features()) put(ed.id, f, { mode: "on" }, 1);
+    // Points last, so they sit on top of lines and areas.
+    user.sort((a, b) => (a.properties.kind === "point") - (b.properties.kind === "point"));
+    setData("ark-user", user); setData("ark-closed", closed);
   }
   // Routes go around the closures that show. When they change, the path being
   // drawn is worked out again.
   let closedSig = null;
   function noteClosures() {
-    const sig = JSON.stringify(items.filter(i => i.kind === "closed" && !i.hidden).map(i => [i.id, i.points, i.meters]));
+    const list = [];
+    for (const [id, s] of Object.entries(lib.shown)) if (!s.openClosures) for (const f of mapCache.get(id)?.features || []) if (f.kind === "closed" && !f.hidden) list.push([f.id, f.points, f.meters]);
+    const sig = JSON.stringify(list);
     if (closedSig !== null && sig !== closedSig && tool === "path" && draft?.waypoints.length > 1) reroute();
     closedSig = sig;
   }
 
-  // --- saved items ---
+  // --- the maps people make ---
+  const mapColor = id => mapCache.get(id)?.features.find(f => f.color && f.kind !== "closed")?.color || MAP_COLORS[[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % MAP_COLORS.length];
+  function cache(m) { mapCache.set(m.id, { updated: m.updated, name: m.name, features: m.features || [] }); }
+  async function fetchMap(id) {
+    const m = await api(`/api/maps/map?${new URLSearchParams({ id })}`).catch(e => (toast(e.message, 4000), null));
+    if (m) cache(m);
+    return m;
+  }
+  // Fetches what is drawn on each map shown that changed, then draws them all.
+  async function refreshShown({ closures = true } = {}) {
+    await Promise.all(Object.keys(lib.shown).map(async id => {
+      const info = lib.maps.find(m => m.id === id);
+      if (info && mapCache.get(id)?.updated !== info.updated) await fetchMap(id);
+    }));
+    drawItems();
+    if (closures) noteClosures();
+  }
   async function load() {
     if (!local) return;
-    const r = await api("/api/saved/map").catch(() => null);
+    const r = await api("/api/maps").catch(() => null);
     if (!r) return;
-    items = r.items || []; folders = r.folders || [];
-    drawItems(); noteClosures();
-    if (!panel.hidden) renderPanel();
-  }
-  const folderOptions = sel => `<option value="">No folder</option>${folders.map(f => `<option value="${esc(f.id)}" ${f.id === sel ? "selected" : ""}>${esc(f.name)}</option>`).join("")}<option value="+">New folder…</option>`;
-  async function editItem(it) {
-    let out = null;
-    const isNew = !it.id;
-    const closed = it.kind === "closed";
-    const sizes = closed && !closedSizes().some(x => x[0] === it.meters) ? [[it.meters, `${fmtDistance(it.meters / 1000)} around`], ...closedSizes()] : closedSizes();
-    const ok = await modal({ title: isNew ? (it.kind === "marker" ? "Save marker" : "Save path") : "Edit", ok: "Save",
-      body: `<label class="fld">Name<input id="mi-t" value="${esc(it.title || "")}" maxlength="200"></label>
-        ${closed ? `<label class="fld">Closed<select id="mi-r">${sizes.map(([m, t]) => `<option value="${m}" ${m === it.meters ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>` : ""}
-        <label class="fld">Note<textarea id="mi-n" rows="2" maxlength="4000" ${closed ? `placeholder="Fire, flooding, bridge out…"` : ""}>${esc(it.note || "")}</textarea></label>
-        <label class="fld">Folder<select id="mi-f">${folderOptions(it.folder || localStorage.getItem("ark.mapFolder") || "")}</select></label>
-        <input id="mi-nf" placeholder="New folder name" hidden>
-        ${closed ? "" : `<div class="map-swatches">${MAP_COLORS.map(c => `<label><input type="radio" name="mi-c" value="${c}" ${c === (it.color || MAP_COLORS[0]) ? "checked" : ""}><span style="background:${c}"></span></label>`).join("")}</div>`}`,
-      onOk: r => { out = { title: $("#mi-t", r).value, note: $("#mi-n", r).value, folder: $("#mi-f", r).value, newFolder: $("#mi-nf", r).value.trim(), color: $("input[name=mi-c]:checked", r)?.value, meters: closed ? +$("#mi-r", r).value : it.meters }; } });
-    if (ok !== true || !out) return null;
-    if (out.folder === "+") {
-      const f = out.newFolder ? await api("/api/saved/map/folder", { name: out.newFolder }).catch(e => (toast(e.message), null)) : null;
-      out.folder = f?.id || "";
+    const firstLoad = !lib.views.views.length;
+    Object.assign(lib, { maps: r.maps || [], folders: r.folders || [], views: r.views, icons: r.icons || [] });
+    lib.shown = files.computeShown();
+    if (firstLoad) {
+      // The base map's look moves into the view the first time, from where it was kept before views.
+      const v = files.active();
+      if (v && !v.layers) { const old = localStorage.getItem("ark.mapLayers"); if (old) { try { v.layers = JSON.parse(old); files.saveViews(); } catch {} } }
+      layers.useState(v?.layers || null);
+      const m = map(); if (m) addIcons(m);
     }
-    localStorage.setItem("ark.mapFolder", out.folder);
-    const saved = await api("/api/saved/map/item", { ...it, title: out.title, note: out.note, folder: out.folder, color: out.color, meters: out.meters }).catch(e => (toast(e.message, 5000), null));
-    if (saved) { toast(isNew ? "Saved to My maps" : "Saved"); await load(); }
+    await refreshShown();
+    files.render(); layers.render();
+  }
+  // saveFeature saves something drawn with the quick tools, asking for its
+  // name and which map it goes on.
+  async function saveFeature(f) {
+    let out = null;
+    const isPoint = f.kind === "point", closedF = f.kind === "closed";
+    const target = lib.maps.find(m => m.id === localStorage.getItem("ark.mapTarget")) || lib.maps.find(m => lib.shown[m.id]) || null;
+    const asked = modal({ title: isPoint ? "Save point" : "Save track", ok: "Save",
+      body: `<label class="fld">Name<input id="mi-t" value="${esc(f.title || "")}" maxlength="200"></label>
+        <label class="fld">Note<textarea id="mi-n" rows="2" maxlength="4000">${esc(f.note || "")}</textarea></label>
+        <label class="fld">Map<select id="mi-m">${lib.maps.map(m => `<option value="${esc(m.id)}" ${m === target ? "selected" : ""}>${esc(m.name)}</option>`).join("")}<option value="+" ${target ? "" : "selected"}>New map…</option></select></label>
+        <input id="mi-nm" placeholder="Name of the new map" value="${target ? "" : "My map"}" ${target ? "hidden" : ""}>
+        ${closedF ? "" : `<div class="map-swatches">${MAP_COLORS.map(c => `<label><input type="radio" name="mi-c" value="${c}" ${c === (f.color || MAP_COLORS[0]) ? "checked" : ""}><span style="background:${c}"></span></label>`).join("")}</div>`}`,
+      onOk: r => { out = { title: $("#mi-t", r).value, note: $("#mi-n", r).value, map: $("#mi-m", r).value, newMap: $("#mi-nm", r).value.trim(), color: $("input[name=mi-c]:checked", r)?.value }; } });
+    $("#mi-t")?.focus();
+    if (await asked !== true || !out) return null;
+    const feature = { ...f, title: out.title, note: out.note, color: out.color || f.color };
+    if (isPoint && !feature.icon) feature.icon = "pin";
+    return addToMap(feature, out.map === "+" ? null : out.map, out.newMap || "My map");
+  }
+  // addToMap puts a feature on a map (a new one when mapId is null) and shows it.
+  async function addToMap(feature, mapId, newName = "My map") {
+    if (editing && editing.id === mapId) { editing.addFeature(feature); toast("Added to the map you're editing"); return { id: mapId }; }
+    const cur = mapId ? await fetchMap(mapId) : { name: newName, features: [] };
+    if (!cur) return null;
+    const saved = await api("/api/maps/map", { ...cur, features: [...(cur.features || []), feature] }).catch(e => (toast(e.message, 5000), null));
+    if (!saved) return null;
+    cache(saved);
+    localStorage.setItem("ark.mapTarget", saved.id);
+    toast(`Saved to “${saved.name}”`);
+    await load();
+    files.ensureShown(saved.id);
     return saved;
   }
   function fitTo(points) {
-    const m = map(); if (!m || !points.length) return;
+    const m = map(); if (!m || !points?.length) return;
     if (points.length === 1) { m.flyTo({ center: [points[0][1], points[0][0]], zoom: Math.max(m.getZoom(), 14), duration: 700 }); return; }
     const lats = points.map(p => p[0]), lons = points.map(p => p[1]);
-    m.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: { top: 80, bottom: 80, left: 80, right: 380 }, maxZoom: 15, duration: 700 });
+    m.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: { top: 80, bottom: 120, left: editing ? Math.min(editPanel.offsetWidth + 40, 420) : 80, right: 80 }, maxZoom: 15, duration: 700 });
   }
-  const itemMeta = i => i.kind === "marker" ? fmtCoords({ lat: i.points[0][0], lon: i.points[0][1] }) : i.kind === "closed" ? `${closedLabel(i.meters)}${i.hidden ? ", not avoided while hidden" : ""}` : fmtDistance((i.meters || 0) / 1000);
-  function renderPanel() {
-    const groups = [{ id: "", name: "Not in a folder" }, ...folders].map(f => ({ ...f, list: items.filter(i => (i.folder || "") === f.id) })).filter(g => g.id || g.list.length);
-    panel.innerHTML = `<div class="map-head"><b>My maps</b><button class="map-x" data-a="close" aria-label="Close">${ic("x", "sm")}</button></div>
-      <div class="map-body">
-        <div class="row wrap"><button class="btn small" data-a="folder">${ic("plus", "sm")}New folder</button><button class="btn small" data-a="import">${ic("download", "sm")}Import GPX</button></div>
-        ${items.length || folders.length ? groups.map(g => `<div class="mm-folder" data-folder="${esc(g.id)}">
-          <div class="mm-fhead"><input type="checkbox" data-a="fvis" ${g.list.length && g.list.some(i => !i.hidden) ? "checked" : ""} aria-label="Show on map" ${g.list.length ? "" : "disabled"}>
-            <button class="linkish grow" data-a="ftoggle">${ic(openFolders.has(g.id) || !g.id ? "chevron" : "folder", "sm")}<b>${esc(g.name)}</b> <span class="muted small">${g.list.length}</span></button>
-            ${g.id ? `<button class="map-x" data-a="fmenu" title="Folder options" aria-label="Folder options">${ic("sliders", "sm")}</button>` : ""}</div>
-          ${openFolders.has(g.id) || !g.id ? `<div class="mm-items">${g.list.map(i => `<div class="mm-item" data-id="${esc(i.id)}"><input type="checkbox" data-a="vis" ${i.hidden ? "" : "checked"} aria-label="Show on map">
-            <span class="mm-sw" style="background:${esc(i.kind === "closed" ? CLOSED_COLOR : i.color || MAP_COLORS[0])}"></span><button class="linkish grow" data-a="go"><span>${esc(i.title)}</span><small class="muted">${esc(itemMeta(i))}</small></button>
-            <button class="map-x" data-a="edit" title="Edit" aria-label="Edit">${ic("sliders", "sm")}</button></div>`).join("") || `<p class="muted small">Empty.</p>`}</div>` : ""}</div>`).join("")
-        : `<p class="muted small">Markers and paths you save appear here. Use ${ic("pin", "xs")} to add a marker and ${ic("route", "xs")} to draw a path that can follow trails and roads. Use ${ic("block", "xs")} to mark a road or area closed, and routes go around it.</p>`}
-      </div>`;
+  const fitBox = b => { if (b?.length === 4) fitTo(b[0] === b[2] && b[1] === b[3] ? [[b[0], b[1]]] : [[b[0], b[1]], [b[2], b[3]]]); };
+  // What of the maps people make is under a point on the screen.
+  const USER_LAYERS = ["ark-u-point", "ark-closed-dot", "ark-u-line", "ark-u-line-dash", "ark-u-line-dot", "ark-u-fill"];
+  function featureAt(pt) {
+    const m = map(); if (!m) return null;
+    const box = [[pt.x - 5, pt.y - 5], [pt.x + 5, pt.y + 5]];
+    const hit = m.queryRenderedFeatures(box, { layers: USER_LAYERS.filter(id => m.getLayer(id)) })
+      .sort((a, b) => USER_LAYERS.indexOf(a.layer.id) - USER_LAYERS.indexOf(b.layer.id))[0];
+    if (!hit) return null;
+    const { id, map: mapId } = hit.properties;
+    const list = editing?.id === mapId ? editing.features() : mapCache.get(mapId)?.features || [];
+    const f = list.find(x => x.id === id);
+    return f ? { ...f, map: mapId } : null;
   }
-  async function folderMenu(id) {
-    const f = folders.find(x => x.id === id); if (!f) return;
-    let name = f.name;
-    const a = await modal({ title: `Folder “${f.name}”`, ok: "Rename", extra: "Delete folder", body: `<label class="fld">Name<input id="mf-n" value="${esc(f.name)}"></label>
-      <button class="btn small" id="mf-x">${ic("file", "sm")}Export as GPX</button>`, onOk: r => { name = $("#mf-n", r).value; } });
-    if (a === true) { await api("/api/saved/map/folder", { id, name }).catch(e => toast(e.message)); load(); }
-    if (a === "extra") {
-      const n = items.filter(i => i.folder === id).length;
-      const b = n ? await modal({ title: `Delete “${f.name}”?`, body: `It holds ${n} item${n === 1 ? "" : "s"}.`, ok: "Delete folder and items", extra: "Keep the items", danger: true }) : true;
-      if (b === true || b === "extra") { await api("/api/saved/map/folder/remove", { id, items: b === true }); load(); }
-    }
-  }
-  panel.addEventListener("click", async e => {
-    const el = e.target.closest("[data-a]"); if (!el) return;
-    const a = el.dataset.a, row = el.closest(".mm-item"), fold = el.closest(".mm-folder"), it = row && items.find(i => i.id === row.dataset.id);
-    if (a === "close") { panel.hidden = true; btn.mine.classList.remove("on"); }
-    else if (a === "folder") {
-      let name = "";
-      if (await modal({ title: "New folder", ok: "Create", body: `<label class="fld">Name<input id="nf-n" placeholder="Trip, Water sources…"></label>`, onOk: r => { name = $("#nf-n", r).value; } }) === true) {
-        const f = await api("/api/saved/map/folder", { name }).catch(err => (toast(err.message), null));
-        if (f) { openFolders.add(f.id); saveOpen(); load(); }
+  // The card for something on one of the maps people make.
+  function featureCard(f) {
+    const run = ++cardRun, info = lib.maps.find(m => m.id === f.map);
+    placeCard.hidden = false; placeCard._p = null;
+    const meta = typeof featureMeta === "function" ? featureMeta(f) : "";
+    placeCard.innerHTML = `<div class="grow"><b>${esc(f.title || (f.kind === "closed" ? closedLabel(f.meters) : `Untitled ${f.kind}`))}</b><div class="small muted">${esc([({ point: "Point", line: "Line", track: "Track", area: "Area", closed: "Closed" })[f.kind], meta, info ? `on ${info.name}` : ""].filter(Boolean).join(" · "))}</div>
+      ${f.kind === "closed" ? `<p class="small map-place-land">Routes go around it while this map shows. Hide it or the map to route through.</p>` : ""}${f.note ? `<p class="map-place-lead">${esc(f.note)}</p>` : ""}</div>
+      <div class="map-gps-acts">${local ? `<button class="btn small" data-f="edit">${ic("pencil", "sm")}Edit</button>` : ""}${f.kind === "point" && local ? `<button class="btn small" data-f="route">${ic("route", "sm")}Route here</button>` : ""}
+        ${(f.kind === "line" || f.kind === "track") && layers.terrain() ? `<button class="btn small" data-f="profile">${ic("mountain", "sm")}Elevation</button>` : ""}${f.kind === "point" ? `<button class="btn small" data-f="copy">${ic("file", "sm")}Copy</button>` : ""}
+        ${f.kind === "closed" && local ? `<button class="btn small" data-f="reopen">Reopen</button>` : ""}<button class="map-x" data-f="close" aria-label="Close">${ic("x", "sm")}</button></div>`;
+    placeCard.onclick = async e => {
+      const a = e.target.closest("[data-f]")?.dataset.f; if (!a || run !== cardRun) return;
+      placeCard.onclick = null;
+      if (a !== "copy") showPlace(null);
+      if (a === "edit") openEditor(f.map, { select: f.id });
+      if (a === "route") routeTo({ lat: f.points[0][0], lon: f.points[0][1], title: f.title });
+      if (a === "profile") { fitTo(f.points); showProfile(f.points, f.title); }
+      if (a === "copy" && await copyText(fmtCoords({ lat: f.points[0][0], lon: f.points[0][1] }))) flashCopied(e.target.closest("button"));
+      if (a === "reopen") {
+        const m = await fetchMap(f.map); if (!m) return;
+        const saved = await api("/api/maps/map", { ...m, features: m.features.filter(x => x.id !== f.id) }).catch(err => (toast(err.message), null));
+        if (saved) { cache(saved); toast("Reopened. Routes can use it again."); load(); }
       }
-    } else if (a === "import") {
-      toast("Choose a GPX file…");
-      const r = await api("/api/saved/map/import", {}).catch(err => (toast(err.message, 5000), null));
-      if (r?.count) { toast(`Imported ${r.count} item${r.count === 1 ? "" : "s"}`); openFolders.add(r.folder); saveOpen(); await load(); fitTo(items.filter(i => i.folder === r.folder).flatMap(i => i.points)); }
-    } else if (a === "ftoggle") { const id = fold.dataset.folder; if (!id) return; openFolders.has(id) ? openFolders.delete(id) : openFolders.add(id); saveOpen(); renderPanel(); }
-    else if (a === "fmenu") folderMenu(fold.dataset.folder);
-    else if (a === "go" && it) { if (it.hidden) await setVisible([it.id], true); fitTo(it.points); }
-    else if (a === "edit" && it) itemMenu(it);
-  });
-  panel.addEventListener("change", e => {
-    const a = e.target.dataset.a;
-    if (a === "vis") setVisible([e.target.closest(".mm-item").dataset.id], e.target.checked);
-    if (a === "fvis") { const id = e.target.closest(".mm-folder").dataset.folder; setVisible(items.filter(i => (i.folder || "") === id).map(i => i.id), e.target.checked); }
-  });
-  const saveOpen = () => localStorage.setItem("ark.mapOpenFolders", JSON.stringify([...openFolders]));
-  async function setVisible(ids, on) {
-    items.forEach(i => { if (ids.includes(i.id)) i.hidden = !on; });
-    drawItems();
-    await api("/api/saved/map/set", { ids, hidden: !on }).catch(e => toast(e.message));
-    renderPanel(); noteClosures();
+    };
   }
-  async function itemMenu(it) {
-    if (it.kind === "closed") return closedMenu(it);
-    const a = await modal({ title: it.title, ok: "Edit", extra: "Delete", body: `<p class="small">${esc(itemMeta(it))}${it.note ? `<br>${esc(it.note)}` : ""}</p>
-      <div class="row wrap"><button class="btn small" id="im-x">${ic("file", "sm")}Export as GPX</button>${it.kind === "marker" ? `<button class="btn small" id="im-r">${ic("route", "sm")}Route here</button>` : ""}${it.kind === "path" && layers.terrain() ? `<button class="btn small" id="im-p">${ic("mountain", "sm")}Elevation profile</button>` : ""}</div>` });
-    if (a === true) editItem(it);
-    if (a === "extra" && await modal({ title: `Delete “${it.title}”?`, body: "This can't be undone.", ok: "Delete", danger: true }) === true) {
-      await api("/api/saved/map/remove", { ids: [it.id] }); load();
-    }
-  }
-  // A closure: change how far it reaches, hide it to route as if open, or reopen it.
-  async function closedMenu(it) {
-    const a = await modal({ title: it.title, ok: "Edit", extra: "Reopen", body: `<p class="small">${esc(itemMeta(it))}. Routes go around it while it shows on the map.${it.note ? `<br>${esc(it.note)}` : ""}</p>
-      <div class="row wrap"><button class="btn small" id="im-x">${ic("file", "sm")}Export as GPX</button></div>` });
-    if (a === true) editItem(it);
-    if (a === "extra") { await api("/api/saved/map/remove", { ids: [it.id] }).catch(e => toast(e.message)); toast("Reopened. Routes can use it again."); load(); }
-  }
-  // Marks a road or area closed where the map was clicked. A single road is
-  // snapped to the nearest road, so the closure sits on it.
+  // Marks a road or area closed where the map was clicked, on the map last
+  // saved to. A single road is snapped to the nearest road, so the closure sits on it.
   async function markClosed(p) {
     const meters = closedSize();
     let at = p;
@@ -454,29 +543,44 @@ function mapTools({ view, book, host, local }) {
       const s = await fetch(`/api/map/snap?${new URLSearchParams({ book, mode: "drive", lat: p[0], lon: p[1] })}`).then(x => x.json()).catch(() => null);
       if (s?.found && s.meters < 100) at = [s.lat, s.lon];
     }
-    const saved = await api("/api/saved/map/item", { kind: "closed", title: "", points: [at], meters, folder: localStorage.getItem("ark.mapFolder") || "" }).catch(e => (toast(e.message, 5000), null));
+    const target = lib.maps.find(m => m.id === localStorage.getItem("ark.mapTarget") && lib.shown[m.id]) || lib.maps.find(m => lib.shown[m.id]);
+    const saved = await addToMap({ kind: "closed", title: "", points: [at], meters }, target?.id || null, "Closures");
     if (!saved) return;
-    toast(`${saved.title} marked. Routes go around it. Click its red dot to change or reopen it.`, 5000);
+    toast(`Marked closed on “${saved.name}”. Routes go around it. Click its red dot to change or reopen it.`, 5000);
     if (back === "path") { back = null; setTool("path", true); } else setTool(null);
-    await load();
   }
-  async function modalClick(e) {
-    if (e.target.closest("#im-x, #mf-x")) {
-      const title = $(".modal h3")?.textContent || "";
-      const it = items.find(i => i.title === title), f = folders.find(x => `Folder “${x.name}”` === title);
-      $("#modal-root").innerHTML = "";
-      toast("Choose where to save…");
-      const r = await api("/api/saved/map/export", it ? { ids: [it.id], name: it.title } : { folder: f?.id, name: f?.name }).catch(err => (toast(err.message, 5000), null));
-      if (r?.path) toast(`Saved ${r.path.split("/").pop()}`);
-    } else if (e.target.closest("#im-p")) {
-      const title = $(".modal h3")?.textContent || "", it = items.find(i => i.title === title);
-      $("#modal-root").innerHTML = "";
-      if (it) { fitTo(it.points); showProfile(it.points, it.title); }
-    } else if (e.target.closest("#im-r")) {
-      const title = $(".modal h3")?.textContent || "", it = items.find(i => i.title === title);
-      $("#modal-root").innerHTML = "";
-      if (it) routeTo({ lat: it.points[0][0], lon: it.points[0][1], title: it.title });
-    }
+  function modalClick() {}
+
+  // --- editing a map ---
+  let opening = false;
+  async function openEditor(id, opts = {}) {
+    if (!local || opening || editing?.id === id) return;
+    opening = true;
+    try { await startEditor(id, opts); } finally { opening = false; }
+  }
+  async function startEditor(id, opts) {
+    if (editing) await editing.close();
+    if (editing) return; // still editing, after a failed save
+    const data = await fetchMap(id);
+    if (!data) return;
+    await view.ready;
+    setTool(null); showPlace(null);
+    panel.hidden = true; btn.mine?.classList.remove("on");
+    host.classList.add("editing");
+    editing = mapEditor(ctx, data, opts);
+    drawItems();
+    // Go to the map when none of it is in sight.
+    const b = data.bounds, m = map();
+    if (!opts.select && b?.length === 4 && m && !m.getBounds().intersects?.([[b[1], b[0]], [b[3], b[2]]]) && !m.getBounds().contains([(b[1] + b[3]) / 2, (b[0] + b[2]) / 2])) fitBox(b);
+    const h = new URLSearchParams(location.hash.split("?")[1] || ""); h.set("edit", id);
+    history.replaceState(null, "", `#/maps?${h}`);
+  }
+  function editorClosed(id) {
+    editing = null;
+    host.classList.remove("editing");
+    const h = new URLSearchParams(location.hash.split("?")[1] || ""); h.delete("edit");
+    history.replaceState(null, "", `#/maps?${h}`);
+    load().then(() => files.ensureShown(id));
   }
 
   // --- elevation profile of a path ---
@@ -638,11 +742,12 @@ function mapTools({ view, book, host, local }) {
     if (d === "undo" && draft?.waypoints.length) { draft.waypoints.pop(); if (draft.segs.length >= draft.waypoints.length && draft.segs.length) draft.segs.pop(); drawDraft(); renderBar(); }
     if (d === "save" && draft?.waypoints.length > 1 && !draft.busy) {
       const points = draftPoints();
-      const saved = await editItem({ kind: "path", title: "", points, waypoints: draft.waypoints, mode: localStorage.getItem("ark.mapFollow") || "trail", meters: Math.round(meters()) });
+      const saved = await saveFeature({ kind: "track", title: "", points, waypoints: draft.waypoints, mode: localStorage.getItem("ark.mapFollow") || "trail", meters: Math.round(meters()) });
       if (saved) setTool(null);
     }
   });
   async function mapClick(e) {
+    if (editing && await editing.click(e)) return;
     const p = [+e.lngLat.lat.toFixed(6), +e.lngLat.lng.toFixed(6)];
     if (tool === "path") {
       if (draft.end && !draft.waypoints.length) { const end = draft.end; draft.end = null; await addWaypoint(p); return addWaypoint(end); }
@@ -656,15 +761,13 @@ function mapTools({ view, book, host, local }) {
         if (s?.found) at = [s.lat, s.lon];
       }
       setData("ark-draft", [{ type: "Feature", properties: {}, geometry: ptOf(at) }]);
-      const saved = await editItem({ kind: "marker", title: "", points: [at] });
+      const saved = await saveFeature({ kind: "point", title: "", points: [at] });
       setTool(null);
       return saved;
     }
     if (e.originalEvent?.target?.closest?.(".ark-pin")) return; // a search result's pin has its own card
-    const m = map(), near = [[e.point.x - 4, e.point.y - 4], [e.point.x + 4, e.point.y + 4]];
-    const hit = m?.queryRenderedFeatures(near, { layers: ["ark-closed-dot"].filter(id => m.getLayer(id)) })[0] || m?.queryRenderedFeatures(e.point, { layers: ["ark-items-point", "ark-items-line"].filter(id => m.getLayer(id)) })[0];
-    const it = hit && items.find(i => i.id === hit.properties.id);
-    if (it) return itemMenu(it);
+    const m = map(), mine = editing ? null : featureAt(e.point);
+    if (mine) return featureCard(mine);
     const box = [[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]];
     // Each dot carries what its card needs, so a click never depends on a list
     // that a reload has just replaced.
@@ -689,10 +792,11 @@ function mapTools({ view, book, host, local }) {
   btn.mark?.addEventListener("click", () => setTool(tool === "marker" ? null : "marker"));
   btn.path?.addEventListener("click", () => setTool(tool === "path" ? null : "path"));
   btn.close?.addEventListener("click", closeTool);
-  btn.mine?.addEventListener("click", () => {
-    panel.hidden = !panel.hidden; btn.mine.classList.toggle("on", !panel.hidden);
-    if (!panel.hidden) { renderPanel(); layPanel.hidden = true; btn.lay.classList.remove("on"); }
-  });
+  function openFiles(on = true) {
+    panel.hidden = !on; btn.mine?.classList.toggle("on", on);
+    if (on) { files.render(); layPanel.hidden = true; btn.lay.classList.remove("on"); }
+  }
+  btn.mine?.addEventListener("click", () => openFiles(panel.hidden));
   btn.lay.addEventListener("click", () => {
     layPanel.hidden = !layPanel.hidden;
     btn.lay.classList.toggle("on", !layPanel.hidden);
@@ -760,7 +864,7 @@ function mapTools({ view, book, host, local }) {
   }
   async function saveTrack() {
     const r = recording; recording = null;
-    if (r?.points.length > 1) await editItem({ kind: "path", title: `Track ${new Date().toLocaleString()}`, points: r.points, mode: "gps", meters: Math.round(r.meters) });
+    if (r?.points.length > 1) await saveFeature({ kind: "track", title: `Track ${new Date().toLocaleString()}`, points: r.points, mode: "gps", meters: Math.round(r.meters) });
   }
   btn.gps?.addEventListener("click", () => {
     if (!gpsTimer) return gpsOn();
@@ -798,15 +902,27 @@ function mapTools({ view, book, host, local }) {
       kinds: [["forest", "National forests and grasslands", "#2f8f46"], ["park", "National parks and monuments", "#1b6e5a"], ["blm", "BLM land", "#c79a1b"], ["refuge", "Wildlife refuges", "#2a7fb8"], ["wild", "Wilderness", "#7a3fb0"],
         ["state", "State land", "#4f9d69"], ["tribe", "Tribal land", "#9a6a3c"], ["closed", "Military land", "#9a4b4b"], ["local", "Local parks", "#6aa84f"], ["other", "Other", "#6f7b6a"]],
       hi: { "ark-lands-fill": { "fill-opacity": 0.32 }, "ark-lands-line": { "line-width": zr(5, 1.2, 12, 3) } } },
-    { id: "mine", title: "My maps", color: MAP_COLORS[0], layers: ["ark-items-line", "ark-items-line-name", "ark-items-point", "ark-items-point-name"],
-      hi: { "ark-items-line": { "line-width": zr(8, 4.5, 15, 8) }, "ark-items-point": { "circle-radius": 9 } } },
-  ] });
+  ], views: local ? { bar: () => files.viewBar(), section: (seg, far) => files.layersSection(seg, far), event: e => files.layersEvent(e),
+    save: state => { const v = files.active(); if (v) { v.layers = state; files.saveViews(); } } } : null });
+
+  // What the Maps panel and the editor use of these tools.
+  const ctx = {
+    map, own, setData, host, book, local, lib, editPanel, editBar,
+    cached: id => mapCache.get(id), cache, fetchMap, load, refreshShown, draw: drawItems, fit: fitTo, fitBox, featureAt, mapColor,
+    leg, showProfile, layers: () => layers, editing: () => editing, edit: openEditor, editorClosed,
+    openFiles: () => openFiles(true), closeFiles: () => openFiles(false), closuresChanged: noteClosures,
+  };
+  const files = mapFiles(ctx, panel);
 
   view.onStyle(() => { addLayers(); const m = map(); if (m && !m._arkClick) { m._arkClick = true; m.on("click", mapClick); } });
   load();
+  // Leaving the map screen saves the map being edited.
+  const flush = () => { if (editing && !host.isConnected) editing.flush(); };
+  window.addEventListener("hashchange", flush);
+  window.addEventListener("pagehide", () => editing?.flush());
   activeMapTools = {
-    host, routeTo, modalClick, hasFix: () => !!gps?.fix,
-    key: e => { if (e.key === "Escape" && tool) { cancelTool(); return true; } },
+    host, routeTo, modalClick, hasFix: () => !!gps?.fix, edit: openEditor,
+    key: e => { if (editing?.key(e)) return true; if (e.key === "Escape" && tool) { cancelTool(); return true; } },
   };
   return activeMapTools;
 }
@@ -817,7 +933,7 @@ const liveTools = () => activeMapTools?.host.isConnected ? activeMapTools : null
 document.addEventListener("keydown", e => { if (liveTools()?.key(e)) e.stopPropagation(); }, true);
 document.addEventListener("click", e => liveTools()?.modalClick(e));
 document.addEventListener("change", e => {
-  if (e.target.id !== "mi-f") return;
-  const n = $("#mi-nf");
+  if (e.target.id !== "mi-m") return;
+  const n = $("#mi-nm");
   if (n) { n.hidden = e.target.value !== "+"; if (!n.hidden) n.focus(); }
 });
