@@ -51,6 +51,22 @@ func ReadTotals() Totals {
 	return Totals{totals.net.Load(), totals.written.Load(), totals.verified.Load(), totals.verifyNanos.Load()}
 }
 
+// CountNet wraps r so what is read from it counts as received from the
+// network. Downloads that do not go through Fetch use it so the Download
+// Manager's speeds include them.
+func CountNet(r io.Reader) io.Reader { return netReader{r} }
+
+// CountWritten records bytes such a download wrote to the drive.
+func CountWritten(n int64) { totals.written.Add(n) }
+
+type netReader struct{ r io.Reader }
+
+func (c netReader) Read(b []byte) (int, error) {
+	n, err := c.r.Read(b)
+	totals.net.Add(int64(n))
+	return n, err
+}
+
 type Progress struct {
 	Done, Total int64
 	Phase       string // "downloading" or "verifying"

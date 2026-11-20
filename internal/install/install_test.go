@@ -7,6 +7,7 @@ import (
 	"image/png"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 
 	"github.com/gbdubs/offline-internet/catalog"
@@ -65,9 +66,9 @@ func TestInstallTerrain(t *testing.T) {
 
 // Adding a shelf downloads each of its books and builds one archive.
 func TestInstallShelf(t *testing.T) {
-	served := 0
+	var served atomic.Int64 // books are fetched in parallel
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		served++
+		served.Add(1)
 		w.Write([]byte(`<html><head><style>.poem{}</style></head><body><h1>A book</h1><img src="images/a.jpg"></body></html>`))
 	}))
 	defer srv.Close()
@@ -92,8 +93,8 @@ func TestInstallShelf(t *testing.T) {
 	if rec == nil || len(rec.Files) != 1 || rec.Files[0].Path != "content/zim/"+s.Name+".zim" || rec.Files[0].Size == 0 || rec.Version == "" {
 		t.Fatalf("installed: %+v", rec)
 	}
-	if served != len(s.Books) || job.Done != job.Total {
-		t.Fatalf("%d of %d books fetched; progress %d of %d", served, len(s.Books), job.Done, job.Total)
+	if int(served.Load()) != len(s.Books) || job.Done != job.Total {
+		t.Fatalf("%d of %d books fetched; progress %d of %d", served.Load(), len(s.Books), job.Done, job.Total)
 	}
 	a, err := zim.Open(lib.Path(rec.Files[0].Path))
 	if err != nil {

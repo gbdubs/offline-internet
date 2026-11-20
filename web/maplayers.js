@@ -2,7 +2,8 @@
 // features (roads, rail, water, buildings…) and each of Ark's own layers can
 // be hidden, shown or highlighted; some can be narrowed to the kinds wanted;
 // the base map can be faded so highlights stand out; and with the elevation
-// source installed, shaded relief, contour lines and 3D terrain.
+// source installed, shaded relief, contour lines and 3D terrain. Each of those
+// drawn in one color can have its color changed.
 "use strict";
 
 // Groups of the base map, by the OpenMapTiles layers and classes they draw.
@@ -26,9 +27,10 @@ const MAP_BASE_GROUPS = [
 
 function mapLayers({ map, own, panel, overlays, reload, local }) {
   const KEY = "ark.mapLayers";
-  const blank = () => ({ base: {}, ark: {}, kinds: {}, fade: 100, labels: true, relief: "on", contours: "on", terrain3d: false });
+  const blank = () => ({ base: {}, ark: {}, kinds: {}, colors: {}, fade: 100, labels: true, relief: "on", contours: "on", terrain3d: false });
   let state = blank();
   try { state = { ...state, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch {}
+  state.colors = Object.fromEntries(Object.entries(state.colors || {}).filter(([, v]) => /^#[0-9a-f]{6}$/i.test(v)));
   // Ark's earlier one-button toggles carry over.
   const save = () => localStorage.setItem(KEY, JSON.stringify(state));
   for (const [k, id] of [["ark.mapOutdoors", "outdoors"], ["ark.mapArticles", "articles"], ["ark.mapLands", "lands"]]) {
@@ -44,6 +46,10 @@ function mapLayers({ map, own, panel, overlays, reload, local }) {
   const baseOf = id => state.base[id] || "on";
   const arkOf = id => state.ark[id] || "on";
   const kindOn = (o, k) => state.kinds[`${o}.${k}`] !== false;
+  // A color may be a function, for one that differs in dark mode. A color
+  // chosen in the panel is used in both.
+  const hue = c => typeof c === "function" ? c() : c;
+  const colorOf = (key, c) => state.colors[key] || hue(c);
 
   // --- the style ---
   // What each base layer looked like, to undo hiding, filtering and fading.
@@ -70,6 +76,7 @@ function mapLayers({ map, own, panel, overlays, reload, local }) {
   // The first base layer drawn above a test: where Ark's own drawing goes.
   const firstOf = (m, test) => baseLayers(m).find(test)?.id;
 
+  const hiColor = new Map(); // the color each highlight was drawn in
   function applyBase(m) {
     const hiddenClasses = {}, hiddenLayers = new Set();
     for (const g of MAP_BASE_GROUPS) {
@@ -94,22 +101,23 @@ function mapLayers({ map, own, panel, overlays, reload, local }) {
     const under = firstOf(m, l => l.type === "symbol");
     for (const g of MAP_BASE_GROUPS) {
       const ids = [`ark-hi-${g.id}`, `ark-hi-${g.id}-line`, `ark-hi-${g.id}-glow`];
-      const on = baseOf(g.id) === "hi";
-      if (!on) { for (const id of ids) if (m.getLayer(id)) m.removeLayer(id); continue; }
-      if (m.getLayer(ids[0])) continue;
-      if (!m.getSource("openmaptiles")) continue;
+      const on = baseOf(g.id) === "hi", color = colorOf(`base.${g.id}`, g.color);
+      if (on && m.getLayer(ids[0]) && hiColor.get(g.id) === color) continue;
+      for (const id of ids) if (m.getLayer(id)) m.removeLayer(id);
+      if (!on || !m.getSource("openmaptiles")) continue;
+      hiColor.set(g.id, color);
       const src = { source: "openmaptiles" }, cls = g.classes ? ["in", ["get", "class"], ["literal", g.classes]] : null;
       const lines = ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], polys = ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], true, false];
       const w = g.width || 2.5, width = k => ["interpolate", ["linear"], ["zoom"], 5, w * k * 0.35, 10, w * k * 0.75, 16, w * k * 1.7];
       if (g.hi === "line") {
         const f = cls ? ["all", lines, cls] : lines;
-        set(m.addLayer.bind(m), own({ id: ids[2], type: "line", ...src, "source-layer": g.layers[0], filter: f, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": g.color, "line-width": width(2.4), "line-opacity": 0.2, "line-blur": 1.5 } }), under);
-        set(m.addLayer.bind(m), own({ id: ids[0], type: "line", ...src, "source-layer": g.layers[0], filter: f, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": g.color, "line-width": width(1) } }), under);
+        set(m.addLayer.bind(m), own({ id: ids[2], type: "line", ...src, "source-layer": g.layers[0], filter: f, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": color, "line-width": width(2.4), "line-opacity": 0.2, "line-blur": 1.5 } }), under);
+        set(m.addLayer.bind(m), own({ id: ids[0], type: "line", ...src, "source-layer": g.layers[0], filter: f, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": color, "line-width": width(1) } }), under);
       } else if (g.hi === "fill") {
-        set(m.addLayer.bind(m), own({ id: ids[0], type: "fill", ...src, "source-layer": g.layers[0], filter: polys, paint: { "fill-color": g.color, "fill-opacity": 0.5, "fill-outline-color": g.color } }), under);
-        if (g.lines) set(m.addLayer.bind(m), own({ id: ids[1], type: "line", ...src, "source-layer": g.lines, filter: lines, layout: { "line-cap": "round" }, paint: { "line-color": g.color, "line-width": width(1) } }), under);
+        set(m.addLayer.bind(m), own({ id: ids[0], type: "fill", ...src, "source-layer": g.layers[0], filter: polys, paint: { "fill-color": color, "fill-opacity": 0.5, "fill-outline-color": color } }), under);
+        if (g.lines) set(m.addLayer.bind(m), own({ id: ids[1], type: "line", ...src, "source-layer": g.lines, filter: lines, layout: { "line-cap": "round" }, paint: { "line-color": color, "line-width": width(1) } }), under);
       } else {
-        set(m.addLayer.bind(m), own({ id: ids[0], type: "circle", ...src, "source-layer": g.layers[0], paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 3, 14, 6], "circle-color": g.color, "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } }));
+        set(m.addLayer.bind(m), own({ id: ids[0], type: "circle", ...src, "source-layer": g.layers[0], paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 3, 14, 6], "circle-color": color, "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } }));
       }
     }
     // Ark's own drawing that belongs to a base group, such as trails.
@@ -117,14 +125,22 @@ function mapLayers({ map, own, panel, overlays, reload, local }) {
   }
 
   // Ark's layers: shown, hidden or highlighted, and narrowed to the kinds wanted.
+  // An overlay's paint lists the color properties of its layers: one color, or
+  // with kinds, a color for each kind. Chosen colors replace the style's own.
   const arkOrig = new Map();
+  // The color expression for an overlay with a chosen color, or null to keep the style's.
+  function colorsOf(o) {
+    if (!o.kinds) return state.colors[`ark.${o.id}`] || null;
+    if (!o.kinds.some(([k]) => state.colors[`ark.${o.id}.${k}`])) return null;
+    return ["match", ["get", o.kindProp || "group"], ...o.kinds.flatMap(([k, , c]) => [k, colorOf(`ark.${o.id}.${k}`, c)]), hue(o.color)];
+  }
   function applyArk(m) {
     for (const o of overlays) {
       const v = available.has(o.id) ? arkOf(o.id) : "on";
       const hidden = (o.kinds || []).filter(([k]) => !kindOn(o.id, k)).map(([k]) => k);
       for (const id of o.layers) {
         if (!m.getLayer(id)) continue;
-        if (!arkOrig.has(id)) arkOrig.set(id, { filter: m.getFilter(id), paint: Object.fromEntries(Object.keys(o.hi?.[id] || {}).map(p => [p, m.getPaintProperty(id, p)])) });
+        if (!arkOrig.has(id)) arkOrig.set(id, { filter: m.getFilter(id), paint: Object.fromEntries([...Object.keys(o.hi?.[id] || {}), ...(o.paint?.[id] || [])].map(p => [p, m.getPaintProperty(id, p)])) });
         const a = arkOrig.get(id);
         set(m.setLayoutProperty.bind(m), id, "visibility", v === "off" ? "none" : "visible");
         if (o.kinds && (!o.kindLayers || o.kindLayers.includes(id))) {
@@ -132,6 +148,8 @@ function mapLayers({ map, own, panel, overlays, reload, local }) {
           set(m.setFilter.bind(m), id, f ? (a.filter ? ["all", a.filter, f] : f) : a.filter);
         }
         for (const [p, hv] of Object.entries(o.hi?.[id] || {})) set(m.setPaintProperty.bind(m), id, p, v === "hi" ? hv : a.paint[p]);
+        const color = colorsOf(o);
+        for (const p of o.paint?.[id] || []) set(m.setPaintProperty.bind(m), id, p, color || a.paint[p]);
       }
     }
   }
@@ -139,6 +157,7 @@ function mapLayers({ map, own, panel, overlays, reload, local }) {
   // --- elevation ---
   const tileURL = `${location.origin}/api/terrain/tiles/{z}/{x}/{y}`;
   const metric = () => typeof usesMiles !== "undefined" && !usesMiles;
+  const contourInk = () => colorOf("contours", () => isDark() ? "#c9a27a" : "#9a6b3c");
   function applyTerrain(m) {
     if (!terrain) return;
     const dark = isDark(), dem = { type: "raster-dem", tiles: [tileURL], tileSize: 256, encoding: "terrarium", minzoom: 5, maxzoom: terrain.maxZoom || 10 };
@@ -151,7 +170,7 @@ function mapLayers({ map, own, panel, overlays, reload, local }) {
     }
     set(m.setLayoutProperty.bind(m), "ark-relief", "visibility", relief === "off" ? "none" : "visible");
     set(m.setPaintProperty.bind(m), "ark-relief", "hillshade-exaggeration", relief === "hi" ? 0.75 : 0.35);
-    const ink = dark ? "#c9a27a" : "#9a6b3c";
+    const ink = contourInk();
     if (!m.getLayer("ark-contour")) {
       const under = firstOf(m, l => l["source-layer"] === "transportation");
       set(m.addLayer.bind(m), own({ id: "ark-contour", type: "line", source: "ark-contours", layout: { "line-join": "round" },
@@ -161,6 +180,8 @@ function mapLayers({ map, own, panel, overlays, reload, local }) {
         paint: { "text-color": ink, "text-halo-color": dark ? "#1d1c1a" : "#ffffff", "text-halo-width": 1.5 } }), firstOf(m, l => l.type === "symbol"));
     }
     for (const id of ["ark-contour", "ark-contour-label"]) set(m.setLayoutProperty.bind(m), id, "visibility", contours === "off" ? "none" : "visible");
+    set(m.setPaintProperty.bind(m), "ark-contour", "line-color", ink);
+    set(m.setPaintProperty.bind(m), "ark-contour-label", "text-color", ink);
     set(m.setPaintProperty.bind(m), "ark-contour", "line-width", contours === "hi" ? ["case", ["get", "index"], 2, 1.1] : ["case", ["get", "index"], 1.1, 0.55]);
     set(m.setPaintProperty.bind(m), "ark-contour", "line-opacity", contours === "hi" ? 0.95 : ["case", ["get", "index"], 0.75, 0.5]);
     if (typeof m.setTerrain === "function") {
@@ -196,7 +217,7 @@ function mapLayers({ map, own, panel, overlays, reload, local }) {
   function attach() {
     const m = map(); if (!m) return;
     orig = new Map(); arkOrig.clear();
-    apply();
+    apply(); render(); // the swatches follow a change of theme
     loadContours();
   }
   function apply() {
@@ -211,14 +232,17 @@ function mapLayers({ map, own, panel, overlays, reload, local }) {
   // --- the panel ---
   const SEG = [["off", "Hide"], ["on", "Show"], ["hi", "Highlight"]];
   const seg = (key, value) => `<div class="ml-seg" role="group">${SEG.map(([v, t]) => `<button type="button" data-l="${esc(key)}" data-v="${v}" class="${value === v ? "on" : ""}" aria-pressed="${value === v}">${t}</button>`).join("")}</div>`;
-  const row = (key, title, color, value, extra = "") => `<div class="ml-row ${value === "off" ? "is-off" : ""}"><span class="mm-sw" style="background:${esc(color)}"></span><span class="grow">${esc(title)}</span>${extra}${seg(key, value)}</div>`;
+  // A swatch; given a key, it is a color picker.
+  const sw = (color, title, key) => key ? `<input type="color" class="mm-sw ml-color" data-color="${esc(key)}" value="${esc(colorOf(key, color))}" title="Change the color of ${esc(title)}" aria-label="Color of ${esc(title)}">`
+    : `<span class="mm-sw" style="background:${esc(hue(color))}"></span>`;
+  const row = (key, title, color, value, extra = "", pick = "") => `<div class="ml-row ${value === "off" ? "is-off" : ""}">${sw(color, title, pick)}<span class="grow">${esc(title)}</span>${extra}${seg(key, value)}</div>`;
   function render() {
     if (panel.hidden) return;
     const arkRows = overlays.filter(o => available.has(o.id)).map(o => {
       const v = arkOf(o.id), kinds = o.kinds || [];
       const more = kinds.length ? `<button class="map-x" data-k="${esc(o.id)}" title="Choose which kinds" aria-label="Choose which kinds" aria-expanded="${open.has(o.id)}">${ic("sliders", "sm")}</button>` : "";
-      const list = kinds.length && open.has(o.id) ? `<div class="ml-kinds">${kinds.map(([k, t, c]) => `<label class="check small"><input type="checkbox" data-kind="${esc(o.id)}.${esc(k)}" ${kindOn(o.id, k) ? "checked" : ""}><span class="mm-sw" style="background:${esc(c)}"></span><span>${esc(t)}</span></label>`).join("")}</div>` : "";
-      return row(`ark.${o.id}`, o.title, o.color, v, more) + list;
+      const list = kinds.length && open.has(o.id) ? `<div class="ml-kinds">${kinds.map(([k, t, c]) => `<label class="check small"><input type="checkbox" data-kind="${esc(o.id)}.${esc(k)}" ${kindOn(o.id, k) ? "checked" : ""}>${sw(c, t, o.paint && `ark.${o.id}.${k}`)}<span>${esc(t)}</span></label>`).join("")}</div>` : "";
+      return row(`ark.${o.id}`, o.title, o.color, v, more, o.paint && !kinds.length ? `ark.${o.id}` : "") + list;
     }).join("");
     panel.innerHTML = `<div class="map-head"><b>Layers</b><span class="grow"></span><button class="btn small" data-a="reset" title="Show everything as it was">Reset</button><button class="map-x" data-a="close" aria-label="Close">${ic("x", "sm")}</button></div>
       <div class="map-body ml-body">
@@ -227,11 +251,11 @@ function mapLayers({ map, own, panel, overlays, reload, local }) {
         <label class="check small"><input type="checkbox" data-a="labels" ${state.labels ? "checked" : ""}><span>Map labels</span></label>
         ${terrain && typeof map()?.setTerrain === "function" ? `<label class="check small"><input type="checkbox" data-a="terrain3d" ${state.terrain3d ? "checked" : ""}><span>3D terrain <span class="muted">(drag with the right button or Control to tilt)</span></span></label>` : ""}
         <div class="ml-sec">Elevation</div>
-        ${terrain ? row("relief", "Shaded relief", "#8c6a43", state.relief) + row("contours", `Contour lines (${metric() ? "meters" : "feet"})`, "#b07b45", state.contours)
+        ${terrain ? row("relief", "Shaded relief", "#8c6a43", state.relief) + row("contours", `Contour lines (${metric() ? "meters" : "feet"})`, contourInk(), state.contours, "", "contours")
           : `<p class="muted small">Add <b>Elevation and contour lines</b> in the <a href="#/library">Library</a> for shaded relief, contour lines, the height of any point and the climb along a path.</p>`}
         ${arkRows ? `<div class="ml-sec">From your collections</div>${arkRows}` : ""}
         <div class="ml-sec">Base map</div>
-        ${MAP_BASE_GROUPS.map(g => row(`base.${g.id}`, g.title, g.color, baseOf(g.id))).join("")}
+        ${MAP_BASE_GROUPS.map(g => row(`base.${g.id}`, g.title, g.color, baseOf(g.id), "", `base.${g.id}`)).join("")}
       </div>`;
   }
   panel.addEventListener("click", e => {
@@ -246,6 +270,8 @@ function mapLayers({ map, own, panel, overlays, reload, local }) {
     else if (kind === "contours") change(() => { state.contours = v; }, { refetch: true });
   });
   panel.addEventListener("input", e => {
+    const key = e.target.dataset.color;
+    if (key) { state.colors[key] = e.target.value; save(); apply(); return; }
     if (e.target.dataset.a !== "fade") return;
     state.fade = +e.target.value; save(); applyBase(map());
     const n = panel.querySelector("#ml-fade"); if (n) n.textContent = `${state.fade}%`;
