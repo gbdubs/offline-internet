@@ -1,0 +1,313 @@
+{
+ "pages": [
+  {
+   "id": "overview",
+   "title": "What Ark is",
+   "summary": "An offline library that runs from a drive or from this Mac, with no internet.",
+   "keywords": "ark about what purpose offline library internet overview introduction features included contains",
+   "link": "#/library",
+   "linkLabel": "Open the Library",
+   "text": [
+    "Ark is an offline library for Macs. It keeps useful parts of the internet on a drive or on the Mac itself, so they still work with no connection: Wikipedia, medical references, survival and repair guides, books, maps, programming documentation and a private AI assistant.",
+    "The bar across the top has Back and Forward, a search box, and icons for Search, Ask (the assistant), Learn (guided study paths), Library, Saved and Maps. Point at an icon to see its name. More, the ⋯ button, holds Get Content, Downloads, Copy to Drive, Phone, Workshop, Care & Updates, Help and About, along with light and dark appearance. When you read a page, its own buttons, such as Bookmark and Open in new window, appear in the top bar too. Press / or Command-K to jump to search.",
+    "Ark belongs to whoever has the copy. There is no account, administrator or online service behind it."
+   ]
+  },
+  {
+   "id": "how-it-works",
+   "title": "How Ark works",
+   "summary": "A small Mac app, a local server and offline archives, all on your own machine.",
+   "keywords": "how work works working built architecture made technology language written program code server runs running parts components kiwix llama go swift javascript zim gguf inside",
+   "link": "#/about",
+   "linkLabel": "See this Ark's details",
+   "text": [
+    "Ark.app is a small Mac window written in Swift. It starts Ark's server, which is written in Go and runs only on this computer. The interface is plain HTML, CSS and JavaScript shown in that window.",
+    "Most content is stored as ZIM archives, which are compressed copies of websites. A bundled program called kiwix-serve reads them. Ark also builds its own small search index for names, headings and streets.",
+    "The assistant is a language model running on this Mac through llama.cpp. It starts when you first ask something and unloads after 20 idle minutes. It searches the library, reads articles and cites what it used.",
+    "On the drive, Ark.app holds the program and the ark folder holds your library: ark/content for archives, documents and models, ark/index for search indexes, ark/user for history, bookmarks and conversations, and ark/workshop for your Workshop projects."
+   ]
+  },
+  {
+   "id": "change-ark",
+   "title": "Editing or changing Ark",
+   "summary": "Yes, you can. The Workshop gives you a private copy of Ark's source to change safely.",
+   "keywords": "edit editing edits change changing modify modifying customize customise tweak hack source code develop development programming feature add fork workshop vim editor easy possible preview build checkpoint restore rebuild copy element path inspect right click point at annotate which part dom selector",
+   "link": "#/workshop",
+   "linkLabel": "Open the Workshop",
+   "guide": "#/learn?g=change-ark",
+   "guideLabel": "Follow the Change Ark itself guide",
+   "text": [
+    "Yes, Ark can be edited, offline and with nothing to install. Its complete source code is included. Choose More (the ⋯ button at the top right), then Workshop, and choose Make a copy of Ark. You work on that private copy, so the Ark you are using does not change.",
+    "Small changes are easy. Wording, colors and layout are in the web folder: index.html, app.js and style.css. Choose Open in editor to use Vim in Terminal, make the change, then choose Preview interface to see it immediately. In Vim, press i to type and Esc to stop typing. Type :w to save and :q to quit, each followed by Return.",
+    "Bigger changes are possible too. Run checks looks for mistakes and runs Ark's tests. Build and run compiles your version with the included Go and starts it on a temporary library made of links, so your real library is safe.",
+    "Save checkpoint records the project so you can compare changes and restore it later. The Workshop can also open Pi, a coding agent, if you would like AI help.",
+    "The Workshop runs on the Mac, not on a connected phone, and its tools need an Apple Silicon Mac. It has no button that replaces the Ark you are using: your version runs alongside it. AGENTS.md in the project explains the layout.",
+    "To point at something you want changed, right-click it and choose Copy Element Path, or Copy Element Path and Content to include its text and HTML. In a browser, or over a map, hold Option while right-clicking. What's copied names the screen, the element's path through the page and, on a map, the place and the map layers drawn there; paste it into your request."
+   ]
+  },
+  {
+   "id": "pi",
+   "title": "Coding with Pi and a local AI",
+   "summary": "Pi is the included coding agent. It can work on a copy of Ark or any folder.",
+   "keywords": "pi coding agent ai write code programmer model sandbox terminal project folder local harness",
+   "link": "#/workshop",
+   "linkLabel": "Open the Workshop",
+   "guide": "#/learn?g=local-coding",
+   "guideLabel": "Follow the Coding with a local AI guide",
+   "text": [
+    "Pi is a coding agent included with Ark. In Workshop, open a copy of Ark or use Open another folder, choose an AI model, then choose Open Pi. It opens in Terminal. Type a request and press Return. Press Escape to stop the current task and type /quit to leave.",
+    "Pi can change files only in that project and can't reach the internet unless you tick Allow internet. For a copy of Ark, Ark saves a checkpoint first. Review its changes under Changes before keeping them.",
+    "In Ark's tests the Medium Qwen and Large models did best. The Small model suits small, clearly described changes. The guide has the full results."
+   ]
+  },
+  {
+   "id": "license",
+   "title": "License and sharing",
+   "summary": "Ark's own code can be used, changed, sold and shared with no conditions.",
+   "keywords": "license licence licensing open source free share sharing sell distribute copyright legal bsd 0bsd allowed permission",
+   "link": "#/about",
+   "linkLabel": "See licenses in About",
+   "text": [
+    "Ark's own code uses the BSD Zero Clause License. You may use, change, sell and share it with no conditions and no attribution.",
+    "The programs and content Ark carries keep their own licenses. They are listed in THIRD_PARTY.md in the source and under About in the app. For example, kiwix-serve is GPL-3.0, and Wikipedia is CC BY-SA."
+   ]
+  },
+  {
+   "id": "content",
+   "title": "Adding or removing content",
+   "summary": "Use Get Content to choose what is on this Ark while you have internet.",
+   "keywords": "add adding remove removing delete download install content get more wikipedia books collections preset pocket standard complete storage space models catalog",
+   "link": "#/manage",
+   "linkLabel": "Open Get Content",
+   "text": [
+    "Open Get Content and pick a preset or individual items, then download them. Ark shows what fits. Downloads need internet, can be paused and resumed, and are checked when they finish. Downloads shows the queue and how long is left.",
+    "The presets are Pocket for a 64 GB drive, Standard for 256 GB and Complete for 1 TB. Everything in a preset can be added or removed individually.",
+    "You can't add your own files through the interface yet, but you can edit Ark's catalog in the Workshop."
+   ]
+  },
+  {
+   "id": "background",
+   "title": "What Ark is doing in the background",
+   "summary": "A spinning button in the top bar shows downloads, indexing, AI loading and other work, with progress and time left.",
+   "keywords": "loading spinner spinning progress background busy working status index indexing search index building downloads download time left eta how long waiting model loading assistant copying copy updating update checking startup gps satellites workshop",
+   "link": "#/care",
+   "linkLabel": "Open Care & Updates",
+   "text": [
+    "While Ark is working on something in the background, a spinning button appears in the top bar, next to More, with the number of tasks. Hover over it to see the first one, or click it to see each task with a progress bar, how far along it is and about how long is left. Open goes to the screen for that task, and Stop cancels a download or copy, which can be resumed later.",
+    "It covers downloads and the ones waiting their turn, copying to this Mac or another drive, updates, checking and repairing files, building the search index and adding section headings to it, loading the AI model, the assistant writing an answer, starting up and checking what's on the drive, opening collections, arranging places for maps the first time, looking for a GPS receiver and satellites, and Workshop builds and checks.",
+    "Times are estimated from how fast each task has gone so far, so they settle after the first minute and change if the network or drive speeds up or slows down. Loading the AI model is estimated from the model's size and how long it took last time. Section headings wait while downloads run, so they don't slow them down. When everything finishes, the button turns gray for a moment and disappears."
+   ]
+  },
+  {
+   "id": "layout",
+   "title": "Resizing panels and boxes",
+   "summary": "Drag the edge of a panel or box to resize it; Ark remembers the size.",
+   "keywords": "resize resizing drag edge wider narrower taller shorter panel sidebar width height size layout conversation list message box map results my maps folders filters reset",
+   "link": "#/ask",
+   "linkLabel": "Open Ask",
+   "text": [
+    "Many panels can be resized by dragging their edge: the conversation list and the message box in Ask, the map's search results and My maps, the folder list in Saved, the filters on search results, the file list on the Phone screen, and the Workshop's preview, log and changes. The edge lights up when the pointer is over it.",
+    "Ark remembers each size on this Mac. Double-click an edge to put it back as it was. You can also move to an edge with Tab and use the arrow keys, holding Shift for bigger steps, or press Home to reset it."
+   ]
+  },
+  {
+   "id": "without-power",
+   "title": "Without power: how-to articles",
+   "summary": "About 120 short articles on doing everyday things during a power outage, written for Ark and shipped with it.",
+   "keywords": "power outage blackout without power electricity no power grid down how to garage door heat cold warm cool water well toilet food fridge freezer news radio phone charge generator carbon monoxide candles cpap insulin articles",
+   "link": "#/manage?cat=survival",
+   "linkLabel": "Find it in Get Content",
+   "text": [
+    "Without power: how-to articles is a small collection of about 120 short articles written for Ark. Each answers one common question about getting by when the power is out, such as opening a garage door, keeping a house warm or cool, getting water from a well, deciding what food to keep, getting news, charging a phone, running a generator safely, or keeping insulin cold. It starts with a first-hour checklist.",
+    "It comes with Ark, so adding it in Get Content needs no internet and takes about 100 KB. Once added, its articles open in the reader, are found by search, and the assistant can cite them.",
+    "Each article lists the public sources it draws on, mostly Ready.gov, CDC, FDA, USDA, EPA, the Consumer Product Safety Commission, the National Weather Service, the FCC and the Red Cross. The articles were drafted with AI help from those sources, so they can contain mistakes: in an emergency, follow official instructions and call 911 when someone is in danger."
+   ]
+  },
+  {
+   "id": "copy",
+   "title": "Copying Ark to another drive",
+   "summary": "Copy to Drive makes a separate Ark, sized to fit the destination, with no internet.",
+   "keywords": "copy clone duplicate backup share friend drive usb another second give exfat fat32 format",
+   "link": "#/copy",
+   "linkLabel": "Open Copy to Drive",
+   "text": [
+    "Plug in another drive and open Copy to Drive. Ark copies itself and whichever items you choose that fit, without needing internet. Your history, bookmarks and conversations are not included.",
+    "Format drives as exFAT, or APFS if they will only be used with Macs. FAT32 can't hold files over 4 GB, and Ark warns you about that."
+   ]
+  },
+  {
+   "id": "land",
+   "title": "Floating and landed",
+   "summary": "Run Ark from a drive, or land it on this Mac for full speed.",
+   "keywords": "land landed landing floating slow speed faster fast mac disk computer performance sluggish",
+   "link": "#/land",
+   "linkLabel": "Land this Ark",
+   "text": [
+    "An Ark running from an external drive is floating. It is easy to carry, but many USB drives are slow, which especially affects the assistant.",
+    "Landing copies Ark to this Mac's own disk, in a folder called Ark in your home folder. It suggests what fits while leaving 20 GB free, copies one source at a time, and doesn't change the drive."
+   ]
+  },
+  {
+   "id": "search",
+   "title": "Searching",
+   "summary": "Search forgives typos and has filters, sorting and optional search commands.",
+   "keywords": "search searching find finding filter sort typo results query operators exact phrase language streets names",
+   "link": "#/",
+   "linkLabel": "Open Search",
+   "text": [
+    "Type in the search box. Ark finds article names, headings, places, streets, documents, guides and its own pages as you type, then adds full-text results. It corrects many typos and shows English results by default.",
+    "Use the controls to sort and filter, or type commands: \"first aid\" for an exact phrase, bleeding -nose to leave out a word, tourn* for a word beginning, title:compass for names only, in:medical for a source or category, type:pdf for a kind of result, sort:az to sort, lang:all for every language, and match:exact to turn off typo matching."
+   ]
+  },
+  {
+   "id": "links",
+   "title": "Links inside and outside Ark",
+   "summary": "Links to websites open in Ark when one of your collections has the page; the rest are marked and ask before leaving.",
+   "keywords": "link links external internet website web leave leaving offline outside browser hover status wikipedia gutenberg stack exchange open in ark arrow",
+   "link": "#/library",
+   "linkLabel": "Open the Library",
+   "text": [
+    "Articles often link to websites. When one of your collections has a copy of the page, the link opens in Ark instead: a link to en.wikipedia.org reads the article from your Wikipedia, a link to a Project Gutenberg book opens the book, a link to a Stack Exchange question opens the archived question, and a link to an archived website such as ready.gov opens its copy. Links to OpenStreetMap, Google Maps or Wikipedia's coordinates open Ark's own maps.",
+    "Hover over any link to see where it goes in a line at the bottom of the window: In Ark, with the collection and page, or Leaves Ark, with the website, which needs an internet connection. Links that leave Ark also have a small arrow after them.",
+    "Clicking a link that leaves Ark asks first. You can open it in your browser if you're online, copy the address, or search Ark for the link's words instead, and you can stop the question until Ark restarts. When you have more than one copy of a site, such as a full Wikipedia and a smaller one, Ark uses the largest."
+   ]
+  },
+  {
+   "id": "assistant",
+   "title": "The AI assistant",
+   "summary": "Ask runs a private model on this Mac and cites what it reads.",
+   "keywords": "assistant ask chat ai llm model models qwen gemma private memory photo image hallucinate wrong accurate conversation message box attach photo paperclip send resize height bigger taller",
+   "link": "#/ask",
+   "linkLabel": "Open Ask",
+   "text": [
+    "Ask uses a language model that runs entirely on this Mac. Nothing you type is sent anywhere. It searches your library, reads articles and cites them with numbers you can open. It can also look at photos.",
+    "It can be wrong, so check its sources, especially for medical or safety decisions. Larger models are generally better but need more memory. Add them in Get Content while you have internet.",
+    "Type in the message box at the bottom and press Enter or the arrow button to send; Shift-Enter starts a new line. The paperclip attaches a photo, such as a plant, a rash or a part. The box grows as you type; drag its top edge to make it taller or shorter, and double-click that edge to go back to growing on its own."
+   ]
+  },
+  {
+   "id": "maps",
+   "title": "Maps",
+   "summary": "Search streets and places on offline maps, with numbered pins.",
+   "keywords": "map maps street streets address addresses house number intersection landmark place places town location coordinates geo pin navigation directions route routing hide search bar trail trails hiking hike path draw drawing marker markers measure distance gpx folder folders peak campsite water store stores shop shops gas fuel grocery groceries coffee pharmacy hardware electronics restroom restrooms bathroom bathrooms toilet toilets nearest click tap wikipedia article articles landmark landmarks town city information card picture about chain layers layer hide show highlight fade dim rail railroad railway train highway road roads buildings borders labels customize style view",
+   "link": "#/maps",
+   "linkLabel": "Open Maps",
+   "text": [
+    "Maps shows the offline maps you have installed. The search bar floats over the map: press / to open it and Esc to hide it. Results open beneath it as numbered, color-coded pins that match the list.",
+    "You can search for a street, an address, two streets that cross, a town, coordinates, or a landmark such as a university or park that has coordinates in Wikipedia. Abbreviations like Ln, Blvd and MLK and many typos are understood. Add a town or state to narrow results. The map has street names but not house numbers, so an address is shown on its street.",
+    "If nothing is found, Ark offers your other maps and your library. Coordinates in articles and assistant answers open in Maps too.",
+    "Places with articles in your encyclopedias, such as towns, landmarks, mountains and airports from Wikipedia, show as blue dots, with the most important ones first as you zoom out. The Layers panel turns them off. Click a blue dot, or a town, peak, park or shop the map itself names, to see a card with the opening of its article and a picture when there is one, then Read article to open it. Clicking a store from the Stores list offers the article about its chain, such as Starbucks or Home Depot.",
+    "Trails are drawn as dashed lines, with peaks, campsites, shelters and water. Search for a trail, peak or trailhead by name, or type a kind of thing to find the nearest ones, including unnamed ones: water, campsite, shelter, trailhead, bathroom or restroom, gas, groceries, coffee, pharmacy, hardware store or hospital. Kinds of store work from the map's own shops, and much better with the Stores place list installed.",
+    "The Layers button on the right (the stacked squares) chooses what the map shows. Each part of the map, such as highways, main roads, streets, trails, rail lines, water, woods, parks, buildings and borders, and each of Ark's own layers, such as outdoor places, stores and services, places with articles, public lands and My maps, can be hidden, shown or highlighted in a bright color. Some can be narrowed to the kinds you want, such as only BLM land or only restrooms: use the sliders button beside them. The Base map slider fades everything else so highlights stand out, and Map labels hides the map's names. Reset puts everything back. Your choices are kept for next time.",
+    "To draw, use the marker or path buttons on the right. A path can follow trails, streets on foot or roads by car, and shows its length and an estimated time. Routes are worked out from the map's own drawing data, without turn restrictions, closures or traffic, so check them against signs and the ground. Saved markers and paths are in My maps, in folders, and can be shared as GPX files that other GPS apps open.",
+    "Ark shows where things are but doesn't calculate driving directions yet."
+   ]
+  },
+  {
+   "id": "places",
+   "title": "Peaks, springs, stores, restrooms and other places",
+   "summary": "Optional place lists add named points that the map itself doesn't label.",
+   "keywords": "places peaks summits valleys canyons passes springs hot springs waterfalls lakes streams trailheads campgrounds camping huts cabins lookouts climbing crags mountain bike mtb offroad off-road ohv atv jeep trails layers points gnis usgs forest service blm recreation stores shops chains retail gas station grocery supermarket coffee convenience pharmacy hardware electronics restrooms bathrooms toilets all the places hospital hospitals emergency room er urgent care clinic clinics health center community health center fqhc pharmacy doctor medical grocery groceries supermarket food farmers market snap ebt butcher bakery",
+   "link": "#/manage?cat=maps",
+   "linkLabel": "Choose place lists in Get Content",
+   "text": [
+    "Get Content lists optional place lists under Maps: mountain peaks and ridges; valleys, canyons, passes and basins; springs and waterfalls; lakes and streams; hot springs; trails; trailheads; campgrounds; huts, cabins and fire lookouts; climbing areas; mountain bike trails; off-road routes; stores, gas stations and services; and public restrooms. Each is a few megabytes and comes with Ark, so adding one needs no internet.",
+    "The stores list has about 660,000 US stores and services: gas stations, groceries, convenience stores, coffee, pharmacies, hardware, electronics, general and outdoor stores, auto parts and repair, clinics and hospitals, banks, post offices, hotels, restaurants, libraries, propane, laundromats and more. Chains with at least 25 stores keep their names, so you can search Home Depot or Shell; smaller shops are listed by kind, such as Coffee. Search a kind, such as gas or groceries near Boulder, to see the nearest ones. Stores and restrooms show on the map as small dots when you zoom in, even with trails turned off. Store lists are gathered from chains' own websites and can be out of date, and hours aren't included.",
+    "Two more lists cover health and food. Hospitals, clinics and pharmacies has every federally funded community health center from HRSA, which see anyone whatever they can pay, and hospitals, emergency rooms, urgent care, clinics and pharmacies mapped in OpenStreetMap. Grocery stores and food markets has every store authorized to take SNAP food benefits from the USDA, including independent and rural grocers, farmers markets and butchers, plus supermarkets from OpenStreetMap. Search emergency room, urgent care, clinic, pharmacy, grocery or farmers market, or add near and a town. Hours and services aren't included, and places open and close, so call ahead when you can.",
+    "Installed places appear on the map as colored dots with names, and can be found by name or by kind, such as hot spring, campground, climbing near Moab, bathroom or gas station. Click a dot to route there, save it as a marker or copy its position.",
+    "They come from public records: the US Geological Survey's place names, the Forest Service, the Bureau of Land Management and Recreation.gov, which are public domain, plus OpenStreetMap (ODbL), OpenBeta (CC0) and All the Places (CC0), the USDA and HRSA (public domain). Records can be out of date, and a named place isn't necessarily open, safe or legal to visit, so check before relying on one."
+   ]
+  },
+  {
+   "id": "public-lands",
+   "title": "Public lands on the map",
+   "summary": "Outlines of national forests and parks, BLM land, wildlife refuges, wilderness, and state, tribal and local lands, and what land you're on.",
+   "keywords": "public land lands blm bureau of land management national forest forest service national park wilderness wildlife refuge state park state forest state trust land tribal military boundary boundaries outline outlines ownership dispersed camping allowed am i on public land where can i camp pad-us",
+   "link": "#/manage?cat=maps",
+   "linkLabel": "Find it in Get Content",
+   "text": [
+    "The Public lands item in Get Content, under Maps, draws the outlines of public lands on the map: national forests and grasslands, national parks and monuments, BLM land, national wildlife refuges, wilderness areas, state parks, forests, wildlife areas and trust lands, tribal lands, military land, and larger city and county parks. It comes with Ark, so adding it needs no internet.",
+    "Each kind has its own color, and wilderness is outlined with a dashed line over the land it lies in. The Layers panel turns the layer on and off, highlights it, or shows only some kinds, such as just national forests or BLM land. Zoomed out you see the large areas; as you zoom in, smaller ones and finer outlines appear.",
+    "Click anywhere inside an area to see what it is, who manages it and whether it's open to the public, including areas within areas, such as a wilderness inside a national forest, with the opening of its article when your encyclopedia has one. With a USB GPS receiver, the GPS box says which public land you are on. Search a name such as Pike National Forest, or a kind such as national forest or BLM land near Moab, to find them.",
+    "The outlines come from the US Geological Survey's Protected Areas Database (PAD-US), which gathers boundaries from federal, state, tribal and local land managers, and from the National Wilderness Preservation System. They are simplified to about 50 meters and leave out pieces smaller than about 12 acres, so near an edge they can be off by a few hundred feet. Private land inside a boundary may not be shown, and rules for camping, fires, hunting and vehicles differ from place to place. Look for signs and check with the managing agency before relying on a boundary."
+   ]
+  },
+  {
+   "id": "elevation",
+   "title": "Elevation, contour lines and profiles",
+   "summary": "Shaded relief, contour lines and 3D terrain on maps, the height of any spot, and how much a path climbs.",
+   "keywords": "elevation altitude height topo topographic topography contour contours contour lines relief shaded relief hillshade terrain 3d tilt profile elevation profile climb climbing gain loss descent grade steep steepness feet meters dem usgs 3dep srtm",
+   "link": "#/manage?cat=maps",
+   "linkLabel": "Find it in Get Content",
+   "text": [
+    "The Elevation and contour lines item in Get Content, under Maps, adds the shape of the ground to maps of the United States. Adding it downloads elevation tiles from the internet and builds them into one file of about 630 MB, which takes a few minutes; the progress shows in the top bar like any download. After that it works without internet.",
+    "With it installed, the Layers panel has Shaded relief, which shades hills and valleys as if lit from the northwest, and Contour lines, lines of equal height every 40 feet when zoomed in and wider apart as you zoom out, with every fifth line heavier and labeled. Outside the US locale they are in meters. Each can be hidden, shown or highlighted. 3D terrain tilts the map so mountains stand up; drag with the right mouse button, or hold Control and drag, to turn and tilt it.",
+    "Cards for places on the map show their elevation. While contour lines are showing, clicking an empty spot shows its height and coordinates.",
+    "While drawing a path, the Elevation button shows its profile: a chart of the ground's height along it, how much it climbs and descends, its lowest and highest points and its average grade. Move the pointer along the chart to see that spot on the map. Saved paths have an Elevation profile button in their options in My maps.",
+    "The heights come from the Terrain Tiles on AWS Open Data, which join the US Geological Survey's 3D Elevation Program and National Elevation Dataset with NASA's SRTM and other public elevation data. Ark keeps them at about 100 meters apart (a little coarser in Alaska), so small cliffs, road cuts and the tops of narrow peaks are smoothed, and summit heights can read 100 feet or so low. Use them to plan, and trust the ground and the signs."
+   ]
+  },
+  {
+   "id": "gps",
+   "title": "Using a GPS receiver",
+   "summary": "Plug a USB GPS receiver into the Mac to see where you are on the map, with no internet.",
+   "keywords": "gps receiver usb antenna location where am i position satellites track record tracking g-mouse vk172 u-blox nmea dongle",
+   "link": "#/maps",
+   "linkLabel": "Open Maps",
+   "text": [
+    "Most USB GPS receivers work, including inexpensive u-blox models such as the VK172 G-Mouse. They need no driver on a Mac. A receiver with a USB-A plug needs an adapter on a Mac that only has USB-C.",
+    "In Maps, choose the location button on the right. Ark finds the receiver by itself. The first fix needs a clear view of the sky and can take a few minutes, and later ones are faster. The map then shows your position, its accuracy, the number of satellites and your elevation.",
+    "Choose Center to follow your position, and Record track to save where you go as a path in My maps. A result's Route from my location button draws a route from where you are. GPS works only on the Mac, not on a connected phone."
+   ]
+  },
+  {
+   "id": "phone",
+   "title": "Using Ark on a phone",
+   "summary": "Connect a phone by cable, or keep collections on an Android phone with Kiwix.",
+   "keywords": "phone iphone android mobile tablet ipad cable tether tethering hotspot kiwix zim wifi",
+   "link": "#/phone",
+   "linkLabel": "Open Phone",
+   "text": [
+    "iPhones, iPads and Android phones can all read this Ark by cable. Open Phone on the Mac, turn on Allow a phone connected by cable and connect the phone. On an iPhone or iPad, open Settings, then Personal Hotspot, and turn on Allow Others to Join. On Android, turn on USB tethering in Settings.",
+    "Ark then shows an address to type into the phone's web browser. The phone can search, read, use maps and ask the assistant while the Mac stays on and connected. Ark doesn't use Wi-Fi for this.",
+    "An Android phone can also keep collections for use away from the Mac. An iPhone can't do this through Ark. Open Phone in Ark on the phone, install Kiwix, save collections, then open them from the Download folder in Kiwix. Maps and the assistant aren't included."
+   ]
+  },
+  {
+   "id": "saved",
+   "title": "Bookmarks, history and privacy",
+   "summary": "Your saved data stays on this Ark and isn't included in copies for other people.",
+   "keywords": "bookmark bookmarks folder folders history saved privacy private conversations data tracking dark mode theme appearance",
+   "link": "#/saved",
+   "linkLabel": "Open Saved",
+   "text": [
+    "Saved holds your bookmarks, which can be organized into folders, along with reading history and past conversations. They stay on this Ark and are left out of copies made for other people.",
+    "Ark doesn't need an account. Light and dark appearance can be changed in the More menu or under About."
+   ]
+  },
+  {
+   "id": "care",
+   "title": "Updates and repairs",
+   "summary": "Care & Updates checks files, finds newer versions and repairs damage.",
+   "keywords": "update updates updating upgrade version new newer repair fix broken damaged corrupt check health eject care",
+   "link": "#/care",
+   "linkLabel": "Open Care & Updates",
+   "text": [
+    "Care & Updates checks the internet and any connected Ark for newer content, so another drive can update this one with no network. New content is verified before it replaces the old version.",
+    "Check every file reads the whole library. Repair copies damaged files from another connected Ark first, then the internet. It is also where you can eject the drive safely."
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "What Ark needs",
+   "summary": "A Mac. Nothing else has to be installed.",
+   "keywords": "requirements require need needs mac macos windows linux intel apple silicon memory ram open security unverified developer install installation",
+   "link": "#/about",
+   "linkLabel": "See this computer in About",
+   "text": [
+    "Ark runs on Macs and carries the programs it needs. Search needs macOS 12 or newer and the assistant needs macOS 13.3 or newer. The Workshop's tools need Apple Silicon. Ark doesn't have Windows or Linux versions yet.",
+    "To start it, double-click Ark.app. If macOS says it can't verify the developer, right-click the app and choose Open, or allow it under System Settings, Privacy & Security."
+   ]
+  }
+ ]
+}

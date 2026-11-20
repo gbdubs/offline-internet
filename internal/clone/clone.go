@@ -1,0 +1,418 @@
+// Package clone copies the app and a chosen subset of the library to another drive.
+package clone
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/gbdubs/offline-internet/catalog"
+	"github.com/gbdubs/offline-internet/internal/download"
+	"github.com/gbdubs/offline-internet/internal/jobs"
+	"github.com/gbdubs/offline-internet/internal/library"
+	"github.com/gbdubs/offline-internet/internal/sysinfo"
+)
+
+const AppName = "Ark.app"
+
+// safety margin kept free on the destination
+const margin = 256 << 20
+
+// comfortableFree is the space a computer should keep after landing an Ark.
+const comfortableFree = 20e9
+
+type Plan struct {
+	Target    string   `json:"target"` // destination root
+	Items     []string `json:"items"`
+	Bytes     int64    `json:"bytes"` // still to copy
+	Total     int64    `json:"total"` // total size of the clone
+	Free      int64    `json:"free"`  // free space on destination
+	FSType    string   `json:"fsType"`
+	Fits      bool     `json:"fits"`
+	Blockers  []string `json:"blockers"`
+	Warnings  []string `json:"warnings"`
+	AppSource string   `json:"appSource"`
+}
+
+type copyOp struct {
+	src, dst string
+	size     int64
+	sha256   string
+	exec     bool
+	app      bool // part of Ark.app: always copied fresh
+}
+
+// incomingApp is where the new app is assembled before it replaces the old one.
+const incomingApp = ".Ark.app.incoming"
+
+const oldApp = ".Ark.app.old"
+
+// TargetRoot decides where the clone goes: the root of an external volume,
+// or an "Ark" folder elsewhere (e.g. the home folder).
+func TargetRoot(dest string) string {
+	if filepath.Dir(dest) == "/Volumes" {
+		return dest
+	}
+	if filepath.Base(dest) == "Ark" {
+		return dest
+	}
+	return filepath.Join(dest, "Ark")
+}
+
+func ops(lib *library.Library, root string, ids []string) ([]copyOp, []*library.Installed, error) {
+	var out []copyOp
+	var recs []*library.Installed
+	seen := map[string]bool{}
+	add := func(in *library.Installed) {
+		if seen[in.ID] {
+			return
+		}
+		seen[in.ID] = true
+		recs = append(recs, in)
+		out = append(out, itemOps(lib, root, in)...)
+	}
+	for _, in := range lib.List() {
+		// When the app carries the helper programs, a library copy isn't needed.
+		if in.Item != nil && in.Item.Required && !library.HasBundledRuntime() {
+			add(in)
+		}
+	}
+	for _, id := range ids {
+		in := lib.Get(id)
+		if in == nil {
+			return nil, nil, fmt.Errorf("%s is not installed on this drive", id)
+		}
+		add(in)
+	}
+	return append(append(out, appOps(root)...), androidOps(root)...), recs, nil
+}
+
+// isFilesystemJunk matches files macOS adds on its own. On exFAT every file
+// gets a "._" sidecar holding its extended attributes; copying those into a
+// bundle on another drive invalidates the app's code signature.
+func isFilesystemJunk(name string) bool {
+	return strings.HasPrefix(name, "._") || name == ".DS_Store"
+}
+
+// AndroidFolder holds the Kiwix installer where a phone's file browser can find it.
+const AndroidFolder = "For Android"
+
+func androidOps(root string) []copyOp {
+	src := library.BundledFile("android", "Kiwix-Android.apk")
+	if src == "" {
+		return nil
+	}
+	fi, err := os.Stat(src)
+	if err != nil {
+		return nil
+	}
+	return []copyOp{{src: src, dst: filepath.Join(root, AndroidFolder, filepath.Base(src)), size: fi.Size()}}
+}
+
+// PlaceAndroidKit makes sure a drive carries the Android installer.
+func PlaceAndroidKit(ctx context.Context, root string) error {
+	for _, op := range androidOps(root) {
+		if !alreadyCopied(op) {
+			if err := copyVerified(ctx, op, func(int64) {}); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func itemOps(lib *library.Library, root string, in *library.Installed) []copyOp {
+	var out []copyOp
+	for _, f := range in.Files {
+		out = append(out, copyOp{src: lib.Path(f.Path), dst: filepath.Join(root, library.DataDirName, f.Path),
+			size: f.Size, sha256: f.SHA256, exec: in.Item != nil && in.Item.Kind == catalog.KindTool})
+	}
+	return out
+}
+
+func MakePlan(lib *library.Library, dest string, ids []string) (*Plan, error) {
+	root := TargetRoot(dest)
+	p := &Plan{Target: root, Items: ids, AppSource: library.AppBundle(), Blockers: []string{}, Warnings: []string{}}
+	disk, err := sysinfo.DiskAt(dest)
+	if err != nil {
+		return nil, err
+	}
+	p.Free, p.FSType = disk.Free, disk.FSType
+	if disk.ReadOnly {
+		p.Blockers = append(p.Blockers, fmt.Sprintf("This drive is read-only (%s). Reformat it as exFAT or APFS in Disk Utility.", disk.FSType))
+	}
+	srcRoot, _ := filepath.EvalSymlinks(lib.Root)
+	dstRoot, _ := filepath.EvalSymlinks(root)
+	if srcRoot == dstRoot || (dstRoot != "" && strings.HasPrefix(dstRoot, srcRoot+"/")) {
+		p.Blockers = append(p.Blockers, "That is the drive you're running from. Pick a different destination.")
+	}
+	list, recs, err := ops(lib, root, ids)
+	if err != nil {
+		return nil, err
+	}
+	var tooBig []string
+	for _, op := range list {
+		p.Total += op.size
+		if alreadyCopied(op) {
+			continue
+		}
+		p.Bytes += op.size
+		if disk.MaxFileSize > 0 && op.size > disk.MaxFileSize {
+			tooBig = append(tooBig, filepath.Base(op.src))
+		}
+	}
+	if len(tooBig) > 0 {
+		p.Blockers = append(p.Blockers, fmt.Sprintf("This drive is formatted FAT32, which can't hold files over 4 GB (%d of the selected files are bigger, e.g. %s). Reformat it as exFAT in Disk Utility (this erases it).", len(tooBig), tooBig[0]))
+	}
+	_, internal, knownVolume := sysinfo.VolumeAt(dest)
+	onComputer := knownVolume && internal
+	if !onComputer && (disk.FSType == "APFS" || disk.FSType == "Mac OS Extended") {
+		p.Warnings = append(p.Warnings, "This drive is Mac-only formatted. That's fine for Macs; choose exFAT if you also want to plug it into Windows PCs or Android phones.")
+	}
+	var restricted []string
+	for _, r := range recs {
+		if r.Item != nil && r.Item.NoRedistribute {
+			restricted = append(restricted, r.Item.Title)
+		}
+	}
+	if len(restricted) > 0 {
+		p.Warnings = append(p.Warnings, "These items' licenses don't allow giving copies to other people: "+strings.Join(restricted, ", ")+". Only copy them for your own use.")
+	}
+	if p.AppSource == "" {
+		p.Warnings = append(p.Warnings, "Running outside the app bundle (developer mode); Ark.app won't be copied.")
+	}
+	if onComputer && p.Free-p.Bytes < comfortableFree && p.Bytes+margin <= p.Free {
+		p.Warnings = append(p.Warnings, fmt.Sprintf("This would leave only %s free on this computer. Consider bringing less.", humanBytes(p.Free-p.Bytes)))
+	}
+	p.Fits = p.Bytes+margin <= p.Free
+	if !p.Fits {
+		p.Blockers = append(p.Blockers, fmt.Sprintf("Not enough space: needs %s more than is free.", humanBytes(p.Bytes+margin-p.Free)))
+	}
+	return p, nil
+}
+
+// Run performs the clone. The app goes first so the drive is usable straight
+// away, and each item is recorded only once all its files are safely written,
+// so an unplugged drive keeps everything finished so far. Run it again to
+// continue.
+func Run(ctx context.Context, lib *library.Library, dest string, ids []string, name string, verify bool, job *jobs.Job) error {
+	plan, err := MakePlan(lib, dest, ids)
+	if err != nil {
+		return err
+	}
+	if len(plan.Blockers) > 0 {
+		return errors.New(plan.Blockers[0])
+	}
+	root := plan.Target
+	_, recs, err := ops(lib, root, ids)
+	if err != nil {
+		return err
+	}
+	var done int64
+	total := plan.Bytes
+	copyAll := func(list []copyOp) error {
+		for _, op := range list {
+			if alreadyCopied(op) {
+				continue
+			}
+			job.SetMessage("Copying " + filepath.Base(op.src))
+			base := done
+			if err := copyVerified(ctx, op, func(n int64) { job.Update(base+n, total, "copying") }); err != nil {
+				return fmt.Errorf("%s: %w", filepath.Base(op.src), err)
+			}
+			done += op.size
+			if verify && op.sha256 != "" {
+				job.SetMessage("Verifying " + filepath.Base(op.dst))
+				sum, err := download.HashFile(ctx, op.dst, nil)
+				if err != nil {
+					return err
+				}
+				if !strings.EqualFold(sum, op.sha256) {
+					os.Remove(op.dst)
+					return fmt.Errorf("%s failed verification after copying; the destination drive may be faulty", filepath.Base(op.dst))
+				}
+			}
+		}
+		return nil
+	}
+	if err := os.RemoveAll(filepath.Join(root, incomingApp)); err != nil {
+		return err
+	}
+	if err := copyAll(appOps(root)); err != nil {
+		return err
+	}
+	if err := installIncomingApp(root); err != nil {
+		return fmt.Errorf("installing Ark.app: %w", err)
+	}
+	if err := copyAll(androidOps(root)); err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(root, "Start Here.txt"), []byte(StartHere), 0o644); err != nil {
+		return err
+	}
+	tl, err := library.Open(root)
+	if err != nil {
+		return err
+	}
+	if name == "" {
+		name = lib.Name()
+	}
+	if err := tl.SetName(name); err != nil {
+		return err
+	}
+	var failed []string
+	copied := 0
+	for _, r := range recs {
+		if err := copyAll(itemOps(lib, root, r)); err != nil {
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			failed = append(failed, err.Error())
+			continue
+		}
+		if err := commitItem(tl, r); err != nil {
+			return err
+		}
+		copied++
+	}
+	job.Update(total, total, "done")
+	job.SetMessage(fmt.Sprintf("Copied %d items to %s", copied, root))
+	if len(failed) > 0 {
+		return fmt.Errorf("%d item(s) could not be copied: %s", len(failed), strings.Join(failed, "; "))
+	}
+	return nil
+}
+
+// commitItem records a fully copied item and removes the version it replaced.
+func commitItem(dst *library.Library, rec *library.Installed) error {
+	cp := *rec
+	prev := dst.Get(rec.ID)
+	if err := dst.Put(&cp); err != nil {
+		return err
+	}
+	if prev != nil {
+		keep := map[string]bool{}
+		for _, f := range cp.Files {
+			keep[f.Path] = true
+		}
+		for _, f := range prev.Files {
+			if !keep[f.Path] {
+				os.Remove(dst.Path(f.Path))
+			}
+		}
+	}
+	return nil
+}
+
+// alreadyCopied skips library files that are present at full size. The app is
+// never skipped: two builds can have files of identical size.
+// SwapApp makes the already-unpacked app at src the Ark.app in root. The old
+// bundle stays as .Ark.app.old because it may still be running.
+func SwapApp(root, src string) error {
+	incoming := filepath.Join(root, incomingApp)
+	if err := os.RemoveAll(incoming); err != nil {
+		return err
+	}
+	if err := os.Rename(src, incoming); err != nil {
+		return err
+	}
+	return swapApp(root, false)
+}
+
+// RemoveOldApp clears the bundle left behind by an app update.
+func RemoveOldApp(root string) { os.RemoveAll(filepath.Join(root, oldApp)) }
+
+func alreadyCopied(op copyOp) bool {
+	if op.app {
+		return false
+	}
+	fi, err := os.Stat(op.dst)
+	return err == nil && fi.Size() == op.size
+}
+
+// installIncomingApp swaps the freshly copied app into place as a whole, so no
+// files from an older build survive to invalidate its signature.
+func installIncomingApp(root string) error {
+	return swapApp(root, true)
+}
+
+func swapApp(root string, removeOld bool) error {
+	incoming := filepath.Join(root, incomingApp)
+	if _, err := os.Stat(incoming); os.IsNotExist(err) {
+		return nil // developer mode: no app was copied
+	}
+	app, old := filepath.Join(root, AppName), filepath.Join(root, oldApp)
+	if err := os.RemoveAll(old); err != nil {
+		return err
+	}
+	if _, err := os.Stat(app); err == nil {
+		if err := os.Rename(app, old); err != nil {
+			return err
+		}
+	}
+	if err := os.Rename(incoming, app); err != nil {
+		if _, statErr := os.Stat(old); statErr == nil {
+			_ = os.Rename(old, app) // put the working app back
+		}
+		return err
+	}
+	if removeOld {
+		return os.RemoveAll(old)
+	}
+	return nil
+}
+
+func humanBytes(n int64) string {
+	switch {
+	case n >= 1e12:
+		return fmt.Sprintf("%.1f TB", float64(n)/1e12)
+	case n >= 1e9:
+		return fmt.Sprintf("%.1f GB", float64(n)/1e9)
+	default:
+		return fmt.Sprintf("%.0f MB", float64(n)/1e6)
+	}
+}
+
+const StartHere = `ARK — AN OFFLINE LIBRARY
+========================
+
+This drive holds an offline copy of important parts of the internet:
+encyclopedias, maps, medical references, survival guides, books, and a
+private AI assistant. Nothing here needs an internet connection.
+
+ON A MAC
+1. Double-click "Ark.app" on this drive.
+2. If macOS says it can't verify the app, right-click (or Control-click)
+   Ark.app, choose "Open", then "Open" again. On newer macOS versions you may
+   need to go to System Settings → Privacy & Security and click "Open Anyway".
+3. If macOS asks whether Ark can access files on a removable volume, click
+   Allow.
+4. Click "Land this Ark". Right now your Ark is FLOATING: it runs from this
+   drive, and most USB drives are slow. LANDING copies it onto your computer,
+   where search and the AI assistant run much faster. You also end up with
+   your own backup, and this drive stays free to pass on to someone else.
+
+ON AN ANDROID PHONE
+1. Connect this drive to the phone and open it in the phone's Files app.
+2. Open "For Android" and install Kiwix-Android.apk. Android may ask you to
+   allow installs from the Files app.
+3. Open ark/content/zim and COPY the .zim files you want into the phone's
+   Download folder. Kiwix often can't open files directly from a USB drive.
+   Skip any file whose name starts with "._".
+4. Open Kiwix, allow access to files if asked, go to its Library, and select
+   the copied file.
+
+USING A PHONE WITH A MAC
+Connect the phone to the Mac by cable, turn on tethering on the phone, and open
+"Phone" in Ark. The phone can then browse this library in its web browser.
+
+MAKING A COPY FOR SOMEONE ELSE
+In Ark, choose "Copy to Another Drive". Pick a drive and what to include;
+Ark shows what will fit.
+
+Everything in this library is freely licensed or public domain. See
+"About" in the app for sources and licenses.
+`

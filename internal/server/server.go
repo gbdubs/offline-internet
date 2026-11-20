@@ -1,0 +1,484 @@
+// Package server is Ark's HTTP API and web UI.
+package server
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"log"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/gbdubs/offline-internet/catalog"
+	"github.com/gbdubs/offline-internet/internal/findex"
+	"github.com/gbdubs/offline-internet/internal/gps"
+	"github.com/gbdubs/offline-internet/internal/install"
+	"github.com/gbdubs/offline-internet/internal/jobs"
+	"github.com/gbdubs/offline-internet/internal/kiwix"
+	"github.com/gbdubs/offline-internet/internal/library"
+	"github.com/gbdubs/offline-internet/internal/llm"
+	"github.com/gbdubs/offline-internet/internal/update"
+	"github.com/gbdubs/offline-internet/internal/userdata"
+	"github.com/gbdubs/offline-internet/internal/workshop"
+	"github.com/gbdubs/offline-internet/web"
+)
+
+var Version = "0.1.0"
+
+type Server struct {
+	Lib      *library.Library
+	Kiwix    *kiwix.Server
+	LLM      *llm.Engine
+	Jobs     *jobs.Manager
+	Inst     *install.Installer
+	Saved    *userdata.Store
+	GPS      gps.Manager   // a USB GPS receiver, while the map is open
+	Land     *jobs.Manager // landing runs one item at a time: USB drives are slow
+	Find     *findex.Manager
+	Workshop *workshop.Manager
+
+	mu       sync.Mutex
+	cat      *catalog.Catalog
+	snap     *catalog.Snapshot
+	liveSnap bool
+	online   bool
+	onlineAt time.Time
+
+	quit     chan struct{}
+	quitOnce sync.Once
+
+	landedMu  sync.Mutex
+	landedLib *library.Library
+
+	// RootNotice explains why Ark isn't using the drive it was opened from.
+	RootNotice string
+
+	health         *library.HealthReport
+	unclean        bool
+	driveMissing   bool
+	release        *update.Manifest
+	releaseErr     string
+	updatesChecked time.Time
+	restartNeeded  bool
+	rates          rateTracker
+	activityState  activityState
+	lands          landsCache
+	terrain        terrainCache
+
+	modeOnce sync.Once
+	floating bool
+	volume   string
+
+	port    int
+	tether  map[string]*http.Server
+	handler http.Handler
+}
+
+func New(lib *library.Library) (*Server, error) {
+	s := &Server{Lib: lib, Kiwix: kiwix.New(lib), LLM: llm.NewEngine(lib), Jobs: jobs.NewManager(2), quit: make(chan struct{}),
+		Saved: userdata.Open(lib.Path("user")), tether: map[string]*http.Server{}}
+	snap, err := catalog.LoadSnapshot(nil)
+	if err != nil {
+		return nil, err
+	}
+	if b, err := os.ReadFile(s.snapCachePath()); err == nil {
+		if cached, err := catalog.LoadSnapshot(b); err == nil && cached.Generated > snap.Generated {
+			snap = cached
+		}
+	}
+	s.snap = snap
+	if err := s.reloadCatalog(); err != nil {
+		return nil, err
+	}
+	s.Land = jobs.NewManager(1)
+	s.Land.Prefix = "l"
+	s.Find = s.newFinder()
+	s.Workshop = s.newWorkshop()
+	s.Inst = &install.Installer{Lib: lib, Snapshot: s.freshSnapshot}
+	s.Jobs.OnFinish = func(j *jobs.Job) {
+		if j.Kind == "install" && j.State == jobs.Done {
+			go s.afterContentChange()
+		}
+	}
+	s.Land.OnFinish = func(j *jobs.Job) {
+		if j.State != jobs.Done {
+			return
+		}
+		switch j.Kind {
+		case "update", "repair":
+			go s.afterContentChange()
+		case "app-update":
+			s.mu.Lock()
+			s.restartNeeded = true
+			s.mu.Unlock()
+		}
+	}
+	return s, nil
+}
+
+func (s *Server) snapCachePath() string { return s.Lib.Path("cache", "kiwix-library.json") }
+
+func (s *Server) reloadCatalog() error {
+	s.mu.Lock()
+	snap := s.snap
+	s.mu.Unlock()
+	cat, err := catalog.Load(s.Lib.Path("catalog.json"), snap)
+	if err != nil {
+		return err
+	}
+	// Items installed from the full Kiwix library aren't in the curated catalog.
+	for _, in := range s.Lib.List() {
+		if in.Item != nil && cat.Item(in.ID) == nil {
+			it := *in.Item
+			cat.AddItem(&it)
+		}
+	}
+	s.mu.Lock()
+	s.cat = cat
+	s.mu.Unlock()
+	return nil
+}
+
+func (s *Server) catalog() *catalog.Catalog {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.cat
+}
+
+func (s *Server) snapshot() *catalog.Snapshot {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.snap
+}
+
+// freshSnapshot refreshes the Kiwix listing once per session before installing,
+// so downloads pick the newest version of each archive.
+func (s *Server) freshSnapshot(ctx context.Context) *catalog.Snapshot {
+	s.mu.Lock()
+	live := s.liveSnap
+	s.mu.Unlock()
+	if !live {
+		if _, err := s.refreshSnapshot(ctx); err != nil {
+			log.Printf("kiwix library refresh failed, using bundled listing: %v", err)
+		}
+	}
+	return s.snapshot()
+}
+
+func (s *Server) refreshSnapshot(ctx context.Context) (*catalog.Snapshot, error) {
+	snap, err := catalog.FetchKiwixLibrary(ctx)
+	if err != nil {
+		return nil, err
+	}
+	snap.Entries = snap.SortedEntries()
+	if b, err := snap.Marshal(); err == nil {
+		library.WriteFileAtomic(s.snapCachePath(), b)
+	}
+	s.mu.Lock()
+	s.snap, s.liveSnap = snap, true
+	s.mu.Unlock()
+	return snap, s.reloadCatalog()
+}
+
+// Online reports whether the internet was reachable at the last check. The
+// check runs in the background (at most once a minute) so offline use never
+// waits on network timeouts.
+func (s *Server) Online() bool {
+	s.mu.Lock()
+	o, stale := s.online, time.Since(s.onlineAt) > time.Minute
+	if stale {
+		s.onlineAt = time.Now() // claim the refresh
+	}
+	s.mu.Unlock()
+	if stale {
+		go s.checkOnline()
+	}
+	return o
+}
+
+func (s *Server) checkOnline() {
+	c := &http.Client{Timeout: 4 * time.Second}
+	resp, err := c.Head("https://library.kiwix.org/")
+	if resp != nil {
+		resp.Body.Close()
+	}
+	s.mu.Lock()
+	s.online, s.onlineAt = err == nil, time.Now()
+	s.mu.Unlock()
+}
+
+// Handler builds the HTTP routes.
+func (s *Server) Handler() http.Handler {
+	if s.handler != nil {
+		return s.handler
+	}
+	mux := http.NewServeMux()
+	static, _ := fs.Sub(web.Files, ".")
+	fileServer := http.FileServer(http.FS(static))
+	mux.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/" || r.URL.Path == "/index.html" {
+			w.Header().Set("Cache-Control", "no-cache")
+		}
+		fileServer.ServeHTTP(w, r)
+	}))
+	mux.Handle(kiwix.Root+"/", s.Kiwix.Proxy())
+	mux.Handle("/files/", http.StripPrefix("/files/", http.HandlerFunc(s.serveFile)))
+
+	api := func(pattern string, h func(w http.ResponseWriter, r *http.Request) (any, error)) {
+		mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
+			v, err := h(w, r)
+			if err != nil {
+				code := http.StatusBadRequest
+				var he httpError
+				if errors.As(err, &he) {
+					code = he.code
+				}
+				writeJSON(w, code, map[string]string{"error": err.Error()})
+				return
+			}
+			if v != nil {
+				writeJSON(w, 200, v)
+			}
+		})
+	}
+	api("GET /api/status", s.apiStatus)
+	api("GET /api/catalog", s.apiCatalog)
+	api("POST /api/catalog/refresh", s.apiCatalogRefresh)
+	api("GET /api/kiwix-library", s.apiKiwixLibrary)
+	api("POST /api/install", s.apiInstall)
+	api("POST /api/remove", s.apiRemove)
+	api("GET /api/jobs", s.apiJobs)
+	api("GET /api/activity", s.apiActivity)
+	api("POST /api/jobs/{id}/cancel", s.apiJobCancel)
+	api("POST /api/jobs/{id}/retry", s.apiJobRetry)
+	api("POST /api/jobs/clear", s.apiJobsClear)
+	api("GET /api/library", s.apiLibrary)
+	api("GET /api/search", s.apiSearch)
+	api("GET /api/find", s.apiFind)
+	api("GET /api/find/text", s.apiFindText)
+	api("GET /api/find/map", s.apiFindMap)
+	api("GET /api/map/route", s.apiMapRoute)
+	api("GET /api/map/snap", s.apiMapSnap)
+	api("GET /api/places/view", s.apiPlacesView)
+	api("GET /api/map/articles", s.apiMapArticles)
+	api("GET /api/map/about", s.apiMapAbout)
+	api("GET /api/lands/view", s.apiLandsView)
+	api("GET /api/lands/at", s.apiLandsAt)
+	api("GET /api/terrain", s.apiTerrain)
+	api("GET /api/terrain/contours", s.apiTerrainContours)
+	api("GET /api/terrain/at", s.apiTerrainAt)
+	api("POST /api/terrain/profile", s.apiTerrainProfile)
+	mux.HandleFunc("GET /api/terrain/tiles/{z}/{x}/{y}", s.serveTerrainTile)
+	api("POST /api/links/resolve", s.apiLinksResolve)
+	api("GET /api/gps", s.apiGPS)
+	api("POST /api/gps/stop", s.apiGPSStop)
+	api("GET /api/saved/map", s.apiMapItems)
+	api("POST /api/saved/map/item", s.apiMapItemSave)
+	api("POST /api/saved/map/remove", s.apiMapItemsRemove)
+	api("POST /api/saved/map/set", s.apiMapItemsSet)
+	api("POST /api/saved/map/folder", s.apiMapFolderSave)
+	api("POST /api/saved/map/folder/remove", s.apiMapFolderRemove)
+	api("POST /api/saved/map/export", s.apiMapExport)
+	api("POST /api/saved/map/import", s.apiMapImport)
+	api("GET /api/related", s.apiRelated)
+	api("GET /api/related/mentions", s.apiRelatedMentions)
+	api("GET /api/browse", s.apiBrowse)
+	api("GET /api/workshop", s.apiWorkshop)
+	api("POST /api/workshop/projects", s.apiWorkshopCreate)
+	api("POST /api/workshop/folders", s.apiWorkshopFolder)
+	api("GET /api/workshop/projects/{id}", s.apiWorkshopProject)
+	api("GET /api/workshop/projects/{id}/diff", s.apiWorkshopDiff)
+	api("POST /api/workshop/projects/{id}/{action}", s.apiWorkshopAction)
+	api("GET /api/find/peek", s.apiFindPeek)
+	api("GET /api/find/status", s.apiFindStatus)
+	api("POST /api/find/rebuild", s.apiFindRebuild)
+	api("POST /api/find/settings", s.apiFindSettings)
+	api("GET /api/llm", s.apiLLM)
+	api("POST /api/llm/stop", s.apiLLMStop)
+	api("POST /api/settings", s.apiSettings)
+	api("GET /api/volumes", s.apiVolumes)
+	api("POST /api/clone/plan", s.apiClonePlan)
+	api("POST /api/clone", s.apiClone)
+	api("POST /api/land/open", s.apiLandOpen)
+	api("GET /api/land/plan", s.apiLandPlan)
+	api("POST /api/land", s.apiLand)
+	api("POST /api/land/remove", s.apiLandRemove)
+	api("POST /api/tools/dahlia", s.apiOpenDahlia)
+	api("GET /api/updates", s.apiUpdates)
+	api("POST /api/updates/check", s.apiUpdatesCheck)
+	api("POST /api/updates/apply", s.apiUpdatesApply)
+	api("POST /api/updates/settings", s.apiUpdatesSettings)
+	api("GET /api/health", s.apiHealth)
+	api("POST /api/health/check", s.apiHealthCheck)
+	api("POST /api/health/repair", s.apiHealthRepair)
+	api("POST /api/eject", s.apiEject)
+	api("POST /api/restart", s.apiRestart)
+	api("GET /api/guides", s.apiGuides)
+	api("GET /api/help", s.apiHelp)
+	api("GET /api/learn", s.apiLearn)
+	api("GET /api/planner", s.apiPlannerOptions)
+	api("POST /api/planner", s.apiPlanner)
+	api("GET /api/downloads", s.apiDownloads)
+	api("POST /api/downloads/pause", s.apiDownloadsPause)
+	api("POST /api/downloads/resume", s.apiDownloadsResume)
+	api("GET /api/phone", s.apiPhone)
+	api("POST /api/phone", s.apiPhoneSet)
+	api("GET /api/saved/history", s.apiHistory)
+	api("POST /api/saved/history", s.apiVisit)
+	api("POST /api/saved/history/remove", s.apiVisitRemove)
+	api("POST /api/saved/history/clear", s.apiHistoryClear)
+	api("POST /api/saved/history/settings", s.apiHistorySettings)
+	api("GET /api/saved/place", s.apiGetPlace)
+	api("POST /api/saved/place", s.apiSetPlace)
+	api("GET /api/saved/bookmarks", s.apiBookmarks)
+	api("POST /api/saved/bookmarks", s.apiBookmarkSave)
+	api("POST /api/saved/bookmarks/remove", s.apiBookmarkRemove)
+	api("POST /api/saved/bookmarks/move", s.apiBookmarkMove)
+	api("POST /api/saved/folders", s.apiFolderSave)
+	api("POST /api/saved/folders/remove", s.apiFolderRemove)
+	api("GET /api/conversations", s.apiConversations)
+	api("GET /api/conversations/{id}", s.apiConversation)
+	api("POST /api/conversations/{id}", s.apiConversationSave)
+	api("POST /api/conversations/{id}/delete", s.apiConversationDelete)
+	mux.HandleFunc("GET /android/Kiwix-Android.apk", s.serveAPK)
+	mux.HandleFunc("GET /phone/file/{name}", s.servePhoneFile)
+	mux.HandleFunc("POST /api/chat", s.apiChat)
+	s.handler = s.guard(mux)
+	return s.handler
+}
+
+type httpError struct {
+	code int
+	msg  string
+}
+
+func (e httpError) Error() string { return e.msg }
+
+func forbidden(msg string) error { return httpError{http.StatusForbidden, msg} }
+
+func writeJSON(w http.ResponseWriter, code int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(code)
+	json.NewEncoder(w).Encode(v)
+}
+
+func decode(r *http.Request, v any) error {
+	return json.NewDecoder(http.MaxBytesReader(nil, r.Body, 64<<20)).Decode(v)
+}
+
+func isLoopback(r *http.Request) bool {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return false
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
+}
+
+// Phones and other devices on the network may browse, search and ask
+// questions; only the Mac itself may download, delete or copy.
+var remoteAllowedPost = map[string]bool{"/api/chat": true, "/api/planner": true, "/api/links/resolve": true, "/api/terrain/profile": true}
+
+// phonePort is where a cabled phone reaches Ark.
+const phonePort = 8080
+
+var remoteBlockedGet = map[string]bool{"/api/gps": true, "/api/activity": true, "/api/volumes": true, "/api/land/plan": true, "/api/updates": true, "/api/health": true, "/api/downloads": true}
+
+func (s *Server) guard(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		local := isLoopback(r)
+		if !local { // phones connect by address, so a hostname means a rebinding attempt
+			host := r.Host
+			if h, _, err := net.SplitHostPort(host); err == nil {
+				host = h
+			}
+			if net.ParseIP(host) == nil {
+				http.Error(w, "forbidden host", http.StatusForbidden)
+				return
+			}
+		}
+		if local {
+			// Block DNS-rebinding: a loopback request must name a loopback host.
+			host := r.Host
+			if h, _, err := net.SplitHostPort(host); err == nil {
+				host = h
+			}
+			if host != "localhost" && host != "127.0.0.1" && host != "::1" && host != "[::1]" {
+				http.Error(w, "forbidden host", http.StatusForbidden)
+				return
+			}
+		}
+		if r.Method != "GET" && r.Method != "HEAD" {
+			// Custom header defeats cross-site form posts from other web pages.
+			if r.Header.Get("X-Ark") != "1" {
+				http.Error(w, "missing X-Ark header", http.StatusForbidden)
+				return
+			}
+			if !local && !remoteAllowedPost[r.URL.Path] {
+				writeJSON(w, http.StatusForbidden, map[string]string{"error": "Changes can only be made on the Mac running Ark."})
+				return
+			}
+		} else if !local && (remoteBlockedGet[r.URL.Path] || strings.HasPrefix(r.URL.Path, "/api/saved/") || strings.HasPrefix(r.URL.Path, "/api/conversations") || strings.HasPrefix(r.URL.Path, "/api/workshop")) {
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": "Only available on the Mac running Ark."})
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func (s *Server) serveFile(w http.ResponseWriter, r *http.Request) {
+	rel := filepath.Clean("/" + r.URL.Path)[1:]
+	if !strings.HasPrefix(rel, "docs/") && !strings.HasPrefix(rel, "apps/") {
+		http.NotFound(w, r)
+		return
+	}
+	http.ServeFile(w, r, s.Lib.Path("content", rel))
+}
+
+// Listen serves on 127.0.0.1 (port 0 = any free port) and returns the URL.
+func (s *Server) Listen(port int) (string, error) {
+	l, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
+	if err != nil {
+		l, err = net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			return "", err
+		}
+	}
+	s.port = l.Addr().(*net.TCPAddr).Port
+	unclean := s.Lib.WasUncleanlyClosed()
+	s.Lib.ReapChildren()
+	if err := s.Lib.MarkRunning(s.port); err != nil {
+		log.Printf("couldn't record running state: %v", err)
+	}
+	srv := &http.Server{Handler: s.Handler(), ReadHeaderTimeout: 30 * time.Second}
+	go srv.Serve(l)
+	go s.startup(unclean)
+	go s.monitor()
+	go s.sampleRates()
+	go s.autoUpdateLoop()
+	go s.checkOnline()
+	go s.tetherLoop()
+	go s.flushSaved()
+	return fmt.Sprintf("http://127.0.0.1:%d/", s.port), nil
+}
+
+// Done is closed when the app should exit (it handed over to a landed copy).
+func (s *Server) Done() <-chan struct{} { return s.quit }
+
+func (s *Server) Shutdown() {
+	s.Lib.ClearRunning()
+	s.stopTether()
+	_ = s.Saved.Flush()
+	s.Workshop.StopAll()
+	s.Find.Close()
+	s.Kiwix.Stop()
+	s.LLM.Stop()
+	s.GPS.Stop()
+}

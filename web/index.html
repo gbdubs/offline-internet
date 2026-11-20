@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Ark</title>
+<script>(function(){var c=localStorage.getItem("ark.theme")||"auto",d=c==="dark"||(c==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches),r=document.documentElement;r.dataset.theme=d?"dark":"light";r.style.colorScheme=d?"dark":"light";if(window.arkNative||(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.ark))r.classList.add("native")})()</script>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <a class="brand" href="#/" data-tip="Home" aria-label="Ark home"><img src="/icon.svg" alt=""><span>Ark</span></a>
+    <div class="hist"><button id="h-back" data-tip="Back" aria-label="Back"><svg class="icon sm" aria-hidden="true"><use href="/icons.svg#i-arrow-left"/></svg></button><button id="h-fwd" data-tip="Forward" aria-label="Forward"><svg class="icon sm" aria-hidden="true"><use href="/icons.svg#i-arrow-right"/></svg></button></div>
+    <form class="tb-search" id="tb-search" role="search"><svg class="icon sm" aria-hidden="true"><use href="/icons.svg#i-search"/></svg><input type="search" id="tq" placeholder="Search Ark" autocomplete="off" spellcheck="false" aria-label="Search Ark"><div class="suggest-box" id="tq-sg" hidden></div></form>
+    <div class="tb-page" id="tb-page"></div>
+    <nav class="nav-links" id="nav" aria-label="Main">
+      <a href="#/" data-route="home" data-tip="Search" aria-label="Search"><span class="ni"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-search"/></svg></span><span class="nl">Search</span></a>
+      <a href="#/ask" data-route="ask" data-tip="Ask" aria-label="Ask"><span class="ni"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-message"/></svg></span><span class="nl">Ask</span></a>
+      <a href="#/learn" data-route="learn" data-tip="Learn" aria-label="Learn"><span class="ni"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-compass"/></svg></span><span class="nl">Learn</span></a>
+      <a href="#/library" data-route="library" data-tip="Library" aria-label="Library"><span class="ni"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-library"/></svg></span><span class="nl">Library</span></a>
+      <a href="#/saved" data-route="saved" data-tip="Saved" aria-label="Saved"><span class="ni"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-bookmark"/></svg></span><span class="nl">Saved</span></a>
+      <a href="#/maps" data-route="maps" data-tip="Maps" aria-label="Maps"><span class="ni"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-map"/></svg></span><span class="nl">Maps</span></a>
+    </nav>
+    <div class="tb-act local-only" id="tb-act" hidden><button id="act-btn" data-tip="Working…" aria-label="Background work" aria-haspopup="dialog" aria-expanded="false"><svg class="icon act-spin" aria-hidden="true"><use href="/icons.svg#i-refresh"/></svg><span class="act-n" id="act-n"></span></button>
+      <div class="act-panel" id="act-panel" role="dialog" aria-label="Background work" hidden></div></div>
+    <div class="tb-more"><button id="more-btn" data-tip="More" aria-label="More" aria-haspopup="true" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-more"/></svg><span class="dot" id="more-dot" hidden></span></button>
+      <div class="more-menu" id="more-menu" hidden>
+        <div class="more-links">
+          <a href="#/manage" data-route="manage" class="local-only"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-plus"/></svg><span>Get Content</span></a>
+          <a href="#/downloads" data-route="downloads" class="local-only"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-download"/></svg><span>Downloads</span><span class="badge" id="jobs-badge" hidden></span></a>
+          <a href="#/copy" data-route="copy" class="local-only"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-drive"/></svg><span>Copy to Drive</span></a>
+          <a href="#/phone" data-route="phone"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-phone"/></svg><span>Phone</span></a>
+          <a href="#/workshop" data-route="workshop" class="local-only"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-wrench"/></svg><span>Workshop</span></a>
+          <a href="#/care" data-route="care" class="local-only"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-lifebuoy"/></svg><span>Care &amp; Updates</span><span class="badge" id="care-badge" hidden></span></a>
+          <a href="#/help" data-route="help"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-question"/></svg><span>Help</span></a>
+          <a href="#/about" data-route="about"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-info"/></svg><span>About</span></a>
+        </div>
+        <div class="theme-sw"></div>
+        <div class="nav-foot" id="nav-foot"></div>
+      </div>
+    </div>
+  </header>
+  <main id="main"></main>
+  <div id="drive-lost" hidden>The drive holding this Ark was disconnected. Plug it back in and Ark will continue.</div>
+</div>
+<div id="modal-root"></div>
+<div id="toast"></div>
+<div class="linkstat" id="linkstat" role="status" aria-live="polite" hidden></div>
+<script src="/markdown.js"></script>
+<script src="/maptools.js"></script>
+<script src="/maplayers.js"></script>
+<script src="/find.js"></script>
+<script src="/resize.js"></script>
+<script src="/links.js"></script>
+<script src="/inspect.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

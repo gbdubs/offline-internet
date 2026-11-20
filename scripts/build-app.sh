@@ -1,0 +1,108 @@
+#!/bin/bash
+# Builds dist/Ark.app: a universal (Apple Silicon + Intel) macOS app containing
+# the Swift window wrapper and the Go server.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+VERSION="${VERSION:-$(cat VERSION)}"
+PUBLIC_KEY=""
+[ -f release/public-key.txt ] && PUBLIC_KEY=$(tr -d '[:space:]' < release/public-key.txt)
+BUILD=build
+APP=dist/Ark.app
+rm -rf "$BUILD" "$APP"
+mkdir -p "$BUILD" "$APP/Contents/MacOS" "$APP/Contents/Resources"
+
+echo "› Go server (arm64 + amd64)"
+LDFLAGS="-s -w -X github.com/gbdubs/offline-internet/internal/server.Version=$VERSION -X github.com/gbdubs/offline-internet/internal/update.PublicKey=$PUBLIC_KEY"
+CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -ldflags "$LDFLAGS" -o "$BUILD/ark-arm64" ./cmd/ark
+CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -trimpath -ldflags "$LDFLAGS" -o "$BUILD/ark-amd64" ./cmd/ark
+lipo -create -output "$APP/Contents/Resources/ark-server" "$BUILD/ark-arm64" "$BUILD/ark-amd64"
+
+echo "› Swift wrapper"
+if command -v swiftc >/dev/null; then
+  swiftc -O -target arm64-apple-macos12 app/macos/main.swift -o "$BUILD/Ark-arm64"
+  swiftc -O -target x86_64-apple-macos12 app/macos/main.swift -o "$BUILD/Ark-x86_64"
+  # Check the window without showing one: header clicks reach the page, new windows open.
+  if [ "$(uname -m)" = arm64 ]; then ARK_UI_SELFTEST=1 "$BUILD/Ark-arm64" || { echo "The app's window self-test failed" >&2; exit 1; }; fi
+  lipo -create -output "$APP/Contents/MacOS/Ark" "$BUILD/Ark-arm64" "$BUILD/Ark-x86_64"
+else
+  # Fallback without Xcode tools: run the server and open the default browser.
+  printf '#!/bin/sh\nexec "$(dirname "$0")/../Resources/ark-server" "$@"\n' > "$APP/Contents/MacOS/Ark"
+  chmod +x "$APP/Contents/MacOS/Ark"
+fi
+
+echo "› Search server and AI runtime (arm64 + amd64)"
+scripts/fetch-runtime.sh "$APP/Contents/Resources/runtime"
+APP_MIN_MACOS=12.0
+python3 - "$APP/Contents/Resources/runtime" "$APP_MIN_MACOS" <<'PY'
+import json, sys
+root, app_min = sys.argv[1:]
+key = lambda v: [int(x) for x in v.split(".")]
+for platform in ("darwin-arm64", "darwin-amd64"):
+    m = json.load(open(f"{root}/{platform}/manifest.json"))
+    if key(m["kiwixMinMacOS"]) > key(app_min):
+        sys.exit(f"{platform}: kiwix-serve needs macOS {m['kiwixMinMacOS']}, but Ark promises {app_min}")
+PY
+# Sign nested programs first; the app's seal then covers them.
+find "$APP/Contents/Resources/runtime" -type f \( -name '*.dylib' -o -name 'kiwix-serve' -o -name 'llama-server' \) -print0 |
+  xargs -0 codesign --force --sign "${SIGN_IDENTITY:--}"
+codesign --force --sign "${SIGN_IDENTITY:--}" "$APP/Contents/Resources/ark-server"
+
+echo "› Source and Workshop tools"
+scripts/fetch-workshop.sh "$APP/Contents/Resources" "$APP/Contents/Resources/ark-server"
+echo "› Places sets (peaks, springs, trailheads and more)"
+scripts/fetch-places.sh "$APP/Contents/Resources" "$APP/Contents/Resources/ark-server"
+echo "› Without-power articles"
+mkdir -p "$APP/Contents/Resources/articles"
+"$APP/Contents/Resources/ark-server" articles catalog/without-power "$APP/Contents/Resources/articles/ark_en_without-power.zim"
+
+echo "› Dahlia disk explorer (optional)"
+source scripts/runtime.lock
+DAHLIA_SRC="${DAHLIA_SRC:-$HOME/gbdubs/dahlia-disk}"
+if [ "$(uname -m)" = arm64 ] && command -v cargo >/dev/null && git -C "$DAHLIA_SRC" cat-file -e "$DAHLIA_COMMIT^{commit}" 2>/dev/null; then
+  DAHLIA_BUILD=$(mktemp -d)
+  git clone -q --no-hardlinks "$DAHLIA_SRC" "$DAHLIA_BUILD/src"
+  git -C "$DAHLIA_BUILD/src" -c advice.detachedHead=false checkout -q "$DAHLIA_COMMIT"
+  bash "$DAHLIA_BUILD/src/scripts/build.sh" >/dev/null
+  mkdir -p "$APP/Contents/Resources/tools"
+  ditto "$DAHLIA_BUILD/src/build/Dahlia.app" "$APP/Contents/Resources/tools/Dahlia.app"
+  printf '\nDahlia disk explorer, commit %s, included by its author.\n' "$DAHLIA_COMMIT" >> "$APP/Contents/Resources/runtime/THIRD-PARTY.txt"
+  rm -rf "$DAHLIA_BUILD"
+else
+  echo "  Skipped: Dahlia source not found at $DAHLIA_SRC (Ark works without it)"
+fi
+
+echo "› Icon"
+ICONSET="$BUILD/Ark.iconset"
+mkdir -p "$ICONSET"
+swiftc -O scripts/render-icon.swift -o "$BUILD/render-icon"
+for s in 16 32 128 256 512; do
+  "$BUILD/render-icon" web/icon.svg "$ICONSET/icon_${s}x${s}.png" "$s" 0.098
+  "$BUILD/render-icon" web/icon.svg "$ICONSET/icon_${s}x${s}@2x.png" "$((s*2))" 0.098
+done
+iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
+
+cat > "$APP/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleName</key><string>Ark</string>
+  <key>CFBundleDisplayName</key><string>Ark</string>
+  <key>CFBundleIdentifier</key><string>software.ark.offline-library</string>
+  <key>CFBundleExecutable</key><string>Ark</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>${VERSION#v}</string>
+  <key>CFBundleVersion</key><string>${VERSION#v}</string>
+  <key>LSMinimumSystemVersion</key><string>${APP_MIN_MACOS}</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSHumanReadableCopyright</key><string>Ark is free to use, change and share (0BSD). Bundled tools and content keep their own licenses.</string>
+  <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
+</dict></plist>
+PLIST
+
+echo "› Ad-hoc signing (Apple Silicon requires a signature)"
+codesign --force --deep --sign "${SIGN_IDENTITY:--}" "$APP"
+
+echo "✓ Built $APP ($VERSION)"
+du -sh "$APP"

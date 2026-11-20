@@ -1,0 +1,19 @@
+#!/bin/sh
+# Checks a copy of Ark. Works offline with the tools the Workshop provides.
+set -u
+cd "$(dirname "$0")/.."
+failed=0
+step() { printf '\n== %s\n' "$1"; shift; "$@" || failed=1; }
+js_check() {
+  for f in web/*.js; do
+    if command -v node >/dev/null 2>&1; then node --check "$f" || return 1
+    elif [ -n "${ARK_JS_CHECK:-}" ]; then "$ARK_JS_CHECK" "$f" || return 1
+    fi
+  done
+}
+fmt_check() { out=$(gofmt -l catalog cmd internal web); [ -z "$out" ] || { echo "Run gofmt on: $out"; return 1; }; }
+step "JavaScript syntax" js_check
+step "Go formatting" fmt_check
+step "Go vet" go vet ./...
+step "Go tests" go test ./...
+[ "$failed" = 0 ] && printf '\nAll checks passed.\n' || { printf '\nSome checks failed.\n'; exit 1; }

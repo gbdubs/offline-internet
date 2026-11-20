@@ -1,0 +1,352 @@
+// Package llm runs a local model with llama-server and drives a small
+// research agent that answers questions using the offline library.
+package llm
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/gbdubs/offline-internet/catalog"
+	"github.com/gbdubs/offline-internet/internal/library"
+	"github.com/gbdubs/offline-internet/internal/sysinfo"
+)
+
+const idleTimeout = 20 * time.Minute
+
+// defaultMinMacOS applies when the runtime has no manifest (development builds).
+const defaultMinMacOS = "13.3"
+
+// forcedMacOSVersion lets a test build pretend to run on another macOS:
+// go build -ldflags "-X .../internal/llm.forcedMacOSVersion=12.7"
+var forcedMacOSVersion string
+
+// VersionAtLeast compares dotted versions; a missing part counts as 0.
+func VersionAtLeast(have, want string) bool {
+	h, w := strings.Split(have, "."), strings.Split(want, ".")
+	for i := 0; i < len(h) || i < len(w); i++ {
+		var a, b int
+		if i < len(h) {
+			a, _ = strconv.Atoi(h[i])
+		}
+		if i < len(w) {
+			b, _ = strconv.Atoi(w[i])
+		}
+		if a != b {
+			return a > b
+		}
+	}
+	return true
+}
+
+func unsupportedMessage(have, min string) string {
+	if have == "" || min == "" || VersionAtLeast(have, min) {
+		return ""
+	}
+	return fmt.Sprintf("The AI assistant needs macOS %s or newer, and this Mac has macOS %s. Search, maps and the rest of the library still work.", min, have)
+}
+
+// Unsupported explains why the AI runtime can't run on this Mac ("" if it can).
+func (e *Engine) Unsupported() string {
+	have := forcedMacOSVersion
+	if have == "" {
+		have = sysinfo.MacOSVersion()
+	}
+	min := e.Lib.Manifest().LlamaMinMacOS
+	if min == "" {
+		min = defaultMinMacOS
+	}
+	return unsupportedMessage(have, min)
+}
+
+type Engine struct {
+	Lib *library.Library
+
+	startMu  sync.Mutex // serialises model starts
+	mu       sync.Mutex
+	cmd      *exec.Cmd
+	port     int
+	model    string
+	vision   bool
+	lastUsed time.Time
+	loading  string
+	lastErr  string
+
+	loadStart time.Time
+	loadBytes int64
+	loadRate  float64 // bytes a second, measured on the last load
+}
+
+type Model struct {
+	ID        string `json:"id"`
+	Title     string `json:"title"`
+	Params    string `json:"params"`
+	MinRAMGB  int    `json:"minRamGB"`
+	Vision    bool   `json:"vision"`
+	Size      int64  `json:"size"`
+	Fits      bool   `json:"fits"`
+	Weights   string `json:"-"`
+	MMProj    string `json:"-"`
+	Context   int    `json:"context"`
+	Installed bool   `json:"installed"`
+}
+
+func NewEngine(lib *library.Library) *Engine {
+	e := &Engine{Lib: lib}
+	go e.idleLoop()
+	return e
+}
+
+func ramGB() int { return int(sysinfo.MemoryBytes() >> 30) }
+
+// Models lists installed models, best first.
+func (e *Engine) Models() []Model {
+	ram := ramGB()
+	out := []Model{}
+	for _, in := range e.Lib.List() {
+		if in.Item == nil || in.Item.Kind != catalog.KindModel || in.Item.Model == nil {
+			continue
+		}
+		m := Model{ID: in.ID, Title: in.Item.Title, Params: in.Item.Model.Params, MinRAMGB: in.Item.Model.MinRAMGB,
+			Vision: in.Item.Model.Vision, Size: in.Size, Context: in.Item.Model.Context, Installed: true}
+		m.Fits = ram == 0 || m.MinRAMGB <= ram
+		for _, f := range in.Files {
+			switch f.Role {
+			case "mmproj":
+				m.MMProj = e.Lib.Path(f.Path)
+			default:
+				m.Weights = e.Lib.Path(f.Path)
+			}
+		}
+		out = append(out, m)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Fits != out[j].Fits {
+			return out[i].Fits
+		}
+		return out[i].MinRAMGB > out[j].MinRAMGB
+	})
+	return out
+}
+
+// DefaultModel picks the user's choice, else the largest model that fits in memory.
+func (e *Engine) DefaultModel() string {
+	models := e.Models()
+	want := e.Lib.Settings().Model
+	for _, m := range models {
+		if m.ID == want {
+			return m.ID
+		}
+	}
+	if len(models) > 0 {
+		return models[0].ID
+	}
+	return ""
+}
+
+type Status struct {
+	Running bool   `json:"running"`
+	Model   string `json:"model"`
+	Loading string `json:"loading,omitempty"`
+	// While loading: when it began, how much is read, and how fast the last
+	// load went (0 before any), for estimating how long it will take.
+	LoadingSince time.Time `json:"loadingSince,omitempty"`
+	LoadingBytes int64     `json:"loadingBytes,omitempty"`
+	LoadRate     float64   `json:"loadRate,omitempty"`
+	Error        string    `json:"error,omitempty"`
+	Models       []Model   `json:"models"`
+	Default      string    `json:"default"`
+	RAMGB        int       `json:"ramGB"`
+	Vision       bool      `json:"vision"`
+	Platform     string    `json:"platform"`
+	// Unsupported is set when this Mac can't run the AI runtime.
+	Unsupported string `json:"unsupported,omitempty"`
+}
+
+func (e *Engine) Status() Status {
+	e.mu.Lock()
+	st := Status{Running: e.cmd != nil, Model: e.model, Loading: e.loading, Error: e.lastErr, Vision: e.vision, LoadRate: e.loadRate}
+	if e.loading != "" {
+		st.LoadingSince, st.LoadingBytes = e.loadStart, e.loadBytes
+	}
+	e.mu.Unlock()
+	st.Models = e.Models()
+	st.Default = e.DefaultModel()
+	st.RAMGB = ramGB()
+	st.Platform = library.Platform()
+	st.Unsupported = e.Unsupported()
+	return st
+}
+
+func (e *Engine) binary() string {
+	return filepath.Join(e.Lib.RuntimeDir(), "llama", "llama-server")
+}
+
+// Ensure starts llama-server with the given model (or the default) and returns its base URL.
+func (e *Engine) Ensure(ctx context.Context, modelID string) (string, bool, error) {
+	if msg := e.Unsupported(); msg != "" {
+		return "", false, errors.New(msg)
+	}
+	if modelID == "" {
+		modelID = e.DefaultModel()
+	}
+	if modelID == "" {
+		return "", false, errors.New("no AI model is installed yet; add one under Manage → AI Assistant")
+	}
+	e.startMu.Lock()
+	defer e.startMu.Unlock()
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.lastUsed = time.Now()
+	if e.cmd != nil && e.model == modelID {
+		return fmt.Sprintf("http://127.0.0.1:%d", e.port), e.vision, nil
+	}
+	var m *Model
+	for _, x := range e.Models() {
+		if x.ID == modelID {
+			x := x
+			m = &x
+		}
+	}
+	if m == nil || m.Weights == "" {
+		return "", false, fmt.Errorf("model %s is not installed", modelID)
+	}
+	if _, err := os.Stat(e.binary()); err != nil {
+		return "", false, errors.New("the llama.cpp server is not installed yet")
+	}
+	e.stopLocked()
+	port, err := freePort()
+	if err != nil {
+		return "", false, err
+	}
+	ctxSize := m.Context
+	if ctxSize == 0 {
+		ctxSize = 16384
+	}
+	if ram := ramGB(); ram > 0 && ram < 16 && ctxSize > 8192 {
+		ctxSize = 8192
+	}
+	args := []string{"-m", m.Weights, "--host", "127.0.0.1", "--port", fmt.Sprint(port),
+		"--jinja", "-c", fmt.Sprint(ctxSize), "-ngl", "999", "--no-webui"}
+	if m.MMProj != "" {
+		args = append(args, "--mmproj", m.MMProj)
+	}
+	cmd := exec.Command(e.binary(), args...)
+	logPath := e.Lib.Path("logs", "llama.log")
+	logf := e.Lib.LogFile("llama.log")
+	cmd.Stdout, cmd.Stderr = logf, logf
+	e.loading = m.Title
+	e.loadStart, e.loadBytes = time.Now(), m.Size
+	if err := cmd.Start(); err != nil {
+		e.loading = ""
+		return "", false, err
+	}
+	e.Lib.TrackChild("llama-server", cmd.Process.Pid)
+	exited := make(chan struct{})
+	go func() { cmd.Wait(); logf.Close(); close(exited) }()
+	base := fmt.Sprintf("http://127.0.0.1:%d", port)
+	// Loading a large model from a USB drive can take a few minutes.
+	e.mu.Unlock()
+	err = waitHealthy(ctx, base, exited)
+	e.mu.Lock()
+	e.loading = ""
+	if err != nil {
+		cmd.Process.Kill()
+		tail := tailFile(logPath, 600)
+		e.lastErr = fmt.Sprintf("The model failed to start: %v. %s", err, tail)
+		return "", false, errors.New(e.lastErr)
+	}
+	e.cmd, e.port, e.model, e.vision, e.lastErr = cmd, port, modelID, m.MMProj != "", ""
+	if secs := time.Since(e.loadStart).Seconds(); secs > 1 && e.loadBytes > 0 {
+		e.loadRate = float64(e.loadBytes) / secs
+	}
+	go func() {
+		<-exited
+		e.mu.Lock()
+		if e.cmd == cmd {
+			e.cmd = nil
+		}
+		e.mu.Unlock()
+	}()
+	return base, e.vision, nil
+}
+
+func waitHealthy(ctx context.Context, base string, exited chan struct{}) error {
+	deadline := time.Now().Add(10 * time.Minute)
+	for time.Now().Before(deadline) {
+		select {
+		case <-exited:
+			return errors.New("llama-server exited")
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(400 * time.Millisecond):
+		}
+		resp, err := http.Get(base + "/health")
+		if err == nil {
+			resp.Body.Close()
+			if resp.StatusCode == 200 {
+				return nil
+			}
+		}
+	}
+	return errors.New("timed out loading the model")
+}
+
+func tailFile(p string, n int) string {
+	b, err := os.ReadFile(p)
+	if err != nil {
+		return ""
+	}
+	if len(b) > n {
+		b = b[len(b)-n:]
+	}
+	return string(b)
+}
+
+func (e *Engine) Touch() {
+	e.mu.Lock()
+	e.lastUsed = time.Now()
+	e.mu.Unlock()
+}
+
+func (e *Engine) idleLoop() {
+	for range time.Tick(time.Minute) {
+		e.mu.Lock()
+		if e.cmd != nil && time.Since(e.lastUsed) > idleTimeout {
+			e.stopLocked() // free the memory for other apps
+		}
+		e.mu.Unlock()
+	}
+}
+
+func (e *Engine) stopLocked() {
+	if e.cmd != nil && e.cmd.Process != nil {
+		e.cmd.Process.Kill()
+	}
+	e.cmd, e.model = nil, ""
+}
+
+func (e *Engine) Stop() {
+	e.mu.Lock()
+	e.stopLocked()
+	e.mu.Unlock()
+}
+
+func freePort() (int, error) {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return 0, err
+	}
+	defer l.Close()
+	return l.Addr().(*net.TCPAddr).Port, nil
+}

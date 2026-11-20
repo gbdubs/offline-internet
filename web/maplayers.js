@@ -1,0 +1,268 @@
+// Map layers: what a map shows and how. Each group of the base map's
+// features (roads, rail, water, buildings…) and each of Ark's own layers can
+// be hidden, shown or highlighted; some can be narrowed to the kinds wanted;
+// the base map can be faded so highlights stand out; and with the elevation
+// source installed, shaded relief, contour lines and 3D terrain.
+"use strict";
+
+// Groups of the base map, by the OpenMapTiles layers and classes they draw.
+const MAP_BASE_GROUPS = [
+  { id: "highways", title: "Highways", layers: ["transportation", "transportation_name"], classes: ["motorway", "trunk", "link"], color: "#e03131", hi: "line", width: 5 },
+  { id: "roads", title: "Main roads", layers: ["transportation", "transportation_name"], classes: ["primary", "secondary", "tertiary"], color: "#f76707", hi: "line", width: 4 },
+  { id: "streets", title: "Streets", layers: ["transportation", "transportation_name"], classes: ["minor", "service", "street", "street_limited", "raceway", "busway", "bus_guideway"], color: "#e8a200", hi: "line", width: 2.5 },
+  { id: "trails", title: "Trails and tracks", layers: ["transportation", "transportation_name"], classes: ["path", "pedestrian", "track", "bridleway"], color: "#c2255c", hi: "line", width: 2.5, ark: ["ark-trails", "ark-trail-names"] },
+  { id: "rail", title: "Rail lines", layers: ["transportation", "transportation_name"], classes: ["rail", "transit"], color: "#7048e8", hi: "line", width: 3.5 },
+  { id: "ferries", title: "Ferries", layers: ["transportation", "transportation_name"], classes: ["ferry"], color: "#1971c2", hi: "line", width: 2.5 },
+  { id: "water", title: "Water", layers: ["water", "waterway", "water_name"], color: "#1c7ed6", hi: "fill", lines: "waterway" },
+  { id: "landcover", title: "Woods and fields", layers: ["landcover"], color: "#2f9e44", hi: "fill" },
+  { id: "parks", title: "Parks", layers: ["park"], color: "#37b24d", hi: "fill" },
+  { id: "landuse", title: "Towns and land use", layers: ["landuse"], color: "#868e96", hi: "fill" },
+  { id: "buildings", title: "Buildings", layers: ["building", "housenumber"], color: "#d6336c", hi: "fill" },
+  { id: "boundaries", title: "Borders", layers: ["boundary"], color: "#ae3ec9", hi: "line", width: 2.5 },
+  { id: "airports", title: "Airports", layers: ["aeroway", "aerodrome_label"], color: "#495057", hi: "fill", lines: "aeroway" },
+  { id: "places", title: "Town and city names", layers: ["place"], color: "#3b5bdb", hi: "dot" },
+  { id: "poi", title: "Shops and landmarks", layers: ["poi"], color: "#0c8599", hi: "dot" },
+];
+
+function mapLayers({ map, own, panel, overlays, reload, local }) {
+  const KEY = "ark.mapLayers";
+  const blank = () => ({ base: {}, ark: {}, kinds: {}, fade: 100, labels: true, relief: "on", contours: "on", terrain3d: false });
+  let state = blank();
+  try { state = { ...state, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch {}
+  // Ark's earlier one-button toggles carry over.
+  const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+  for (const [k, id] of [["ark.mapOutdoors", "outdoors"], ["ark.mapArticles", "articles"], ["ark.mapLands", "lands"]]) {
+    if (localStorage.getItem(k) === null) continue;
+    if (localStorage.getItem(k) === "off" && !state.ark[id]) state.ark[id] = "off";
+    localStorage.removeItem(k);
+    save();
+  }
+  const available = new Set(["outdoors", "services", ...(local ? ["mine"] : [])]);
+  let terrain = null; // { maxZoom } once the elevation source is known to be installed
+  const open = new Set(); // overlays whose kinds are listed
+
+  const baseOf = id => state.base[id] || "on";
+  const arkOf = id => state.ark[id] || "on";
+  const kindOn = (o, k) => state.kinds[`${o}.${k}`] !== false;
+
+  // --- the style ---
+  // What each base layer looked like, to undo hiding, filtering and fading.
+  let orig = new Map();
+  const isArk = id => id.startsWith("ark-");
+  const baseLayers = m => m.getStyle().layers.filter(l => !isArk(l.id));
+  const OPACITY = { fill: ["fill-opacity"], line: ["line-opacity"], symbol: ["text-opacity", "icon-opacity"], circle: ["circle-opacity"], raster: ["raster-opacity"], background: [], "fill-extrusion": ["fill-extrusion-opacity"], hillshade: [] };
+  function remember(m, l) {
+    if (orig.has(l.id)) return orig.get(l.id);
+    const o = { filter: m.getFilter(l.id), visibility: m.getLayoutProperty(l.id, "visibility") || "visible", paint: {} };
+    for (const p of OPACITY[l.type] || []) o.paint[p] = m.getPaintProperty(l.id, p);
+    orig.set(l.id, o);
+    return o;
+  }
+  // Old-style filters (["==", "class", "rail"]) can't be mixed with expressions.
+  const legacy = f => Array.isArray(f) && (["all", "any", "none"].includes(f[0]) ? f.slice(1).every(legacy) : typeof f[1] === "string" && !Array.isArray(f[1]));
+  function without(f, classes) {
+    if (!classes.length) return f;
+    if (!f) return ["!", ["in", ["get", "class"], ["literal", classes]]];
+    if (legacy(f)) return ["all", f, ["!in", "class", ...classes]];
+    return ["all", f, ["!", ["in", ["get", "class"], ["literal", classes]]]];
+  }
+  const set = (fn, ...a) => { try { fn(...a); } catch (e) { console.warn("map layers:", e.message); } };
+  // The first base layer drawn above a test: where Ark's own drawing goes.
+  const firstOf = (m, test) => baseLayers(m).find(test)?.id;
+
+  function applyBase(m) {
+    const hiddenClasses = {}, hiddenLayers = new Set();
+    for (const g of MAP_BASE_GROUPS) {
+      if (baseOf(g.id) !== "off") continue;
+      for (const sl of g.layers) {
+        if (g.classes) (hiddenClasses[sl] ||= []).push(...g.classes);
+        else hiddenLayers.add(sl);
+      }
+    }
+    const fade = Math.max(10, Math.min(100, +state.fade || 100)) / 100;
+    for (const l of baseLayers(m)) {
+      const o = remember(m, l), sl = l["source-layer"] || "";
+      const hidden = hiddenLayers.has(sl) || (!state.labels && l.type === "symbol");
+      set(m.setLayoutProperty.bind(m), l.id, "visibility", hidden ? "none" : o.visibility);
+      if (hiddenClasses[sl] || JSON.stringify(m.getFilter(l.id)) !== JSON.stringify(o.filter)) set(m.setFilter.bind(m), l.id, without(o.filter, hiddenClasses[sl] || []));
+      for (const p of Object.keys(o.paint)) {
+        const v = o.paint[p];
+        set(m.setPaintProperty.bind(m), l.id, p, fade === 1 ? v : (typeof v === "number" ? v : 1) * fade);
+      }
+    }
+    // Highlights: the group drawn again over the base map, bold and bright.
+    const under = firstOf(m, l => l.type === "symbol");
+    for (const g of MAP_BASE_GROUPS) {
+      const ids = [`ark-hi-${g.id}`, `ark-hi-${g.id}-line`, `ark-hi-${g.id}-glow`];
+      const on = baseOf(g.id) === "hi";
+      if (!on) { for (const id of ids) if (m.getLayer(id)) m.removeLayer(id); continue; }
+      if (m.getLayer(ids[0])) continue;
+      if (!m.getSource("openmaptiles")) continue;
+      const src = { source: "openmaptiles" }, cls = g.classes ? ["in", ["get", "class"], ["literal", g.classes]] : null;
+      const lines = ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], polys = ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], true, false];
+      const w = g.width || 2.5, width = k => ["interpolate", ["linear"], ["zoom"], 5, w * k * 0.35, 10, w * k * 0.75, 16, w * k * 1.7];
+      if (g.hi === "line") {
+        const f = cls ? ["all", lines, cls] : lines;
+        set(m.addLayer.bind(m), own({ id: ids[2], type: "line", ...src, "source-layer": g.layers[0], filter: f, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": g.color, "line-width": width(2.4), "line-opacity": 0.2, "line-blur": 1.5 } }), under);
+        set(m.addLayer.bind(m), own({ id: ids[0], type: "line", ...src, "source-layer": g.layers[0], filter: f, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": g.color, "line-width": width(1) } }), under);
+      } else if (g.hi === "fill") {
+        set(m.addLayer.bind(m), own({ id: ids[0], type: "fill", ...src, "source-layer": g.layers[0], filter: polys, paint: { "fill-color": g.color, "fill-opacity": 0.5, "fill-outline-color": g.color } }), under);
+        if (g.lines) set(m.addLayer.bind(m), own({ id: ids[1], type: "line", ...src, "source-layer": g.lines, filter: lines, layout: { "line-cap": "round" }, paint: { "line-color": g.color, "line-width": width(1) } }), under);
+      } else {
+        set(m.addLayer.bind(m), own({ id: ids[0], type: "circle", ...src, "source-layer": g.layers[0], paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 3, 14, 6], "circle-color": g.color, "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } }));
+      }
+    }
+    // Ark's own drawing that belongs to a base group, such as trails.
+    for (const g of MAP_BASE_GROUPS) for (const id of g.ark || []) if (m.getLayer(id)) set(m.setLayoutProperty.bind(m), id, "visibility", baseOf(g.id) === "off" ? "none" : "visible");
+  }
+
+  // Ark's layers: shown, hidden or highlighted, and narrowed to the kinds wanted.
+  const arkOrig = new Map();
+  function applyArk(m) {
+    for (const o of overlays) {
+      const v = available.has(o.id) ? arkOf(o.id) : "on";
+      const hidden = (o.kinds || []).filter(([k]) => !kindOn(o.id, k)).map(([k]) => k);
+      for (const id of o.layers) {
+        if (!m.getLayer(id)) continue;
+        if (!arkOrig.has(id)) arkOrig.set(id, { filter: m.getFilter(id), paint: Object.fromEntries(Object.keys(o.hi?.[id] || {}).map(p => [p, m.getPaintProperty(id, p)])) });
+        const a = arkOrig.get(id);
+        set(m.setLayoutProperty.bind(m), id, "visibility", v === "off" ? "none" : "visible");
+        if (o.kinds && (!o.kindLayers || o.kindLayers.includes(id))) {
+          const f = hidden.length ? ["!", ["in", ["get", o.kindProp || "group"], ["literal", hidden]]] : null;
+          set(m.setFilter.bind(m), id, f ? (a.filter ? ["all", a.filter, f] : f) : a.filter);
+        }
+        for (const [p, hv] of Object.entries(o.hi?.[id] || {})) set(m.setPaintProperty.bind(m), id, p, v === "hi" ? hv : a.paint[p]);
+      }
+    }
+  }
+
+  // --- elevation ---
+  const tileURL = `${location.origin}/api/terrain/tiles/{z}/{x}/{y}`;
+  const metric = () => typeof usesMiles !== "undefined" && !usesMiles;
+  function applyTerrain(m) {
+    if (!terrain) return;
+    const dark = isDark(), dem = { type: "raster-dem", tiles: [tileURL], tileSize: 256, encoding: "terrarium", minzoom: 5, maxzoom: terrain.maxZoom || 10 };
+    if (!m.getSource("ark-dem")) { set(m.addSource.bind(m), "ark-dem", own(dem)); set(m.addSource.bind(m), "ark-dem3d", own(dem)); }
+    if (!m.getSource("ark-contours")) set(m.addSource.bind(m), "ark-contours", own({ type: "geojson", data: { type: "FeatureCollection", features: [] } }));
+    const relief = state.relief, contours = state.contours;
+    if (!m.getLayer("ark-relief")) {
+      set(m.addLayer.bind(m), own({ id: "ark-relief", type: "hillshade", source: "ark-dem", paint: { "hillshade-shadow-color": dark ? "#000000" : "#3d3020", "hillshade-highlight-color": dark ? "#5a5a5a" : "#ffffff", "hillshade-accent-color": dark ? "#000000" : "#5b4a33" } }),
+        firstOf(m, l => ["water", "waterway", "transportation", "building"].includes(l["source-layer"])));
+    }
+    set(m.setLayoutProperty.bind(m), "ark-relief", "visibility", relief === "off" ? "none" : "visible");
+    set(m.setPaintProperty.bind(m), "ark-relief", "hillshade-exaggeration", relief === "hi" ? 0.75 : 0.35);
+    const ink = dark ? "#c9a27a" : "#9a6b3c";
+    if (!m.getLayer("ark-contour")) {
+      const under = firstOf(m, l => l["source-layer"] === "transportation");
+      set(m.addLayer.bind(m), own({ id: "ark-contour", type: "line", source: "ark-contours", layout: { "line-join": "round" },
+        paint: { "line-color": ink, "line-width": ["case", ["get", "index"], 1.1, 0.55], "line-opacity": ["case", ["get", "index"], 0.75, 0.5] } }), under);
+      set(m.addLayer.bind(m), own({ id: "ark-contour-label", type: "symbol", source: "ark-contours", minzoom: 10.5, filter: ["get", "index"],
+        layout: { "symbol-placement": "line", "text-field": ["concat", ["to-string", ["get", "level"]], ["get", "unit"]], "text-font": textFontOf(m), "text-size": 10, "symbol-spacing": 350, "text-max-angle": 30 },
+        paint: { "text-color": ink, "text-halo-color": dark ? "#1d1c1a" : "#ffffff", "text-halo-width": 1.5 } }), firstOf(m, l => l.type === "symbol"));
+    }
+    for (const id of ["ark-contour", "ark-contour-label"]) set(m.setLayoutProperty.bind(m), id, "visibility", contours === "off" ? "none" : "visible");
+    set(m.setPaintProperty.bind(m), "ark-contour", "line-width", contours === "hi" ? ["case", ["get", "index"], 2, 1.1] : ["case", ["get", "index"], 1.1, 0.55]);
+    set(m.setPaintProperty.bind(m), "ark-contour", "line-opacity", contours === "hi" ? 0.95 : ["case", ["get", "index"], 0.75, 0.5]);
+    if (typeof m.setTerrain === "function") {
+      const want = !!state.terrain3d, has = !!m.getTerrain?.();
+      if (want && !has) { set(m.setTerrain.bind(m), own({ source: "ark-dem3d", exaggeration: 1.4 })); if (m.getPitch() < 30) m.easeTo({ pitch: 60, duration: 800 }); }
+      if (!want && has) { set(m.setTerrain.bind(m), null); m.easeTo({ pitch: 0, duration: 600 }); }
+    }
+  }
+  function textFontOf(m) {
+    for (const l of m.getStyle().layers) if (l.type === "symbol" && Array.isArray(l.layout?.["text-font"])) return l.layout["text-font"];
+    return ["Noto Sans Regular"];
+  }
+  let contourRun = 0;
+  async function loadContours() {
+    const m = map(); if (!m || !terrain) return;
+    const id = ++contourRun;
+    const data = f => { try { m.getSource("ark-contours")?.setData(own({ type: "FeatureCollection", features: f })); } catch {} };
+    if (state.contours === "off" || m.getZoom() < 8) { data([]); return; }
+    const b = m.getBounds();
+    const r = await fetch(`/api/terrain/contours?${new URLSearchParams({ bbox: [Math.max(b.getSouth(), -85), Math.max(b.getWest(), -180), Math.min(b.getNorth(), 85), Math.min(b.getEast(), 180)].map(x => x.toFixed(4)).join(","), zoom: m.getZoom().toFixed(1), units: metric() ? "m" : "ft" })}`).then(x => x.json()).catch(() => null);
+    if (id !== contourRun || !r) return;
+    const unit = metric() ? " m" : " ft";
+    data((r.features || []).map(f => ({ ...f, properties: { ...f.properties, unit, level: f.properties.level.toLocaleString() } })));
+  }
+  async function checkTerrain() {
+    const r = await fetch("/api/terrain").then(x => x.json()).catch(() => null);
+    const had = !!terrain;
+    terrain = r?.available ? r : null;
+    if (!!terrain !== had) { attach(); render(); }
+  }
+
+  // --- everything at once ---
+  function attach() {
+    const m = map(); if (!m) return;
+    orig = new Map(); arkOrig.clear();
+    apply();
+    loadContours();
+  }
+  function apply() {
+    const m = map(); if (!m) return;
+    applyBase(m); applyArk(m); applyTerrain(m);
+  }
+  function change(fn, { refetch = false } = {}) {
+    fn(); save(); apply(); render();
+    if (refetch) reload();
+  }
+
+  // --- the panel ---
+  const SEG = [["off", "Hide"], ["on", "Show"], ["hi", "Highlight"]];
+  const seg = (key, value) => `<div class="ml-seg" role="group">${SEG.map(([v, t]) => `<button type="button" data-l="${esc(key)}" data-v="${v}" class="${value === v ? "on" : ""}" aria-pressed="${value === v}">${t}</button>`).join("")}</div>`;
+  const row = (key, title, color, value, extra = "") => `<div class="ml-row ${value === "off" ? "is-off" : ""}"><span class="mm-sw" style="background:${esc(color)}"></span><span class="grow">${esc(title)}</span>${extra}${seg(key, value)}</div>`;
+  function render() {
+    if (panel.hidden) return;
+    const arkRows = overlays.filter(o => available.has(o.id)).map(o => {
+      const v = arkOf(o.id), kinds = o.kinds || [];
+      const more = kinds.length ? `<button class="map-x" data-k="${esc(o.id)}" title="Choose which kinds" aria-label="Choose which kinds" aria-expanded="${open.has(o.id)}">${ic("sliders", "sm")}</button>` : "";
+      const list = kinds.length && open.has(o.id) ? `<div class="ml-kinds">${kinds.map(([k, t, c]) => `<label class="check small"><input type="checkbox" data-kind="${esc(o.id)}.${esc(k)}" ${kindOn(o.id, k) ? "checked" : ""}><span class="mm-sw" style="background:${esc(c)}"></span><span>${esc(t)}</span></label>`).join("")}</div>` : "";
+      return row(`ark.${o.id}`, o.title, o.color, v, more) + list;
+    }).join("");
+    panel.innerHTML = `<div class="map-head"><b>Layers</b><span class="grow"></span><button class="btn small" data-a="reset" title="Show everything as it was">Reset</button><button class="map-x" data-a="close" aria-label="Close">${ic("x", "sm")}</button></div>
+      <div class="map-body ml-body">
+        <div class="ml-sec">View</div>
+        <label class="ml-range"><span>Base map</span><input type="range" min="10" max="100" step="5" value="${+state.fade || 100}" data-a="fade" aria-label="How strongly the base map shows"><span class="muted small" id="ml-fade">${+state.fade || 100}%</span></label>
+        <label class="check small"><input type="checkbox" data-a="labels" ${state.labels ? "checked" : ""}><span>Map labels</span></label>
+        ${terrain && typeof map()?.setTerrain === "function" ? `<label class="check small"><input type="checkbox" data-a="terrain3d" ${state.terrain3d ? "checked" : ""}><span>3D terrain <span class="muted">(drag with the right button or Control to tilt)</span></span></label>` : ""}
+        <div class="ml-sec">Elevation</div>
+        ${terrain ? row("relief", "Shaded relief", "#8c6a43", state.relief) + row("contours", `Contour lines (${metric() ? "meters" : "feet"})`, "#b07b45", state.contours)
+          : `<p class="muted small">Add <b>Elevation and contour lines</b> in the <a href="#/library">Library</a> for shaded relief, contour lines, the height of any point and the climb along a path.</p>`}
+        ${arkRows ? `<div class="ml-sec">From your collections</div>${arkRows}` : ""}
+        <div class="ml-sec">Base map</div>
+        ${MAP_BASE_GROUPS.map(g => row(`base.${g.id}`, g.title, g.color, baseOf(g.id))).join("")}
+      </div>`;
+  }
+  panel.addEventListener("click", e => {
+    const b = e.target.closest("[data-l], [data-a], [data-k]"); if (!b) return;
+    if (b.dataset.a === "close") { panel.hidden = true; panel.dispatchEvent(new Event("ark-close")); return; }
+    if (b.dataset.a === "reset") return change(() => { state = blank(); }, { refetch: true });
+    if (b.dataset.k) { open.has(b.dataset.k) ? open.delete(b.dataset.k) : open.add(b.dataset.k); return render(); }
+    const [kind, id] = b.dataset.l.includes(".") ? b.dataset.l.split(".") : [b.dataset.l, ""], v = b.dataset.v;
+    if (kind === "base") change(() => { state.base[id] = v; });
+    else if (kind === "ark") change(() => { state.ark[id] = v; }, { refetch: true });
+    else if (kind === "relief") change(() => { state.relief = v; });
+    else if (kind === "contours") change(() => { state.contours = v; }, { refetch: true });
+  });
+  panel.addEventListener("input", e => {
+    if (e.target.dataset.a !== "fade") return;
+    state.fade = +e.target.value; save(); applyBase(map());
+    const n = panel.querySelector("#ml-fade"); if (n) n.textContent = `${state.fade}%`;
+  });
+  panel.addEventListener("change", e => {
+    const t = e.target;
+    if (t.dataset.a === "labels") change(() => { state.labels = t.checked; });
+    if (t.dataset.a === "terrain3d") change(() => { state.terrain3d = t.checked; });
+    if (t.dataset.kind) change(() => { if (t.checked) delete state.kinds[t.dataset.kind]; else state.kinds[t.dataset.kind] = false; }, { refetch: true });
+  });
+
+  checkTerrain();
+  return {
+    attach, render, loadContours, checkTerrain,
+    shown: id => !available.has(id) || arkOf(id) !== "off",
+    setAvailable(id, yes) { if (available.has(id) === !!yes) return; yes ? available.add(id) : available.delete(id); apply(); render(); },
+    terrain: () => terrain,
+    contoursShown: () => !!terrain && state.contours !== "off",
+  };
+}

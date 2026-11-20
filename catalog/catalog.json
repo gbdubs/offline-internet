@@ -1,0 +1,2280 @@
+{
+ "version": 1,
+ "categories": [
+  {
+   "id": "reference",
+   "title": "Reference",
+   "icon": "book",
+   "description": "Encyclopedias, dictionaries and travel guides."
+  },
+  {
+   "id": "maps",
+   "title": "Maps",
+   "icon": "map",
+   "description": "Offline street maps you can pan, zoom and search."
+  },
+  {
+   "id": "medical",
+   "title": "Health & Medicine",
+   "icon": "medical",
+   "description": "Medical encyclopedias, first aid and field medicine."
+  },
+  {
+   "id": "survival",
+   "title": "Survival & Emergency",
+   "icon": "tent",
+   "description": "Disaster preparedness, water, food and shelter."
+  },
+  {
+   "id": "practical",
+   "title": "Repair, Home & Energy",
+   "icon": "wrench",
+   "description": "Fixing things, appropriate technology, off-grid energy, agriculture."
+  },
+  {
+   "id": "books",
+   "title": "Books (Project Gutenberg)",
+   "icon": "library",
+   "description": "Public-domain books, shelved by Library of Congress subject."
+  },
+  {
+   "id": "learning",
+   "title": "Science & Textbooks",
+   "icon": "cap",
+   "description": "Open textbooks and interactive science."
+  },
+  {
+   "id": "qa",
+   "title": "Q&A Communities",
+   "icon": "question",
+   "description": "Stack Exchange question-and-answer archives."
+  },
+  {
+   "id": "computing",
+   "title": "Computing & Programming",
+   "icon": "terminal",
+   "description": "Programming references and computing Q&A."
+  },
+  {
+   "id": "ai",
+   "title": "AI Assistant",
+   "icon": "chip",
+   "description": "Local language models that answer questions using your library. Bigger models are smarter but need more memory."
+  },
+  {
+   "id": "extra",
+   "title": "Added from Kiwix Library",
+   "icon": "plus",
+   "description": "Anything else you added from the full Kiwix library."
+  },
+  {
+   "id": "system",
+   "title": "System",
+   "icon": "sliders",
+   "description": "Helper programs the app needs. Always included."
+  }
+ ],
+ "items": [
+  {
+   "id": "wikipedia-maxi",
+   "title": "Wikipedia (complete, with images)",
+   "category": "reference",
+   "description": "All ~7 million English Wikipedia articles with images. The best experience if you have room.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "wikipedia_en_all",
+     "flavour": "maxi"
+    }
+   ],
+   "license": "CC BY-SA",
+   "group": "wikipedia",
+   "tags": [
+    "essential"
+   ],
+   "covers": [
+    "wikipedia-nopic",
+    "wikipedia-top1m",
+    "wikipedia-mini",
+    "wikipedia-top"
+   ]
+  },
+  {
+   "id": "wikipedia-nopic",
+   "title": "Wikipedia (complete, text only)",
+   "category": "reference",
+   "description": "All English Wikipedia articles in full, without images. The best value for space.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "wikipedia_en_all",
+     "flavour": "nopic"
+    }
+   ],
+   "license": "CC BY-SA",
+   "group": "wikipedia",
+   "tags": [
+    "essential"
+   ],
+   "covers": [
+    "wikipedia-top1m",
+    "wikipedia-mini",
+    "wikipedia-top"
+   ]
+  },
+  {
+   "id": "wikipedia-top1m",
+   "title": "Wikipedia (top 1 million articles, text only)",
+   "category": "reference",
+   "description": "The 1 million most-read articles in full, without images.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "wikipedia_en_top1m",
+     "flavour": "nopic"
+    }
+   ],
+   "license": "CC BY-SA",
+   "group": "wikipedia",
+   "tags": [
+    "essential"
+   ],
+   "covers": [
+    "wikipedia-top"
+   ]
+  },
+  {
+   "id": "wikipedia-mini",
+   "title": "Wikipedia (all articles, intros only)",
+   "category": "reference",
+   "description": "Every article, but only the introduction and infobox. Broad but shallow.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "wikipedia_en_all",
+     "flavour": "mini"
+    }
+   ],
+   "license": "CC BY-SA",
+   "group": "wikipedia"
+  },
+  {
+   "id": "wikipedia-top",
+   "title": "Wikipedia (best ~50,000 articles, text only)",
+   "category": "reference",
+   "description": "A small 'best of Wikipedia' selection for very small drives.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "wikipedia_en_top",
+     "flavour": "nopic"
+    }
+   ],
+   "license": "CC BY-SA",
+   "group": "wikipedia"
+  },
+  {
+   "id": "wiktionary",
+   "title": "Wiktionary (English dictionary)",
+   "category": "reference",
+   "description": "Definitions, etymology, pronunciation and translations.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "wiktionary_en_all",
+     "flavour": "nopic"
+    }
+   ],
+   "license": "CC BY-SA"
+  },
+  {
+   "id": "wikivoyage-maxi",
+   "title": "Wikivoyage (travel guide, with images)",
+   "category": "reference",
+   "description": "Travel guides for destinations worldwide: getting around, staying safe, where to sleep.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "wikivoyage_en_all",
+     "flavour": "maxi"
+    }
+   ],
+   "license": "CC BY-SA",
+   "group": "wikivoyage",
+   "covers": [
+    "wikivoyage-nopic"
+   ]
+  },
+  {
+   "id": "wikivoyage-nopic",
+   "title": "Wikivoyage (travel guide, text only)",
+   "category": "reference",
+   "description": "Travel guides for destinations worldwide, without images.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "wikivoyage_en_all",
+     "flavour": "nopic"
+    }
+   ],
+   "license": "CC BY-SA",
+   "group": "wikivoyage"
+  },
+  {
+   "id": "wikisource-maxi",
+   "title": "Wikisource (source texts, with images)",
+   "category": "reference",
+   "description": "Historical documents, laws, speeches and classic texts.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "wikisource_en_all",
+     "flavour": "maxi"
+    }
+   ],
+   "license": "CC BY-SA",
+   "group": "wikisource",
+   "covers": [
+    "wikisource-nopic"
+   ]
+  },
+  {
+   "id": "wikisource-nopic",
+   "title": "Wikisource (source texts, text only)",
+   "category": "reference",
+   "description": "Historical documents, laws, speeches and classic texts.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "wikisource_en_all",
+     "flavour": "nopic"
+    }
+   ],
+   "license": "CC BY-SA",
+   "group": "wikisource"
+  },
+  {
+   "id": "factbook",
+   "title": "CIA World Factbook",
+   "category": "reference",
+   "description": "Country profiles: geography, people, government, economy.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "theworldfactbook_en_all"
+    }
+   ],
+   "license": "Public domain"
+  },
+  {
+   "id": "maps-usa",
+   "title": "United States map",
+   "category": "maps",
+   "description": "Street-level OpenStreetMap map of the entire USA, with place search.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "maps_en_united-states-of-america"
+    }
+   ],
+   "license": "ODbL (© OpenStreetMap contributors)",
+   "group": "maps",
+   "tags": [
+    "essential"
+   ]
+  },
+  {
+   "id": "maps-north-america",
+   "title": "North America map",
+   "category": "maps",
+   "description": "Street-level map of the USA, Canada and Mexico.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "maps_en_north-america"
+    }
+   ],
+   "license": "ODbL (© OpenStreetMap contributors)",
+   "group": "maps",
+   "covers": [
+    "maps-usa"
+   ]
+  },
+  {
+   "id": "maps-world",
+   "title": "World map",
+   "category": "maps",
+   "description": "Street-level map of the entire planet.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "maps_en_all"
+    }
+   ],
+   "license": "ODbL (© OpenStreetMap contributors)",
+   "group": "maps",
+   "covers": [
+    "maps-north-america",
+    "maps-usa"
+   ]
+  },
+  {
+   "id": "osm-wiki",
+   "title": "OpenStreetMap Wiki",
+   "category": "maps",
+   "description": "How OpenStreetMap data works; useful for map nerds.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "openstreetmap-wiki_en_all",
+     "flavour": "nopic"
+    }
+   ],
+   "license": "CC BY-SA"
+  },
+  {
+   "id": "places-peaks",
+   "title": "Mountain peaks, ridges and rock formations",
+   "category": "maps",
+   "description": "Every named summit, range, ridge, cliff, arch, crater and glacier in the US Geological Survey's place names, about 95,000 places.",
+   "kind": "places",
+   "license": "Public domain (US Geological Survey)",
+   "sources": [
+    {
+     "bundled": "places/places-peaks.places",
+     "name": "places-peaks.places",
+     "size": 982765
+    }
+   ],
+   "tags": [
+    "places"
+   ]
+  },
+  {
+   "id": "places-valleys",
+   "title": "Valleys, canyons, passes and basins",
+   "category": "maps",
+   "description": "Named valleys, canyons, passes (gaps), basins, flats and washes from the US Geological Survey, about 93,000 places.",
+   "kind": "places",
+   "license": "Public domain (US Geological Survey)",
+   "sources": [
+    {
+     "bundled": "places/places-valleys.places",
+     "name": "places-valleys.places",
+     "size": 944917
+    }
+   ],
+   "tags": [
+    "places"
+   ]
+  },
+  {
+   "id": "places-springs",
+   "title": "Springs, waterfalls and rapids",
+   "category": "maps",
+   "description": "Named springs, waterfalls and rapids from the US Geological Survey, useful for finding water. Not every spring is safe to drink from.",
+   "kind": "places",
+   "license": "Public domain (US Geological Survey)",
+   "sources": [
+    {
+     "bundled": "places/places-springs.places",
+     "name": "places-springs.places",
+     "size": 403572
+    }
+   ],
+   "tags": [
+    "places"
+   ]
+  },
+  {
+   "id": "places-water",
+   "title": "Lakes, reservoirs, streams and swamps",
+   "category": "maps",
+   "description": "Every named lake, reservoir, stream and swamp from the US Geological Survey, about 380,000 places.",
+   "kind": "places",
+   "license": "Public domain (US Geological Survey)",
+   "sources": [
+    {
+     "bundled": "places/places-water.places",
+     "name": "places-water.places",
+     "size": 3594790
+    }
+   ],
+   "tags": [
+    "places"
+   ]
+  },
+  {
+   "id": "places-hot-springs",
+   "title": "Hot springs",
+   "category": "maps",
+   "description": "Named hot and warm springs from OpenStreetMap and the US Geological Survey.",
+   "kind": "places",
+   "license": "ODbL (© OpenStreetMap contributors); Public domain (US Geological Survey)",
+   "sources": [
+    {
+     "bundled": "places/places-hot-springs.places",
+     "name": "places-hot-springs.places",
+     "size": 11775
+    }
+   ],
+   "tags": [
+    "places"
+   ]
+  },
+  {
+   "id": "places-trails",
+   "title": "Trails on national forests and public lands",
+   "category": "maps",
+   "description": "Named Forest Service and Bureau of Land Management trails, with points along long trails.",
+   "kind": "places",
+   "license": "Public domain (USDA Forest Service, Bureau of Land Management, Recreation.gov)",
+   "sources": [
+    {
+     "bundled": "places/places-trails.places",
+     "name": "places-trails.places",
+     "size": 727494
+    }
+   ],
+   "tags": [
+    "places"
+   ]
+  },
+  {
+   "id": "places-trailheads",
+   "title": "Trailheads",
+   "category": "maps",
+   "description": "Trailheads from the Forest Service, Recreation.gov and OpenStreetMap.",
+   "kind": "places",
+   "license": "Public domain (USDA Forest Service, Bureau of Land Management, Recreation.gov); ODbL (© OpenStreetMap contributors)",
+   "sources": [
+    {
+     "bundled": "places/places-trailheads.places",
+     "name": "places-trailheads.places",
+     "size": 248386
+    }
+   ],
+   "tags": [
+    "places"
+   ]
+  },
+  {
+   "id": "places-lands",
+   "title": "Public lands",
+   "description": "Outlines of about 67,000 public lands: national forests, parks and monuments, BLM land, wildlife refuges, wilderness, state parks, forests and trust lands, tribal and military land, and larger local parks, with who manages each and whether it's open to the public.",
+   "category": "maps",
+   "kind": "places",
+   "license": "Public domain (USGS PAD-US 4.1; National Wilderness Preservation System)",
+   "sources": [
+    {
+     "bundled": "places/places-lands.lands",
+     "name": "places-lands.lands",
+     "size": 17636221
+    }
+   ],
+   "tags": [
+    "places"
+   ]
+  },
+  {
+   "id": "terrain-us",
+   "title": "Elevation and contour lines",
+   "description": "Ground elevation for the United States: contour lines and shaded relief on maps, the height of any point, and climb and descent along paths and routes. Downloaded and built when added (a few minutes); detail of about 100 meters, a little coarser in Alaska.",
+   "category": "maps",
+   "kind": "terrain",
+   "license": "Public domain and open data (USGS 3DEP and NED, NASA SRTM and others, via Terrain Tiles on AWS Open Data)",
+   "sources": [
+    {
+     "terrain": "us",
+     "name": "terrain-us.dem",
+     "size": 631391480
+    }
+   ],
+   "tags": [
+    "maps",
+    "elevation"
+   ]
+  },
+  {
+   "id": "places-camping",
+   "title": "Campgrounds and camping areas",
+   "category": "maps",
+   "description": "Campgrounds, camping areas and dispersed camping from Recreation.gov and the Forest Service.",
+   "kind": "places",
+   "license": "Public domain (USDA Forest Service, Bureau of Land Management, Recreation.gov)",
+   "sources": [
+    {
+     "bundled": "places/places-camping.places",
+     "name": "places-camping.places",
+     "size": 281208
+    }
+   ],
+   "tags": [
+    "places"
+   ]
+  },
+  {
+   "id": "places-huts",
+   "title": "Huts, cabins and fire lookouts",
+   "category": "maps",
+   "description": "Backcountry huts (including hut systems such as the 10th Mountain Division huts), rental cabins and fire lookouts, from OpenStreetMap, the Forest Service and Recreation.gov.",
+   "kind": "places",
+   "license": "ODbL (© OpenStreetMap contributors); Public domain (USDA Forest Service, Bureau of Land Management, Recreation.gov)",
+   "sources": [
+    {
+     "bundled": "places/places-huts.places",
+     "name": "places-huts.places",
+     "size": 45392
+    }
+   ],
+   "tags": [
+    "places"
+   ]
+  },
+  {
+   "id": "places-climbing",
+   "title": "Climbing areas",
+   "category": "maps",
+   "description": "Climbing areas and crags from the Forest Service, OpenStreetMap and OpenBeta.",
+   "kind": "places",
+   "license": "Public domain (USDA Forest Service, Bureau of Land Management, Recreation.gov); ODbL (© OpenStreetMap contributors); OpenBeta (CC0)",
+   "sources": [
+    {
+     "bundled": "places/places-climbing.places",
+     "name": "places-climbing.places",
+     "size": 171790
+    }
+   ],
+   "tags": [
+    "places"
+   ]
+  },
+  {
+   "id": "places-mtb",
+   "title": "Mountain bike trails",
+   "category": "maps",
+   "description": "Trails open to bikes on national forests and BLM land, plus mountain bike routes from OpenStreetMap.",
+   "kind": "places",
+   "license": "Public domain (USDA Forest Service, Bureau of Land Management, Recreation.gov); ODbL (© OpenStreetMap contributors)",
+   "sources": [
+    {
+     "bundled": "places/places-mtb.places",
+     "name": "places-mtb.places",
+     "size": 260882
+    }
+   ],
+   "tags": [
+    "places"
+   ]
+  },
+  {
+   "id": "places-offroad",
+   "title": "Off-road routes and riding areas",
+   "category": "maps",
+   "description": "Routes open to off-highway vehicles from Forest Service motor vehicle use maps and BLM, plus OHV riding and staging areas.",
+   "kind": "places",
+   "license": "Public domain (USDA Forest Service, Bureau of Land Management, Recreation.gov)",
+   "sources": [
+    {
+     "bundled": "places/places-offroad.places",
+     "name": "places-offroad.places",
+     "size": 234802
+    }
+   ],
+   "tags": [
+    "places"
+   ]
+  },
+  {
+   "id": "places-stores",
+   "title": "Stores, gas stations and services",
+   "category": "maps",
+   "description": "About 660,000 US stores and services from chains' own store finders: gas, groceries, convenience stores, coffee, pharmacies, hardware, electronics, auto parts, clinics, banks, post offices, hotels, restaurants, libraries and more. Chains keep their names; small shops are listed by kind.",
+   "kind": "places",
+   "license": "CC0 (All the Places); a few chains from OpenStreetMap (ODbL)",
+   "sources": [
+    {
+     "bundled": "places/places-stores.places",
+     "name": "places-stores.places",
+     "size": 3049164
+    }
+   ],
+   "tags": [
+    "places"
+   ]
+  },
+  {
+   "id": "places-health",
+   "title": "Hospitals, clinics and pharmacies",
+   "description": "About 74,000 places to get care: hospitals (with emergency rooms marked), urgent care, clinics and pharmacies, and every federally funded community health center, which sees patients whatever they can pay.",
+   "category": "maps",
+   "kind": "places",
+   "license": "Public domain (HRSA); ODbL (OpenStreetMap contributors)",
+   "sources": [
+    {
+     "bundled": "places/places-health.places",
+     "name": "places-health.places",
+     "size": 901825
+    }
+   ],
+   "tags": [
+    "places"
+   ]
+  },
+  {
+   "id": "places-grocery",
+   "title": "Grocery stores and food markets",
+   "description": "About 158,000 places to buy food: every store authorized to take SNAP benefits, from supermarkets to small and rural grocers, farmers markets, butchers, bakeries and produce stands, plus supermarkets from OpenStreetMap.",
+   "category": "maps",
+   "kind": "places",
+   "license": "Public domain (USDA); ODbL (OpenStreetMap contributors)",
+   "sources": [
+    {
+     "bundled": "places/places-grocery.places",
+     "name": "places-grocery.places",
+     "size": 1297755
+    }
+   ],
+   "tags": [
+    "places"
+   ]
+  },
+  {
+   "id": "places-restrooms",
+   "title": "Public restrooms",
+   "category": "maps",
+   "description": "Public toilets mapped in OpenStreetMap across the US, in parks, rest areas, trailheads and town centers, so bathroom or restroom finds the nearest.",
+   "kind": "places",
+   "license": "ODbL (OpenStreetMap contributors)",
+   "sources": [
+    {
+     "bundled": "places/places-restrooms.places",
+     "name": "places-restrooms.places",
+     "size": 320227
+    }
+   ],
+   "tags": [
+    "places"
+   ]
+  },
+  {
+   "id": "wikimed-maxi",
+   "title": "WikiMed medical encyclopedia (with images)",
+   "category": "medical",
+   "description": "~50,000 Wikipedia articles on medicine, anatomy, drugs and diseases, with diagrams.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "wikipedia_en_medicine",
+     "flavour": "maxi"
+    }
+   ],
+   "license": "CC BY-SA",
+   "group": "wikimed",
+   "tags": [
+    "essential"
+   ],
+   "covers": [
+    "wikimed-nopic"
+   ]
+  },
+  {
+   "id": "wikimed-nopic",
+   "title": "WikiMed medical encyclopedia (text only)",
+   "category": "medical",
+   "description": "~50,000 Wikipedia medical articles without images.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "wikipedia_en_medicine",
+     "flavour": "nopic"
+    }
+   ],
+   "license": "CC BY-SA",
+   "group": "wikimed"
+  },
+  {
+   "id": "mdwiki",
+   "title": "MDWiki medical encyclopedia",
+   "category": "medical",
+   "description": "Medical articles written and reviewed by health professionals.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "mdwiki_en_all",
+     "flavour": "maxi"
+    }
+   ],
+   "license": "CC BY-SA"
+  },
+  {
+   "id": "medlineplus",
+   "title": "MedlinePlus",
+   "category": "medical",
+   "description": "US National Library of Medicine consumer health information: conditions, drugs, supplements, tests.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "medlineplus.gov_en_all"
+    }
+   ],
+   "license": "Public domain (US Gov)",
+   "tags": [
+    "essential"
+   ]
+  },
+  {
+   "id": "military-medicine",
+   "title": "Military medicine manuals",
+   "category": "medical",
+   "description": "Field medicine and trauma care manuals collected by the Federation of American Scientists.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "irp.fas.org_en_military-medicine"
+    }
+   ],
+   "license": "Public domain (US Gov)"
+  },
+  {
+   "id": "zimgit-medicine",
+   "title": "Medical library for preppers",
+   "category": "medical",
+   "description": "Curated PDFs on first aid and austere medicine.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "zimgit-medicine_en"
+    }
+   ],
+   "license": "Various (free)"
+  },
+  {
+   "id": "cdc-travel",
+   "title": "CDC Travelers' Health",
+   "category": "medical",
+   "description": "CDC guidance on infectious disease, vaccines, food and water safety.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "wwwnc.cdc.gov_en_all"
+    }
+   ],
+   "license": "Public domain (US Gov)"
+  },
+  {
+   "id": "libretexts-med",
+   "title": "Medicine LibreTexts",
+   "category": "medical",
+   "description": "Open textbooks: nursing, anatomy, pharmacology, nutrition.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "libretexts.org_en_med"
+    }
+   ],
+   "license": "CC BY-NC-SA"
+  },
+  {
+   "id": "post-disaster",
+   "title": "Post-disaster resource library",
+   "category": "survival",
+   "description": "Curated PDFs for rebuilding after a disaster: shelter, sanitation, tools, power.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "zimgit-post-disaster_en"
+    }
+   ],
+   "license": "Various (free)",
+   "tags": [
+    "essential"
+   ]
+  },
+  {
+   "id": "water-treatment",
+   "title": "Water treatment library",
+   "category": "survival",
+   "description": "Collecting, filtering and disinfecting water.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "zimgit-water_en"
+    }
+   ],
+   "license": "Various (free)",
+   "tags": [
+    "essential"
+   ]
+  },
+  {
+   "id": "food-preparation",
+   "title": "Food for preppers",
+   "category": "survival",
+   "description": "Food storage, preservation and preparation.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "zimgit-food-preparation_en"
+    }
+   ],
+   "license": "Various (free)"
+  },
+  {
+   "id": "knots",
+   "title": "A library of knots",
+   "category": "survival",
+   "description": "How to tie hundreds of knots.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "zimgit-knots_en"
+    }
+   ],
+   "license": "Various (free)"
+  },
+  {
+   "id": "howto-without-power",
+   "title": "Without power: how-to articles",
+   "category": "survival",
+   "description": "About 120 short, sourced answers for getting through a power outage: opening garage doors and gates, staying warm or cool, well water and toilets, fridge food, news and phones, generators and carbon monoxide, medicines and medical devices. Comes with Ark.",
+   "kind": "zim",
+   "license": "Written for Ark (same license as Ark); facts from the public sources each article cites",
+   "sources": [
+    {
+     "bundled": "articles/ark_en_without-power.zim",
+     "name": "ark_en_without-power.zim",
+     "size": 99278
+    }
+   ],
+   "tags": [
+    "essential"
+   ]
+  },
+  {
+   "id": "ready-gov",
+   "title": "Ready.gov",
+   "category": "survival",
+   "description": "FEMA's emergency preparedness guides for every kind of disaster.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "ready.gov_en_all"
+    }
+   ],
+   "license": "Public domain (US Gov)"
+  },
+  {
+   "id": "survivor-library",
+   "title": "Survivor Library",
+   "category": "survival",
+   "description": "A huge archive of 19th and early 20th century books on how things were done before modern technology. Very large.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "survivorlibrary.com_en_all"
+    }
+   ],
+   "license": "Public domain"
+  },
+  {
+   "id": "gardenology",
+   "title": "Gardenology",
+   "category": "practical",
+   "description": "A plant encyclopedia covering species, cultivation and plant identification basics.",
+   "kind": "zim",
+   "license": "See archive metadata",
+   "sources": [
+    {
+     "kiwix": "gardenology_en_all"
+    }
+   ]
+  },
+  {
+   "id": "ifixit",
+   "title": "iFixit repair guides",
+   "category": "practical",
+   "description": "Step-by-step repair guides for phones, computers, cars, appliances and more.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "ifixit_en_all"
+    }
+   ],
+   "license": "CC BY-NC-SA"
+  },
+  {
+   "id": "appropedia",
+   "title": "Appropedia",
+   "category": "practical",
+   "description": "Appropriate technology and sustainability: water, sanitation, energy, building.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "appropedia_en_all",
+     "flavour": "maxi"
+    }
+   ],
+   "license": "CC BY-SA"
+  },
+  {
+   "id": "energypedia",
+   "title": "energypedia",
+   "category": "practical",
+   "description": "Solar, biomass, hydro and small-scale renewable energy for off-grid settings.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "energypedia_en_all",
+     "flavour": "maxi"
+    }
+   ],
+   "license": "CC BY-SA"
+  },
+  {
+   "id": "lowtech-magazine",
+   "title": "Low-Tech Magazine",
+   "category": "practical",
+   "description": "Essays on low-energy technology, old and new.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "solar.lowtechmagazine.com_mul_all"
+    }
+   ],
+   "license": "CC BY-NC-SA"
+  },
+  {
+   "id": "gutenberg-s",
+   "title": "Gutenberg: Agriculture",
+   "category": "books",
+   "description": "Farming, gardening, forestry, animal husbandry, hunting and fishing. Includes many classic how-to books.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "gutenberg_en_lcc-s"
+    }
+   ],
+   "license": "Public domain",
+   "tags": [
+    "essential"
+   ]
+  },
+  {
+   "id": "gutenberg-t",
+   "title": "Gutenberg: Technology",
+   "category": "books",
+   "description": "Engineering, building, mechanics, electricity, chemistry, manufacturing, cooking and home economics.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "gutenberg_en_lcc-t"
+    }
+   ],
+   "license": "Public domain",
+   "tags": [
+    "essential"
+   ]
+  },
+  {
+   "id": "gutenberg-q",
+   "title": "Gutenberg: Science",
+   "category": "books",
+   "description": "Mathematics, astronomy, physics, chemistry, geology, natural history, botany, zoology.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "gutenberg_en_lcc-q"
+    }
+   ],
+   "license": "Public domain"
+  },
+  {
+   "id": "gutenberg-r",
+   "title": "Gutenberg: Medicine",
+   "category": "books",
+   "description": "Historical medical texts: anatomy, nursing, pharmacy, public health.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "gutenberg_en_lcc-r"
+    }
+   ],
+   "license": "Public domain"
+  },
+  {
+   "id": "gutenberg-u",
+   "title": "Gutenberg: Military Science",
+   "category": "books",
+   "description": "Military strategy, tactics and history.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "gutenberg_en_lcc-u"
+    }
+   ],
+   "license": "Public domain"
+  },
+  {
+   "id": "gutenberg-v",
+   "title": "Gutenberg: Naval Science",
+   "category": "books",
+   "description": "Seamanship, navigation, shipbuilding.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "gutenberg_en_lcc-v"
+    }
+   ],
+   "license": "Public domain"
+  },
+  {
+   "id": "gutenberg-g",
+   "title": "Gutenberg: Geography & Recreation",
+   "category": "books",
+   "description": "Geography, anthropology, folklore, sports, games, outdoor recreation.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "gutenberg_en_lcc-g"
+    }
+   ],
+   "license": "Public domain"
+  },
+  {
+   "id": "gutenberg-h",
+   "title": "Gutenberg: Social Sciences",
+   "category": "books",
+   "description": "Economics, sociology, commerce, finance.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "gutenberg_en_lcc-h"
+    }
+   ],
+   "license": "Public domain"
+  },
+  {
+   "id": "gutenberg-b",
+   "title": "Gutenberg: Philosophy & Religion",
+   "category": "books",
+   "description": "Philosophy, psychology and religion.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "gutenberg_en_lcc-b"
+    }
+   ],
+   "license": "Public domain"
+  },
+  {
+   "id": "gutenberg-cdef",
+   "title": "Gutenberg: History",
+   "category": "books",
+   "description": "World, European and American history.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "gutenberg_en_lcc-cdef"
+    }
+   ],
+   "license": "Public domain"
+  },
+  {
+   "id": "gutenberg-l",
+   "title": "Gutenberg: Education",
+   "category": "books",
+   "description": "Teaching and education.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "gutenberg_en_lcc-l"
+    }
+   ],
+   "license": "Public domain"
+  },
+  {
+   "id": "gutenberg-n",
+   "title": "Gutenberg: Fine Arts",
+   "category": "books",
+   "description": "Architecture, painting, sculpture, decorative arts (image heavy).",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "gutenberg_en_lcc-n"
+    }
+   ],
+   "license": "Public domain"
+  },
+  {
+   "id": "gutenberg-pr",
+   "title": "Gutenberg: English Literature",
+   "category": "books",
+   "description": "British literature: Austen, Dickens, Shakespeare and more.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "gutenberg_en_lcc-pr"
+    }
+   ],
+   "license": "Public domain"
+  },
+  {
+   "id": "gutenberg-ps",
+   "title": "Gutenberg: American Literature",
+   "category": "books",
+   "description": "American literature: Twain, Melville, Poe, Alcott and more.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "gutenberg_en_lcc-ps"
+    }
+   ],
+   "license": "Public domain"
+  },
+  {
+   "id": "gutenberg-pz",
+   "title": "Gutenberg: Fiction & Children's Books",
+   "category": "books",
+   "description": "General fiction and children's literature.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "gutenberg_en_lcc-pz"
+    }
+   ],
+   "license": "Public domain"
+  },
+  {
+   "id": "gutenberg-all",
+   "title": "Gutenberg: complete English library",
+   "category": "books",
+   "description": "All ~75,000 English Project Gutenberg books. Replaces the individual shelves.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "gutenberg_en_all"
+    }
+   ],
+   "license": "Public domain",
+   "covers": [
+    "gutenberg-s",
+    "gutenberg-t",
+    "gutenberg-q",
+    "gutenberg-r",
+    "gutenberg-u",
+    "gutenberg-v",
+    "gutenberg-g",
+    "gutenberg-h",
+    "gutenberg-b",
+    "gutenberg-cdef",
+    "gutenberg-l",
+    "gutenberg-n",
+    "gutenberg-pr",
+    "gutenberg-ps",
+    "gutenberg-pz"
+   ]
+  },
+  {
+   "id": "wikibooks-maxi",
+   "title": "Wikibooks (with images)",
+   "category": "books",
+   "description": "Open textbooks and manuals, including many on programming, cooking and science.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "wikibooks_en_all",
+     "flavour": "maxi"
+    }
+   ],
+   "license": "CC BY-SA",
+   "group": "wikibooks",
+   "covers": [
+    "wikibooks-nopic"
+   ]
+  },
+  {
+   "id": "wikibooks-nopic",
+   "title": "Wikibooks (text only)",
+   "category": "books",
+   "description": "Open textbooks and manuals, without images.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "wikibooks_en_all",
+     "flavour": "nopic"
+    }
+   ],
+   "license": "CC BY-SA",
+   "group": "wikibooks"
+  },
+  {
+   "id": "libretexts-science",
+   "title": "LibreTexts science textbooks",
+   "category": "learning",
+   "description": "College textbooks in physics, chemistry, biology, engineering, mathematics and geosciences.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "libretexts.org_en_phys"
+    },
+    {
+     "kiwix": "libretexts.org_en_chem"
+    },
+    {
+     "kiwix": "libretexts.org_en_bio"
+    },
+    {
+     "kiwix": "libretexts.org_en_eng"
+    },
+    {
+     "kiwix": "libretexts.org_en_math"
+    },
+    {
+     "kiwix": "libretexts.org_en_geo"
+    },
+    {
+     "kiwix": "libretexts.org_en_stats"
+    }
+   ],
+   "license": "CC BY-NC-SA",
+   "tags": [
+    "essential"
+   ]
+  },
+  {
+   "id": "libretexts-k12",
+   "title": "LibreTexts K-12 & workforce",
+   "category": "learning",
+   "description": "School-level textbooks and vocational training material.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "libretexts.org_en_k12"
+    },
+    {
+     "kiwix": "libretexts.org_en_workforce"
+    }
+   ],
+   "license": "CC BY-NC-SA"
+  },
+  {
+   "id": "libretexts-humanities",
+   "title": "LibreTexts humanities & social science",
+   "category": "learning",
+   "description": "Textbooks in humanities, social sciences and business.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "libretexts.org_en_human"
+    },
+    {
+     "kiwix": "libretexts.org_en_socialsci"
+    },
+    {
+     "kiwix": "libretexts.org_en_biz"
+    }
+   ],
+   "license": "CC BY-NC-SA"
+  },
+  {
+   "id": "wikiversity",
+   "title": "Wikiversity",
+   "category": "learning",
+   "description": "Open learning materials and courses.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "wikiversity_en_all",
+     "flavour": "nopic"
+    }
+   ],
+   "license": "CC BY-SA"
+  },
+  {
+   "id": "phet",
+   "title": "PhET interactive simulations",
+   "category": "learning",
+   "description": "Interactive physics, chemistry and math simulations from the University of Colorado.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "phet_en_all"
+    }
+   ],
+   "license": "CC BY"
+  },
+  {
+   "id": "crashcourse",
+   "title": "CrashCourse videos",
+   "category": "learning",
+   "description": "Hundreds of short educational videos across science and humanities. Large.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "crashcourse_en_all"
+    }
+   ],
+   "license": "CC BY-NC-SA"
+  },
+  {
+   "id": "qa-home",
+   "title": "Q&A: home, garden & outdoors",
+   "category": "qa",
+   "description": "Home improvement (DIY), gardening, cooking, the great outdoors, sustainable living, homebrewing, woodworking, lifehacks.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "diy.stackexchange.com_en_all"
+    },
+    {
+     "kiwix": "gardening.stackexchange.com_en_all"
+    },
+    {
+     "kiwix": "cooking.stackexchange.com_en_all"
+    },
+    {
+     "kiwix": "outdoors.stackexchange.com_en_all"
+    },
+    {
+     "kiwix": "sustainability.stackexchange.com_en_all"
+    },
+    {
+     "kiwix": "homebrew.stackexchange.com_en_all"
+    },
+    {
+     "kiwix": "woodworking.stackexchange.com_en_all"
+    },
+    {
+     "kiwix": "lifehacks.stackexchange.com_en_all"
+    }
+   ],
+   "license": "CC BY-SA",
+   "tags": [
+    "essential"
+   ]
+  },
+  {
+   "id": "qa-repair",
+   "title": "Q&A: vehicles, radio & making",
+   "category": "qa",
+   "description": "Motor vehicle mechanics, bicycles, amateur radio, engineering, Arduino and Raspberry Pi.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "mechanics.stackexchange.com_en_all"
+    },
+    {
+     "kiwix": "bicycles.stackexchange.com_en_all"
+    },
+    {
+     "kiwix": "ham.stackexchange.com_en_all"
+    },
+    {
+     "kiwix": "engineering.stackexchange.com_en_all"
+    },
+    {
+     "kiwix": "arduino.stackexchange.com_en_all"
+    },
+    {
+     "kiwix": "raspberrypi.stackexchange.com_en_all"
+    }
+   ],
+   "license": "CC BY-SA"
+  },
+  {
+   "id": "qa-electronics",
+   "title": "Q&A: electronics",
+   "category": "qa",
+   "description": "Electrical engineering and electronics: circuits, power, solar, batteries.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "electronics.stackexchange.com_en_all"
+    }
+   ],
+   "license": "CC BY-SA"
+  },
+  {
+   "id": "qa-science",
+   "title": "Q&A: science",
+   "category": "qa",
+   "description": "Physics, chemistry, biology, earth science, astronomy and medical sciences.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "physics.stackexchange.com_en_all"
+    },
+    {
+     "kiwix": "chemistry.stackexchange.com_en_all"
+    },
+    {
+     "kiwix": "biology.stackexchange.com_en_all"
+    },
+    {
+     "kiwix": "earthscience.stackexchange.com_en_all"
+    },
+    {
+     "kiwix": "astronomy.stackexchange.com_en_all"
+    },
+    {
+     "kiwix": "medicalsciences.stackexchange.com_en_all"
+    }
+   ],
+   "license": "CC BY-SA"
+  },
+  {
+   "id": "qa-math",
+   "title": "Q&A: mathematics",
+   "category": "qa",
+   "description": "Mathematics Stack Exchange.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "math.stackexchange.com_en_all"
+    }
+   ],
+   "license": "CC BY-SA"
+  },
+  {
+   "id": "devdocs",
+   "title": "Programming documentation (DevDocs)",
+   "category": "computing",
+   "description": "Official reference docs for Python, JavaScript, TypeScript, Node, Go, Rust, C, C++, Bash, Git, HTML, CSS, SQLite, PostgreSQL, Docker, NumPy, pandas, Lua, man pages and more.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "devdocs_en_python"
+    },
+    {
+     "kiwix": "devdocs_en_javascript"
+    },
+    {
+     "kiwix": "devdocs_en_typescript"
+    },
+    {
+     "kiwix": "devdocs_en_node"
+    },
+    {
+     "kiwix": "devdocs_en_go"
+    },
+    {
+     "kiwix": "devdocs_en_rust"
+    },
+    {
+     "kiwix": "devdocs_en_c"
+    },
+    {
+     "kiwix": "devdocs_en_cpp"
+    },
+    {
+     "kiwix": "devdocs_en_bash"
+    },
+    {
+     "kiwix": "devdocs_en_git"
+    },
+    {
+     "kiwix": "devdocs_en_html"
+    },
+    {
+     "kiwix": "devdocs_en_css"
+    },
+    {
+     "kiwix": "devdocs_en_sqlite"
+    },
+    {
+     "kiwix": "devdocs_en_postgresql"
+    },
+    {
+     "kiwix": "devdocs_en_docker"
+    },
+    {
+     "kiwix": "devdocs_en_nginx"
+    },
+    {
+     "kiwix": "devdocs_en_numpy"
+    },
+    {
+     "kiwix": "devdocs_en_pandas"
+    },
+    {
+     "kiwix": "devdocs_en_lua"
+    },
+    {
+     "kiwix": "devdocs_en_ruby"
+    },
+    {
+     "kiwix": "devdocs_en_php"
+    },
+    {
+     "kiwix": "devdocs_en_react"
+    },
+    {
+     "kiwix": "devdocs_en_kotlin"
+    },
+    {
+     "kiwix": "devdocs_en_cmake"
+    },
+    {
+     "kiwix": "devdocs_en_markdown"
+    },
+    {
+     "kiwix": "devdocs_en_man"
+    }
+   ],
+   "license": "Various open licenses",
+   "tags": [
+    "essential"
+   ]
+  },
+  {
+   "id": "qa-computing",
+   "title": "Q&A: Linux & sysadmin",
+   "category": "computing",
+   "description": "Unix & Linux, Ask Ubuntu, Super User, Server Fault and Computer Science Stack Exchange.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "unix.stackexchange.com_en_all"
+    },
+    {
+     "kiwix": "askubuntu.com_en_all"
+    },
+    {
+     "kiwix": "superuser.com_en_all"
+    },
+    {
+     "kiwix": "serverfault.com_en_all"
+    },
+    {
+     "kiwix": "cs.stackexchange.com_en_all"
+    }
+   ],
+   "license": "CC BY-SA"
+  },
+  {
+   "id": "qa-security",
+   "title": "Q&A: security & networking",
+   "category": "computing",
+   "description": "Information Security, Cryptography and Network Engineering Stack Exchange.",
+   "kind": "zim",
+   "license": "CC BY-SA",
+   "sources": [
+    {
+     "kiwix": "security.stackexchange.com_en_all"
+    },
+    {
+     "kiwix": "crypto.stackexchange.com_en_all"
+    },
+    {
+     "kiwix": "networkengineering.stackexchange.com_en_all"
+    }
+   ]
+  },
+  {
+   "id": "stackoverflow",
+   "title": "Stack Overflow",
+   "category": "computing",
+   "description": "Every Stack Overflow question and answer. Very large.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "stackoverflow.com_en_all"
+    }
+   ],
+   "license": "CC BY-SA"
+  },
+  {
+   "id": "docs-survival-manuals",
+   "title": "Survival manuals (PDF)",
+   "category": "survival",
+   "description": "US Army Survival manual (ATP 3-50.21) and Nuclear War Survival Skills.",
+   "kind": "file",
+   "license": "Original 1979 ORNL text public domain; Kearny's 1986 additions copyright Cresson H. Kearny, reproducible without permission if reproduced full-scale with the copyright notice; electronic edition; Public domain",
+   "sources": [
+    {
+     "url": "https://www.oism.org/nwss/nwss.pdf",
+     "name": "Nuclear War Survival Skills.pdf",
+     "size": 73531186,
+     "sha256": "bc5fc754411dba9531c040d7177cf33706533d2771dfb82d1b92c9a8e99e9f7d"
+    },
+    {
+     "url": "https://armypubs.army.mil/epubs/DR_pubs/DR_a/pdf/web/ARN12086_ATP%203-50x21%20FINAL%20WEB%202.pdf",
+     "name": "ATP 3-50.21 Survival.pdf",
+     "size": 23772309,
+     "sha256": "440035273e6e2ddab5f6ba8b79a4b0d5c901f3804538998381b343092512a813"
+    }
+   ]
+  },
+  {
+   "id": "docs-field-medicine",
+   "title": "Field medicine manuals (PDF)",
+   "category": "medical",
+   "description": "US Army First Aid (ATP 4-02.11), the Special Forces Medical Handbook, and The Ship's Medicine Chest (medical care with no doctor available).",
+   "kind": "file",
+   "license": "Public domain",
+   "sources": [
+    {
+     "url": "https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN46159-ATP_4-02.11-000-WEB-1.pdf",
+     "name": "ATP 4-02.11 First Aid.pdf",
+     "size": 12665561,
+     "sha256": "a4a0650f5bb14c1c7163b9b1e9f08bcc012fb3fe49ea4432f0ccaffb9af86542"
+    },
+    {
+     "url": "https://archive.org/download/ST_31-91B_Special_Forces_Medical_Handbook/ST_31-91B_Special_Forces_Medical_Handbook.pdf",
+     "name": "Special Forces Medical Handbook (ST 31-91B).pdf",
+     "size": 21045404,
+     "sha256": "49307594d9f43cd9c8a783754fc27f7b1ebdb96ab64a0fa27e3a08411130647b"
+    },
+    {
+     "url": "https://archive.org/download/gov.law.usphs.ships.2003/usphs.ships.2003.pdf",
+     "name": "The Ship's Medicine Chest and Medical Aid at Sea.pdf",
+     "size": 4164123,
+     "sha256": "261edcaaa2fb1ae830665b19e4b0122e1ff16a7cec704d0e1dead3f0f815290d"
+    }
+   ]
+  },
+  {
+   "id": "docs-home-canning",
+   "title": "USDA Complete Guide to Home Canning (PDF)",
+   "category": "practical",
+   "description": "The official USDA guide to safely canning fruit, tomatoes, vegetables, meat, pickles and jams.",
+   "kind": "file",
+   "license": "Public domain",
+   "sources": [
+    {
+     "url": "https://nchfp.uga.edu/papers/guide/INTRO_HomeCanrev0715.pdf",
+     "name": "USDA Complete Guide to Home Canning - Introduction.pdf",
+     "size": 467339,
+     "sha256": "c1683833cb4546858445c787f02bb4027710760bbff08c7e1b54889bf5521568"
+    },
+    {
+     "url": "https://nchfp.uga.edu/papers/guide/GUIDE01_HomeCan_rev0715.pdf",
+     "name": "USDA Complete Guide to Home Canning - Guide 1 - Principles of Home Canning.pdf",
+     "size": 3794234,
+     "sha256": "60d1e1a74a9fe61c19e6f5312a76d291905a8ca51b28d0def04c677294416d86"
+    },
+    {
+     "url": "https://nchfp.uga.edu/papers/guide/GUIDE02_HomeCan_rev0715.pdf",
+     "name": "USDA Complete Guide to Home Canning - Guide 2 - Selecting, Preparing, and Canning Fruit and Fruit Products.pdf",
+     "size": 1098841,
+     "sha256": "5f6918678e1410b72f9f87d652ebab2f5f5d39f3806db676399e5c785be0b58e"
+    },
+    {
+     "url": "https://nchfp.uga.edu/papers/guide/GUIDE03_HomeCan_rev0715.pdf",
+     "name": "USDA Complete Guide to Home Canning - Guide 3 - Selecting, Preparing, and Canning Tomatoes and Tomato Products.pdf",
+     "size": 976490,
+     "sha256": "6f8d166be89c7260964bfa4746fae72e79164f19a712672b0c1aa3bb902d18ff"
+    },
+    {
+     "url": "https://nchfp.uga.edu/papers/guide/GUIDE04_HomeCan_rev0715.pdf",
+     "name": "USDA Complete Guide to Home Canning - Guide 4 - Selecting, Preparing, and Canning Vegetables and Vegetable Products.pdf",
+     "size": 2013613,
+     "sha256": "bb1d6ccce65146b5caad8bdaf766424c702119a90aa834b25269816da165641f"
+    },
+    {
+     "url": "https://nchfp.uga.edu/papers/guide/GUIDE05_HomeCan_rev0715.pdf",
+     "name": "USDA Complete Guide to Home Canning - Guide 5 - Preparing and Canning Poultry, Red Meats, and Seafoods.pdf",
+     "size": 1356485,
+     "sha256": "bffe17ee5a99d5b3393894b811508cbe797d30685b1b91d13496d7a768b589b7"
+    },
+    {
+     "url": "https://nchfp.uga.edu/papers/guide/GUIDE06_HomeCan_rev0715.pdf",
+     "name": "USDA Complete Guide to Home Canning - Guide 6 - Preparing and Canning Fermented Foods and Pickled Vegetables.pdf",
+     "size": 3173534,
+     "sha256": "fa4be9f7ac718801178f4f04efa169d74b8c64757d35aa29aa8226fbdaeee4bf"
+    },
+    {
+     "url": "https://nchfp.uga.edu/papers/guide/GUIDE07_HomeCan_rev0715.pdf",
+     "name": "USDA Complete Guide to Home Canning - Guide 7 - Preparing and Canning Jams and Jellies.pdf",
+     "size": 1300368,
+     "sha256": "6023faf9ea45f8e20078c54c5d273a7717ce17c66eba57a18f363ba54021e411"
+    }
+   ]
+  },
+  {
+   "id": "docs-energy",
+   "title": "Energy & electricity books (PDF)",
+   "category": "practical",
+   "description": "Lessons In Electric Circuits (all 6 volumes), Sustainable Energy – Without the Hot Air, and two Sandia/DOE guides to wiring and sizing solar and small renewable systems.",
+   "kind": "file",
+   "license": "CC BY 1.0; CC BY-NC-SA 2.0 UK; Public domain",
+   "sources": [
+    {
+     "url": "http://www.inference.org.uk/sustainable/book/tex/sewtha.pdf",
+     "name": "Sustainable Energy - Without the Hot Air.pdf",
+     "size": 14576102,
+     "sha256": "ade22462ddf3f1caa32b2f641b583db7282f95f4b6ef7501d2394a9ddb64745c"
+    },
+    {
+     "url": "https://www.ibiblio.org/kuphaldt/electricCircuits/DC/DC.pdf",
+     "name": "Lessons In Electric Circuits - Volume I - DC.pdf",
+     "size": 4504703,
+     "sha256": "b49dc6038ef2e2988c30e8920451b076602f54c959c5f56949d7fad6f08bf3f0"
+    },
+    {
+     "url": "https://www.ibiblio.org/kuphaldt/electricCircuits/AC/AC.pdf",
+     "name": "Lessons In Electric Circuits - Volume II - AC.pdf",
+     "size": 4554561,
+     "sha256": "8db75ca8236796eeb329b12fb531b71c807bbdcb2435a8199a149f611c814437"
+    },
+    {
+     "url": "https://www.ibiblio.org/kuphaldt/electricCircuits/Semi/SEMI.pdf",
+     "name": "Lessons In Electric Circuits - Volume III - Semiconductors.pdf",
+     "size": 4189478,
+     "sha256": "6734b64b5eb916da5641218dbd2fac32f233b9714a11e3c1485f779782b537f1"
+    },
+    {
+     "url": "https://www.ibiblio.org/kuphaldt/electricCircuits/Digital/DIGI.pdf",
+     "name": "Lessons In Electric Circuits - Volume IV - Digital.pdf",
+     "size": 3664633,
+     "sha256": "4a75a1f85a2d1396e8ad0cb806474435661c7c01457f9852cb75df92412fd247"
+    },
+    {
+     "url": "https://www.ibiblio.org/kuphaldt/electricCircuits/Ref/REF.pdf",
+     "name": "Lessons In Electric Circuits - Volume V - Reference.pdf",
+     "size": 1056675,
+     "sha256": "60e749c4f3e53ad066e69aca3ffdc77f50640d5e730f3547e60167edd4d0b1ed"
+    },
+    {
+     "url": "https://www.ibiblio.org/kuphaldt/electricCircuits/Exper/EXP.pdf",
+     "name": "Lessons In Electric Circuits - Volume VI - Experiments.pdf",
+     "size": 4024856,
+     "sha256": "c1ff11ddeed336cad5c842b572cab638943b4fa26af4933682373feb01dfd7bc"
+    },
+    {
+     "url": "https://www.osti.gov/servlets/purl/808812",
+     "name": "Photovoltaic Power Systems and the National Electrical Code.pdf",
+     "size": 16031978,
+     "sha256": "904882a8800d590682ba34d48f671db89c24d17668bff321ddbb10997f39d39f"
+    },
+    {
+     "url": "https://www.osti.gov/servlets/purl/1599703",
+     "name": "Sizing Small-Scale Renewable Energy Systems.pdf",
+     "size": 15883770,
+     "sha256": "58bd6efd76487728d37bcc66e0cce2e43e2c0153f8d45d8939a6ae829dad94fb"
+    }
+   ]
+  },
+  {
+   "id": "docs-homestead",
+   "title": "Gardening & livestock manuals (PDF)",
+   "category": "practical",
+   "description": "Virginia Extension Gardener Handbook plus Peace Corps manuals on intensive vegetable gardening, poultry and rabbits.",
+   "kind": "file",
+   "license": "CC BY-NC-SA 4.0; Public domain",
+   "sources": [
+    {
+     "url": "https://vtechworks.lib.vt.edu/server/api/core/bitstreams/cbf7b15a-0e19-4a9b-8b76-a608bf28d179/content",
+     "name": "Virginia Cooperative Extension Gardener Handbook.pdf",
+     "size": 19221137,
+     "sha256": "3f64255dca347e6b4d2df49c3a240c32f907a0f8e202639a6076284dde8cbbb0"
+    },
+    {
+     "url": "https://files.peacecorps.gov/documents/R0025-Intensive-Vegetable-Gardening.pdf",
+     "name": "Intensive Vegetable Gardening.pdf",
+     "size": 4629096,
+     "sha256": "473da0db754e40087d4d221ca6a2dddc7c7f1bf462a6ad092444231f46b28122"
+    },
+    {
+     "url": "https://files.peacecorps.gov/documents/M0011-Practical-Poultry-Raising.pdf",
+     "name": "Practical Poultry Raising.pdf",
+     "size": 8053695,
+     "sha256": "b32cf43fd6fb2af6f1aa8866905b22c915536c48250722c667dc6ae4dce51fea"
+    },
+    {
+     "url": "https://files.peacecorps.gov/documents/R0041-Complete-Handbook-Backyard-Rabbit-Production.pdf",
+     "name": "Backyard Rabbit Production.pdf",
+     "size": 10273187,
+     "sha256": "e3e0e3dfd8ca01cf087e867600af96824d603eecaeeaa9c108ceb4f0cc0ebb68"
+    }
+   ]
+  },
+  {
+   "id": "docs-openstax",
+   "title": "OpenStax textbooks (PDF)",
+   "category": "learning",
+   "description": "College textbooks: Physics, Chemistry, Biology, Anatomy & Physiology, and Microbiology.",
+   "kind": "file",
+   "license": "CC BY-NC-SA 4.0",
+   "sources": [
+    {
+     "url": "https://assets.openstax.org/oscms-prodcms/media/documents/college-physics-2e_-_WEB.pdf",
+     "name": "OpenStax College Physics 2e.pdf",
+     "size": 263463256,
+     "sha256": "a052d9fae2a90e135a74d70c001a78bb49b83280be58191e108d5de577699bb6"
+    },
+    {
+     "url": "https://assets.openstax.org/oscms-prodcms/media/documents/chemistry-2e_-_WEB.pdf",
+     "name": "OpenStax Chemistry 2e.pdf",
+     "size": 217794376,
+     "sha256": "fd89db1b8a1fee06b8ad3e8982f4f4b34bde4e93654a4ce28b724f8c0efe98d6"
+    },
+    {
+     "url": "https://assets.openstax.org/oscms-prodcms/media/documents/Biology-2e_-_WEB.pdf",
+     "name": "OpenStax Biology 2e.pdf",
+     "size": 401298122,
+     "sha256": "4d1f413fd779f114838cdaeab7859dcb2922ca7529230d3bfd7d36a77b4e27b6"
+    },
+    {
+     "url": "https://assets.openstax.org/oscms-prodcms/media/documents/anatomy-and-physiology-2e_-_WEB.pdf",
+     "name": "OpenStax Anatomy and Physiology 2e.pdf",
+     "size": 476335014,
+     "sha256": "aa2e577b2083c343f4d57b38f00dd935dd2d98befdb38c0f368d72d636d0ff46"
+    },
+    {
+     "url": "https://assets.openstax.org/oscms-prodcms/media/documents/microbiology_-_WEB.pdf",
+     "name": "OpenStax Microbiology.pdf",
+     "size": 332873038,
+     "sha256": "e3dd075104421429b41493171eb9380312610b68843bff07c3cdf6e9ecfc1751"
+    }
+   ]
+  },
+  {
+   "id": "docs-programming",
+   "title": "Programming books (PDF)",
+   "category": "computing",
+   "description": "Structure and Interpretation of Computer Programs, Think Python, Pro Git, and The Linux Command Line.",
+   "kind": "file",
+   "license": "CC BY-NC 3.0; CC BY-NC-ND 3.0 US; CC BY-NC-SA 3.0; CC BY-SA 4.0",
+   "sources": [
+    {
+     "url": "https://github.com/progit/progit2/releases/download/2.1.450/progit.pdf",
+     "name": "Pro Git.pdf",
+     "size": 18847129,
+     "sha256": "403f4051cdca2c585361d85f6e87d5dd87d8c544fc91dced007711babe81e8ef"
+    },
+    {
+     "url": "https://github.com/sarabander/sicp-pdf/raw/e38710644816e9deeb64d29a4381b4353ecdd34b/sicp.pdf",
+     "name": "Structure and Interpretation of Computer Programs.pdf",
+     "size": 7416886,
+     "sha256": "08709a87567d8311d6fd29c4f4a5386801153e71450e628c4a5a5d7e85feda8b"
+    },
+    {
+     "url": "https://greenteapress.com/thinkpython2/thinkpython2.pdf",
+     "name": "Think Python.pdf",
+     "size": 907689,
+     "sha256": "6033000bac3f9268ad75ee041bf8e5d9a3bc8a33bb156399cbd014918cb59f94"
+    },
+    {
+     "url": "https://downloads.sourceforge.net/project/linuxcommand/TLCL/25.12/TLCL-25.12A.pdf",
+     "name": "The Linux Command Line.pdf",
+     "size": 6519800,
+     "sha256": "c6c564db237ea1d5f5758c5a0df5d8c804041ef483585259687d04d9ecf2cd05"
+    }
+   ]
+  },
+  {
+   "id": "llm-small",
+   "title": "Small assistant (Qwen 3.5 4B)",
+   "category": "ai",
+   "description": "Fast and light. Runs on any Apple Silicon Mac with 8 GB+ memory. Can look at photos.",
+   "kind": "model",
+   "license": "Apache-2.0",
+   "sources": [
+    {
+     "url": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf",
+     "name": "Qwen3.5-4B-Q4_K_M.gguf",
+     "role": "weights",
+     "size": 2740937888,
+     "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"
+    },
+    {
+     "url": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/main/mmproj-F16.gguf",
+     "name": "mmproj.gguf",
+     "role": "mmproj",
+     "size": 672423616,
+     "sha256": "cd88edcf8d031894960bb0c9c5b9b7e1fea6ebee02b9f7ce925a00d12891f864"
+    }
+   ],
+   "model": {
+    "minRamGB": 8,
+    "context": 16384,
+    "vision": true,
+    "params": "4B",
+    "notes": ""
+   }
+  },
+  {
+   "id": "llm-medium",
+   "title": "Medium assistant (Qwen 3.5 9B)",
+   "category": "ai",
+   "description": "A good balance of speed and quality for Macs with 16 GB+ memory. Can look at photos.",
+   "kind": "model",
+   "license": "Apache-2.0",
+   "sources": [
+    {
+     "url": "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/main/Qwen3.5-9B-Q4_K_M.gguf",
+     "name": "Qwen3.5-9B-Q4_K_M.gguf",
+     "role": "weights",
+     "size": 5680522464,
+     "sha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8"
+    },
+    {
+     "url": "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/main/mmproj-F16.gguf",
+     "name": "mmproj.gguf",
+     "role": "mmproj",
+     "size": 918166080,
+     "sha256": "f70dc3509053962b0d0d3ee8a7eacebf5d60aa560cad78254ae8698516ae029f"
+    }
+   ],
+   "model": {
+    "minRamGB": 16,
+    "context": 32768,
+    "vision": true,
+    "params": "9B",
+    "notes": ""
+   }
+  },
+  {
+   "id": "llm-gemma-12b",
+   "title": "Medium assistant (Gemma 4 12B)",
+   "category": "ai",
+   "description": "Google's open model; strong at writing and explanation. 16 GB+ memory. Can look at photos.",
+   "kind": "model",
+   "license": "Apache-2.0",
+   "sources": [
+    {
+     "url": "https://huggingface.co/unsloth/gemma-4-12b-it-GGUF/resolve/main/gemma-4-12b-it-Q4_K_M.gguf",
+     "name": "gemma-4-12b-it-Q4_K_M.gguf",
+     "role": "weights",
+     "size": 7121861440,
+     "sha256": "0a270ec9fe6b34f4a0d33992b6135117b484ebc4766ab76b51d4ae8c457e4c42"
+    },
+    {
+     "url": "https://huggingface.co/unsloth/gemma-4-12b-it-GGUF/resolve/main/mmproj-F16.gguf",
+     "name": "mmproj.gguf",
+     "role": "mmproj",
+     "size": 175115840,
+     "sha256": "91f086971e56d7a7d8d39e271873fccdb49541bd259d6e02c401a4f1cb7a219e"
+    }
+   ],
+   "model": {
+    "minRamGB": 16,
+    "context": 32768,
+    "vision": true,
+    "params": "12B",
+    "notes": ""
+   }
+  },
+  {
+   "id": "llm-large",
+   "title": "Large assistant (Gemma 4 26B MoE)",
+   "category": "ai",
+   "description": "Much smarter, still quick thanks to its mixture-of-experts design. 32 GB+ memory. Can look at photos.",
+   "kind": "model",
+   "license": "Apache-2.0",
+   "sources": [
+    {
+     "url": "https://huggingface.co/unsloth/gemma-4-26B-A4B-it-GGUF/resolve/main/gemma-4-26B-A4B-it-UD-Q4_K_M.gguf",
+     "name": "gemma-4-26B-A4B-it-UD-Q4_K_M.gguf",
+     "role": "weights",
+     "size": 16947541728,
+     "sha256": "f2c28b3dc4776931ac6f879e11f203dec637ea0f14267a86ec8f6165f63f293f"
+    },
+    {
+     "url": "https://huggingface.co/unsloth/gemma-4-26B-A4B-it-GGUF/resolve/main/mmproj-F16.gguf",
+     "name": "mmproj.gguf",
+     "role": "mmproj",
+     "size": 1193058784,
+     "sha256": "418a6d8723067cd712235facbbc5cba6c8fbbd413fc1292d2aace5a027d5a42f"
+    }
+   ],
+   "model": {
+    "minRamGB": 32,
+    "context": 32768,
+    "vision": true,
+    "params": "26B (4B active)",
+    "notes": ""
+   }
+  },
+  {
+   "id": "llm-xl",
+   "title": "Extra-large assistant (Qwen 3.6 35B MoE)",
+   "category": "ai",
+   "description": "The most capable option here. 48 GB+ memory recommended. Can look at photos.",
+   "kind": "model",
+   "license": "Apache-2.0",
+   "sources": [
+    {
+     "url": "https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF/resolve/main/Qwen3.6-35B-A3B-UD-Q4_K_M.gguf",
+     "name": "Qwen3.6-35B-A3B-UD-Q4_K_M.gguf",
+     "role": "weights",
+     "size": 22134528992,
+     "sha256": "ac0e2c1189e055faa36eff361580e79c5bd6f8e76bffb4ce547f167d53e31a61"
+    },
+    {
+     "url": "https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF/resolve/main/mmproj-F16.gguf",
+     "name": "mmproj.gguf",
+     "role": "mmproj",
+     "size": 899283680,
+     "sha256": "8971ee4f331ff0a4c609374f32984b3d4e6dc086c0aa35f1d637fad1829e887f"
+    }
+   ],
+   "model": {
+    "minRamGB": 48,
+    "context": 65536,
+    "vision": true,
+    "params": "35B (3B active)",
+    "notes": ""
+   }
+  },
+  {
+   "id": "tool-kiwix",
+   "title": "Kiwix server",
+   "category": "system",
+   "description": "Serves and searches ZIM archives.",
+   "kind": "tool",
+   "required": true,
+   "license": "GPL-3.0",
+   "sources": [
+    {
+     "dirlist": "https://download.kiwix.org/release/kiwix-tools/",
+     "asset": "^kiwix-tools_macos-arm64-[0-9.]+\\.tar\\.gz$",
+     "platform": "darwin-arm64",
+     "size": 10300000
+    },
+    {
+     "dirlist": "https://download.kiwix.org/release/kiwix-tools/",
+     "asset": "^kiwix-tools_macos-x86_64-[0-9.]+\\.tar\\.gz$",
+     "platform": "darwin-amd64",
+     "size": 11000000
+    }
+   ]
+  },
+  {
+   "id": "tool-llama",
+   "title": "llama.cpp server",
+   "category": "system",
+   "description": "Runs AI models locally on the Mac's GPU.",
+   "kind": "tool",
+   "required": true,
+   "license": "MIT",
+   "sources": [
+    {
+     "github": "ggml-org/llama.cpp",
+     "asset": "^llama-b[0-9]+-bin-macos-arm64\\.tar\\.gz$",
+     "platform": "darwin-arm64",
+     "size": 30000000
+    },
+    {
+     "github": "ggml-org/llama.cpp",
+     "asset": "^llama-b[0-9]+-bin-macos-x64\\.tar\\.gz$",
+     "platform": "darwin-amd64",
+     "size": 30000000
+    }
+   ]
+  }
+ ],
+ "presets": [
+  {
+   "id": "pocket",
+   "title": "Pocket",
+   "description": "Fits a 64 GB USB stick. The essentials: Wikipedia's top million articles, US maps, medicine, survival guides, farming and technology books, and a small AI assistant.",
+   "budget": 60000000000,
+   "items": [
+    "wikipedia-top1m",
+    "maps-usa",
+    "wikivoyage-nopic",
+    "wikimed-maxi",
+    "medlineplus",
+    "military-medicine",
+    "zimgit-medicine",
+    "cdc-travel",
+    "post-disaster",
+    "water-treatment",
+    "food-preparation",
+    "knots",
+    "howto-without-power",
+    "ready-gov",
+    "appropedia",
+    "energypedia",
+    "lowtech-magazine",
+    "gutenberg-s",
+    "gutenberg-r",
+    "qa-home",
+    "qa-repair",
+    "devdocs",
+    "llm-small",
+    "docs-survival-manuals",
+    "docs-field-medicine",
+    "docs-home-canning",
+    "docs-energy",
+    "docs-homestead",
+    "docs-programming",
+    "qa-security",
+    "gardenology",
+    "places-peaks",
+    "places-valleys",
+    "places-springs",
+    "places-hot-springs",
+    "places-trailheads",
+    "places-lands",
+    "places-camping",
+    "places-huts",
+    "places-stores",
+    "places-health",
+    "places-grocery",
+    "places-restrooms"
+   ]
+  },
+  {
+   "id": "standard",
+   "title": "Standard",
+   "description": "Fits a 256 GB drive. All of Wikipedia (text), dictionary, US maps, full medical shelf, repair guides, the practical Gutenberg shelves plus classic literature, textbooks, Q&A and two AI models.",
+   "budget": 240000000000,
+   "items": [
+    "wikipedia-nopic",
+    "wiktionary",
+    "wikivoyage-maxi",
+    "factbook",
+    "maps-usa",
+    "wikimed-maxi",
+    "medlineplus",
+    "military-medicine",
+    "zimgit-medicine",
+    "cdc-travel",
+    "mdwiki",
+    "libretexts-med",
+    "post-disaster",
+    "water-treatment",
+    "food-preparation",
+    "knots",
+    "howto-without-power",
+    "ready-gov",
+    "ifixit",
+    "appropedia",
+    "energypedia",
+    "lowtech-magazine",
+    "gutenberg-s",
+    "gutenberg-t",
+    "gutenberg-q",
+    "gutenberg-r",
+    "gutenberg-u",
+    "gutenberg-v",
+    "gutenberg-g",
+    "gutenberg-pr",
+    "gutenberg-ps",
+    "wikibooks-nopic",
+    "libretexts-science",
+    "libretexts-k12",
+    "phet",
+    "qa-home",
+    "qa-repair",
+    "qa-electronics",
+    "qa-science",
+    "devdocs",
+    "qa-computing",
+    "llm-small",
+    "llm-medium",
+    "docs-survival-manuals",
+    "docs-field-medicine",
+    "docs-home-canning",
+    "docs-energy",
+    "docs-homestead",
+    "docs-programming",
+    "docs-openstax",
+    "qa-security",
+    "gardenology",
+    "places-peaks",
+    "places-valleys",
+    "places-springs",
+    "places-water",
+    "places-hot-springs",
+    "places-trails",
+    "places-trailheads",
+    "places-lands",
+    "terrain-us",
+    "places-camping",
+    "places-huts",
+    "places-climbing",
+    "places-mtb",
+    "places-offroad",
+    "places-stores",
+    "places-health",
+    "places-grocery",
+    "places-restrooms"
+   ]
+  },
+  {
+   "id": "complete",
+   "title": "Complete",
+   "description": "Fits a 1 TB drive. Wikipedia with images, North America maps, the entire English Gutenberg library, Survivor Library, Stack Overflow, every textbook set and four AI models.",
+   "budget": 930000000000,
+   "items": [
+    "wikipedia-maxi",
+    "wiktionary",
+    "wikivoyage-maxi",
+    "wikisource-maxi",
+    "factbook",
+    "maps-north-america",
+    "osm-wiki",
+    "wikimed-maxi",
+    "medlineplus",
+    "military-medicine",
+    "zimgit-medicine",
+    "cdc-travel",
+    "mdwiki",
+    "libretexts-med",
+    "post-disaster",
+    "water-treatment",
+    "food-preparation",
+    "knots",
+    "howto-without-power",
+    "ready-gov",
+    "survivor-library",
+    "ifixit",
+    "appropedia",
+    "energypedia",
+    "lowtech-magazine",
+    "gutenberg-all",
+    "wikibooks-maxi",
+    "libretexts-science",
+    "libretexts-k12",
+    "libretexts-humanities",
+    "wikiversity",
+    "phet",
+    "crashcourse",
+    "qa-home",
+    "qa-repair",
+    "qa-electronics",
+    "qa-science",
+    "qa-math",
+    "devdocs",
+    "qa-computing",
+    "stackoverflow",
+    "llm-small",
+    "llm-medium",
+    "llm-large",
+    "llm-xl",
+    "docs-survival-manuals",
+    "docs-field-medicine",
+    "docs-home-canning",
+    "docs-energy",
+    "docs-homestead",
+    "docs-programming",
+    "docs-openstax",
+    "qa-security",
+    "gardenology",
+    "places-peaks",
+    "places-valleys",
+    "places-springs",
+    "places-water",
+    "places-hot-springs",
+    "places-trails",
+    "places-trailheads",
+    "places-lands",
+    "terrain-us",
+    "places-camping",
+    "places-huts",
+    "places-climbing",
+    "places-mtb",
+    "places-offroad",
+    "places-stores",
+    "places-health",
+    "places-grocery",
+    "places-restrooms"
+   ]
+  }
+ ]
+}

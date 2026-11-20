@@ -1,0 +1,514 @@
+{
+"_comment": "Search terms that mean the same thing but share no words. The first phrase is the form archives usually use.",
+"groups": [
+[
+"myocardial infarction",
+"heart attack"
+],
+[
+"cardiopulmonary resuscitation",
+"cpr"
+],
+[
+"cerebrovascular accident",
+"stroke"
+],
+[
+"hypertension",
+"high blood pressure"
+],
+[
+"hypotension",
+"low blood pressure"
+],
+[
+"hypoglycemia",
+"low blood sugar"
+],
+[
+"hyperglycemia",
+"high blood sugar"
+],
+[
+"epinephrine",
+"adrenaline",
+"epipen"
+],
+[
+"acetaminophen",
+"paracetamol",
+"tylenol"
+],
+[
+"ibuprofen",
+"advil",
+"motrin"
+],
+[
+"naloxone",
+"narcan"
+],
+[
+"diphenhydramine",
+"benadryl"
+],
+[
+"loperamide",
+"imodium"
+],
+[
+"abdominal thrusts",
+"heimlich maneuver"
+],
+[
+"epistaxis",
+"nosebleed",
+"nose bleed"
+],
+[
+"fracture",
+"broken bone"
+],
+[
+"concussion",
+"head injury"
+],
+[
+"hemorrhage",
+"severe bleeding",
+"heavy bleeding"
+],
+[
+"anaphylaxis",
+"severe allergic reaction",
+"allergic shock"
+],
+[
+"oral rehydration therapy",
+"rehydration salts",
+"ors"
+],
+[
+"dehydration",
+"not enough water"
+],
+[
+"frostbite",
+"frozen fingers"
+],
+[
+"heat stroke",
+"sunstroke"
+],
+[
+"varicella",
+"chickenpox"
+],
+[
+"pertussis",
+"whooping cough"
+],
+[
+"influenza",
+"flu"
+],
+[
+"gastroenteritis",
+"stomach flu"
+],
+[
+"conjunctivitis",
+"pink eye"
+],
+[
+"otitis media",
+"ear infection"
+],
+[
+"urinary tract infection",
+"uti"
+],
+[
+"emesis",
+"vomiting"
+],
+[
+"dyspnea",
+"shortness of breath"
+],
+[
+"syncope",
+"fainting"
+],
+[
+"tetanus",
+"lockjaw"
+],
+[
+"lyme disease",
+"tick disease"
+],
+[
+"contraception",
+"birth control"
+],
+[
+"childbirth",
+"giving birth",
+"delivering a baby"
+],
+[
+"amateur radio",
+"ham radio"
+],
+[
+"citizens band radio",
+"cb radio"
+],
+[
+"family radio service",
+"walkie talkie"
+],
+[
+"two way radio",
+"walkie talkie"
+],
+[
+"personal locator beacon",
+"plb"
+],
+[
+"emergency position indicating radiobeacon",
+"epirb"
+],
+[
+"global positioning system",
+"gps"
+],
+[
+"north star",
+"polaris"
+],
+[
+"southern cross",
+"crux"
+],
+[
+"magnetic declination",
+"compass variation"
+],
+[
+"topographic map",
+"topo map"
+],
+[
+"photovoltaics",
+"solar panels",
+"solar power"
+],
+[
+"inverter",
+"dc to ac converter"
+],
+[
+"uninterruptible power supply",
+"ups battery"
+],
+[
+"lead acid battery",
+"car battery"
+],
+[
+"lithium iron phosphate",
+"lifepo4"
+],
+[
+"portable generator",
+"backup generator"
+],
+[
+"transfer switch",
+"generator switch"
+],
+[
+"portable water purification",
+"water purification",
+"purify water",
+"drinking water treatment"
+],
+[
+"water filter",
+"water filtration"
+],
+[
+"rainwater harvesting",
+"rain barrel",
+"collecting rainwater"
+],
+[
+"composting toilet",
+"dry toilet"
+],
+[
+"pit latrine",
+"outhouse"
+],
+[
+"septic tank",
+"septic system"
+],
+[
+"canning",
+"preserving food",
+"home canning"
+],
+[
+"food dehydrator",
+"drying food"
+],
+[
+"fermentation in food processing",
+"fermenting food"
+],
+[
+"hardtack",
+"ship biscuit"
+],
+[
+"permaculture",
+"sustainable gardening"
+],
+[
+"crop rotation",
+"rotating crops"
+],
+[
+"seed saving",
+"saving seeds"
+],
+[
+"raised bed",
+"raised garden"
+],
+[
+"bug out bag",
+"go bag",
+"72 hour kit"
+],
+[
+"emergency shelter",
+"survival shelter"
+],
+[
+"fire making",
+"starting a fire",
+"fire starting"
+],
+[
+"ferrocerium",
+"ferro rod",
+"fire steel"
+],
+[
+"carbon monoxide",
+"co poisoning"
+],
+[
+"tarpaulin",
+"tarp"
+],
+[
+"paracord",
+"parachute cord"
+],
+[
+"bowline",
+"rescue knot"
+],
+[
+"flashlight",
+"torch"
+],
+[
+"gasoline",
+"petrol"
+],
+[
+"kerosene",
+"paraffin"
+],
+[
+"diesel fuel",
+"diesel"
+],
+[
+"propane",
+"lpg"
+],
+[
+"aluminum",
+"aluminium"
+],
+[
+"tire",
+"tyre"
+],
+[
+"sulfur",
+"sulphur"
+],
+[
+"color",
+"colour"
+],
+[
+"organization",
+"organisation"
+],
+[
+"hemoglobin",
+"haemoglobin"
+],
+[
+"anemia",
+"anaemia"
+],
+[
+"diarrhea",
+"diarrhoea"
+],
+[
+"pediatrics",
+"paediatrics"
+],
+[
+"cellphone",
+"mobile phone"
+],
+[
+"truck",
+"lorry"
+],
+[
+"apartment",
+"flat"
+],
+[
+"elevator",
+"lift"
+],
+[
+"sidewalk",
+"pavement"
+],
+[
+"firearm",
+"gun"
+],
+[
+"ammunition",
+"ammo"
+],
+[
+"deer hunting",
+"hunting deer"
+],
+[
+"field dressing",
+"gutting game"
+],
+[
+"electromagnetic pulse",
+"emp"
+],
+[
+"nuclear fallout",
+"radiation fallout"
+],
+[
+"potassium iodide",
+"radiation pills"
+],
+[
+"tornado",
+"twister"
+],
+[
+"tsunami",
+"tidal wave"
+],
+[
+"hurricane",
+"typhoon",
+"cyclone"
+],
+[
+"earthquake",
+"quake"
+],
+[
+"wildfire",
+"forest fire",
+"bushfire"
+],
+[
+"blizzard",
+"snowstorm"
+],
+[
+"flash flood",
+"sudden flood"
+],
+[
+"power outage",
+"blackout",
+"grid down"
+],
+[
+"world war ii",
+"ww2",
+"wwii",
+"second world war"
+],
+[
+"world war i",
+"ww1",
+"wwi",
+"first world war"
+],
+[
+"united states",
+"usa",
+"america"
+],
+[
+"united kingdom",
+"uk",
+"britain"
+],
+[
+"new york city",
+"nyc"
+],
+[
+"los angeles",
+"la"
+],
+[
+"operating system",
+"os"
+],
+[
+"javascript",
+"js"
+],
+[
+"python programming language",
+"python language"
+],
+[
+"structured query language",
+"sql"
+]
+]
+}

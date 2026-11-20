@@ -1,0 +1,498 @@
+package llm
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+	"time"
+)
+
+// Library is what the agent can do with the offline archives.
+type Library interface {
+	Search(ctx context.Context, query, collection string, limit int) ([]Hit, error)
+	Read(ctx context.Context, link string) (title, text string, err error)
+	// Collections describes installed content, e.g. "medical: WikiMed, MedlinePlus".
+	Collections() map[string][]string
+	// AboutArk returns Ark's own documentation when the newest of these messages
+	// is a question about Ark, and nothing otherwise.
+	AboutArk(userMessages []string) *ArkHelp
+}
+
+type Hit struct {
+	Title, Link, Snippet, Source string
+}
+
+// ArkHelp is what the assistant needs to answer a question about Ark itself.
+type ArkHelp struct {
+	Facts string // about this particular Ark
+	Pages []HelpPage
+}
+
+type HelpPage struct {
+	Title, Link, Text string
+}
+
+type UIMessage struct {
+	Role   string   `json:"role"`
+	Text   string   `json:"text"`
+	Images []string `json:"images,omitempty"` // data: URLs
+}
+
+type Event struct {
+	Type    string   `json:"type"` // status, tool, sources, thinking, delta, done, error
+	Text    string   `json:"text,omitempty"`
+	Sources []Source `json:"sources,omitempty"`
+}
+
+type Source struct {
+	N     int    `json:"n"`
+	Title string `json:"title"`
+	Link  string `json:"link"`
+	Book  string `json:"book"`
+}
+
+type chatMsg struct {
+	Role       string     `json:"role"`
+	Content    any        `json:"content"`
+	ToolCalls  []toolCall `json:"tool_calls,omitempty"`
+	ToolCallID string     `json:"tool_call_id,omitempty"`
+}
+
+type toolCall struct {
+	Index    int    `json:"index"`
+	ID       string `json:"id"`
+	Type     string `json:"type"`
+	Function struct {
+		Name      string `json:"name"`
+		Arguments string `json:"arguments"`
+	} `json:"function"`
+}
+
+const maxToolRounds = 6
+const readChunk = 6000
+
+const answerNow = "You have used all your searches. Answer my question now from what you found, without calling any tools. If you didn't find it, say so plainly."
+const noAnswer = "I couldn't find an answer to that in the library. Try asking with different words, or search the library directly."
+
+// toolMarkup begins text a model meant as a tool call. It must never reach the
+// person reading the answer.
+var toolMarkup = []string{"<tool_call>", "</tool_call>", "<|tool_call>", "<function=", "<tool_response>"}
+
+// replyFilter removes tool markup from a reply as it streams in. Text that might
+// be the start of markup is held back until the next piece settles it.
+type replyFilter struct {
+	held    string
+	stopped bool
+}
+
+func (f *replyFilter) write(s string) string {
+	if f.stopped {
+		return ""
+	}
+	s = f.held + s
+	f.held = ""
+	cut := -1
+	for _, m := range toolMarkup {
+		if i := strings.Index(s, m); i >= 0 && (cut < 0 || i < cut) {
+			cut = i
+		}
+	}
+	if cut >= 0 {
+		f.stopped = true
+		return s[:cut]
+	}
+	for i := max(0, len(s)-12); i < len(s); i++ {
+		for _, m := range toolMarkup {
+			if strings.HasPrefix(m, s[i:]) {
+				f.held = s[i:]
+				return s[:i]
+			}
+		}
+	}
+	return s
+}
+
+func (f *replyFilter) flush() string {
+	s := f.held
+	f.held = ""
+	return s
+}
+
+func cleanReply(s string) string {
+	var f replyFilter
+	return strings.TrimSpace(f.write(s) + f.flush())
+}
+
+func helpPrompt(lib Library, help *ArkHelp, first int) string {
+	var sb strings.Builder
+	sb.WriteString(`You are the assistant inside Ark, the offline library app the user is running right now. The user is asking about Ark itself. People sometimes type "Arc" when they mean Ark.
+
+Answer from the handbook pages below:
+- Start with the direct answer, such as "Yes".
+- Then give the concrete steps, using the names of the buttons and screens exactly as written.
+- Cite pages right after the facts they support, like [1].
+- Keep it short.
+- If the pages don't answer something, say the handbook doesn't cover it. Never guess how Ark is built or what it can do.
+- Never tell the user to contact an administrator or developer. Ark belongs to them.
+
+`)
+	if help.Facts != "" {
+		sb.WriteString("This Ark: " + help.Facts + "\n")
+	}
+	sb.WriteString("Installed topics:")
+	for cat := range lib.Collections() {
+		sb.WriteString(" " + cat + ";")
+	}
+	sb.WriteString("\n\nHandbook pages:\n")
+	for i, p := range help.Pages {
+		fmt.Fprintf(&sb, "\n[%d] %s\n%s\n", first+i, p.Title, p.Text)
+	}
+	return sb.String()
+}
+
+func systemPrompt(lib Library) string {
+	var sb strings.Builder
+	sb.WriteString("You are the assistant inside Ark, the offline library app the user is running. You run entirely on this computer with no internet access. ")
+	sb.WriteString("Today is " + time.Now().Format("January 2, 2006") + ".\n\n")
+	sb.WriteString("You have an offline library. Installed collections by topic:\n")
+	for cat, names := range lib.Collections() {
+		sb.WriteString("- " + cat + ": " + strings.Join(names, ", ") + "\n")
+	}
+	sb.WriteString(`
+How to work:
+- For any factual, practical, medical or technical question, call search_library first, then read_article on the 1-3 most promising results before answering. Try a different query if results look irrelevant.
+- Base your answer on what you read. Cite sources inline with their numbers right after the facts they support, like [1] or [2][3]. Every answer that uses the library must contain citations. Only cite numbers you were given.
+- Prefer what the sources say over your own memory when they differ.
+- If the library doesn't cover it, say so plainly, then give your best general knowledge, clearly labelled as not from the library.
+- For questions about Ark itself, search for them: Ark's handbook is part of the library. Never guess how Ark works.
+- Be concise and practical: short paragraphs, numbered steps for procedures, bullet lists for options.
+
+Safety:
+- Medical: lead with immediate actions in emergencies, give clear steps, and list warning signs that need professional care. Mention dosing only as found in sources.
+- Never say a wild plant, berry or mushroom is safe to eat based on a photo or description. Describe identifying features and dangerous look-alikes, and advise against eating anything not identified with certainty.
+- When a photo is provided, describe what you see and say how confident you are.
+`)
+	return sb.String()
+}
+
+func tools(collections []string) []map[string]any {
+	collProp := map[string]any{"type": "string", "description": "Optional: limit to one topic"}
+	if len(collections) > 0 {
+		collProp["enum"] = append([]string{"any"}, collections...)
+	}
+	return []map[string]any{
+		{"type": "function", "function": map[string]any{
+			"name":        "search_library",
+			"description": "Full-text search across the offline library (encyclopedias, medical references, survival guides, books, Q&A). Returns numbered results with snippets.",
+			"parameters": map[string]any{"type": "object", "required": []string{"query"}, "properties": map[string]any{
+				"query":      map[string]any{"type": "string", "description": "Keywords, e.g. 'treat second degree burn'"},
+				"collection": collProp,
+			}},
+		}},
+		{"type": "function", "function": map[string]any{
+			"name":        "read_article",
+			"description": "Read the text of a search result. Long articles are split into parts; request later parts if needed.",
+			"parameters": map[string]any{"type": "object", "properties": map[string]any{
+				"source": map[string]any{"type": "integer", "description": "The result number from search_library"},
+				"path":   map[string]any{"type": "string", "description": "Alternatively, a library path like /kiwix/content/... given by the user"},
+				"part":   map[string]any{"type": "integer", "description": "Part number, starting at 1"},
+			}},
+		}},
+	}
+}
+
+type session struct {
+	lib     Library
+	sources []Source
+	byLink  map[string]int
+	emit    func(Event)
+}
+
+func (s *session) addSource(h Hit) int {
+	if n, ok := s.byLink[h.Link]; ok {
+		return n
+	}
+	n := len(s.sources) + 1
+	s.sources = append(s.sources, Source{N: n, Title: h.Title, Link: h.Link, Book: h.Source})
+	s.byLink[h.Link] = n
+	return n
+}
+
+func (s *session) runTool(ctx context.Context, name, args string) string {
+	var a struct {
+		Query      string `json:"query"`
+		Collection string `json:"collection"`
+		Source     int    `json:"source"`
+		Path       string `json:"path"`
+		Part       int    `json:"part"`
+	}
+	if err := json.Unmarshal([]byte(args), &a); err != nil {
+		return "Invalid arguments: " + err.Error()
+	}
+	switch name {
+	case "search_library":
+		if a.Collection == "any" {
+			a.Collection = ""
+		}
+		s.emit(Event{Type: "tool", Text: "Searching for “" + a.Query + "”"})
+		hits, err := s.lib.Search(ctx, a.Query, a.Collection, 8)
+		if err != nil {
+			return "Search failed: " + err.Error()
+		}
+		if len(hits) == 0 {
+			return "No results. Try different or fewer keywords."
+		}
+		var sb strings.Builder
+		for _, h := range hits {
+			n := s.addSource(h)
+			fmt.Fprintf(&sb, "[%d] %s (%s)\n    %s\n", n, h.Title, h.Source, truncate(h.Snippet, 300))
+		}
+		s.emit(Event{Type: "sources", Sources: s.sources})
+		return sb.String()
+	case "read_article":
+		if a.Path != "" && a.Source == 0 && (strings.HasPrefix(a.Path, "/kiwix/") || strings.HasPrefix(a.Path, "/files/")) {
+			a.Source = s.addSource(Hit{Title: a.Path, Link: a.Path, Source: "library"})
+		}
+		if a.Source < 1 || a.Source > len(s.sources) {
+			return fmt.Sprintf("Unknown source %d. Use a number from search results.", a.Source)
+		}
+		src := s.sources[a.Source-1]
+		if a.Part < 1 {
+			a.Part = 1
+		}
+		s.emit(Event{Type: "tool", Text: "Reading “" + src.Title + "”"})
+		title, text, err := s.lib.Read(ctx, src.Link)
+		if err != nil {
+			return "Could not read: " + err.Error()
+		}
+		if title == "" {
+			title = src.Title
+		}
+		parts := (len(text) + readChunk - 1) / readChunk
+		if parts == 0 {
+			return "The article is empty."
+		}
+		if a.Part > parts {
+			a.Part = parts
+		}
+		start := (a.Part - 1) * readChunk
+		end := min(start+readChunk, len(text))
+		// Avoid splitting a UTF-8 sequence.
+		for start > 0 && start < len(text) && text[start]&0xC0 == 0x80 {
+			start--
+		}
+		for end < len(text) && text[end]&0xC0 == 0x80 {
+			end++
+		}
+		return fmt.Sprintf("[%d] %s — part %d of %d\n\n%s", a.Source, title, a.Part, parts, text[start:end])
+	}
+	return "Unknown tool " + name
+}
+
+func truncate(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	for n > 0 && s[n]&0xC0 == 0x80 {
+		n--
+	}
+	return s[:n] + "…"
+}
+
+// Chat answers the last user message, streaming events to emit.
+func (e *Engine) Chat(ctx context.Context, lib Library, modelID string, history []UIMessage, emit func(Event)) error {
+	if len(history) == 0 {
+		return fmt.Errorf("empty conversation")
+	}
+	st := e.Status()
+	if st.Unsupported != "" {
+		return errors.New(st.Unsupported)
+	}
+	if !st.Running || (modelID != "" && st.Model != modelID) {
+		emit(Event{Type: "status", Text: "Loading the AI model (this can take a minute the first time)…"})
+	}
+	base, vision, err := e.Ensure(ctx, modelID)
+	if err != nil {
+		return err
+	}
+	cols := lib.Collections()
+	var colNames []string
+	for c := range cols {
+		colNames = append(colNames, c)
+	}
+	s := &session{lib: lib, byLink: map[string]int{}, emit: emit}
+	var asked []string
+	for _, m := range history {
+		if m.Role == "user" {
+			asked = append(asked, m.Text)
+		}
+	}
+	system, rounds := systemPrompt(lib), maxToolRounds
+	fallback, direct := noAnswer, false
+	if help := lib.AboutArk(asked); help != nil && len(help.Pages) > 0 {
+		emit(Event{Type: "tool", Text: "Checking Ark's handbook"})
+		for _, p := range help.Pages {
+			s.addSource(Hit{Title: p.Title, Link: p.Link, Source: "Ark handbook"})
+		}
+		emit(Event{Type: "sources", Sources: s.sources})
+		system, rounds = helpPrompt(lib, help, 1), 0 // the answer is already here
+		fallback, direct = handbookAnswer(help.Pages[0]), true
+	}
+	msgs := []chatMsg{{Role: "system", Content: system}}
+	for i, m := range history {
+		if m.Role != "user" && m.Role != "assistant" {
+			continue
+		}
+		if m.Role == "user" && len(m.Images) > 0 && i == len(history)-1 {
+			if !vision {
+				emit(Event{Type: "status", Text: "This model can't see images; answering from your text only."})
+				msgs = append(msgs, chatMsg{Role: "user", Content: m.Text})
+				continue
+			}
+			parts := []map[string]any{{"type": "text", "text": m.Text}}
+			for _, img := range m.Images {
+				parts = append(parts, map[string]any{"type": "image_url", "image_url": map[string]string{"url": img}})
+			}
+			msgs = append(msgs, chatMsg{Role: "user", Content: parts})
+			continue
+		}
+		text := m.Text
+		if m.Role == "assistant" {
+			text = cleanReply(text)
+		}
+		msgs = append(msgs, chatMsg{Role: m.Role, Content: text})
+	}
+	toolDefs := tools(colNames)
+	for round := 0; ; round++ {
+		e.Touch()
+		useTools := round < rounds
+		if !useTools && rounds > 0 { // out of searches: without this the model keeps trying
+			msgs = append(msgs, chatMsg{Role: "user", Content: answerNow})
+		}
+		text, calls, err := e.complete(ctx, base, msgs, toolDefs, useTools, direct, emit)
+		if err != nil {
+			return err
+		}
+		if len(calls) == 0 || !useTools {
+			if strings.TrimSpace(text) == "" {
+				emit(Event{Type: "delta", Text: fallback})
+			}
+			emit(Event{Type: "done", Sources: s.sources})
+			return nil
+		}
+		msgs = append(msgs, chatMsg{Role: "assistant", Content: text, ToolCalls: calls})
+		for _, c := range calls {
+			out := s.runTool(ctx, c.Function.Name, c.Function.Arguments)
+			msgs = append(msgs, chatMsg{Role: "tool", ToolCallID: c.ID, Content: out})
+		}
+	}
+}
+
+// handbookAnswer is the reply when a model produces nothing: the page itself.
+func handbookAnswer(p HelpPage) string {
+	paras := strings.Split(p.Text, "\n")
+	return strings.Join(paras[:min(2, len(paras))], " [1]\n\n") + " [1]"
+}
+
+// complete runs one model turn. A direct turn already has what it needs, so it
+// skips the model's private reasoning, which can otherwise circle until the
+// model runs out of room without ever answering.
+func (e *Engine) complete(ctx context.Context, base string, msgs []chatMsg, toolDefs []map[string]any, useTools, direct bool, emit func(Event)) (string, []toolCall, error) {
+	body := map[string]any{
+		"messages":    msgs,
+		"stream":      true,
+		"temperature": 0.4,
+	}
+	if useTools {
+		body["tools"] = toolDefs
+	}
+	if direct {
+		body["chat_template_kwargs"] = map[string]any{"enable_thinking": false}
+		body["max_tokens"] = 900
+	}
+	b, _ := json.Marshal(body)
+	req, _ := http.NewRequestWithContext(ctx, "POST", base+"/v1/chat/completions", bytes.NewReader(b))
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return "", nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 2000))
+		return "", nil, fmt.Errorf("model error (HTTP %d): %s", resp.StatusCode, msg)
+	}
+	var text strings.Builder
+	var filter replyFilter
+	say := func(s string) {
+		if s != "" {
+			text.WriteString(s)
+			emit(Event{Type: "delta", Text: s})
+		}
+	}
+	calls := map[int]*toolCall{}
+	var order []int
+	sc := bufio.NewScanner(resp.Body)
+	sc.Buffer(make([]byte, 1<<20), 16<<20)
+	for sc.Scan() {
+		line := sc.Text()
+		if !strings.HasPrefix(line, "data:") {
+			continue
+		}
+		data := strings.TrimSpace(strings.TrimPrefix(line, "data:"))
+		if data == "[DONE]" {
+			break
+		}
+		var chunk struct {
+			Choices []struct {
+				Delta struct {
+					Content   string     `json:"content"`
+					Reasoning string     `json:"reasoning_content"`
+					ToolCalls []toolCall `json:"tool_calls"`
+				} `json:"delta"`
+			} `json:"choices"`
+		}
+		if json.Unmarshal([]byte(data), &chunk) != nil || len(chunk.Choices) == 0 {
+			continue
+		}
+		d := chunk.Choices[0].Delta
+		if d.Reasoning != "" {
+			emit(Event{Type: "thinking", Text: d.Reasoning})
+		}
+		say(filter.write(d.Content))
+		for _, tc := range d.ToolCalls {
+			c, ok := calls[tc.Index]
+			if !ok {
+				c = &toolCall{Index: tc.Index, Type: "function"}
+				calls[tc.Index] = c
+				order = append(order, tc.Index)
+			}
+			if tc.ID != "" {
+				c.ID = tc.ID
+			}
+			if tc.Function.Name != "" {
+				c.Function.Name = tc.Function.Name
+			}
+			c.Function.Arguments += tc.Function.Arguments
+		}
+	}
+	if err := sc.Err(); err != nil {
+		return "", nil, err
+	}
+	say(filter.flush())
+	var out []toolCall
+	for i, idx := range order {
+		c := calls[idx]
+		if c.ID == "" {
+			c.ID = fmt.Sprintf("call_%d", i)
+		}
+		out = append(out, *c)
+	}
+	return text.String(), out, nil
+}

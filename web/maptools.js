@@ -1,0 +1,723 @@
+// Map tools: trails and outdoor overlay, drawing markers and paths that can
+// follow trails and roads, saved maps in folders, and a USB GPS receiver.
+// Everything is drawn with the map viewer's own engine; nothing is added to it.
+"use strict";
+
+const MAP_COLORS = ["#d9480f", "#1f6fd1", "#1b8a4b", "#9b3fc4", "#c2277a", "#0f8b8d", "#5b6472", "#b8860b"];
+const FOLLOW_MODES = [["straight", "Straight lines"], ["trail", "Follow trails"], ["walk", "Follow streets on foot"], ["drive", "Follow roads by car"]];
+
+function haversineKm(a, b) {
+  const r = Math.PI / 180, x = Math.sin((b[0] - a[0]) * r / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin((b[1] - a[1]) * r / 2) ** 2;
+  return 12742 * Math.asin(Math.min(1, Math.sqrt(x)));
+}
+function fmtMinutes(minutes) {
+  if (!minutes) return "";
+  const h = Math.floor(minutes / 60), m = Math.round(minutes % 60);
+  return h ? `${h} h${m ? ` ${m} min` : ""}` : `${m} min`;
+}
+const lineOf = pts => ({ type: "LineString", coordinates: pts.map(p => [p[1], p[0]]) });
+const ptOf = p => ({ type: "Point", coordinates: [p[1], p[0]] });
+function circleOf(center, meters) {
+  const out = [], lat = center[0] * Math.PI / 180;
+  for (let i = 0; i <= 48; i++) {
+    const a = i / 48 * 2 * Math.PI, dy = meters * Math.cos(a) / 111320, dx = meters * Math.sin(a) / (111320 * Math.cos(lat));
+    out.push([center[1] + dx, center[0] + dy]);
+  }
+  return { type: "Polygon", coordinates: [out] };
+}
+
+// mapTools adds the tools to a map screen. host is the element holding the map.
+function mapTools({ view, book, host, local }) {
+  let items = [], folders = [], tool = null, draft = null, gps = null, gpsTimer = 0, follow = false, recording = null, firstFix = true;
+  const openFolders = new Set(JSON.parse(localStorage.getItem("ark.mapOpenFolders") || "[]"));
+  host.insertAdjacentHTML("beforeend", `<div class="map-tools" role="toolbar" aria-label="Map tools">
+      ${local ? `<button id="tgps" title="Where am I? (USB GPS receiver)" aria-label="Where am I">${ic("locate")}</button>` : ""}
+      <button id="tlay" title="Layers: choose what the map shows, highlight it, or fade the rest" aria-label="Layers">${ic("layers")}</button>
+      ${local ? `<button id="tmark" title="Add a marker" aria-label="Add a marker">${ic("pin")}</button>
+      <button id="tpath" title="Draw a path or route" aria-label="Draw a path">${ic("route")}</button>
+      <button id="tmine" title="My maps" aria-label="My maps">${ic("folder")}</button>` : ""}</div>
+    <div class="map-mine" id="tpanel" data-resize="left" data-resize-key="map-mine" data-resize-min="240" data-resize-max="70%" data-resize-label="Drag to change the width of My maps" hidden></div>
+    <div class="map-mine map-layers" id="tlayers" data-resize="left" data-resize-key="map-layers" data-resize-min="280" data-resize-max="70%" data-resize-label="Drag to change the width of Layers" hidden></div>
+    <div class="map-bottom"><div class="map-gps" id="tgpsbox" hidden></div><div class="map-draw" id="tdraw" hidden></div><div class="map-draw map-profile" id="tprof" hidden></div><div class="map-draw map-place" id="tplace" hidden></div></div>`);
+  const $t = s => host.querySelector(s);
+  const btn = { gps: $t("#tgps"), lay: $t("#tlay"), mark: $t("#tmark"), path: $t("#tpath"), mine: $t("#tmine") };
+  const panel = $t("#tpanel"), bar = $t("#tdraw"), gpsBox = $t("#tgpsbox"), placeCard = $t("#tplace"), profBox = $t("#tprof"), layPanel = $t("#tlayers");
+  const map = () => view.map();
+  // The viewer runs in its own frame, and its workers only accept that frame's objects.
+  const own = x => { const w = map()?.getContainer().ownerDocument.defaultView; return w ? w.JSON.parse(JSON.stringify(x)) : x; };
+
+  // --- layers inside the viewer ---
+  function textFont(m) {
+    for (const l of m.getStyle().layers) if (l.type === "symbol" && Array.isArray(l.layout?.["text-font"])) return l.layout["text-font"];
+    return ["Noto Sans Regular"];
+  }
+  function addLayers() {
+    const m = map();
+    if (!m || m.getSource("ark-items")) return;
+    const dark = isDark(), font = textFont(m), halo = dark ? "#1d1c1a" : "#ffffff", ink = dark ? "#f2efe8" : "#2a2824";
+    const trail = dark ? "#ff9f6b" : "#b23a12";
+    if (m.getSource("openmaptiles")) {
+      const vis = "visible";
+      m.addLayer(own({ id: "ark-trails", type: "line", source: "openmaptiles", "source-layer": "transportation", minzoom: 11,
+        filter: ["match", ["get", "class"], ["path", "track"], true, false], layout: { visibility: vis, "line-cap": "round" },
+        paint: { "line-color": ["match", ["get", "class"], "track", dark ? "#d9b38c" : "#8a5a2b", trail], "line-dasharray": [2, 1.4],
+          "line-width": ["interpolate", ["linear"], ["zoom"], 11, 0.9, 14, 1.8, 17, 3], "line-opacity": 0.95 } }));
+      m.addLayer(own({ id: "ark-trail-names", type: "symbol", source: "openmaptiles", "source-layer": "transportation_name", minzoom: 12.5,
+        filter: ["match", ["get", "class"], ["path", "track"], true, false],
+        layout: { visibility: vis, "symbol-placement": "line", "text-field": ["get", "name"], "text-font": font, "text-size": 11, "symbol-spacing": 300 },
+        paint: { "text-color": trail, "text-halo-color": halo, "text-halo-width": 1.6 } }));
+      m.addLayer(own({ id: "ark-peaks", type: "circle", source: "openmaptiles", "source-layer": "mountain_peak", minzoom: 9,
+        filter: ["match", ["get", "class"], ["peak", "volcano"], true, false], layout: { visibility: vis },
+        paint: { "circle-radius": 3, "circle-color": dark ? "#e0c9a6" : "#6b4a2b", "circle-stroke-color": halo, "circle-stroke-width": 1 } }));
+      m.addLayer(own({ id: "ark-peak-names", type: "symbol", source: "openmaptiles", "source-layer": "mountain_peak", minzoom: 10,
+        filter: ["match", ["get", "class"], ["peak", "volcano"], true, false],
+        layout: { visibility: vis, "text-field": ["case", ["has", "ele_ft"], ["concat", ["get", "name"], "\n", ["to-string", ["get", "ele_ft"]], " ft"], ["get", "name"]],
+          "text-font": font, "text-size": 11, "text-offset": [0, 0.9], "text-anchor": "top" },
+        paint: { "text-color": dark ? "#e0c9a6" : "#5a3d22", "text-halo-color": halo, "text-halo-width": 1.4 } }));
+      const outdoor = ["camp_site", "caravan_site", "shelter", "wilderness_hut", "alpine_hut", "drinking_water", "spring", "water_point", "toilets", "viewpoint", "waterfall", "hot_spring"];
+      const color = ["match", ["get", "subclass"], ["drinking_water", "spring", "water_point", "waterfall", "hot_spring"], "#1f6fd1", ["camp_site", "caravan_site"], "#1b8a4b",
+        ["shelter", "wilderness_hut", "alpine_hut"], "#8a5a2b", "viewpoint", "#9b3fc4", "#5b6472"];
+      m.addLayer(own({ id: "ark-outdoor", type: "circle", source: "openmaptiles", "source-layer": "poi", minzoom: 12,
+        filter: ["match", ["get", "subclass"], outdoor, true, false], layout: { visibility: vis },
+        paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 2.5, 16, 5], "circle-color": color, "circle-stroke-color": halo, "circle-stroke-width": 1.2 } }));
+      m.addLayer(own({ id: "ark-outdoor-names", type: "symbol", source: "openmaptiles", "source-layer": "poi", minzoom: 14,
+        filter: ["match", ["get", "subclass"], outdoor, true, false],
+        layout: { visibility: vis, "text-font": font, "text-size": 10.5, "text-offset": [0, 0.8], "text-anchor": "top", "text-optional": true,
+          "text-field": ["coalesce", ["get", "name"], ["match", ["get", "subclass"], ["drinking_water", "water_point"], "Water", "spring", "Spring", "toilets", "Toilet", "shelter", "Shelter", ["camp_site"], "Campsite", ""]] },
+        paint: { "text-color": color, "text-halo-color": halo, "text-halo-width": 1.4 } }));
+    }
+    for (const id of ["ark-items", "ark-draft", "ark-gps", "ark-places", "ark-articles", "ark-lands"]) m.addSource(id, own({ type: "geojson", data: { type: "FeatureCollection", features: [] } }));
+    // Public lands: a light wash with an outline, colored by who manages them.
+    // Wilderness, drawn over the land it lies in, gets a dashed outline.
+    const landVis = "visible";
+    const landColor = ["match", ["get", "group"], "forest", "#2f8f46", "park", "#1b6e5a", "blm", "#c79a1b", "refuge", "#2a7fb8", "wild", "#7a3fb0",
+      "state", "#4f9d69", "tribe", "#9a6a3c", "closed", "#9a4b4b", "local", "#6aa84f", "#6f7b6a"];
+    m.addLayer(own({ id: "ark-lands-fill", type: "fill", source: "ark-lands", filter: ["all", ["==", ["geometry-type"], "Polygon"], ["!=", ["get", "group"], "wild"]],
+      layout: { visibility: landVis }, paint: { "fill-color": landColor, "fill-opacity": dark ? 0.16 : 0.13 } }));
+    m.addLayer(own({ id: "ark-lands-line", type: "line", source: "ark-lands", filter: ["==", ["geometry-type"], "Polygon"], layout: { visibility: landVis, "line-join": "round" },
+      paint: { "line-color": landColor, "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.6, 12, 1.6], "line-opacity": 0.8,
+        "line-dasharray": ["case", ["==", ["get", "group"], "wild"], ["literal", [2, 1.5]], ["literal", [1, 0]]] } }));
+    m.addLayer(own({ id: "ark-lands-name", type: "symbol", source: "ark-lands", minzoom: 6, filter: ["==", ["geometry-type"], "Point"],
+      layout: { visibility: landVis, "text-field": ["get", "label"], "text-font": font, "text-size": ["interpolate", ["linear"], ["zoom"], 6, 10, 12, 12], "text-optional": true,
+        "text-max-width": 9, "symbol-sort-key": ["-", 0, ["get", "acres"]], "text-letter-spacing": 0.02 },
+      paint: { "text-color": landColor, "text-halo-color": halo, "text-halo-width": 1.6, "text-opacity": 0.9 } }));
+    // Places from installed places sets, colored by what they are.
+    const placeColor = ["match", ["get", "group"], "water", "#1f6fd1", "land", dark ? "#d9b38c" : "#7a5230", "camp", "#1b8a4b", "hut", "#c2410c", "trail", "#b23a12", "climb", "#9b3fc4",
+      "store", dark ? "#3fb8b9" : "#0f7173", "food", dark ? "#69c97a" : "#2b8a3e", "health", dark ? "#ff8787" : "#c92a2a", "toilet", "#c2277a", "#5b6472"];
+    // Stores and restrooms show whether or not the outdoors are.
+    const service = ["in", ["get", "group"], ["literal", SERVICE_GROUPS]];
+    m.addLayer(own({ id: "ark-places-dot", type: "circle", source: "ark-places", filter: ["!", service],
+      paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 2.5, 14, 5], "circle-color": placeColor, "circle-stroke-color": halo, "circle-stroke-width": 1.2 } }));
+    m.addLayer(own({ id: "ark-places-name", type: "symbol", source: "ark-places", minzoom: 9, filter: ["!", service], layout: {
+      "text-field": ["get", "name"], "text-font": font, "text-size": 10.5, "text-offset": [0, 0.75], "text-anchor": "top", "text-optional": true, "symbol-sort-key": ["-", 0, ["get", "rank"]] },
+      paint: { "text-color": placeColor, "text-halo-color": halo, "text-halo-width": 1.5 } }));
+    m.addLayer(own({ id: "ark-services-dot", type: "circle", source: "ark-places", filter: service,
+      paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 2, 16, 4.5], "circle-color": placeColor, "circle-stroke-color": halo, "circle-stroke-width": 1 } }));
+    m.addLayer(own({ id: "ark-services-name", type: "symbol", source: "ark-places", minzoom: 14.5, filter: service,
+      layout: { "text-field": ["get", "name"], "text-font": font, "text-size": 10, "text-offset": [0, 0.7], "text-anchor": "top", "text-optional": true, "symbol-sort-key": ["-", 0, ["get", "rank"]] },
+      paint: { "text-color": placeColor, "text-halo-color": halo, "text-halo-width": 1.4 } }));
+    // Places that have an article: towns, landmarks, mountains, from installed encyclopedias.
+    const artColor = dark ? "#9db4ff" : "#3451b2";
+    m.addLayer(own({ id: "ark-articles-dot", type: "circle", source: "ark-articles",
+      paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, 3, 14, 5.5], "circle-color": artColor, "circle-stroke-color": halo, "circle-stroke-width": 1.5 } }));
+    m.addLayer(own({ id: "ark-articles-name", type: "symbol", source: "ark-articles", minzoom: 8, layout: {
+      "text-field": ["get", "name"], "text-font": font, "text-size": 11, "text-offset": [0, 0.8], "text-anchor": "top", "text-optional": true, "symbol-sort-key": ["-", 0, ["get", "rank"]] },
+      paint: { "text-color": artColor, "text-halo-color": halo, "text-halo-width": 1.6 } }));
+    m.addLayer(own({ id: "ark-gps-area", type: "fill", source: "ark-gps", filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": "#1f6fd1", "fill-opacity": 0.13 } }));
+    m.addLayer(own({ id: "ark-gps-track", type: "line", source: "ark-gps", filter: ["==", ["geometry-type"], "LineString"], paint: { "line-color": "#1f6fd1", "line-width": 3, "line-opacity": 0.7 } }));
+    m.addLayer(own({ id: "ark-gps-dot", type: "circle", source: "ark-gps", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 7, "circle-color": "#1f6fd1", "circle-stroke-color": "#fff", "circle-stroke-width": 2.5 } }));
+    m.addLayer(own({ id: "ark-items-line", type: "line", source: "ark-items", filter: ["==", ["geometry-type"], "LineString"], layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": ["get", "color"], "line-width": ["interpolate", ["linear"], ["zoom"], 8, 2.5, 15, 5], "line-opacity": 0.85 } }));
+    m.addLayer(own({ id: "ark-items-line-name", type: "symbol", source: "ark-items", filter: ["==", ["geometry-type"], "LineString"], minzoom: 11,
+      layout: { "symbol-placement": "line", "text-field": ["get", "title"], "text-font": font, "text-size": 12, "symbol-spacing": 400 },
+      paint: { "text-color": ["get", "color"], "text-halo-color": halo, "text-halo-width": 2 } }));
+    m.addLayer(own({ id: "ark-items-point", type: "circle", source: "ark-items", filter: ["==", ["geometry-type"], "Point"],
+      paint: { "circle-radius": 7, "circle-color": ["get", "color"], "circle-stroke-color": "#fff", "circle-stroke-width": 2 } }));
+    m.addLayer(own({ id: "ark-items-point-name", type: "symbol", source: "ark-items", filter: ["==", ["geometry-type"], "Point"],
+      layout: { "text-field": ["get", "title"], "text-font": font, "text-size": 12, "text-offset": [0, 1], "text-anchor": "top", "text-optional": true },
+      paint: { "text-color": ink, "text-halo-color": halo, "text-halo-width": 1.8 } }));
+    m.addLayer(own({ id: "ark-draft-line", type: "line", source: "ark-draft", filter: ["==", ["geometry-type"], "LineString"], layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": ["coalesce", ["get", "color"], "#d9480f"], "line-width": 4, "line-dasharray": ["case", ["get", "gap"], ["literal", [1, 1.5]], ["literal", [1, 0]]] } }));
+    m.addLayer(own({ id: "ark-draft-point", type: "circle", source: "ark-draft", filter: ["==", ["geometry-type"], "Point"],
+      paint: { "circle-radius": 5, "circle-color": "#fff", "circle-stroke-color": "#d9480f", "circle-stroke-width": 2.5 } }));
+    m.addSource("ark-probe", own({ type: "geojson", data: { type: "FeatureCollection", features: [] } }));
+    m.addLayer(own({ id: "ark-probe", type: "circle", source: "ark-probe", paint: { "circle-radius": 6, "circle-color": "#d9480f", "circle-stroke-color": "#fff", "circle-stroke-width": 2.5 } }));
+    layers.attach();
+    drawItems(); drawDraft(); drawGPS(); loadPlaces(); loadArticles(); loadLands();
+    if (!m._arkPlaces) { m._arkPlaces = true; m.on("moveend", () => { clearTimeout(placesTimer); placesTimer = setTimeout(() => { loadPlaces(); loadArticles(); loadLands(); layers.loadContours(); }, 250); }); }
+  }
+  // Fetches the places in view; the server decides which matter at this zoom.
+  let placesTimer = 0, placesRun = 0;
+  const PLACE_GROUPS = { water: "Spring Hot spring Lake Reservoir Stream Waterfall Rapids Swamp Glacier", land: "Peak Range Ridge Cliff Rock pillar Arch Crater Lava field Valley Canyon Pass Basin Flat Bench Plain Arroyo Slope",
+    camp: "Campground Camping area Dispersed camping", hut: "Hut Cabin Fire lookout", trail: "Trail Trailhead Mountain bike trail Mountain bike area Off-road route Off-road area", climb: "Climbing area",
+    food: "Grocery Convenience store Coffee General store Fast food Restaurant Liquor store Farmers market Specialty food Food store Butcher Bakery Seafood market Produce market Water store",
+    health: "Clinic Pharmacy Hospital Emergency room Urgent care Community health center",
+    store: "Gas station Hardware Electronics Phone store Outdoor store Auto parts Car repair Farm supply Bank Post office Lodging Library Propane Pet store Veterinarian EV charging Clothing Bus station Laundry",
+    toilet: "Toilet" };
+  const SERVICE_GROUPS = ["store", "food", "health", "toilet"];
+  const groupOf = t => Object.keys(PLACE_GROUPS).find(g => ` ${PLACE_GROUPS[g]} `.includes(` ${t} `)) || "other";
+  async function loadPlaces() {
+    const m = map(); if (!m) return;
+    const id = ++placesRun;
+    if (m.getZoom() < 8) { setData("ark-places", []); return; }
+    const b = m.getBounds();
+    const r = await fetch(`/api/places/view?${new URLSearchParams({ bbox: [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(x => x.toFixed(5)).join(","), zoom: m.getZoom().toFixed(1) })}`).then(x => x.json()).catch(() => null);
+    if (id !== placesRun || !r?.places) return;
+    setData("ark-places", r.places.map(p => ({ type: "Feature", properties: { name: p.name, type: p.type, source: p.source, lat: p.lat, lon: p.lon, group: groupOf(p.type), rank: p.rank || 0 }, geometry: ptOf([p.lat, p.lon]) })));
+  }
+  // Articles about places in view. The button shows only when an installed
+  // encyclopedia has places with coordinates.
+  let articlesRun = 0;
+  const shortTitle = t => t.replace(/ \([^)]*\)$/, "").replace(/, [^,]+$/, "");
+  async function loadArticles() {
+    const m = map(); if (!m) return;
+    const id = ++articlesRun;
+    if (!layers.shown("articles")) { setData("ark-articles", []); return; }
+    const b = m.getBounds();
+    const r = await fetch(`/api/map/articles?${new URLSearchParams({ bbox: [Math.max(b.getSouth(), -85), Math.max(b.getWest(), -180), Math.min(b.getNorth(), 85), Math.min(b.getEast(), 180)].map(x => x.toFixed(5)).join(","), zoom: m.getZoom().toFixed(1) })}`).then(x => x.json()).catch(() => null);
+    if (id !== articlesRun || !r) return;
+    layers.setAvailable("articles", r.available);
+    setData("ark-articles", (r.articles || []).map(a => ({ type: "Feature", properties: { name: shortTitle(a.title), title: a.title, link: a.link, source: a.source, lat: a.lat, lon: a.lon, rank: a.rank || 0 }, geometry: ptOf([a.lat, a.lon]) })));
+  }
+
+  // Public lands in view. The button shows only when a lands file is installed.
+  let landsRun = 0, landsAvailable = false;
+  const LAND_GROUPS = { forest: ["National Forest", "National Grassland", "Forest Service land"], park: ["National Park", "National Monument", "National Recreation Area", "National Seashore", "National Lakeshore", "National Park Service land"],
+    blm: ["BLM land", "National Conservation Area"], refuge: ["National Wildlife Refuge", "Fish and Wildlife Service land"], wild: ["Wilderness"],
+    state: ["State Park", "State Forest", "State Wildlife Area", "State Recreation Area", "State Conservation Area", "State Trust Land", "State land"],
+    tribe: ["Tribal land"], closed: ["Military land"], local: ["Local Park", "Local Recreation Area", "Local Conservation Area", "County land", "Regional park"] };
+  const landGroup = k => Object.keys(LAND_GROUPS).find(g => LAND_GROUPS[g].includes(k)) || "other";
+  // Big areas are named by what they are: "BLM land" says more than a field office's name.
+  const landLabel = (name, kind) => kind === "BLM land" ? "BLM land" : name;
+  async function loadLands() {
+    const m = map(); if (!m) return;
+    const id = ++landsRun;
+    if (!layers.shown("lands")) { setData("ark-lands", []); return; }
+    const b = m.getBounds();
+    const r = await fetch(`/api/lands/view?${new URLSearchParams({ bbox: [Math.max(b.getSouth(), -85), Math.max(b.getWest(), -180), Math.min(b.getNorth(), 85), Math.min(b.getEast(), 180)].map(x => x.toFixed(4)).join(","), zoom: m.getZoom().toFixed(1) })}`).then(x => x.json()).catch(() => null);
+    if (id !== landsRun || !r) return;
+    landsAvailable = !!r.available;
+    layers.setAvailable("lands", r.available);
+    setData("ark-lands", (r.features || []).map(f => ({ ...f, properties: { ...f.properties, group: landGroup(f.properties.kind), label: landLabel(f.properties.name, f.properties.kind) } })));
+  }
+  // What public land a point is in, innermost first: "Indian Peaks Wilderness,
+  // in Arapaho National Forest".
+  const landsAt = (lat, lon) => fetch(`/api/lands/at?${new URLSearchParams({ lat, lon })}`).then(x => x.json()).then(r => r.areas || []).catch(() => []);
+  function landNote(areas) {
+    if (!areas.length) return "";
+    const [first, ...rest] = areas;
+    const rules = areas.some(a => a.kind === "Wilderness") ? " No motor vehicles or bicycles in wilderness." : "";
+    return `${first.kind === first.name ? first.name : `${first.name} (${first.kind})`}${rest.length ? `, in ${rest.map(a => a.name).join(", in ")}` : ""}. ${first.access}.${rules}`;
+  }
+
+  // The card for something clicked on the map: a place from a places set, a
+  // place with an article, or a name the map itself shows. It finds and
+  // previews the article about it when there is one.
+  let cardRun = 0;
+  function showPlace(p) {
+    const run = ++cardRun;
+    if (!p) { placeCard.hidden = true; return; }
+    placeCard.hidden = false;
+    placeCard._p = p;
+    renderCard(p);
+    describe(p, run);
+    elevationOf(p, run);
+  }
+  // The ground's height, when the elevation source is installed.
+  const fmtHeight = m => usesMiles ? `${Math.round(m / 0.3048).toLocaleString()} ft` : `${Math.round(m).toLocaleString()} m`;
+  async function elevationOf(p, run) {
+    if (!layers.terrain() || p.elev !== undefined) return;
+    const r = await getJSON(`/api/terrain/at?${new URLSearchParams({ lat: p.lat, lon: p.lon })}`);
+    if (run !== cardRun) return;
+    p.elev = r?.known ? fmtHeight(r.meters) : "";
+    renderCard(p);
+  }
+  // An empty spot clicked while contour lines show: its height and position.
+  function pointCard(at) {
+    if (!layers.contoursShown()) return showPlace(null);
+    showPlace({ name: "This spot", type: "", source: "", lat: +at.lat.toFixed(5), lon: +at.lng.toFixed(5) });
+  }
+  function renderCard(p) {
+    const a = p.article;
+    placeCard.innerHTML = `${a?.image ? `<img class="map-place-img" src="${esc(a.image)}" alt="">` : ""}<div class="grow"><b>${esc(p.name)}</b><div class="small muted">${esc([p.type, p.source, fmtCoords(p), p.elev ? `elevation ${p.elev}` : ""].filter(Boolean).join(" · "))}</div>
+      ${p.land ? `<p class="small map-place-land">${esc(p.land)}</p>` : ""}
+      ${a?.snippet ? `<p class="map-place-lead">${esc(a.snippet)}</p>` : p.looking ? `<p class="small muted map-place-lead">Looking for an article…</p>` : ""}</div>
+      <div class="map-gps-acts">${a ? `<a class="btn small" href="${esc(resultHref({ link: a.link, title: a.title }))}">${ic("book", "sm")}${a.chain ? `About ${esc(shortTitle(a.title))}` : "Read article"}</a>` : ""}${local ? `<button class="btn small" data-p="route">${ic("route", "sm")}Route here</button><button class="btn small" data-p="save">${ic("pin", "sm")}Save</button>` : ""}<button class="btn small" data-p="copy">${ic("file", "sm")}Copy</button><button class="map-x" data-p="close" aria-label="Close">${ic("x", "sm")}</button></div>`;
+  }
+  const getJSON = u => fetch(u).then(x => x.ok ? x.json() : null).catch(() => null);
+  async function describe(p, run) {
+    if (!p.article && p.about) {
+      p.looking = true; renderCard(p);
+      const ask = chain => getJSON(`/api/map/about?${new URLSearchParams({ name: p.name, book, lat: p.lat, lon: p.lon, chain: chain ? "1" : "" })}`);
+      let r = await ask(p.about.chain);
+      if (!r?.article && p.about.thenChain && run === cardRun) r = await ask(true);
+      if (run !== cardRun) return;
+      p.looking = false;
+      if (r?.article) p.article = { ...r.article, chain: !!(p.about.chain || p.about.thenChain) && !r.article.lat };
+      renderCard(p);
+    }
+    const a = p.article;
+    if (!a || a.snippet !== undefined) return;
+    const peek = await getJSON(`/api/find/peek?${new URLSearchParams({ link: a.link, lead: "1" })}`);
+    if (run !== cardRun) return;
+    a.snippet = peek?.snippet || ""; a.image = peek?.image || "";
+    renderCard(p);
+  }
+  // What a places-set point is worth looking up: chains by name, landmarks
+  // near where they are, and not "Coffee" or "Restroom".
+  function aboutPlace(p) {
+    const g = groupOf(p.type);
+    if (g === "toilet" || p.name === p.type) return null;
+    return { chain: ["store", "food", "health"].includes(g) && !["Library", "Hospital", "Farmers market"].includes(p.type) };
+  }
+  // A label drawn by the map itself: a town, a peak, a park, a shop.
+  const MAP_LAYERS = new Set(["place", "poi", "mountain_peak", "water_name", "park", "aerodrome_label", "waterway"]);
+  const words = s => String(s || "").replace(/_/g, " ").replace(/^./, c => c.toUpperCase());
+  function mapThing(m, box, at) {
+    const layers = m.getStyle().layers.filter(l => l.type === "symbol" && !l.id.startsWith("ark-")).map(l => l.id);
+    const f = m.queryRenderedFeatures(box, { layers }).find(f => MAP_LAYERS.has(f.sourceLayer) && (f.properties["name:en"] || f.properties.name || f.properties.name_en));
+    if (!f) return null;
+    const pr = f.properties, pt = f.geometry?.type === "Point" ? f.geometry.coordinates : [at.lng, at.lat];
+    const kind = f.sourceLayer === "mountain_peak" ? words(pr.class || "Peak") : words(pr.subclass && pr.subclass !== pr.class ? pr.subclass : pr.class || f.sourceLayer);
+    return { name: pr["name:en"] || pr.name_en || pr.name, type: kind, source: "Map", lat: +pt[1].toFixed(5), lon: +pt[0].toFixed(5), about: { chain: false, thenChain: f.sourceLayer === "poi" } };
+  }
+  placeCard.addEventListener("click", async e => {
+    const a = e.target.closest("[data-p]")?.dataset.p, p = placeCard._p; if (!a || !p) return;
+    if (a === "close") showPlace(null);
+    if (a === "copy" && await copyText(fmtCoords(p))) flashCopied(e.target.closest("button"));
+    if (a === "route") { showPlace(null); routeTo({ lat: p.lat, lon: p.lon, title: p.name }); }
+    if (a === "save") { showPlace(null); editItem({ kind: "marker", title: p.name, note: [p.type, p.source].filter(Boolean).join(" · "), points: [[p.lat, p.lon]] }); }
+  });
+  function setData(id, features) { try { map()?.getSource(id)?.setData(own({ type: "FeatureCollection", features })); } catch {} }
+  function drawItems() {
+    setData("ark-items", items.filter(i => !i.hidden).map(i => ({ type: "Feature", properties: { id: i.id, title: i.title, color: i.color || MAP_COLORS[0] },
+      geometry: i.kind === "marker" ? ptOf(i.points[0]) : lineOf(i.points) })));
+  }
+
+  // --- saved items ---
+  async function load() {
+    if (!local) return;
+    const r = await api("/api/saved/map").catch(() => null);
+    if (!r) return;
+    items = r.items || []; folders = r.folders || [];
+    drawItems();
+    if (!panel.hidden) renderPanel();
+  }
+  const folderOptions = sel => `<option value="">No folder</option>${folders.map(f => `<option value="${esc(f.id)}" ${f.id === sel ? "selected" : ""}>${esc(f.name)}</option>`).join("")}<option value="+">New folder…</option>`;
+  async function editItem(it) {
+    let out = null;
+    const isNew = !it.id;
+    const ok = await modal({ title: isNew ? (it.kind === "marker" ? "Save marker" : "Save path") : "Edit", ok: "Save",
+      body: `<label class="fld">Name<input id="mi-t" value="${esc(it.title || "")}" maxlength="200"></label>
+        <label class="fld">Note<textarea id="mi-n" rows="2" maxlength="4000">${esc(it.note || "")}</textarea></label>
+        <label class="fld">Folder<select id="mi-f">${folderOptions(it.folder || localStorage.getItem("ark.mapFolder") || "")}</select></label>
+        <input id="mi-nf" placeholder="New folder name" hidden>
+        <div class="map-swatches">${MAP_COLORS.map(c => `<label><input type="radio" name="mi-c" value="${c}" ${c === (it.color || MAP_COLORS[0]) ? "checked" : ""}><span style="background:${c}"></span></label>`).join("")}</div>`,
+      onOk: r => { out = { title: $("#mi-t", r).value, note: $("#mi-n", r).value, folder: $("#mi-f", r).value, newFolder: $("#mi-nf", r).value.trim(), color: $("input[name=mi-c]:checked", r)?.value }; } });
+    if (ok !== true || !out) return null;
+    if (out.folder === "+") {
+      const f = out.newFolder ? await api("/api/saved/map/folder", { name: out.newFolder }).catch(e => (toast(e.message), null)) : null;
+      out.folder = f?.id || "";
+    }
+    localStorage.setItem("ark.mapFolder", out.folder);
+    const saved = await api("/api/saved/map/item", { ...it, title: out.title, note: out.note, folder: out.folder, color: out.color }).catch(e => (toast(e.message, 5000), null));
+    if (saved) { toast(isNew ? "Saved to My maps" : "Saved"); await load(); }
+    return saved;
+  }
+  function fitTo(points) {
+    const m = map(); if (!m || !points.length) return;
+    if (points.length === 1) { m.flyTo({ center: [points[0][1], points[0][0]], zoom: Math.max(m.getZoom(), 14), duration: 700 }); return; }
+    const lats = points.map(p => p[0]), lons = points.map(p => p[1]);
+    m.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: { top: 80, bottom: 80, left: 80, right: 380 }, maxZoom: 15, duration: 700 });
+  }
+  const itemMeta = i => i.kind === "marker" ? fmtCoords({ lat: i.points[0][0], lon: i.points[0][1] }) : fmtDistance((i.meters || 0) / 1000);
+  function renderPanel() {
+    const groups = [{ id: "", name: "Not in a folder" }, ...folders].map(f => ({ ...f, list: items.filter(i => (i.folder || "") === f.id) })).filter(g => g.id || g.list.length);
+    panel.innerHTML = `<div class="map-head"><b>My maps</b><button class="map-x" data-a="close" aria-label="Close">${ic("x", "sm")}</button></div>
+      <div class="map-body">
+        <div class="row wrap"><button class="btn small" data-a="folder">${ic("plus", "sm")}New folder</button><button class="btn small" data-a="import">${ic("download", "sm")}Import GPX</button></div>
+        ${items.length || folders.length ? groups.map(g => `<div class="mm-folder" data-folder="${esc(g.id)}">
+          <div class="mm-fhead"><input type="checkbox" data-a="fvis" ${g.list.length && g.list.some(i => !i.hidden) ? "checked" : ""} aria-label="Show on map" ${g.list.length ? "" : "disabled"}>
+            <button class="linkish grow" data-a="ftoggle">${ic(openFolders.has(g.id) || !g.id ? "chevron" : "folder", "sm")}<b>${esc(g.name)}</b> <span class="muted small">${g.list.length}</span></button>
+            ${g.id ? `<button class="map-x" data-a="fmenu" title="Folder options" aria-label="Folder options">${ic("sliders", "sm")}</button>` : ""}</div>
+          ${openFolders.has(g.id) || !g.id ? `<div class="mm-items">${g.list.map(i => `<div class="mm-item" data-id="${esc(i.id)}"><input type="checkbox" data-a="vis" ${i.hidden ? "" : "checked"} aria-label="Show on map">
+            <span class="mm-sw" style="background:${esc(i.color || MAP_COLORS[0])}"></span><button class="linkish grow" data-a="go"><span>${esc(i.title)}</span><small class="muted">${esc(itemMeta(i))}</small></button>
+            <button class="map-x" data-a="edit" title="Edit" aria-label="Edit">${ic("sliders", "sm")}</button></div>`).join("") || `<p class="muted small">Empty.</p>`}</div>` : ""}</div>`).join("")
+        : `<p class="muted small">Markers and paths you save appear here. Use ${ic("pin", "xs")} to add a marker and ${ic("route", "xs")} to draw a path that can follow trails and roads.</p>`}
+      </div>`;
+  }
+  async function folderMenu(id) {
+    const f = folders.find(x => x.id === id); if (!f) return;
+    let name = f.name;
+    const a = await modal({ title: `Folder “${f.name}”`, ok: "Rename", extra: "Delete folder", body: `<label class="fld">Name<input id="mf-n" value="${esc(f.name)}"></label>
+      <button class="btn small" id="mf-x">${ic("file", "sm")}Export as GPX</button>`, onOk: r => { name = $("#mf-n", r).value; } });
+    if (a === true) { await api("/api/saved/map/folder", { id, name }).catch(e => toast(e.message)); load(); }
+    if (a === "extra") {
+      const n = items.filter(i => i.folder === id).length;
+      const b = n ? await modal({ title: `Delete “${f.name}”?`, body: `It holds ${n} item${n === 1 ? "" : "s"}.`, ok: "Delete folder and items", extra: "Keep the items", danger: true }) : true;
+      if (b === true || b === "extra") { await api("/api/saved/map/folder/remove", { id, items: b === true }); load(); }
+    }
+  }
+  panel.addEventListener("click", async e => {
+    const el = e.target.closest("[data-a]"); if (!el) return;
+    const a = el.dataset.a, row = el.closest(".mm-item"), fold = el.closest(".mm-folder"), it = row && items.find(i => i.id === row.dataset.id);
+    if (a === "close") { panel.hidden = true; btn.mine.classList.remove("on"); }
+    else if (a === "folder") {
+      let name = "";
+      if (await modal({ title: "New folder", ok: "Create", body: `<label class="fld">Name<input id="nf-n" placeholder="Trip, Water sources…"></label>`, onOk: r => { name = $("#nf-n", r).value; } }) === true) {
+        const f = await api("/api/saved/map/folder", { name }).catch(err => (toast(err.message), null));
+        if (f) { openFolders.add(f.id); saveOpen(); load(); }
+      }
+    } else if (a === "import") {
+      toast("Choose a GPX file…");
+      const r = await api("/api/saved/map/import", {}).catch(err => (toast(err.message, 5000), null));
+      if (r?.count) { toast(`Imported ${r.count} item${r.count === 1 ? "" : "s"}`); openFolders.add(r.folder); saveOpen(); await load(); fitTo(items.filter(i => i.folder === r.folder).flatMap(i => i.points)); }
+    } else if (a === "ftoggle") { const id = fold.dataset.folder; if (!id) return; openFolders.has(id) ? openFolders.delete(id) : openFolders.add(id); saveOpen(); renderPanel(); }
+    else if (a === "fmenu") folderMenu(fold.dataset.folder);
+    else if (a === "go" && it) { if (it.hidden) await setVisible([it.id], true); fitTo(it.points); }
+    else if (a === "edit" && it) itemMenu(it);
+  });
+  panel.addEventListener("change", e => {
+    const a = e.target.dataset.a;
+    if (a === "vis") setVisible([e.target.closest(".mm-item").dataset.id], e.target.checked);
+    if (a === "fvis") { const id = e.target.closest(".mm-folder").dataset.folder; setVisible(items.filter(i => (i.folder || "") === id).map(i => i.id), e.target.checked); }
+  });
+  const saveOpen = () => localStorage.setItem("ark.mapOpenFolders", JSON.stringify([...openFolders]));
+  async function setVisible(ids, on) {
+    items.forEach(i => { if (ids.includes(i.id)) i.hidden = !on; });
+    drawItems();
+    await api("/api/saved/map/set", { ids, hidden: !on }).catch(e => toast(e.message));
+    renderPanel();
+  }
+  async function itemMenu(it) {
+    const a = await modal({ title: it.title, ok: "Edit", extra: "Delete", body: `<p class="small">${esc(itemMeta(it))}${it.note ? `<br>${esc(it.note)}` : ""}</p>
+      <div class="row wrap"><button class="btn small" id="im-x">${ic("file", "sm")}Export as GPX</button>${it.kind === "marker" ? `<button class="btn small" id="im-r">${ic("route", "sm")}Route here</button>` : ""}${it.kind === "path" && layers.terrain() ? `<button class="btn small" id="im-p">${ic("mountain", "sm")}Elevation profile</button>` : ""}</div>` });
+    if (a === true) editItem(it);
+    if (a === "extra" && await modal({ title: `Delete “${it.title}”?`, body: "This can't be undone.", ok: "Delete", danger: true }) === true) {
+      await api("/api/saved/map/remove", { ids: [it.id] }); load();
+    }
+  }
+  async function modalClick(e) {
+    if (e.target.closest("#im-x, #mf-x")) {
+      const title = $(".modal h3")?.textContent || "";
+      const it = items.find(i => i.title === title), f = folders.find(x => `Folder “${x.name}”` === title);
+      $("#modal-root").innerHTML = "";
+      toast("Choose where to save…");
+      const r = await api("/api/saved/map/export", it ? { ids: [it.id], name: it.title } : { folder: f?.id, name: f?.name }).catch(err => (toast(err.message, 5000), null));
+      if (r?.path) toast(`Saved ${r.path.split("/").pop()}`);
+    } else if (e.target.closest("#im-p")) {
+      const title = $(".modal h3")?.textContent || "", it = items.find(i => i.title === title);
+      $("#modal-root").innerHTML = "";
+      if (it) { fitTo(it.points); showProfile(it.points, it.title); }
+    } else if (e.target.closest("#im-r")) {
+      const title = $(".modal h3")?.textContent || "", it = items.find(i => i.title === title);
+      $("#modal-root").innerHTML = "";
+      if (it) routeTo({ lat: it.points[0][0], lon: it.points[0][1], title: it.title });
+    }
+  }
+
+  // --- elevation profile of a path ---
+  let profRun = 0, prof = null, profDraft = false;
+  async function showProfile(points, title, ofDraft = false) {
+    const run = ++profRun;
+    profDraft = ofDraft;
+    if (!points || points.length < 2) { profBox.hidden = true; prof = null; setData("ark-probe", []); return; }
+    profBox.hidden = false;
+    profBox.innerHTML = `<span class="small muted grow">Measuring the climb…</span><button class="map-x" data-pr="close" aria-label="Close">${ic("x", "sm")}</button>`;
+    const r = await api("/api/terrain/profile", { path: points }).catch(() => null);
+    if (run !== profRun) return;
+    const pr = r?.profile;
+    if (!pr?.points?.length) { profBox.innerHTML = `<span class="small grow">No elevation is known along this path.</span><button class="map-x" data-pr="close" aria-label="Close">${ic("x", "sm")}</button>`; return; }
+    // Distances along the path, to find where a point of the chart is on the map.
+    const along = [0];
+    for (let i = 1; i < points.length; i++) along.push(along[i - 1] + haversineKm(points[i - 1], points[i]) * 1000);
+    prof = { points, along, pr };
+    const W = 600, H = 120, pad = 2, lo = pr.low, hi = Math.max(pr.high, pr.low + 10), len = Math.max(pr.length, 1);
+    const x = d => pad + (d / len) * (W - 2 * pad), y = h => H - pad - ((h - lo) / (hi - lo)) * (H - 2 * pad - 14);
+    const line = pr.points.map(([d, h], i) => `${i ? "L" : "M"}${x(d).toFixed(1)} ${y(h).toFixed(1)}`).join("");
+    const grade = pr.length ? Math.round((pr.gain + pr.loss) / pr.length * 1000) / 10 : 0;
+    profBox.innerHTML = `<div class="prof-head"><b>${esc(title || "Elevation")}</b><span class="small muted">${fmtDistance(pr.length / 1000)} · climbs <b>${fmtHeight(pr.gain)}</b> · descends <b>${fmtHeight(pr.loss)}</b> · ${fmtHeight(pr.low)} to ${fmtHeight(pr.high)}${grade ? ` · ${grade}% average grade` : ""}${pr.covered ? "" : " · elevation not known for all of it"}</span>
+        <span class="grow"></span><button class="map-x" data-pr="close" aria-label="Close">${ic("x", "sm")}</button></div>
+      <div class="prof-chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Elevation along the path"><path class="prof-area" d="${line}L${x(len).toFixed(1)} ${H}L${x(0).toFixed(1)} ${H}Z"/><path class="prof-line" d="${line}" vector-effect="non-scaling-stroke"/><line class="prof-cursor" x1="0" x2="0" y1="0" y2="${H}" vector-effect="non-scaling-stroke" visibility="hidden"/></svg>
+        <span class="prof-y hi">${fmtHeight(pr.high)}</span><span class="prof-y lo">${fmtHeight(pr.low)}</span><span class="prof-tip small" hidden></span></div>`;
+  }
+  // Where on the map a distance along the profiled path falls.
+  function probeAt(d) {
+    const { points, along } = prof;
+    let i = along.findIndex(a => a >= d);
+    if (i <= 0) return points[i < 0 ? points.length - 1 : 0];
+    const f = (d - along[i - 1]) / Math.max(along[i] - along[i - 1], 1e-9);
+    return [points[i - 1][0] + (points[i][0] - points[i - 1][0]) * f, points[i - 1][1] + (points[i][1] - points[i - 1][1]) * f];
+  }
+  profBox.addEventListener("click", e => { if (e.target.closest("[data-pr=close]")) showProfile(null); });
+  profBox.addEventListener("mousemove", e => {
+    const svg = profBox.querySelector(".prof-chart svg"); if (!svg || !prof) return;
+    const r = svg.getBoundingClientRect(), f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), d = f * prof.pr.length;
+    const pts = prof.pr.points, k = pts.reduce((b, p, i) => Math.abs(p[0] - d) < Math.abs(pts[b][0] - d) ? i : b, 0);
+    const c = svg.querySelector(".prof-cursor"), W = svg.viewBox.baseVal.width;
+    c.setAttribute("x1", f * W); c.setAttribute("x2", f * W); c.setAttribute("visibility", "visible");
+    const tip = profBox.querySelector(".prof-tip");
+    tip.hidden = false; tip.textContent = `${fmtHeight(pts[k][1])} · ${fmtDistance(pts[k][0] / 1000)}`;
+    tip.style.left = `${Math.min(Math.max(e.clientX - r.left, 40), r.width - 40)}px`;
+    setData("ark-probe", [{ type: "Feature", properties: {}, geometry: ptOf(probeAt(d)) }]);
+  });
+  profBox.addEventListener("mouseleave", () => {
+    profBox.querySelector(".prof-cursor")?.setAttribute("visibility", "hidden");
+    const tip = profBox.querySelector(".prof-tip"); if (tip) tip.hidden = true;
+    setData("ark-probe", []);
+  });
+  const draftPoints = () => {
+    const points = [];
+    for (const s of draft?.segs || []) for (const p of s.points) if (!points.length || points.at(-1)[0] !== p[0] || points.at(-1)[1] !== p[1]) points.push(p);
+    return points;
+  };
+
+  // --- drawing ---
+  function drawDraft() {
+    if (!draft) { setData("ark-draft", []); return; }
+    const f = draft.segs.map(s => ({ type: "Feature", properties: { gap: !!s.gap, color: draft.color }, geometry: lineOf(s.points) }));
+    draft.waypoints.forEach(p => f.push({ type: "Feature", properties: {}, geometry: ptOf(p) }));
+    setData("ark-draft", f);
+  }
+  function meters() { return draft ? draft.segs.reduce((n, s) => n + s.meters, 0) : 0; }
+  function minutes() { return draft ? draft.segs.reduce((n, s) => n + (s.minutes || 0), 0) : 0; }
+  function renderBar() {
+    if (!tool) { bar.hidden = true; return; }
+    bar.hidden = false;
+    const mode = localStorage.getItem("ark.mapFollow") || "trail";
+    const select = `<select id="dmode" aria-label="How lines follow the map">${FOLLOW_MODES.map(([id, t]) => `<option value="${id}" ${id === mode ? "selected" : ""}>${t}</option>`).join("")}</select>`;
+    if (tool === "marker") {
+      bar.innerHTML = `<span class="small"><b>Click the map</b> to place a marker.</span><label class="check small"><input type="checkbox" id="dsnap" ${localStorage.getItem("ark.mapSnap") === "on" ? "checked" : ""}><span>Snap to nearest trail or road</span></label><button class="btn small" data-d="cancel">Cancel</button>`;
+      return;
+    }
+    const n = draft?.waypoints.length || 0, gaps = draft?.segs.filter(s => s.gap).length || 0;
+    bar.innerHTML = `${select}<span class="small grow">${n < 2 ? "<b>Click the map</b> to add points." : `<b>${fmtDistance(meters() / 1000)}</b>${minutes() ? ` · about ${fmtMinutes(minutes())}` : ""}${gaps ? ` · <span class="warn-text">${gaps} straight where no connection was found</span>` : ""}`}${draft?.busy ? " <span class='muted'>Finding the way…</span>" : ""}</span>
+      ${layers.terrain() && n > 1 ? `<button class="btn small" data-d="profile" title="Elevation along this path">${ic("mountain", "sm")}Elevation</button>` : ""}<button class="btn small" data-d="undo" ${n ? "" : "disabled"} title="Undo the last point">${ic("undo", "sm")}</button><button class="btn small" data-d="cancel">Cancel</button><button class="btn small primary" data-d="save" ${n > 1 ? "" : "disabled"}>Save</button>`;
+  }
+  async function leg(a, b, mode) {
+    if (mode === "straight") return { points: [a, b], meters: haversineKm(a, b) * 1000 };
+    const r = await fetch(`/api/map/route?${new URLSearchParams({ book, mode, points: `${a[0]},${a[1]};${b[0]},${b[1]}` })}`).then(x => x.json()).catch(() => null);
+    if (!r?.points) { toast(r?.error || "Couldn't work out a way there", 4000); return { points: [a, b], meters: haversineKm(a, b) * 1000, gap: true }; }
+    return { points: r.points, meters: r.meters, minutes: r.minutes, gap: !!r.gaps?.length };
+  }
+  async function addWaypoint(p) {
+    const mode = localStorage.getItem("ark.mapFollow") || "trail";
+    draft.waypoints.push(p);
+    drawDraft();
+    if (draft.waypoints.length > 1) {
+      draft.busy = true; renderBar();
+      const n = draft.waypoints.length, s = await leg(draft.waypoints[n - 2], p, mode);
+      if (draft && draft.waypoints.length === n) draft.segs.push(s);
+      if (draft) draft.busy = false;
+      if (profDraft && !profBox.hidden) showProfile(draftPoints(), "This path", true);
+    }
+    drawDraft(); renderBar();
+  }
+  async function reroute() {
+    if (!draft || draft.waypoints.length < 2) return;
+    const mode = localStorage.getItem("ark.mapFollow") || "trail", w = draft.waypoints.slice();
+    draft.busy = true; renderBar();
+    const segs = [];
+    for (let i = 1; i < w.length; i++) segs.push(await leg(w[i - 1], w[i], mode));
+    if (draft && draft.waypoints.length === w.length) { draft.segs = segs; draft.busy = false; drawDraft(); renderBar(); }
+  }
+  function setTool(t) {
+    if (tool === "path" && t !== "path" && prof) showProfile(null);
+    tool = t;
+    draft = t === "path" ? { waypoints: [], segs: [] } : null;
+    btn.mark?.classList.toggle("on", t === "marker");
+    btn.path?.classList.toggle("on", t === "path");
+    const c = map()?.getCanvas(); if (c) c.style.cursor = t ? "crosshair" : "";
+    drawDraft(); renderBar();
+  }
+  bar.addEventListener("change", e => {
+    if (e.target.id === "dmode") { localStorage.setItem("ark.mapFollow", e.target.value); reroute(); }
+    if (e.target.id === "dsnap") localStorage.setItem("ark.mapSnap", e.target.checked ? "on" : "");
+  });
+  bar.addEventListener("click", async e => {
+    const d = e.target.closest("[data-d]")?.dataset.d; if (!d) return;
+    if (d === "cancel") setTool(null);
+    if (d === "profile" && draft?.waypoints.length > 1 && !draft.busy) showProfile(draftPoints(), "This path", true);
+    if (d === "undo" && draft?.waypoints.length) { draft.waypoints.pop(); if (draft.segs.length >= draft.waypoints.length && draft.segs.length) draft.segs.pop(); drawDraft(); renderBar(); }
+    if (d === "save" && draft?.waypoints.length > 1 && !draft.busy) {
+      const points = draftPoints();
+      const saved = await editItem({ kind: "path", title: "", points, waypoints: draft.waypoints, mode: localStorage.getItem("ark.mapFollow") || "trail", meters: Math.round(meters()) });
+      if (saved) setTool(null);
+    }
+  });
+  async function mapClick(e) {
+    const p = [+e.lngLat.lat.toFixed(6), +e.lngLat.lng.toFixed(6)];
+    if (tool === "path") {
+      if (draft.end && !draft.waypoints.length) { const end = draft.end; draft.end = null; await addWaypoint(p); return addWaypoint(end); }
+      return addWaypoint(p);
+    }
+    if (tool === "marker") {
+      let at = p;
+      if (localStorage.getItem("ark.mapSnap") === "on") {
+        const s = await fetch(`/api/map/snap?${new URLSearchParams({ book, mode: "walk", lat: p[0], lon: p[1] })}`).then(x => x.json()).catch(() => null);
+        if (s?.found) at = [s.lat, s.lon];
+      }
+      setData("ark-draft", [{ type: "Feature", properties: {}, geometry: ptOf(at) }]);
+      const saved = await editItem({ kind: "marker", title: "", points: [at] });
+      setTool(null);
+      return saved;
+    }
+    if (e.originalEvent?.target?.closest?.(".ark-pin")) return; // a search result's pin has its own card
+    const m = map(), hit = m?.queryRenderedFeatures(e.point, { layers: ["ark-items-point", "ark-items-line"].filter(id => m.getLayer(id)) })[0];
+    const it = hit && items.find(i => i.id === hit.properties.id);
+    if (it) return itemMenu(it);
+    const box = [[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]];
+    // Each dot carries what its card needs, so a click never depends on a list
+    // that a reload has just replaced.
+    const ph = m?.queryRenderedFeatures(box, { layers: ["ark-articles-dot", "ark-places-dot", "ark-services-dot"].filter(id => m.getLayer(id)) })[0];
+    if (ph) {
+      const x = ph.properties;
+      if (ph.layer.id === "ark-articles-dot") return showPlace({ name: x.title, type: "Article", source: x.source, lat: x.lat, lon: x.lon, article: { link: x.link, title: x.title, source: x.source } });
+      const p = { name: x.name, type: x.type, source: x.source, lat: x.lat, lon: x.lon };
+      return showPlace({ ...p, about: aboutPlace(p) });
+    }
+    const thing = m ? mapThing(m, box, e.lngLat) : null;
+    if (thing || !layers.shown("lands") || !landsAvailable) return thing ? showPlace(thing) : pointCard(e.lngLat);
+    // Otherwise, the public land under the click, if any.
+    const run = cardRun;
+    const areas = await landsAt(+e.lngLat.lat.toFixed(5), +e.lngLat.lng.toFixed(5));
+    if (run !== cardRun) return; // something else was clicked meanwhile
+    if (!areas.length) return pointCard(e.lngLat);
+    const top = areas[0];
+    showPlace({ name: top.name, type: [top.kind, top.manager].filter(Boolean).join(" · "), source: "", lat: +e.lngLat.lat.toFixed(5), lon: +e.lngLat.lng.toFixed(5),
+      land: landNote(areas), about: top.kind === "BLM land" ? null : { chain: false } });
+  }
+  btn.mark?.addEventListener("click", () => setTool(tool === "marker" ? null : "marker"));
+  btn.path?.addEventListener("click", () => setTool(tool === "path" ? null : "path"));
+  btn.mine?.addEventListener("click", () => {
+    panel.hidden = !panel.hidden; btn.mine.classList.toggle("on", !panel.hidden);
+    if (!panel.hidden) { renderPanel(); layPanel.hidden = true; btn.lay.classList.remove("on"); }
+  });
+  btn.lay.addEventListener("click", () => {
+    layPanel.hidden = !layPanel.hidden;
+    btn.lay.classList.toggle("on", !layPanel.hidden);
+    if (!layPanel.hidden && !panel.hidden) { panel.hidden = true; btn.mine?.classList.remove("on"); }
+    layers.render();
+  });
+  layPanel.addEventListener("ark-close", () => btn.lay.classList.remove("on"));
+
+  // --- GPS ---
+  function drawGPS() {
+    const f = [];
+    if (recording?.points.length > 1) f.push({ type: "Feature", properties: {}, geometry: lineOf(recording.points) });
+    const x = gps?.fix;
+    if (x) { if (x.accuracy) f.push({ type: "Feature", properties: {}, geometry: circleOf([x.lat, x.lon], x.accuracy) }); f.push({ type: "Feature", properties: {}, geometry: ptOf([x.lat, x.lon]) }); }
+    setData("ark-gps", f);
+  }
+  // The public land at the GPS position, checked again after moving 100 m.
+  const gpsLand = { at: null, note: "" };
+  async function checkGPSLand(x) {
+    if (!landsAvailable || (gpsLand.at && haversineKm(gpsLand.at, [x.lat, x.lon]) < 0.1)) return;
+    gpsLand.at = [x.lat, x.lon];
+    const areas = await landsAt(x.lat, x.lon);
+    gpsLand.note = areas.length ? "On " + landNote(areas) : "";
+    renderGPS();
+  }
+  function renderGPS() {
+    if (!gpsTimer) { gpsBox.hidden = true; return; }
+    gpsBox.hidden = false;
+    const s = gps || { state: "searching" }, x = s.fix;
+    let body;
+    if (x) body = `<b>${esc(fmtCoords(x))}</b><span class="small muted">±${Math.round(x.accuracy || 0)} m · ${x.sats} satellites${x.alt ? ` · ${Math.round(usesMiles ? x.alt * 3.281 : x.alt).toLocaleString()} ${usesMiles ? "ft" : "m"} up` : ""}${x.speed > 1 ? ` · ${fmtDistance(x.speed)}/h` : ""}</span>${gpsLand.note ? `<span class="small">${esc(gpsLand.note)}</span>` : ""}`;
+    else if (s.state === "waiting") body = `<b>Waiting for satellites…</b><span class="small muted">${s.inView ? `${s.inView} in view. ` : ""}The receiver needs a clear view of the sky. The first fix can take a few minutes.</span>`;
+    else body = `<b>Looking for a GPS receiver…</b><span class="small muted">${esc(s.message || "Plug a USB GPS receiver into this Mac.")} Many use a USB-A plug, so a USB-C Mac needs an adapter.</span>`;
+    gpsBox.innerHTML = `<div class="grow">${body}</div><div class="map-gps-acts">${x ? `<button class="btn small" data-g="center">${ic("locate", "sm")}${follow ? "Following" : "Center"}</button>` : ""}
+      ${x && local ? `<button class="btn small" data-g="rec">${recording ? `Stop recording · ${fmtDistance(recording.meters / 1000)}` : "Record track"}</button>` : ""}
+      <button class="map-x" data-g="off" title="Turn off GPS" aria-label="Turn off GPS">${ic("x", "sm")}</button></div>`;
+  }
+  async function pollGPS() {
+    if (!host.isConnected) { clearInterval(gpsTimer); gpsTimer = 0; api("/api/gps/stop", {}).catch(() => {}); return; }
+    const s = await api("/api/gps").catch(() => null);
+    if (!s || !gpsTimer) return;
+    gps = s;
+    const x = s.fix;
+    if (x) {
+      const p = [x.lat, x.lon];
+      if (recording) {
+        const last = recording.points.at(-1);
+        if (!last || haversineKm(last, p) * 1000 > Math.max(5, x.accuracy || 0)) { if (last) recording.meters += haversineKm(last, p) * 1000; recording.points.push(p); }
+      }
+      checkGPSLand(x);
+      if (firstFix || follow) map()?.easeTo({ center: [x.lon, x.lat], zoom: firstFix ? Math.max(map().getZoom(), 15) : map().getZoom(), duration: firstFix ? 900 : 400 });
+      firstFix = false;
+    }
+    btn.gps?.classList.toggle("on", !!x);
+    btn.gps?.classList.toggle("wait", !x);
+    drawGPS(); renderGPS();
+  }
+  function gpsOn() { if (gpsTimer) return; firstFix = true; gpsTimer = setInterval(pollGPS, 1000); pollGPS(); renderGPS(); }
+  async function gpsOff() {
+    if (recording && recording.points.length > 1 && await modal({ title: "Save the recorded track?", body: `${fmtDistance(recording.meters / 1000)} recorded.`, ok: "Save", cancel: "Discard" }) === true) await saveTrack();
+    clearInterval(gpsTimer); gpsTimer = 0; gps = null; recording = null; follow = false;
+    btn.gps?.classList.remove("on", "wait");
+    api("/api/gps/stop", {}).catch(() => {});
+    drawGPS(); renderGPS();
+  }
+  async function saveTrack() {
+    const r = recording; recording = null;
+    if (r?.points.length > 1) await editItem({ kind: "path", title: `Track ${new Date().toLocaleString()}`, points: r.points, mode: "gps", meters: Math.round(r.meters) });
+  }
+  btn.gps?.addEventListener("click", () => {
+    if (!gpsTimer) return gpsOn();
+    if (gps?.fix) { follow = !follow; map()?.easeTo({ center: [gps.fix.lon, gps.fix.lat], duration: 500 }); renderGPS(); }
+  });
+  gpsBox.addEventListener("click", async e => {
+    const g = e.target.closest("[data-g]")?.dataset.g;
+    if (g === "off") gpsOff();
+    if (g === "center" && gps?.fix) { follow = !follow; map()?.easeTo({ center: [gps.fix.lon, gps.fix.lat], zoom: Math.max(map().getZoom(), 15), duration: 500 }); renderGPS(); }
+    if (g === "rec") { if (recording) await saveTrack(); else { recording = { points: gps?.fix ? [[gps.fix.lat, gps.fix.lon]] : [], meters: 0 }; } drawGPS(); renderGPS(); }
+  });
+
+  // A route to a place: from the GPS position when there is one, or from a point clicked first.
+  function routeTo(p) {
+    if (!local) return;
+    const far = gps?.fix && haversineKm([gps.fix.lat, gps.fix.lon], [p.lat, p.lon]) > 25;
+    if (far && (localStorage.getItem("ark.mapFollow") || "trail") !== "drive") localStorage.setItem("ark.mapFollow", "drive");
+    setTool("path");
+    if (gps?.fix) { draft.waypoints.push([gps.fix.lat, gps.fix.lon]); addWaypoint([p.lat, p.lon]); }
+    else { draft.end = [p.lat, p.lon]; setData("ark-draft", [{ type: "Feature", properties: {}, geometry: ptOf(draft.end) }]); toast("Click where the route should start", 5000); }
+  }
+
+  // What the Layers panel offers of Ark's own drawing.
+  const zr = (z0, a, z1, b) => ["interpolate", ["linear"], ["zoom"], z0, a, z1, b];
+  const layers = mapLayers({ map, own, local, panel: layPanel, reload: () => { loadPlaces(); loadArticles(); loadLands(); layers.loadContours(); }, overlays: [
+    { id: "outdoors", title: "Outdoor places", color: "#1b8a4b",
+      layers: ["ark-peaks", "ark-peak-names", "ark-outdoor", "ark-outdoor-names", "ark-places-dot", "ark-places-name"], kindLayers: ["ark-places-dot", "ark-places-name"],
+      kinds: [["water", "Water", "#1f6fd1"], ["land", "Peaks and land forms", "#7a5230"], ["camp", "Camping", "#1b8a4b"], ["hut", "Huts and lookouts", "#c2410c"], ["trail", "Trails and trailheads", "#b23a12"], ["climb", "Climbing", "#9b3fc4"], ["other", "Other", "#5b6472"]],
+      hi: { "ark-places-dot": { "circle-radius": zr(8, 4.5, 14, 8), "circle-stroke-width": 2 }, "ark-peaks": { "circle-radius": 5.5 }, "ark-outdoor": { "circle-radius": zr(12, 4.5, 16, 8) } } },
+    { id: "services", title: "Stores and services", color: "#0f7173", layers: ["ark-services-dot", "ark-services-name"],
+      kinds: [["food", "Groceries and food", "#2b8a3e"], ["health", "Health care", "#c92a2a"], ["store", "Stores and services", "#0f7173"], ["toilet", "Restrooms", "#c2277a"]],
+      hi: { "ark-services-dot": { "circle-radius": zr(12, 4, 16, 7), "circle-stroke-width": 1.8 } } },
+    { id: "articles", title: "Places with articles", color: "#3451b2", layers: ["ark-articles-dot", "ark-articles-name"], hi: { "ark-articles-dot": { "circle-radius": zr(4, 5, 14, 8) } } },
+    { id: "lands", title: "Public lands", color: "#2f8f46", layers: ["ark-lands-fill", "ark-lands-line", "ark-lands-name"],
+      kinds: [["forest", "National forests and grasslands", "#2f8f46"], ["park", "National parks and monuments", "#1b6e5a"], ["blm", "BLM land", "#c79a1b"], ["refuge", "Wildlife refuges", "#2a7fb8"], ["wild", "Wilderness", "#7a3fb0"],
+        ["state", "State land", "#4f9d69"], ["tribe", "Tribal land", "#9a6a3c"], ["closed", "Military land", "#9a4b4b"], ["local", "Local parks", "#6aa84f"], ["other", "Other", "#6f7b6a"]],
+      hi: { "ark-lands-fill": { "fill-opacity": 0.32 }, "ark-lands-line": { "line-width": zr(5, 1.2, 12, 3) } } },
+    { id: "mine", title: "My maps", color: MAP_COLORS[0], layers: ["ark-items-line", "ark-items-line-name", "ark-items-point", "ark-items-point-name"],
+      hi: { "ark-items-line": { "line-width": zr(8, 4.5, 15, 8) }, "ark-items-point": { "circle-radius": 9 } } },
+  ] });
+
+  view.onStyle(() => { addLayers(); const m = map(); if (m && !m._arkClick) { m._arkClick = true; m.on("click", mapClick); } });
+  load();
+  activeMapTools = {
+    host, routeTo, modalClick, hasFix: () => !!gps?.fix,
+    key: e => { if (e.key === "Escape" && tool) { setTool(null); return true; } },
+  };
+  return activeMapTools;
+}
+
+// One set of page-wide listeners, passed to the map screen that is showing.
+let activeMapTools = null;
+const liveTools = () => activeMapTools?.host.isConnected ? activeMapTools : null;
+document.addEventListener("keydown", e => { if (liveTools()?.key(e)) e.stopPropagation(); }, true);
+document.addEventListener("click", e => liveTools()?.modalClick(e));
+document.addEventListener("change", e => {
+  if (e.target.id !== "mi-f") return;
+  const n = $("#mi-nf");
+  if (n) { n.hidden = e.target.value !== "+"; if (!n.hidden) n.focus(); }
+});
