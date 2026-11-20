@@ -41,6 +41,7 @@ type Server struct {
 	Jobs     *jobs.Manager
 	Inst     *install.Installer
 	Saved    *userdata.Store
+	Chats    *chatRunner   // the assistant's answers on this Mac; see chats.go
 	GPS      gps.Manager   // a USB GPS receiver, while the map is open
 	Land     *jobs.Manager // landing runs one item at a time: USB drives are slow
 	Find     *findex.Manager
@@ -100,6 +101,9 @@ func New(lib *library.Library) (*Server, error) {
 		return nil, err
 	}
 	s.Land = jobs.NewManager(1)
+	s.Chats = newChatRunner(s.Saved, func(ctx context.Context, model string, history []llm.UIMessage, emit func(llm.Event)) error {
+		return s.LLM.Chat(ctx, &agentLibrary{s}, model, history, emit)
+	}, func(link string) func() { return s.track("assistant", "The assistant is answering", link) })
 	s.Land.Prefix = "l"
 	s.Find = s.newFinder()
 	s.Workshop = s.newWorkshop()
@@ -300,6 +304,7 @@ func (s *Server) Handler() http.Handler {
 	api("POST /api/workshop/projects/{id}/{action}", s.apiWorkshopAction)
 	api("GET /api/find/peek", s.apiFindPeek)
 	api("GET /api/find/status", s.apiFindStatus)
+	api("GET /api/usage", s.apiUsage)
 	api("POST /api/find/rebuild", s.apiFindRebuild)
 	api("POST /api/find/settings", s.apiFindSettings)
 	api("GET /api/llm", s.apiLLM)
@@ -350,11 +355,21 @@ func (s *Server) Handler() http.Handler {
 	api("POST /api/saved/folders/remove", s.apiFolderRemove)
 	api("GET /api/conversations", s.apiConversations)
 	api("GET /api/conversations/{id}", s.apiConversation)
-	api("POST /api/conversations/{id}", s.apiConversationSave)
 	api("POST /api/conversations/{id}/delete", s.apiConversationDelete)
+	api("POST /api/conversations/{id}/send", s.apiChatSend)
+	api("POST /api/conversations/{id}/retry", s.apiChatRetry)
+	api("POST /api/conversations/{id}/unqueue", s.apiChatUnqueue)
+	api("POST /api/conversations/{id}/stop", s.apiChatStop)
+	api("POST /api/conversations/{id}/read", s.apiChatRead)
+	api("POST /api/conversations/{id}/rename", s.apiChatRename)
+	api("POST /api/conversations/{id}/move", s.apiChatMove)
+	api("POST /api/conversations/folders", s.apiChatFolderSave)
+	api("POST /api/conversations/folders/remove", s.apiChatFolderRemove)
+	mux.HandleFunc("GET /api/conversations/events", s.apiChatEvents)
 	mux.HandleFunc("GET /android/Kiwix-Android.apk", s.serveAPK)
 	mux.HandleFunc("GET /phone/file/{name}", s.servePhoneFile)
 	mux.HandleFunc("POST /api/chat", s.apiChat)
+	api("POST /api/chat/attachment", s.apiChatAttachment)
 	mux.HandleFunc("POST /api/speech/say", s.apiSpeechSay)
 	s.handler = s.guard(mux)
 	return s.handler
@@ -390,7 +405,7 @@ func isLoopback(r *http.Request) bool {
 
 // Phones and other devices on the network may browse, search and ask
 // questions; only the Mac itself may download, delete or copy.
-var remoteAllowedPost = map[string]bool{"/api/chat": true, "/api/planner": true, "/api/links/resolve": true, "/api/terrain/profile": true,
+var remoteAllowedPost = map[string]bool{"/api/chat": true, "/api/chat/attachment": true, "/api/planner": true, "/api/links/resolve": true, "/api/terrain/profile": true,
 	"/api/speech/say": true, "/api/speech/transcribe": true}
 
 // phonePort is where a cabled phone reaches Ark.

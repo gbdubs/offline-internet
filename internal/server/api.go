@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"os/exec"
@@ -20,6 +21,7 @@ import (
 	"github.com/gbdubs/offline-internet/catalog"
 	"github.com/gbdubs/offline-internet/internal/clone"
 	"github.com/gbdubs/offline-internet/internal/docsearch"
+	"github.com/gbdubs/offline-internet/internal/doctext"
 	"github.com/gbdubs/offline-internet/internal/findex"
 	"github.com/gbdubs/offline-internet/internal/jobs"
 	"github.com/gbdubs/offline-internet/internal/kiwix"
@@ -51,6 +53,7 @@ func (s *Server) apiStatus(w http.ResponseWriter, r *http.Request) (any, error) 
 		"disk":           disk,
 		"installedBytes": s.Lib.InstalledSize(),
 		"installedCount": len(s.Lib.List()),
+		"music":          musicTracks(s.Lib),
 		"local":          isLoopback(r),
 		"kiwix":          map[string]any{"running": running, "books": books, "error": kerr, "bad": bad},
 		"llm":            s.LLM.Status(),
@@ -240,6 +243,18 @@ func (s *Server) apiJobsClear(w http.ResponseWriter, r *http.Request) (any, erro
 	s.Jobs.ClearFinished()
 	s.Land.ClearFinished()
 	return map[string]bool{"ok": true}, nil
+}
+
+// musicTracks counts installed recordings, so the Music screen is offered
+// only once there is something to play.
+func musicTracks(lib *library.Library) int {
+	n := 0
+	for _, in := range lib.List() {
+		if in.Item != nil && in.Item.Kind == catalog.KindFile && in.Item.Category == "music" {
+			n += len(in.Files)
+		}
+	}
+	return n
 }
 
 func (s *Server) apiLibrary(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -653,6 +668,28 @@ func (s *Server) apiChat(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// maxAttachment is the largest file that can be attached to a question.
+const maxAttachment = 64 << 20
+
+// apiChatAttachment reads the text of a file attached to a question. The file
+// is the request body; it isn't kept.
+func (s *Server) apiChatAttachment(w http.ResponseWriter, r *http.Request) (any, error) {
+	name := filepath.Base(r.URL.Query().Get("name"))
+	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxAttachment))
+	if err != nil {
+		var tooBig *http.MaxBytesError
+		if errors.As(err, &tooBig) {
+			return nil, fmt.Errorf("%s is too large to attach. Files can be up to %d MB", name, maxAttachment>>20)
+		}
+		return nil, err
+	}
+	text, cut, err := doctext.Extract(r.Context(), name, data)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %s", name, err.Error())
+	}
+	return map[string]any{"name": name, "text": text, "truncated": cut}, nil
+}
+
 // agentLibrary adapts the library for the AI agent.
 type agentLibrary struct{ s *Server }
 
@@ -677,7 +714,11 @@ func (a *agentLibrary) Search(ctx context.Context, q, collection string, limit i
 		}
 	}
 	for _, d := range docsearch.Search(ctx, a.s.Lib, q, 3) {
-		hits = append(hits, llm.Hit{Title: d.Title, Link: d.Link, Snippet: "PDF document in " + d.Item, Source: d.Item})
+		what := "PDF document in "
+		if docsearch.IsAudio(d.Link) {
+			what = "Music recording in "
+		}
+		hits = append(hits, llm.Hit{Title: d.Title, Link: d.Link, Snippet: what + d.Item, Source: d.Item})
 	}
 	if err != nil && len(hits) == 0 {
 		return nil, err

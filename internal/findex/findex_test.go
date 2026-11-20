@@ -353,6 +353,9 @@ func TestManagerBuildsAndSearchesArchive(t *testing.T) {
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
+	if u := m.Usage(); len(u) != 1 || u["demo"].Archives != 1 || u["demo"].Docs == 0 || u["demo"].Bytes == 0 || !u["demo"].Deep {
+		t.Errorf("usage: %+v", u)
+	}
 	get := func(q string) *Response { return m.Search(context.Background(), ParseQuery(q), Options{Limit: 5}) }
 	r := get("tourniquet")
 	if len(r.Results) != 1 || r.Results[0].Link != "/kiwix/content/demo_en_all_2026-01/Tourniquet" || r.Results[0].Source != "Demo" {

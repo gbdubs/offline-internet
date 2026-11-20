@@ -9,6 +9,9 @@ const arkSpeech = (() => {
   // is made while one plays.
   const PART = 360; // characters
   let reading = null;
+  // Others (the music player) hear when Ark starts and stops speaking.
+  const announce = on => document.dispatchEvent(new CustomEvent("ark-speech", { detail: { on } }));
+  const ended = () => queueMicrotask(() => { if (!reading) announce(false); });
 
   // Splits text into parts of whole sentences, the first part one sentence.
   function parts(text) {
@@ -60,6 +63,7 @@ const arkSpeech = (() => {
       for (const p of urls.values()) p.then(u => URL.revokeObjectURL(u), () => {});
       onBlock?.(null);
       onState?.(false);
+      ended();
       if (err && err.name !== "AbortError") toast(err.message, 6000);
     };
     me.stop = () => finish();
@@ -77,6 +81,7 @@ const arkSpeech = (() => {
       audio.play().catch(finish);
     };
     onState?.(true);
+    announce(true);
     play(0);
   }
 
@@ -88,12 +93,14 @@ const arkSpeech = (() => {
       if (reading !== me) return;
       reading = null; audio.pause();
       onState?.(false);
+      ended();
       if (err) toast("The sample couldn't be played");
     };
     me.stop = () => finish();
     audio.onended = () => finish();
     audio.onerror = () => finish(true);
     onState?.(true);
+    announce(true);
     audio.play().catch(e => finish(e.name !== "AbortError"));
   }
 
@@ -258,6 +265,7 @@ const arkSpeech = (() => {
       const r = rec; rec = null;
       if (!r) return;
       const blob = r.stop();
+      announce(false);
       paint(false, true); busy = true;
       try {
         const text = blob && blob.size > 44 + RATE / 2 ? (await transcribe(blob)).trim() : ""; // under a quarter second is a misclick
@@ -266,15 +274,17 @@ const arkSpeech = (() => {
       } catch (e) { toast(e.message, 6000); }
       busy = false; paint(false); input.focus();
     };
-    const cancel = () => { if (rec) { rec.cancel(); rec = null; paint(false); toast("Dictation cancelled"); } };
+    const cancel = () => { if (rec) { rec.cancel(); rec = null; paint(false); announce(false); toast("Dictation cancelled"); } };
     btn.addEventListener("click", async e => {
       e.preventDefault();
       if (busy) return;
       if (rec) return finish();
-      stop(); // don't record Ark reading aloud
+      stop(); // don't record Ark reading aloud, or music
+      announce(true);
       try {
         rec = await record(level => btn.style.setProperty("--level", level.toFixed(2)));
       } catch (err) {
+        announce(false);
         toast(err.name === "NotAllowedError" ? "Ark isn't allowed to use the microphone. Allow it in System Settings → Privacy & Security → Microphone." : "The microphone couldn't be started: " + err.message, 7000);
         return;
       }

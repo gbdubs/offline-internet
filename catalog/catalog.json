@@ -38,6 +38,12 @@
    "description": "Public-domain books, shelved by Library of Congress subject."
   },
   {
+   "id": "music",
+   "title": "Music",
+   "icon": "music",
+   "description": "Public-domain recordings: early popular songs, jazz and blues, and classical favourites. Play them in Music."
+  },
+  {
    "id": "learning",
    "title": "Science & Textbooks",
    "icon": "cap",
@@ -1152,6 +1158,36 @@
    "license": "Public domain"
   },
   {
+   "id": "classic-poetry",
+   "title": "Classic poetry in English",
+   "category": "books",
+   "description": "About 110 books of poetry, from Chaucer, Shakespeare and Milton through Wordsworth, Keats, Tennyson, Dickinson and Whitman to Frost, Yeats and Owen, plus The Oxford Book of English Verse and other anthologies. Text only, so it's small. Built from Project Gutenberg when you add it.",
+   "kind": "zim",
+   "sources": [
+    {
+     "shelf": "poetry",
+     "name": "ark_en_classic-poetry.zim",
+     "size": 17828050
+    }
+   ],
+   "license": "Public domain (Project Gutenberg)"
+  },
+  {
+   "id": "classic-novels",
+   "title": "Classic novels",
+   "category": "books",
+   "description": "About 170 classic novels: Austen, the Brontës, Dickens, Eliot, Hardy, Twain, Melville, Conrad, Joyce, Woolf, Tolstoy, Dostoevsky, Dumas and more, with adventure, mystery and children's classics. Text only, so it's small. Built from Project Gutenberg when you add it.",
+   "kind": "zim",
+   "sources": [
+    {
+     "shelf": "novels",
+     "name": "ark_en_classic-novels.zim",
+     "size": 46862162
+    }
+   ],
+   "license": "Public domain (Project Gutenberg)"
+  },
+  {
    "id": "gutenberg-all",
    "title": "Gutenberg: complete English library",
    "category": "books",
@@ -1178,7 +1214,9 @@
     "gutenberg-n",
     "gutenberg-pr",
     "gutenberg-ps",
-    "gutenberg-pz"
+    "gutenberg-pz",
+    "classic-poetry",
+    "classic-novels"
    ]
   },
   {
@@ -1213,6 +1251,1116 @@
    ],
    "license": "CC BY-SA",
    "group": "wikibooks"
+  },
+  {
+   "id": "music-popular",
+   "title": "Popular songs, 1903–1925",
+   "category": "music",
+   "description": "55 hit records from the early days of recording: Sousa's Band, Billy Murray, Al Jolson's \"Swanee\", Caruso's \"Over There\", \"Take Me Out to the Ball Game\", \"Alexander's Ragtime Band\", Paul Whiteman's \"Whispering\", \"It Had to Be You\", Vernon Dalhart and early country fiddlers. Transferred from 78s and cylinders; small, mono MP3s.",
+   "kind": "file",
+   "sources": [
+    {
+     "url": "https://archive.org/download/loc-jukebox-117907-stars-and-stripes-forever-march/jukebox-117907_stars-and-stripes-forever-march.mp3",
+     "name": "Sousa's Band - The Stars and Stripes Forever (1903).mp3",
+     "size": 888597,
+     "sha256": "4952c153df2b2eb94e959e41b4cc3a5071c19e0c4f3c2e3df64a4d893f611ace"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-245492-sweet-adeline/jukebox-245492_sweet-adeline.mp3",
+     "name": "Haydn Quartet - Sweet Adeline (1904).mp3",
+     "size": 1245326,
+     "sha256": "0af4aab4a6c05998af897c8b01fab0d59afff2ec5aa512ada8b1a26583515c85"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-121930-the-whistler-and-his-dog/jukebox-121930_the-whistler-and-his-dog.mp3",
+     "name": "Arthur Pryor's Orchestra - The Whistler and His Dog (1905).mp3",
+     "size": 1409585,
+     "sha256": "9badc0099f87daffbd0dab239325602df15db60af7bf1f8ceea5b98288fd49e0"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-246196-the-yankee-doodle-boy/jukebox-246196_the-yankee-doodle-boy.mp3",
+     "name": "Billy Murray - The Yankee Doodle Boy (1905).mp3",
+     "size": 4869480,
+     "sha256": "d6ba7eb84a4165ec84f04621eb1c041602a370b34ac62c61d37e63a00ffeda50"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-122422-the-buffalo-rag/jukebox-122422_the-buffalo-rag.mp3",
+     "name": "Vess L. Ossman - The Buffalo Rag (1906).mp3",
+     "size": 1179499,
+     "sha256": "79afef6d98ad86e579dd66077d2745f6bdec30fa6e7d8938554eaeac5002a7bf"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-122491-the-grand-old-rag/jukebox-122491_the-grand-old-rag.mp3",
+     "name": "Billy Murray - The Grand Old Rag (You're a Grand Old Flag) (1906).mp3",
+     "size": 1315961,
+     "sha256": "b34d3db359443402cbabd6e2727ab20247b1c6c22352159267dcdc0f5ae87564"
+    },
+    {
+     "url": "https://archive.org/download/78_vesti-la-giubba_sig-caruso-leoncavallo_gbia7002950a/VESTI%20LA%20GIUBBA%20-%20SIG.%20CARUSO%20-%20Leoncavallo.mp3",
+     "name": "Enrico Caruso - Vesti la giubba (Pagliacci) (1907).mp3",
+     "size": 5225003,
+     "sha256": "d715cfae7b596f70065d6494fa1ed79717d8062e36b21e3d1afe4986bdd6b17d"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-125153-waiting-at-the-church/jukebox-125153_waiting-at-the-church.mp3",
+     "name": "Vesta Victoria - Waiting at the Church (1907).mp3",
+     "size": 1276048,
+     "sha256": "2f335b6c067d78c5b7cd33bdfb859504e26729a7058137df2cfb8a07167c05d2"
+    },
+    {
+     "url": "https://archive.org/download/TakeMeOutToTheBallGame_798/Victor%205570%20-%20Take%20Me%20Out%20to%20the%20Ball%20Game%20-%203.0%20CT%20630N-16%20EQ.mp3",
+     "name": "Haydn Quartet - Take Me Out to the Ball Game (1908).mp3",
+     "size": 2121880,
+     "sha256": "2ad45beabc6702f1cc51543894032cf25f57a7e3fc5d98a820f640bd0d322a33"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-128199-i-love-a-lassie/jukebox-128199_i-love-a-lassie.mp3",
+     "name": "Harry Lauder - I Love a Lassie (1909).mp3",
+     "size": 3603060,
+     "sha256": "e69fd475c3c67efbb8285016f584a75ba00fded9b96117c2b0f072b61c40b1c0"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-128625-has-anybody-here-seen-kelly/jukebox-128625_has-anybody-here-seen-kelly.mp3",
+     "name": "Nora Bayes - Has Anybody Here Seen Kelly (1910).mp3",
+     "size": 2904650,
+     "sha256": "258cc677601a16d63f6c1963f74b52c61cb85987f1612bbf936630111fdbc275"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-422412-casey-jones/jukebox-422412_casey-jones.mp3",
+     "name": "Billy Murray and the American Quartet - Casey Jones (1910).mp3",
+     "size": 4840227,
+     "sha256": "8175173f8144e9207472301ef28336ff626487e7f3f74cafa5539e9ef8486ac0"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-130333-alexander-s-ragtime-band/jukebox-130333_alexander-s-ragtime-band.mp3",
+     "name": "Arthur Collins and Byron Harlan - Alexander's Ragtime Band (1911).mp3",
+     "size": 1503232,
+     "sha256": "aa4844425db0edf17ef1a99e72fea8b1093fdab62bfbaf517f41abbad7038373"
+    },
+    {
+     "url": "https://archive.org/download/EDIS-SRP-0164-02/EDIS-SRP-0164-02.mp3",
+     "name": "Sophie Tucker - Some of These Days (1911).mp3",
+     "size": 2595328,
+     "sha256": "9983bbe11310096e8d9afc5289a6d0f876c1ff53daa943722de01a76e1fb75f1"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-279765-roamin-in-the-gloamin/jukebox-279765_roamin-in-the-gloamin.mp3",
+     "name": "Harry Lauder - Roamin' in the Gloamin' (1911).mp3",
+     "size": 3871807,
+     "sha256": "82539183d831254ef7044bb555ebd1f14b76c5d50732c0264f857d32659c5d9a"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-131251-moonlight-bay/jukebox-131251_moonlight-bay.mp3",
+     "name": "American Quartet - Moonlight Bay (1911).mp3",
+     "size": 1003520,
+     "sha256": "613f856d497396ba0a49081266c30bbbd1d5110c93971a0f1f86540c7e08e40f"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-713106-when-father-papered-the-parlour/jukebox-713106_when-father-papered-the-parlour.mp3",
+     "name": "Billy Williams - When Father Papered the Parlour (1911).mp3",
+     "size": 5730264,
+     "sha256": "5e60e7e53bc12a78e08671609e1f68884f17aa707a3cd24bfadc03cb9ec533c2"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-131953-be-my-little-baby-bumble-bee/jukebox-131953_be-my-little-baby-bumble-bee.mp3",
+     "name": "Ada Jones and Billy Murray - Be My Little Baby Bumble Bee (1912).mp3",
+     "size": 3031087,
+     "sha256": "68849bc01a83c30f21f445c54683562d7d2fd3204bb037e3a378d45b074d1466"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-132919-the-spaniard-that-blighted-my-life/jukebox-132919_the-spaniard-that-blighted-my-life.mp3",
+     "name": "Al Jolson - The Spaniard That Blighted My Life (1913).mp3",
+     "size": 2748333,
+     "sha256": "3f4a658dc1f9fea28c92355e0e4071e712197706e779e4cd3afe1413b4601733"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-648885-you-made-me-love-you/jukebox-648885_you-made-me-love-you.mp3",
+     "name": "Al Jolson - You Made Me Love You (1913).mp3",
+     "size": 6164106,
+     "sha256": "97088f20fd2a14610ab86435ed1af1f08104c32a7a2da4b10883f726227bd8fc"
+    },
+    {
+     "url": "https://archive.org/download/78_peg-o-my-heart_charles-w-harrison-bryan-fischer_gbia0036793a/Peg%20o%27%20My%20Heart%20-%20Charles%20W.%20Harrison%20-%20Bryan.mp3",
+     "name": "Charles W. Harrison - Peg o' My Heart (1913).mp3",
+     "size": 6396899,
+     "sha256": "defce067b94c425b5a7b038000800c52d3dbc632733c6b57c6074e19d412bded"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-11094-it-s-a-long-long-way-to-tipperary/jukebox-11094_it-s-a-long-long-way-to-tipperary.mp3",
+     "name": "American Quartet - It's a Long, Long Way to Tipperary (1914).mp3",
+     "size": 2935797,
+     "sha256": "2d1c08ded6be37822244052b289db531c519c3cf5496b60155dec27b5aa90127"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-11634-it-s-a-long-long-way-to-tipperary/jukebox-11634_it-s-a-long-long-way-to-tipperary.mp3",
+     "name": "John McCormack - It's a Long, Long Way to Tipperary (1914).mp3",
+     "size": 3036080,
+     "sha256": "55f003f9e4c6196ff73c2fc6ec579190a9b6a69fcea8a1ec269ab8da13323673"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-16387-o-sole-mio/jukebox-16387_o-sole-mio.mp3",
+     "name": "Enrico Caruso - 'O sole mio (1916).mp3",
+     "size": 3081220,
+     "sha256": "85fbb542da53cb76e02b0c5cbd4f24b63803591dd71cdfc8a31766d6520b5693"
+    },
+    {
+     "url": "https://archive.org/download/78_keep-the-home-fires-burning-til-the-boys-come-home_john-mccormack-lena-guilbert_gbia0010539a/Keep%20the%20Home-Fires%20Burning%20%28%27Til%20the%20Boy%20-%20John%20McCormack.mp3",
+     "name": "John McCormack - Keep the Home-Fires Burning (1917).mp3",
+     "size": 4974080,
+     "sha256": "74ee1d0967d4797d88125135d9c45882cca6c2fb356e583ec461083ac6cc65e0"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-24786-over-there/jukebox-24786_over-there.mp3",
+     "name": "Nora Bayes - Over There (1917).mp3",
+     "size": 2793055,
+     "sha256": "1a22f0c50035dc94e266ee4a01c8bd20ea06f0895d59d9aa32a6cbb66ca6a0dc"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-658194-a-baby-s-prayer-at-twilight-for-her-daddy-over-there/jukebox-658194_a-baby-s-prayer-at-twilight-for-her-daddy-over-t.mp3",
+     "name": "Henry Burr - A Baby's Prayer at Twilight (1917).mp3",
+     "size": 6368906,
+     "sha256": "912a88473d89f60ce9858af86aaf56d3c0a2b138776a5a111251f76df542f035"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-658866-i-m-always-chasing-rainbows/jukebox-658866_i-m-always-chasing-rainbows.mp3",
+     "name": "Harry Fox - I'm Always Chasing Rainbows (1918).mp3",
+     "size": 6609650,
+     "sha256": "fb692caf5c2354d9408b7acf025fbd077fb1e0974b0c1100c142ccabfb2ba37b"
+    },
+    {
+     "url": "https://archive.org/download/78_over-there_enrico-caruso-geo-m-cohan-louis-delamarre_gbia0051201a/Over%20There%20-%20Enrico%20Caruso%20-%20Geo.%20M.%20Cohan.mp3",
+     "name": "Enrico Caruso - Over There (1918).mp3",
+     "size": 6002950,
+     "sha256": "55d57dde1674c237fb7335ce12651642306559a63665937fc1981077f80abb4a"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-313413-after-you-ve-gone/jukebox-313413_after-you-ve-gone.mp3",
+     "name": "Marion Harris - After You've Gone (1918).mp3",
+     "size": 1621911,
+     "sha256": "e56e3b131351216819e64c546c628bb37ca3e3161b4e5cc18a906f58fa812172"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-660520-i-m-forever-blowing-bubbles/jukebox-660520_i-m-forever-blowing-bubbles.mp3",
+     "name": "Henry Burr and Albert Campbell - I'm Forever Blowing Bubbles (1919).mp3",
+     "size": 5790450,
+     "sha256": "518cf63b869241a4900c8a3e571a64cd74690931352ae9897f84f5e02fd8446b"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-31525-a-good-man-is-hard-to-find/jukebox-31525_a-good-man-is-hard-to-find.mp3",
+     "name": "Marion Harris - A Good Man Is Hard to Find (1919).mp3",
+     "size": 1569875,
+     "sha256": "80ee37705a96d8f5064960d9b35a65ba489290b87f72485409b30153c3d64ba8"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-34232-dardanella/jukebox-34232_dardanella.mp3",
+     "name": "Selvin's Novelty Orchestra - Dardanella (1919).mp3",
+     "size": 3141014,
+     "sha256": "d1f447b3df6d283fcabb6d767d921c4957d9a3e6a65708bdbd452f099d4a5a76"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-817339-swanee/jukebox-817339_swanee.mp3",
+     "name": "Al Jolson - Swanee (1920).mp3",
+     "size": 5091622,
+     "sha256": "da36b1af24253b77dc203b08c2a7d8862d8b0dc882d0df34d682d4c0471cb935"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-817342-when-my-baby-smiles-at-me/jukebox-817342_when-my-baby-smiles-at-me.mp3",
+     "name": "Ted Lewis Jazz Band - When My Baby Smiles at Me (1920).mp3",
+     "size": 5383358,
+     "sha256": "e6a1287520c52de76a197928ef44eb8ce6353dce307c503dda957fcc18943b73"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-37787-the-japanese-sandman/jukebox-37787_the-japanese-sandman.mp3",
+     "name": "Paul Whiteman and His Ambassador Orchestra - The Japanese Sandman (1920).mp3",
+     "size": 1390361,
+     "sha256": "7b6eda955ce6f95e8e6e99a0f7dc03d8c676283d92c7ba9a2be393546b00ba6a"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-37810-whispering/jukebox-37810_whispering.mp3",
+     "name": "Paul Whiteman and His Ambassador Orchestra - Whispering (1920).mp3",
+     "size": 1596625,
+     "sha256": "3d679e9ddc1f830be7968e7e86900744ca806661386f04412d7ae3f74d5ca9a5"
+    },
+    {
+     "url": "https://archive.org/download/78_kitten-on-the-keys_zez-confrey_gbia0083609a/Kitten%20On%20the%20Keys%20-%20Zez%20Confrey.mp3",
+     "name": "Zez Confrey - Kitten on the Keys (1921).mp3",
+     "size": 5288796,
+     "sha256": "e37f96d5ff8cf358e14d6dab1de1b1e2f729b8c77efdd59ee606d8e8fe0a3640"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-50924-second-hand-rose/jukebox-50924_second-hand-rose.mp3",
+     "name": "Fanny Brice - Second Hand Rose (1921).mp3",
+     "size": 3113629,
+     "sha256": "8d4bfa8addd016fe1f3ee9f6449bf3d017653afd7e6cd740dfe570979c5cd129"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-50935-my-man/jukebox-50935_my-man.mp3",
+     "name": "Fanny Brice - My Man (1921).mp3",
+     "size": 3129094,
+     "sha256": "a404aaaec1ca5a1f680584da0261f87b1bd9ddcfabf545ef7db824182153f9c7"
+    },
+    {
+     "url": "https://archive.org/download/Gilliland_and_Robertson-Arkansaw_Traveler/Henry_C_Gilliland_A_C_Robertson-Arkansaw_Traveler-Victor-18956-1922_vbr.mp3",
+     "name": "Eck Robertson and Henry Gilliland - Arkansaw Traveler (1922).mp3",
+     "size": 2864514,
+     "sha256": "26c735c58f9fac75e6050db963caa5fdd5a7d51ef6c89f3db1e2f12ca2be6ab4"
+    },
+    {
+     "url": "https://archive.org/download/ACEckRobertsonSallieGoodenVictor18956/AC%20Eck%20Robertson%20-%20Sallie%20Gooden%20-%20Victor%2018956.mp3",
+     "name": "Eck Robertson - Sallie Gooden (1922).mp3",
+     "size": 2650750,
+     "sha256": "1429bd365ed63edcfc9d1bd937409e6328b2a4079d4dd45f0e4d111e686064d3"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-63252-mister-gallagher-and-mister-shean/jukebox-63252_mister-gallagher-and-mister-shean.mp3",
+     "name": "Gallagher and Shean - Mister Gallagher and Mister Shean (1922).mp3",
+     "size": 3099218,
+     "sha256": "bbcc3b78c3f43a383b1fd658d13fa7bf850b431f06e2e8d2784ca15fcea56cad"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-63256-three-o-clock-in-the-morning/jukebox-63256_three-o-clock-in-the-morning.mp3",
+     "name": "Paul Whiteman and His Orchestra - Three O'Clock in the Morning (1922).mp3",
+     "size": 2947917,
+     "sha256": "a16c0c6d06d3e27215b54242395e04739334cfbdb1151afd9e642e1a50962622"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-668892-toot-toot-tootsie-goo-bye/jukebox-668892_toot-toot-tootsie-goo-bye.mp3",
+     "name": "Al Jolson - Toot, Toot, Tootsie! (Goo'bye) (1922).mp3",
+     "size": 4773973,
+     "sha256": "32dcbef0d0f2334cff55662ba4fbbe37815680bf2156240aa572e973fb3ff1e2"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-670477-yes-we-have-no-bananas/jukebox-670477_yes-we-have-no-bananas.mp3",
+     "name": "Furman and Nash - Yes! We Have No Bananas (1923).mp3",
+     "size": 5464442,
+     "sha256": "801bfcbbce9ceea8e0cc2a52312d86c1ba2f21ad3e641577f2182bdde28c457e"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-670636-barney-google/jukebox-670636_barney-google.mp3",
+     "name": "Billy Jones and Ernest Hare - Barney Google (1923).mp3",
+     "size": 5802153,
+     "sha256": "40cecd3d2827dd3c537a0b4ef310447753794a082588a76a7a02cd7c55477609"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-46183-somebody-stole-my-gal/jukebox-46183_somebody-stole-my-gal.mp3",
+     "name": "Ted Weems and His Orchestra - Somebody Stole My Gal (1923).mp3",
+     "size": 2837358,
+     "sha256": "b5357cb5ff0fc5d8e3f8b0dffde4d038e663b109e552665ade35fa39d07d3ffd"
+    },
+    {
+     "url": "https://archive.org/download/1924-version-al-jolson-california-here-i-come-isham-jones-orch./1924%20version_%20Al%20Jolson%20-%20California%2C%20Here%20I%20Come%20%28Isham%20Jones%20Orch.%29.mp3",
+     "name": "Al Jolson with Isham Jones' Orchestra - California, Here I Come (1924).mp3",
+     "size": 2495898,
+     "sha256": "fb9a98857404de1b6f3d9f5b067de4c86248c322a0c4575f51185699d2fddd25"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-673133-little-old-log-cabin-in-the-lane/jukebox-673133_little-old-log-cabin-in-the-lane.mp3",
+     "name": "Riley Puckett and Gid Tanner - Little Old Log Cabin in the Lane (1924).mp3",
+     "size": 6546956,
+     "sha256": "6161d4a5cd820bdcd1dbf9735f340a26e17908b5c13bb0599b62dd061388467c"
+    },
+    {
+     "url": "https://archive.org/download/1924-USA-Archives-1924-04-24-Isham-Jones-Orch-It-Had-to-Be-You-/1924%20%28USA%29%20Archives%201924%2004%2024%20Isham%20Jones%20Orch%20-%20It%20Had%20to%20Be%20You%20.mp3",
+     "name": "Isham Jones Orchestra - It Had to Be You (1924).mp3",
+     "size": 5725895,
+     "sha256": "54c724212687f71be35a41c711e23fee1d7c9994e36df3061ce24040e7056e5f"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-674024-charley-my-boy/jukebox-674024_charley-my-boy.mp3",
+     "name": "Eddie Cantor - Charley, My Boy (1924).mp3",
+     "size": 5494535,
+     "sha256": "69fc39c3adc3b583eda41b2dbeac068e99422a29c438456a2746ba76a310a894"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-70956-wreck-of-the-old-97/jukebox-70956_wreck-of-the-old-97.mp3",
+     "name": "Vernon Dalhart - Wreck of the Old 97 (1924).mp3",
+     "size": 2995765,
+     "sha256": "24118b5f9d8b73ffb38582979b56334434b9db24164c428c35bd1994eb9c54b4"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-70958-the-prisoner-s-song/jukebox-70958_the-prisoner-s-song.mp3",
+     "name": "Vernon Dalhart - The Prisoner's Song (1924).mp3",
+     "size": 2877483,
+     "sha256": "9daecf7419b5c3414fae318e39a161d92870f4aa58aa6472253c8d82f4728fe4"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-676700-don-t-let-your-deal-go-down-blues/jukebox-676700_don-t-let-your-deal-go-down-blues.mp3",
+     "name": "Charlie Poole with the North Carolina Ramblers - Don't Let Your Deal Go Down Blues (1925).mp3",
+     "size": 5631626,
+     "sha256": "3a71300e62af76f59108342df982b60d36bfdb943653c86ff76259aad134d345"
+    }
+   ],
+   "license": "Public domain in the US (published before 1926); transfers from the Internet Archive"
+  },
+  {
+   "id": "music-jazz-blues",
+   "title": "Early jazz and blues, 1917–1925",
+   "category": "music",
+   "description": "58 landmark records: the Original Dixieland Jazz Band, Mamie Smith's \"Crazy Blues\", Bessie Smith, Ma Rainey, King Oliver's Creole Jazz Band, Jelly Roll Morton, Bix Beiderbecke, Fletcher Henderson, and Gershwin playing \"Rhapsody in Blue\" with Paul Whiteman. Transferred from 78s; small, mono MP3s.",
+   "kind": "file",
+   "sources": [
+    {
+     "url": "https://archive.org/download/loc-jukebox-186254-livery-stable-blues/jukebox-186254_livery-stable-blues.mp3",
+     "name": "Original Dixieland Jass Band - Livery Stable Blues (1917).mp3",
+     "size": 1501121,
+     "sha256": "820d4b1b07966a79ce174336f3e619a6cca39a99b81b921041b1dfc8021f056b"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-186256-dixieland-jass-band-one-step/jukebox-186256_dixieland-jass-band-one-step.mp3",
+     "name": "Original Dixieland Jass Band - Dixieland Jass Band One-Step (1917).mp3",
+     "size": 1256824,
+     "sha256": "272ffb54d7be7729ea84cea3c4fa756a61af645f7958a4b26b3cf2b5c8c58db6"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-657609-ole-miss-rag/jukebox-657609_ole-miss-rag.mp3",
+     "name": "W. C. Handy's Orchestra of Memphis - Ole Miss Rag (1917).mp3",
+     "size": 5449395,
+     "sha256": "fff7cd22c4d4dc6d74b76566997a3e90a5517c9b4fb60c8ae031dd6e259ae2af"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-657631-the-hooking-cow-blues/jukebox-657631_the-hooking-cow-blues.mp3",
+     "name": "W. C. Handy's Orchestra of Memphis - The Hooking Cow Blues (1917).mp3",
+     "size": 6183332,
+     "sha256": "7938137f2bf501c5d7f113d14301c87dc805792b347456471c929568c02139c5"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-28219-at-the-jazz-band-ball/jukebox-28219_at-the-jazz-band-ball.mp3",
+     "name": "Original Dixieland Jazz Band - At the Jazz Band Ball (1918).mp3",
+     "size": 1288171,
+     "sha256": "3e24a0e386adf98e19735c1b7f0a8fa1479e8a34f69eae21386ba76fa10fd0aa"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-28224-ostrich-walk/jukebox-28224_ostrich-walk.mp3",
+     "name": "Original Dixieland Jazz Band - Ostrich Walk (1918).mp3",
+     "size": 1567367,
+     "sha256": "38286ac4c6b43efd3dff9b082135f46e2d99a9772572784aa8e9a8246d545bfa"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-28588-tiger-rag/jukebox-28588_tiger-rag.mp3",
+     "name": "Original Dixieland Jazz Band - Tiger Rag (1918).mp3",
+     "size": 1531005,
+     "sha256": "f4d7ff64f611b7ef978a53c1aac708d073725389a5929ebb06b9892cf10e1ff0"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-185939-fidgety-feet/jukebox-185939_fidgety-feet.mp3",
+     "name": "Original Dixieland Jazz Band - Fidgety Feet (1918).mp3",
+     "size": 1314084,
+     "sha256": "82ade0d4f884072962aa4ca8f60d536a4f09c94c21ec5e2009a7d8b00559862f"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-29613-clarinet-marmalade-blues/jukebox-29613_clarinet-marmalade-blues.mp3",
+     "name": "Original Dixieland Jazz Band - Clarinet Marmalade (1918).mp3",
+     "size": 1326413,
+     "sha256": "9d31db3d59fef8a5767ca97dc02c9e41ede16782150eee7e646457c3fa865679"
+    },
+    {
+     "url": "https://archive.org/download/78_st-louis-blues_lieut-jim-europes-369th-u-s-inf-hell-fighters-band-handy_gbia0298608b/ST.%20LOUIS%20BLUES%20-%20Lieut.%20JIM%20EUROPE%27S%20369th%20U.%20S.%20Inf.%20%28%22Hell%20Fighters%22%29%20Band.mp3",
+     "name": "Lt. Jim Europe's 369th Infantry Hell Fighters Band - St. Louis Blues (1919).mp3",
+     "size": 4436546,
+     "sha256": "92d368af3b96f3dd28840704f8d605e5cf8573613843dc12c0ec6ded7b1f81fa"
+    },
+    {
+     "url": "https://archive.org/download/78_memphis-blues_lieut-jim-europes-369th-u-s-inf-hell-fighters-band-handy_gbia0298581b/MEMPHIS%20BLUES%20-%20Lieut.%20JIM%20EUROPE%27S%20369th%20U.%20S.%20Inf.%20%28%22Hell%20Fighters%22%29%20Band.mp3",
+     "name": "Lt. Jim Europe's 369th Infantry Hell Fighters Band - Memphis Blues (1919).mp3",
+     "size": 4243398,
+     "sha256": "5dbdcd9f231f4d9fa4d198a0d9a61fe7ca1edb90ba20f84f05525305bd5cc57a"
+    },
+    {
+     "url": "https://archive.org/download/JV-131-1920-QmPVQtV2rU2qNreNGbrdC4XPBbRZ6Cnv8cF867Kz6KPc66.mp3/JV-131-1920-QmPVQtV2rU2qNreNGbrdC4XPBbRZ6Cnv8cF867Kz6KPc66.mp3",
+     "name": "Mamie Smith and Her Jazz Hounds - Crazy Blues (1920).mp3",
+     "size": 3277346,
+     "sha256": "55260142f56b9ddc137abea79e4bcbf6c27960090b5d026f0da12872588aad48"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-40212-jazz-me-blues/jukebox-40212_jazz-me-blues.mp3",
+     "name": "Original Dixieland Jazz Band - Jazz Me Blues (1921).mp3",
+     "size": 1484194,
+     "sha256": "f2f8affedcc4f7a7b7a6405a315bb2741f6c039ef0d0070bab87911232b01985"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-41561-royal-garden-blues/jukebox-41561_royal-garden-blues.mp3",
+     "name": "Original Dixieland Jazz Band - Royal Garden Blues (1921).mp3",
+     "size": 1469565,
+     "sha256": "b4a9ea742955f0418d12d69ce7446b22c39801b63241a6d11197b8d0c463004c"
+    },
+    {
+     "url": "https://archive.org/download/JV-161-1921-QmP7N9PxNXHP7yYLp8dBhhGnthGD9UfCxxvLPWPreG2V4M.mp3/JV-161-1921-QmP7N9PxNXHP7yYLp8dBhhGnthGD9UfCxxvLPWPreG2V4M.mp3",
+     "name": "James P. Johnson - The Harlem Strut (1921).mp3",
+     "size": 6200551,
+     "sha256": "99e5b080a041705fd31a3abb31d977e83744065b1ac73a4c63fc0212d8da70cb"
+    },
+    {
+     "url": "https://archive.org/download/JV-230-1921-QmXkoUs7tLhNTWr8orLGymit2Ht6Y3Jf677hsrgvNEoEVM.mp3/JV-230-1921-QmXkoUs7tLhNTWr8orLGymit2Ht6Y3Jf677hsrgvNEoEVM.mp3",
+     "name": "James P. Johnson - Carolina Shout (1921).mp3",
+     "size": 6681204,
+     "sha256": "3aa157093a9a3efbf25f26a8cfbb5bcc77d33d5575908e2a897edbcf2c89a989"
+    },
+    {
+     "url": "https://archive.org/download/78_jazzin-babies-blues_ethel-waters-and-joe-smiths-jazz-masters-richard-jones_gbia0363130a/JAZZIN%27%20BABIES%20BLUES%20-%20ETHEL%20WATERS%20And%20Joe%20Smith%27s%20Jazz%20Masters.mp3",
+     "name": "Ethel Waters and Joe Smith's Jazz Masters - Jazzin' Babies Blues (1922).mp3",
+     "size": 5948695,
+     "sha256": "b8da35813c2510647476750a77086a44a7c4228405d7358a6822e122eefb6a57"
+    },
+    {
+     "url": "https://archive.org/download/78_orys-creole-trombone_kid-orys-sunshine-orchestra-papa-mutt-carey-kid-ory-dink-joh_gbia0215087a/ORY%27S%20CREOLE%20TROMBONE%20-%20KID%20ORY%27S%20SUNSHINE%20ORCHESTRA.mp3",
+     "name": "Kid Ory's Sunshine Orchestra - Ory's Creole Trombone (1922).mp3",
+     "size": 6557384,
+     "sha256": "8b745a0e6b6d7e8d7ec88c900416d415484b6d20d4b9610336ec9d2b8c1fb0e2"
+    },
+    {
+     "url": "https://archive.org/download/78_society-blues_kid-orys-sunshine-orchestra-papa-mutt-carey-kid-ory-dink-johnson-fre_gbia0215087b/SOCIETY%20BLUES%20-%20KID%20ORY%27S%20SUNSHINE%20ORCHESTRA.mp3",
+     "name": "Kid Ory's Sunshine Orchestra - Society Blues (1922).mp3",
+     "size": 5680935,
+     "sha256": "846fc1573867282b67aa056c084cbdd6c6236b5d2768e7e8991c6e5947fed7de"
+    },
+    {
+     "url": "https://archive.org/download/JV-331-1922-QmVcFnELZYdeDEpFSXtKk7NETwWvkxxMRc7qf4hATb7JrQ.mp3/JV-331-1922-QmVcFnELZYdeDEpFSXtKk7NETwWvkxxMRc7qf4hATb7JrQ.mp3",
+     "name": "New Orleans Rhythm Kings - Farewell Blues (1922).mp3",
+     "size": 2578936,
+     "sha256": "7bbafe648b4b909c9e879771ebb768fec77b90c418833b623465d4603c92297d"
+    },
+    {
+     "url": "https://archive.org/download/JV-336-1922-QmTBdszfE83JKp37s4x8yR6fMdJ4kqBuZ8dzSV4TsXRroh.mp3/JV-336-1922-QmTBdszfE83JKp37s4x8yR6fMdJ4kqBuZ8dzSV4TsXRroh.mp3",
+     "name": "New Orleans Rhythm Kings - Tiger Rag (1922).mp3",
+     "size": 5956148,
+     "sha256": "fc5ae381e6f59229f3c074f117a59b2b49733b90aa1d7815e0d0643b06264d56"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-670189-down-hearted-blues/jukebox-670189_down-hearted-blues.mp3",
+     "name": "Bessie Smith - Downhearted Blues (1923).mp3",
+     "size": 6639000,
+     "sha256": "07cc4235eef064834a366d7752db6b6abc9684622bd8e705068a4e56701e23b9"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-670192-gulf-coast-blues/jukebox-670192_gulf-coast-blues.mp3",
+     "name": "Bessie Smith - Gulf Coast Blues (1923).mp3",
+     "size": 5969430,
+     "sha256": "15f4b92ab85200a3e51701b39a897c1676d4e706b1910d1610ccc49596952ef8"
+    },
+    {
+     "url": "https://archive.org/download/78_tin-root-blues_new-orleans-rhythm-kings_gbia0243728a/Tin%20Root%20Blues%20-%20New%20Orleans%20Rhythm%20Kings.mp3",
+     "name": "New Orleans Rhythm Kings - Tin Roof Blues (1923).mp3",
+     "size": 5309863,
+     "sha256": "c174a4c3f6856e20f7dd258a8bedb57bea55a5237f9ba216ba7c34e3d1aa69e1"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-50357-snakes-hips/jukebox-50357_snakes-hips.mp3",
+     "name": "Original Memphis Five - Snakes Hips (1923).mp3",
+     "size": 2618348,
+     "sha256": "fd65a43d548ec9cf3cefe777b838336b1ec2097529708aee9e40c3b33a7224ce"
+    },
+    {
+     "url": "https://archive.org/download/78_chirping-the-blues_alberta-hunter-fletcher-henderson_gbia0418706a/Chirping%20The%20Blues%20-%20Alberta%20Hunter%20-%20Fletcher%20Henderson.mp3",
+     "name": "Alberta Hunter - Chirping the Blues (1923).mp3",
+     "size": 5229759,
+     "sha256": "ee6eda8b665324354c43bd699ca62dc42c67fc302e4930bc63cb14413b0d5153"
+    },
+    {
+     "url": "https://archive.org/download/JV-501-1923-Qmbrw4mggSTB2FH7DEmqn6CecouG2N6eke9raoDoba9AbE.mp3/JV-501-1923-Qmbrw4mggSTB2FH7DEmqn6CecouG2N6eke9raoDoba9AbE.mp3",
+     "name": "King Oliver's Creole Jazz Band - Canal Street Blues (1923).mp3",
+     "size": 6116924,
+     "sha256": "e185133be4e24bd4e728c1bdfb762cab2080850e2202f6cbf1747622243d23ff"
+    },
+    {
+     "url": "https://archive.org/download/JV-504-1923-QmVZQx9SMVqnMmPr8m6vJtvuGFbaPkg437ungU3DAhegCY.mp3/JV-504-1923-QmVZQx9SMVqnMmPr8m6vJtvuGFbaPkg437ungU3DAhegCY.mp3",
+     "name": "King Oliver's Creole Jazz Band - Chimes Blues (1923).mp3",
+     "size": 6863384,
+     "sha256": "3ef4b8ed8f61398476703e9806295028df515fa0412d1fde19ca8e0341bba1d3"
+    },
+    {
+     "url": "https://archive.org/download/JV-506-1923-QmcAz5oYhG3xCpMdqE3eUGmfsGHz7vPeUdJnP1Ai9uwWxE.mp3/JV-506-1923-QmcAz5oYhG3xCpMdqE3eUGmfsGHz7vPeUdJnP1Ai9uwWxE.mp3",
+     "name": "King Oliver's Creole Jazz Band - Dipper Mouth Blues (1923).mp3",
+     "size": 5476437,
+     "sha256": "f7f95c043cbad789b6d0481dff2f158bfc95d3580569b6a498dfc6f428754fe7"
+    },
+    {
+     "url": "https://archive.org/download/JV-507-1923-QmZwHTXRniA4TNyrqPatgeiZi1Q4b5A8rdNb36BUaA6rrX.mp3/JV-507-1923-QmZwHTXRniA4TNyrqPatgeiZi1Q4b5A8rdNb36BUaA6rrX.mp3",
+     "name": "King Oliver's Creole Jazz Band - Froggie Moore (1923).mp3",
+     "size": 7331096,
+     "sha256": "e79de00872a25a3c6b97d633073b9a36d1f7cfbc0b12382c3fe4670520513368"
+    },
+    {
+     "url": "https://archive.org/download/JV-508-1923-Qmc7WHhPBWcHcKE4Aj6QxUyMnffwrvApq23taXtAwAAvY5.mp3/JV-508-1923-Qmc7WHhPBWcHcKE4Aj6QxUyMnffwrvApq23taXtAwAAvY5.mp3",
+     "name": "King Oliver's Creole Jazz Band - Snake Rag (1923).mp3",
+     "size": 7251752,
+     "sha256": "cd114515db8914d0cf3443558b6899db15b498dd00567168aa4aa36c88a3f7ff"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-670184-tain-t-nobody-s-biz-ness-if-i-do/jukebox-670184_tain-t-nobody-s-biz-ness-if-i-do.mp3",
+     "name": "Bessie Smith - 'Tain't Nobody's Biz-ness If I Do (1923).mp3",
+     "size": 6614666,
+     "sha256": "93fef380713eadf50ae736d6c3a374edc89442e4b26e45b9e7b7c69c62faa250"
+    },
+    {
+     "url": "https://archive.org/download/JV-630-1923-QmYowSwP2oMFMtU3X4r8s6GBjZXokCLhJqtEeNZ9P95PD3.mp3/JV-630-1923-QmYowSwP2oMFMtU3X4r8s6GBjZXokCLhJqtEeNZ9P95PD3.mp3",
+     "name": "Jelly Roll Morton - King Porter Stomp (1923).mp3",
+     "size": 6460400,
+     "sha256": "2b7a5915e4f4e1cec54bdf9638e91dc000c4f411b46b506320a155e3cd117e40"
+    },
+    {
+     "url": "https://archive.org/download/JV-631-1923-QmYjdSDD5p6dGs87h6PU9DBQi6hyJ5rv5wXwuJaVMKvDtS.mp3/JV-631-1923-QmYjdSDD5p6dGs87h6PU9DBQi6hyJ5rv5wXwuJaVMKvDtS.mp3",
+     "name": "Jelly Roll Morton - New Orleans Joys (1923).mp3",
+     "size": 6690080,
+     "sha256": "9c11b3b7a9000189391ae9e256f0259c40d527002f41876938999e70ff118556"
+    },
+    {
+     "url": "https://archive.org/download/JV-637-1923-QmRCu5T3XjWZotuFdqLhF8GeBi8YiHmEHsAriXVEuDphzA.mp3/JV-637-1923-QmRCu5T3XjWZotuFdqLhF8GeBi8YiHmEHsAriXVEuDphzA.mp3",
+     "name": "Jelly Roll Morton - Grandpa's Spells (1923).mp3",
+     "size": 7241312,
+     "sha256": "01d745270e791cd92b13f527d460ec3ac311f2316a46100e32043e89113c967a"
+    },
+    {
+     "url": "https://archive.org/download/JV-638-1923-QmVami2BaJ1LWW56qLfpqDxa9bMWYorb3Uk5xJKhX6ioL1.mp3/JV-638-1923-QmVami2BaJ1LWW56qLfpqDxa9bMWYorb3Uk5xJKhX6ioL1.mp3",
+     "name": "Jelly Roll Morton - Kansas City Stomps (1923).mp3",
+     "size": 6837284,
+     "sha256": "93a55d683ba35439ccf389065194b12ee6569a059556599531a368357afe814a"
+    },
+    {
+     "url": "https://archive.org/download/JV-639-1923-QmSWqkXN82URh77UcY231Esw33CcHDAy8kQRXwwts3UN5p.mp3/JV-639-1923-QmSWqkXN82URh77UcY231Esw33CcHDAy8kQRXwwts3UN5p.mp3",
+     "name": "Jelly Roll Morton - Wolverine Blues (1923).mp3",
+     "size": 8153768,
+     "sha256": "37c87f43170699d7b289209e2fbf131e7d8dd95837d0c6d5e15d8731e89c65b3"
+    },
+    {
+     "url": "https://archive.org/download/JV-653-1923-QmbKBTdABAnkjdogSkNH4VHaGvRCK4W1zv4daEcGaYfaUR.mp3/JV-653-1923-QmbKBTdABAnkjdogSkNH4VHaGvRCK4W1zv4daEcGaYfaUR.mp3",
+     "name": "Clarence Williams' Blue Five - Wild Cat Blues (1923).mp3",
+     "size": 7282028,
+     "sha256": "b28541b41c863ce74882f5e5be059556eda2002714d1382d10f5a648c6364bf4"
+    },
+    {
+     "url": "https://archive.org/download/JV-654-1923-QmWDJKbBMg4a9ZeWCV12qVrrKurR6v2wfEUSHsZiWGYSbM.mp3/JV-654-1923-QmWDJKbBMg4a9ZeWCV12qVrrKurR6v2wfEUSHsZiWGYSbM.mp3",
+     "name": "Clarence Williams' Blue Five - Kansas City Man Blues (1923).mp3",
+     "size": 7170320,
+     "sha256": "66cdc5b276c143cc8ba2ff0fba8f04857a7f781d31d52965d9de44aeeb54c5c8"
+    },
+    {
+     "url": "https://archive.org/download/JV-682-1923-QmbSH1mdYGmj9WCj8mVwv5VoFUaLtcbKFNZDEj69PDBnyQ.mp3/JV-682-1923-QmbSH1mdYGmj9WCj8mVwv5VoFUaLtcbKFNZDEj69PDBnyQ.mp3",
+     "name": "Bennie Moten's Kansas City Orchestra - Elephant's Wobble (1923).mp3",
+     "size": 7505408,
+     "sha256": "9261f9ae3d8849200e21d92eb49464fca9e374df0045af2fbf3a4ff4a160e96f"
+    },
+    {
+     "url": "https://archive.org/download/JV-927-1924-QmUaa9mJ5Rg8FoD7Scy99UW1hXG7GRagaw67zwQGtUHSNC.mp3/JV-927-1924-QmUaa9mJ5Rg8FoD7Scy99UW1hXG7GRagaw67zwQGtUHSNC.mp3",
+     "name": "The Wolverines with Bix Beiderbecke - Jazz Me Blues (1924).mp3",
+     "size": 7706936,
+     "sha256": "4e403e6051c6b2b9e66580fb2da063fe02102333dee8fceac068be9ff584f38c"
+    },
+    {
+     "url": "https://archive.org/download/78_copenhagen_wolverine-orchestra-davis_gbia0009180b/Copenhagen%20-%20Wolverine%20Orchestra%20-%20Davis.mp3",
+     "name": "The Wolverines with Bix Beiderbecke - Copenhagen (1924).mp3",
+     "size": 4065280,
+     "sha256": "c11b5f2d991a74fa81b7bd2c1377bc7e0b3090144a681c713b57257033cf9193"
+    },
+    {
+     "url": "https://archive.org/download/78_riverbeat-shuffle_wolverine-orchestra-carmichael_gbia0009181a/Riverbeat%20Shuffle%20-%20Wolverine%20Orchestra%20-%20Carmichael.mp3",
+     "name": "The Wolverines with Bix Beiderbecke - Riverboat Shuffle (1924).mp3",
+     "size": 5368320,
+     "sha256": "04fd169ac8de63642264055f940e059ad34eed3f2208ac4a7ed6515ecc7b7fc3"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-70342-rhapsody-in-blue-part-1/jukebox-70342_rhapsody-in-blue-part-1.mp3",
+     "name": "Paul Whiteman's Concert Orchestra with George Gershwin - Rhapsody in Blue, Part 1 (1924).mp3",
+     "size": 4178172,
+     "sha256": "d0c3c6b82d28582bdd14ede190351bff4d73a937838c15bb4717ece810ab992a"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-70335-rhapsody-in-blue-part-2/jukebox-70335_rhapsody-in-blue-part-2.mp3",
+     "name": "Paul Whiteman's Concert Orchestra with George Gershwin - Rhapsody in Blue, Part 2 (1924).mp3",
+     "size": 4366671,
+     "sha256": "859396659bc4da1e66fdae3e7fd77953bb03266c96c93964de8dda4d105be40d"
+    },
+    {
+     "url": "https://archive.org/download/JV-1113-1924-QmeTdxZcdn9x2D35kKwcLi27PScnFn8RKUPHyWJV2zCTVi.mp3/JV-1113-1924-QmeTdxZcdn9x2D35kKwcLi27PScnFn8RKUPHyWJV2zCTVi.mp3",
+     "name": "Ida Cox - Wild Women Don't Have the Blues (1924).mp3",
+     "size": 3820692,
+     "sha256": "a254d4f64fea15af38e8b05c98a997375e7a54190f2ac107ee09d44060a183b2"
+    },
+    {
+     "url": "https://archive.org/download/JV-1120-1924-QmbbEettDREp6me2hsBYYZBMv3f1CbeHdJsQv3ZkAGdvGd.mp3/JV-1120-1924-QmbbEettDREp6me2hsBYYZBMv3f1CbeHdJsQv3ZkAGdvGd.mp3",
+     "name": "Jelly Roll Morton - Jelly Roll Blues (1924).mp3",
+     "size": 7450112,
+     "sha256": "97a32dd6c4050d4db1e0aa7ab61e608b25bccbd82719034d647c0ddad0f562ab"
+    },
+    {
+     "url": "https://archive.org/download/JV-1265-1924-QmQei6ftSXLGJymA5Chd5NjBE8z1scKdPuTUnWckrr8T3Z.mp3/JV-1265-1924-QmQei6ftSXLGJymA5Chd5NjBE8z1scKdPuTUnWckrr8T3Z.mp3",
+     "name": "Ma Rainey and Her Georgia Jazz Band - See See Rider Blues (1924).mp3",
+     "size": 7215147,
+     "sha256": "2e8138427e1e8c868bfb7db5df49202099f5e2d06c38da386c3539386008ec0e"
+    },
+    {
+     "url": "https://archive.org/download/JV-1269-1924-QmXChFsvvuwMHRdPC6FRk5WE7rb9wPR41ZNat8HoiqqCwu.mp3/JV-1269-1924-QmXChFsvvuwMHRdPC6FRk5WE7rb9wPR41ZNat8HoiqqCwu.mp3",
+     "name": "Clarence Williams' Blue Five - Texas Moaner Blues (1924).mp3",
+     "size": 7692320,
+     "sha256": "78efe3ae490824841a901feb8c4d72e9893d365a83065069cd377d38c6cd091f"
+    },
+    {
+     "url": "https://archive.org/download/JV-1288-1924-Qmb4yQYLxToAJhEdkTE4Dgbwzb2SrVCBCJDefSepESriZK.mp3/JV-1288-1924-Qmb4yQYLxToAJhEdkTE4Dgbwzb2SrVCBCJDefSepESriZK.mp3",
+     "name": "Fletcher Henderson and His Orchestra - Copenhagen (1924).mp3",
+     "size": 7055480,
+     "sha256": "5cad435d9c09c6eb33629254c9f08e430473b8b5a47408ca11e5b6da3807eea2"
+    },
+    {
+     "url": "https://archive.org/download/JV-1305-1924-QmZ6EMnHqkq6ki8nKcjHz4m3sMdLbNtdF2t73YJq37Xmyi.mp3/JV-1305-1924-QmZ6EMnHqkq6ki8nKcjHz4m3sMdLbNtdF2t73YJq37Xmyi.mp3",
+     "name": "Fletcher Henderson and His Orchestra - Shanghai Shuffle (1924).mp3",
+     "size": 1338015,
+     "sha256": "fd227936f2f9919b4410934730586d943c27865a846d70823c7c99a917cbc57e"
+    },
+    {
+     "url": "https://archive.org/download/loc-jukebox-674847-naughty-man/jukebox-674847_naughty-man.mp3",
+     "name": "Fletcher Henderson and His Orchestra - Naughty Man (1924).mp3",
+     "size": 5700171,
+     "sha256": "7ab0d8236eda88ad75494de24c8b831425517313dcb0feaaa01811b10dfab541"
+    },
+    {
+     "url": "https://archive.org/download/JV-1353-1924-Qmaz7FQj4Fd8a7poY4sCWBSUsSJyXuvAo8d6F4Fmq3F9xW.mp3/JV-1353-1924-Qmaz7FQj4Fd8a7poY4sCWBSUsSJyXuvAo8d6F4Fmq3F9xW.mp3",
+     "name": "Jelly Roll Morton and King Oliver - King Porter Stomp (1924).mp3",
+     "size": 6119012,
+     "sha256": "e43fd7d5952270d2a841b0736ba7718bc155e418bfe74048806b6817bbbbbd62"
+    },
+    {
+     "url": "https://archive.org/download/JV-1388-1924-QmeWKePGFFQRMPgJd8v7m1hGUW5hJ2x6M3NnfJZkQ1qjZy.mp3/JV-1388-1924-QmeWKePGFFQRMPgJd8v7m1hGUW5hJ2x6M3NnfJZkQ1qjZy.mp3",
+     "name": "Alberta Hunter with the Red Onion Jazz Babies - Nobody Knows the Way I Feel This Morning (1924).mp3",
+     "size": 6728225,
+     "sha256": "6bd944b700900ceeaa5d4b63143006c23b448d8fae007f7e00dde4dbf134fcc1"
+    },
+    {
+     "url": "https://archive.org/download/ClarenceWilliamsBlueFive/ClarenceWilliamsBlueFive-CakeWalkingBabiesfromHome.mp3",
+     "name": "Clarence Williams' Blue Five - Cake Walking Babies from Home (1925).mp3",
+     "size": 2894453,
+     "sha256": "c0dafc747675df24d8a90dfe63c4d0ce4a6d29bc7098fc3cf45063bc5be4df3f"
+    },
+    {
+     "url": "https://archive.org/download/JV-1426-1925-QmbmBn5Ba1cfLVumJWCYAqTypcHu2Wmx9Tr7RMSfRNBRC8.mp3/JV-1426-1925-QmbmBn5Ba1cfLVumJWCYAqTypcHu2Wmx9Tr7RMSfRNBRC8.mp3",
+     "name": "Bessie Smith - The St. Louis Blues (1925).mp3",
+     "size": 5373202,
+     "sha256": "419839893050cf90351dea9dfe16c2bb880b71b5a7e71a65735cdef9df14c40a"
+    },
+    {
+     "url": "https://archive.org/download/JV-1462-1925-Qmce3MdSteESEbj1xmAmzLJiAPRUW6VRgFAxbjr1sxvP2T.mp3/JV-1462-1925-Qmce3MdSteESEbj1xmAmzLJiAPRUW6VRgFAxbjr1sxvP2T.mp3",
+     "name": "Bix and His Rhythm Jugglers - Davenport Blues (1925).mp3",
+     "size": 6630572,
+     "sha256": "bcccc7a7c3ba12440fb663355fc4a452ea184701261981c76a3f6719ef989986"
+    },
+    {
+     "url": "https://archive.org/download/JV-1648-1925-QmUkB4wQLcuS7xLspzpqQvjFFBXVTWkabHaBV1dEqbWshf.mp3/JV-1648-1925-QmUkB4wQLcuS7xLspzpqQvjFFBXVTWkabHaBV1dEqbWshf.mp3",
+     "name": "Fletcher Henderson and His Orchestra - Sugar Foot Stomp (1925).mp3",
+     "size": 6731359,
+     "sha256": "983d6311e2b0dfd3c26f45e860801d2e78292b97a257344098ab9d646cd3652e"
+    }
+   ],
+   "license": "Public domain in the US (published before 1926); transfers from the Internet Archive"
+  },
+  {
+   "id": "music-classical",
+   "title": "Classical favourites (Musopen)",
+   "category": "music",
+   "description": "Nearly six hours of modern recordings released into the public domain by Musopen: Bach's Goldberg Variations, Mozart's Symphony No. 40, Beethoven's Eroica, Chopin's Ballades and Nocturnes, Grieg's Peer Gynt, Smetana's Vltava, Dvořák's American Quartet and Tchaikovsky's Pathétique. Higher quality, so larger.",
+   "kind": "file",
+   "sources": [
+    {
+     "url": "https://archive.org/download/The_Open_Goldberg_Variations-11823/Kimiko_Ishizaka_-_01_-_Aria.mp3",
+     "name": "Johann Sebastian Bach - Goldberg Variations, BWV 988 - Aria.mp3",
+     "size": 7847216,
+     "sha256": "6412a52127ef4c16b6cf7e4abc134ba3fbdb7419e542690135d5def80c09cfb4"
+    },
+    {
+     "url": "https://archive.org/download/The_Open_Goldberg_Variations-11823/Kimiko_Ishizaka_-_02_-_Variatio_1_a_1_Clav.mp3",
+     "name": "Johann Sebastian Bach - Goldberg Variations, BWV 988 - Variation 1.mp3",
+     "size": 3329885,
+     "sha256": "3dacdccbb2f40e82a60131b487f7da1e0fda20ef6791871e051e22dea4aa9e99"
+    },
+    {
+     "url": "https://archive.org/download/The_Open_Goldberg_Variations-11823/Kimiko_Ishizaka_-_03_-_Variatio_2_a_1_Clav.mp3",
+     "name": "Johann Sebastian Bach - Goldberg Variations, BWV 988 - Variation 2.mp3",
+     "size": 3258919,
+     "sha256": "09cb268bf3683a938f1646d92235fedb7db9dad96a15cb0cc5416d3122bbba03"
+    },
+    {
+     "url": "https://archive.org/download/The_Open_Goldberg_Variations-11823/Kimiko_Ishizaka_-_04_-_Variatio_3_a_1_Clav_Canone_allUnisuono.mp3",
+     "name": "Johann Sebastian Bach - Goldberg Variations, BWV 988 - Variation 3 - Canone all'Unisono.mp3",
+     "size": 3189483,
+     "sha256": "cd407d7b006769d0aa6e10abddc93c05a253f94a2ce1b8d8046e88b390eef7db"
+    },
+    {
+     "url": "https://archive.org/download/The_Open_Goldberg_Variations-11823/Kimiko_Ishizaka_-_05_-_Variatio_4_a_1_Clav.mp3",
+     "name": "Johann Sebastian Bach - Goldberg Variations, BWV 988 - Variation 4.mp3",
+     "size": 1925171,
+     "sha256": "61d7df8675c77d84cb67df62e7284dd466d1865d0ca0b1dfeb91b175c0da7379"
+    },
+    {
+     "url": "https://archive.org/download/The_Open_Goldberg_Variations-11823/Kimiko_Ishizaka_-_06_-_Variatio_5_a_1_ovvero_2_Clav.mp3",
+     "name": "Johann Sebastian Bach - Goldberg Variations, BWV 988 - Variation 5.mp3",
+     "size": 2667831,
+     "sha256": "bc9570830770336441ad942a37478fcede987c1b84dfaf7ba78edc789857f757"
+    },
+    {
+     "url": "https://archive.org/download/The_Open_Goldberg_Variations-11823/Kimiko_Ishizaka_-_07_-_Variatio_6_a_1_Clav_Canone_alla_Seconda.mp3",
+     "name": "Johann Sebastian Bach - Goldberg Variations, BWV 988 - Variation 6 - Canone alla Seconda.mp3",
+     "size": 2529144,
+     "sha256": "6f6061102d2ec4ba766dfd55ecce43df8395b610df85a3feba22204a99ff55b9"
+    },
+    {
+     "url": "https://archive.org/download/The_Open_Goldberg_Variations-11823/Kimiko_Ishizaka_-_08_-_Variatio_7_a_1_ovvero_2_Clav.mp3",
+     "name": "Johann Sebastian Bach - Goldberg Variations, BWV 988 - Variation 7.mp3",
+     "size": 3490627,
+     "sha256": "014f6ea67cb0eb9bc9b94256cb6ee0920c264c67fc95be6d1fbf7fc63d862697"
+    },
+    {
+     "url": "https://archive.org/download/The_Open_Goldberg_Variations-11823/Kimiko_Ishizaka_-_09_-_Variatio_8_a_2_Clav.mp3",
+     "name": "Johann Sebastian Bach - Goldberg Variations, BWV 988 - Variation 8.mp3",
+     "size": 3371887,
+     "sha256": "cbd9dbfd0af5c4bb11956b2562c8e4234bafdf3780ca306c70f9c7eb8356b6c9"
+    },
+    {
+     "url": "https://archive.org/download/The_Open_Goldberg_Variations-11823/Kimiko_Ishizaka_-_10_-_Variatio_9_a_1_Clav_Canone_alla_Terza.mp3",
+     "name": "Johann Sebastian Bach - Goldberg Variations, BWV 988 - Variation 9 - Canone alla Terza.mp3",
+     "size": 3323479,
+     "sha256": "3bf11bbdb25457cb46cec84a097f304d43b56984f768c2cfdbaf3b9124c3c41f"
+    },
+    {
+     "url": "https://archive.org/download/The_Open_Goldberg_Variations-11823/Kimiko_Ishizaka_-_11_-_Variatio_10_a_1_Clav_Fughetta.mp3",
+     "name": "Johann Sebastian Bach - Goldberg Variations, BWV 988 - Variation 10 - Fughetta.mp3",
+     "size": 2889335,
+     "sha256": "ae0fe5acca9d687cf5bf8d9b5a9e45d842e6f149d8189257a785c16035c17d8a"
+    },
+    {
+     "url": "https://archive.org/download/The_Open_Goldberg_Variations-11823/Kimiko_Ishizaka_-_12_-_Variatio_11_a_2_Clav.mp3",
+     "name": "Johann Sebastian Bach - Goldberg Variations, BWV 988 - Variation 11.mp3",
+     "size": 3493293,
+     "sha256": "46ecc1c5056d474a75045c14f2ce567d0356429e15b52c60e604c1138d1ec7df"
+    },
+    {
+     "url": "https://archive.org/download/The_Open_Goldberg_Variations-11823/Kimiko_Ishizaka_-_13_-_Variatio_12_Canone_alla_Quarta.mp3",
+     "name": "Johann Sebastian Bach - Goldberg Variations, BWV 988 - Variation 12 - Canone alla Quarta.mp3",
+     "size": 3780869,
+     "sha256": "1f26eee9825f22564fbfae7cdc5b0a0bc732da23db7e3c1cdc8769ecf6a16b7d"
+    },
+    {
+     "url": "https://archive.org/download/The_Open_Goldberg_Variations-11823/Kimiko_Ishizaka_-_14_-_Variatio_13_a_2_Clav.mp3",
+     "name": "Johann Sebastian Bach - Goldberg Variations, BWV 988 - Variation 13.mp3",
+     "size": 6639088,
+     "sha256": "55ff3c983e1119dad18c13bf5bd57bcf7962816c3ccd2d5fb0062e3c0c1020dc"
+    },
+    {
+     "url": "https://archive.org/download/The_Open_Goldberg_Variations-11823/Kimiko_Ishizaka_-_15_-_Variatio_14_a_2_Clav.mp3",
+     "name": "Johann Sebastian Bach - Goldberg Variations, BWV 988 - Variation 14.mp3",
+     "size": 3807321,
+     "sha256": "3e3087476470a86953a53f006a18a9798bbb92ec4ab46649c1143b692e076b9a"
+    },
+    {
+     "url": "https://archive.org/download/The_Open_Goldberg_Variations-11823/Kimiko_Ishizaka_-_16_-_Variatio_15_a_1_Clav_Canone_alla_Quinta.mp3",
+     "name": "Johann Sebastian Bach - Goldberg Variations, BWV 988 - Variation 15 - Canone alla Quinta.mp3",
+     "size": 7106928,
+     "sha256": "432bd638efb80163728a39ca2a5daf689fd90e3664e75392ca63b924788067a7"
+    },
+    {
+     "url": "https://archive.org/download/The_Open_Goldberg_Variations-11823/Kimiko_Ishizaka_-_17_-_Variatio_16_a_1_Clav_Ouverture.mp3",
+     "name": "Johann Sebastian Bach - Goldberg Variations, BWV 988 - Variation 16 - Ouverture.mp3",
+     "size": 5218468,
+     "sha256": "714504a51bfe180befd574d261ff02dfbff07aa5bebecbdac9f36d4684a5214b"
+    },
+    {
+     "url": "https://archive.org/download/The_Open_Goldberg_Variations-11823/Kimiko_Ishizaka_-_18_-_Variatio_17_a_2_Clav.mp3",
+     "name": "Johann Sebastian Bach - Goldberg Variations, BWV 988 - Variation 17.mp3",
+     "size": 2975205,
+     "sha256": "b13dd7da5b9fe4a7bad4b9d7c635d432e0435f5a0c2cf0cea1e14c218e7ccbc6"
+    },
+    {
+     "url": "https://archive.org/download/The_Open_Goldberg_Variations-11823/Kimiko_Ishizaka_-_19_-_Variatio_18_a_1_Clav_Canone_alla_Sexta.mp3",
+     "name": "Johann Sebastian Bach - Goldberg Variations, BWV 988 - Variation 18 - Canone alla Sesta.mp3",
+     "size": 2823462,
+     "sha256": "63fde872f65a1081ac05626f19553bfc54e9e3bd859d3ca0a9a099c591e0b86d"
+    },
+    {
+     "url": "https://archive.org/download/The_Open_Goldberg_Variations-11823/Kimiko_Ishizaka_-_20_-_Variatio_19_a_1_Clav.mp3",
+     "name": "Johann Sebastian Bach - Goldberg Variations, BWV 988 - Variation 19.mp3",
+     "size": 2227029,
+     "sha256": "9bd0b1fda67efc90bd9916784046473c4612a628e2cf1c70761da74bf6cdb2db"
+    },
+    {
+     "url": "https://archive.org/download/The_Open_Goldberg_Variations-11823/Kimiko_Ishizaka_-_21_-_Variatio_20_a_2_Clav.mp3",
+     "name": "Johann Sebastian Bach - Goldberg Variations, BWV 988 - Variation 20.mp3",
+     "size": 3515661,
+     "sha256": "a9521aa56e83661a58ff80e94e296cc777c884a96c60854cf244f2794c04b81f"
+    },
+    {
+     "url": "https://archive.org/download/The_Open_Goldberg_Variations-11823/Kimiko_Ishizaka_-_22_-_Variatio_21_Canone_alla_Settima.mp3",
+     "name": "Johann Sebastian Bach - Goldberg Variations, BWV 988 - Variation 21 - Canone alla Settima.mp3",
+     "size": 6015592,
+     "sha256": "dbc32519a795763957a71ec7d12fe63cb43c9e42cd10eb8c44854cf6a4afa15b"
+    },
+    {
+     "url": "https://archive.org/download/The_Open_Goldberg_Variations-11823/Kimiko_Ishizaka_-_23_-_Variatio_22_a_1_Clav.mp3",
+     "name": "Johann Sebastian Bach - Goldberg Variations, BWV 988 - Variation 22.mp3",
+     "size": 2475703,
+     "sha256": "2920fefc7181ec8d5d417a86feaf8ca1f7b92d03097ba6f1b838119c787db503"
+    },
+    {
+     "url": "https://archive.org/download/The_Open_Goldberg_Variations-11823/Kimiko_Ishizaka_-_24_-_Variatio_23_a_2_Clav.mp3",
+     "name": "Johann Sebastian Bach - Goldberg Variations, BWV 988 - Variation 23.mp3",
+     "size": 3881665,
+     "sha256": "9bfc81f049504aeb201507050650d621589dcb3f17a0de79af6f4fd6abaad649"
+    },
+    {
+     "url": "https://archive.org/download/The_Open_Goldberg_Variations-11823/Kimiko_Ishizaka_-_25_-_Variatio_24_a_1_Clav_Canone_allOttava.mp3",
+     "name": "Johann Sebastian Bach - Goldberg Variations, BWV 988 - Variation 24 - Canone all'Ottava.mp3",
+     "size": 4372683,
+     "sha256": "712a061db35fb721d2a8747a114d564b53a3d88f0902d81169e7cf354fe72e8e"
+    },
+    {
+     "url": "https://archive.org/download/The_Open_Goldberg_Variations-11823/Kimiko_Ishizaka_-_26_-_Variatio_25_a_2_Clav.mp3",
+     "name": "Johann Sebastian Bach - Goldberg Variations, BWV 988 - Variation 25.mp3",
+     "size": 14526729,
+     "sha256": "ae892d1ac50cc42db64a770d72ecdb67cd7520fa767fd84ac4a435d0d6b29921"
+    },
+    {
+     "url": "https://archive.org/download/The_Open_Goldberg_Variations-11823/Kimiko_Ishizaka_-_27_-_Variatio_26_a_2_Clav.mp3",
+     "name": "Johann Sebastian Bach - Goldberg Variations, BWV 988 - Variation 26.mp3",
+     "size": 3430118,
+     "sha256": "80b5eee2ee41d934c1295aa077f54f928cfe80ac4549715ffb42399348255155"
+    },
+    {
+     "url": "https://archive.org/download/The_Open_Goldberg_Variations-11823/Kimiko_Ishizaka_-_28_-_Variatio_27_a_2_Clav_Canone_alla_Nona.mp3",
+     "name": "Johann Sebastian Bach - Goldberg Variations, BWV 988 - Variation 27 - Canone alla Nona.mp3",
+     "size": 3032963,
+     "sha256": "ff22dd0f671511d7ab6047df08b53c10c9ccb385693983612339f7bbcb543141"
+    },
+    {
+     "url": "https://archive.org/download/The_Open_Goldberg_Variations-11823/Kimiko_Ishizaka_-_29_-_Variatio_28_a_2_Clav.mp3",
+     "name": "Johann Sebastian Bach - Goldberg Variations, BWV 988 - Variation 28.mp3",
+     "size": 3944741,
+     "sha256": "5a54304b60a33a2688e67ff136866ef249ed416ab5beab6d43bdedb1587dffba"
+    },
+    {
+     "url": "https://archive.org/download/The_Open_Goldberg_Variations-11823/Kimiko_Ishizaka_-_30_-_Variatio_29_a_1_ovvero_2_Clav.mp3",
+     "name": "Johann Sebastian Bach - Goldberg Variations, BWV 988 - Variation 29.mp3",
+     "size": 3541686,
+     "sha256": "5790284947dc1fa15dd449967439c6ebe0ed395c8de3e0285a25ed6e03334748"
+    },
+    {
+     "url": "https://archive.org/download/The_Open_Goldberg_Variations-11823/Kimiko_Ishizaka_-_31_-_Variatio_30_a_1_Clav_Quodlibet.mp3",
+     "name": "Johann Sebastian Bach - Goldberg Variations, BWV 988 - Variation 30 - Quodlibet.mp3",
+     "size": 3333497,
+     "sha256": "816e5b8071ba5754f7b6aac1030cc85c242493b35a103b14dcaccfdc5699a8eb"
+    },
+    {
+     "url": "https://archive.org/download/The_Open_Goldberg_Variations-11823/Kimiko_Ishizaka_-_32_-_Aria_da_Capo__Fine.mp3",
+     "name": "Johann Sebastian Bach - Goldberg Variations, BWV 988 - Aria da capo.mp3",
+     "size": 4445927,
+     "sha256": "126d0041a2ae74153174c314ee37c7fb9fded2fe2f5a4c30fd33371ca56bdbc6"
+    },
+    {
+     "url": "https://archive.org/download/musopen-dvd/Musopen-DVD.zip/Musopen%20DVD%2FMozart%20-%20Symphony%20No%2040%20in%20G%20Minor%20%2F1st%20Mov%20Molto%20allegro.mp3",
+     "name": "Wolfgang Amadeus Mozart - Symphony No. 40 in G minor, K. 550 - I. Molto allegro.mp3",
+     "size": 14564032,
+     "sha256": "68811d4bf36b5bef2eea84e596348c9cc9c7520ceee2ad7ae6ebee5fff9e3b26"
+    },
+    {
+     "url": "https://archive.org/download/musopen-dvd/Musopen-DVD.zip/Musopen%20DVD%2FMozart%20-%20Symphony%20No%2040%20in%20G%20Minor%20%2FSymphony%20No.%2040%20in%20G%20Minor%2C%20K.%20550%20-%20II.%20Andante.mp3",
+     "name": "Wolfgang Amadeus Mozart - Symphony No. 40 in G minor, K. 550 - II. Andante.mp3",
+     "size": 18457782,
+     "sha256": "045852e2aecc885a416f3d0e9921414e042936beb2e46704686c79546ac4911f"
+    },
+    {
+     "url": "https://archive.org/download/musopen-dvd/Musopen-DVD.zip/Musopen%20DVD%2FMozart%20-%20Symphony%20No%2040%20in%20G%20Minor%20%2FSymphony%20No.%2040%20in%20G%20Minor%2C%20K.%20550%20-%20III.%20Menuetto%3B%20Allegretto.mp3",
+     "name": "Wolfgang Amadeus Mozart - Symphony No. 40 in G minor, K. 550 - III. Menuetto. Allegretto.mp3",
+     "size": 11122450,
+     "sha256": "c2576d98f96b126f1f44003d4f4c6481b60b14a0f971d0c0cef506de84d09a9a"
+    },
+    {
+     "url": "https://archive.org/download/musopen-dvd/Musopen-DVD.zip/Musopen%20DVD%2FMozart%20-%20Symphony%20No%2040%20in%20G%20Minor%20%2FSymphony%20No.%2040%20in%20G%20Minor%2C%20K.%20550%20-%20IV.%20Allegro%20assai.mp3",
+     "name": "Wolfgang Amadeus Mozart - Symphony No. 40 in G minor, K. 550 - IV. Allegro assai.mp3",
+     "size": 11601474,
+     "sha256": "8203f2610ea8a35ae9852ea5ee57633c55b2a41f214690e83883d7b7c3368fea"
+    },
+    {
+     "url": "https://archive.org/download/musopen-dvd/Musopen-DVD.zip/Musopen%20DVD%2FBeethoven%20-%20Symphony%20No%203%20Eroica%2FSymphony%20No.%203%20in%20E%20Flat%20Major%20Eroica%2C%20Op.%2055%20-%20I.%20Allegro%20con%20brio.mp3",
+     "name": "Ludwig van Beethoven - Symphony No. 3 in E-flat major, Op. 55 'Eroica' - I. Allegro con brio.mp3",
+     "size": 36673818,
+     "sha256": "ce0f7a2fb80808b088957a805dbbf6c7c0e59dbb1dd044792e9ed7312f70de3d"
+    },
+    {
+     "url": "https://archive.org/download/musopen-dvd/Musopen-DVD.zip/Musopen%20DVD%2FBeethoven%20-%20Symphony%20No%203%20Eroica%2FSymphony%20No.%203%20in%20E%20Flat%20Major%20Eroica%2C%20Op.%2055%20-%20II.%20Marcia%20funebre%20Adagio%20assai.mp3",
+     "name": "Ludwig van Beethoven - Symphony No. 3 in E-flat major, Op. 55 'Eroica' - II. Marcia funebre. Adagio assai.mp3",
+     "size": 37351604,
+     "sha256": "61d114f6ee80bd9b5f4353cdfc57e94d7248b5fffabb23e131dd013bf5b46ae6"
+    },
+    {
+     "url": "https://archive.org/download/musopen-dvd/Musopen-DVD.zip/Musopen%20DVD%2FBeethoven%20-%20Symphony%20No%203%20Eroica%2FSymphony%20No.%203%20in%20E%20Flat%20Major%20Eroica%2C%20Op.%2055%20-%20III.%20Scherzo%20Allegro%20vivace.mp3",
+     "name": "Ludwig van Beethoven - Symphony No. 3 in E-flat major, Op. 55 'Eroica' - III. Scherzo. Allegro vivace.mp3",
+     "size": 14184876,
+     "sha256": "87cf340023a4490a77eaba260dab13028cd5cecf8b99720b961ae327808fdd6f"
+    },
+    {
+     "url": "https://archive.org/download/musopen-dvd/Musopen-DVD.zip/Musopen%20DVD%2FBeethoven%20-%20Symphony%20No%203%20Eroica%2FSymphony%20No.%203%20in%20E%20Flat%20Major%20Eroica%2C%20Op.%2055%20-%20IV.%20Finale%20Allegro%20molto.mp3",
+     "name": "Ludwig van Beethoven - Symphony No. 3 in E-flat major, Op. 55 'Eroica' - IV. Finale. Allegro molto.mp3",
+     "size": 28396710,
+     "sha256": "3c51c71dcf012c0577004fb3fa7041911058466f9975ed607e5b4b786bf343ee"
+    },
+    {
+     "url": "https://archive.org/download/musopen-chopin/Ballade%20no.%201%20-%20Op.%2023.mp3",
+     "name": "Frederic Chopin - Ballades - No. 1 in G minor, Op. 23.mp3",
+     "size": 12382720,
+     "sha256": "d9778293f57d99c368a83389b63815a4145105277ce9bb07c3773171aa0fff08"
+    },
+    {
+     "url": "https://archive.org/download/musopen-chopin/Ballade%20no.%202%20-%20Op.%2038.mp3",
+     "name": "Frederic Chopin - Ballades - No. 2 in F major, Op. 38.mp3",
+     "size": 10072576,
+     "sha256": "e5c7687a848274f8860ee4bd795408f5221ee7f4d53ac334a130cb8777c808aa"
+    },
+    {
+     "url": "https://archive.org/download/musopen-chopin/Ballade%20no.%203%20-%20Op.%2047.mp3",
+     "name": "Frederic Chopin - Ballades - No. 3 in A-flat major, Op. 47.mp3",
+     "size": 10301440,
+     "sha256": "f984f0438fba8d3afb99e975ef9aaac9b7d3fd8676e9306d1ad120d77a00ac8a"
+    },
+    {
+     "url": "https://archive.org/download/musopen-chopin/Ballade%20no.%204%20-%20Op.%2052.mp3",
+     "name": "Frederic Chopin - Ballades - No. 4 in F minor, Op. 52.mp3",
+     "size": 15201280,
+     "sha256": "eaf161a595ff79e25c2145f1ebad4dade855437a68e53c6bbdd5a6d386653eeb"
+    },
+    {
+     "url": "https://archive.org/download/musopen-chopin/NocturneOp.9No.1InBFlatMinor.mp3",
+     "name": "Frederic Chopin - Nocturnes - Op. 9 No. 1 in B-flat minor.mp3",
+     "size": 7463936,
+     "sha256": "e81c20512ddf7cbf62b0fbb41a1ea209b99c6dbe920a2d95f28ed7b890810de2"
+    },
+    {
+     "url": "https://archive.org/download/musopen-chopin/Nocturne%20Op.%209%20no.%202%20in%20E%20flat%20major.mp3",
+     "name": "Frederic Chopin - Nocturnes - Op. 9 No. 2 in E-flat major.mp3",
+     "size": 5354496,
+     "sha256": "d6a289cd51123f0033fb6e4014277495340c6d3afa3a4e42e7cd89bcf634d917"
+    },
+    {
+     "url": "https://archive.org/download/musopen-chopin/NocturneOp.9No.3.mp3",
+     "name": "Frederic Chopin - Nocturnes - Op. 9 No. 3 in B major.mp3",
+     "size": 7330304,
+     "sha256": "268bcbee9343fe165685d8da8faed37c3ec5cb05e4a945250dbdb272a3dd5716"
+    },
+    {
+     "url": "https://archive.org/download/musopen-chopin/Nocturne%20Op.%2027%20no.%201%20in%20C%20sharp%20minor.mp3",
+     "name": "Frederic Chopin - Nocturnes - Op. 27 No. 1 in C-sharp minor.mp3",
+     "size": 5235712,
+     "sha256": "0b043259b917fdaf87f657f49065c3b76211ba3159ac5d0087a7dbcd3af4eb6b"
+    },
+    {
+     "url": "https://archive.org/download/musopen-chopin/NocturneOp27No2.mp3",
+     "name": "Frederic Chopin - Nocturnes - Op. 27 No. 2 in D-flat major.mp3",
+     "size": 7491584,
+     "sha256": "011c96218948571a07532b365d6af31b0218eff501a3424ffd79c8d6480fe8e4"
+    },
+    {
+     "url": "https://archive.org/download/musopen-chopin/Nocturne%20Op.%2048%20no.%201%20in%20C%20minor.mp3",
+     "name": "Frederic Chopin - Nocturnes - Op. 48 No. 1 in C minor.mp3",
+     "size": 6243328,
+     "sha256": "d6ef702e05e24f91310562183c449d4b31df55b5cf7aa4c961ae72ac4966228c"
+    },
+    {
+     "url": "https://archive.org/download/musopen-chopin/Fantasie%20Impromptu%20Op.%2066.mp3",
+     "name": "Frederic Chopin - Fantaisie-Impromptu in C-sharp minor, Op. 66.mp3",
+     "size": 6707200,
+     "sha256": "8ec107d05c7420ba3f43651cff8139920de5d2a40aed8a6b50174ca4f1c1e6af"
+    },
+    {
+     "url": "https://archive.org/download/musopen-chopin/PolonaiseOp.53InAFlatMajorheroic.mp3",
+     "name": "Frederic Chopin - Polonaise in A-flat major, Op. 53 'Heroic'.mp3",
+     "size": 8662528,
+     "sha256": "e3ecc7ca52c2c94befc02a32ab7ad7d3954b0f1c13b8c67e76b0035c03b89f49"
+    },
+    {
+     "url": "https://archive.org/download/musopen-chopin/Waltz%20Op.%2064%20no.%201%20in%20D%20flat%20major.mp3",
+     "name": "Frederic Chopin - Waltzes - Op. 64 No. 1 in D-flat major 'Minute'.mp3",
+     "size": 2489344,
+     "sha256": "ed8f1a5354f3888dfad7e550f7672c973ed5799cc7815a4e8ee892d386b415b0"
+    },
+    {
+     "url": "https://archive.org/download/musopen-chopin/Prelude%20Op.%2028%20no.%2015.mp3",
+     "name": "Frederic Chopin - Preludes, Op. 28 - No. 15 in D-flat major 'Raindrop'.mp3",
+     "size": 5668200,
+     "sha256": "25500f881fd4c9e1de5bd82f1c79a9e8b7b8f8ae574296db2c407ba706b0731e"
+    },
+    {
+     "url": "https://archive.org/download/musopen-dvd/Musopen-DVD.zip/Musopen%20DVD%2FSmetana%20-%20Vltava%2FMa%20Vlast%20%28My%20Fatherland%29%20-%20Vltava.mp3",
+     "name": "Bedrich Smetana - Ma vlast - Vltava (The Moldau).mp3",
+     "size": 31046216,
+     "sha256": "280a4e2809b66c3341894935ffbab1dda12345b75656a98db129e8ccf810661a"
+    },
+    {
+     "url": "https://archive.org/download/musopen-dvd/Musopen-DVD.zip/Musopen%20DVD%2FGrieg%20-%20Peer%20Gynt%2FPeer%20Gynt%20Suite%20No.%201%2C%20Op.%2046%20-%20I.%20Morning.mp3",
+     "name": "Edvard Grieg - Peer Gynt Suite No. 1, Op. 46 - I. Morning Mood.mp3",
+     "size": 9379028,
+     "sha256": "d14bea708905e5eef51549d7565cdcde0db552530dadfc4f43f8e0a118908ea3"
+    },
+    {
+     "url": "https://archive.org/download/musopen-dvd/Musopen-DVD.zip/Musopen%20DVD%2FGrieg%20-%20Peer%20Gynt%2FPeer%20Gynt%20Suite%20No.%201%2C%20Op.%2046%20-%20II.%20Aase%27s%20Death.mp3",
+     "name": "Edvard Grieg - Peer Gynt Suite No. 1, Op. 46 - II. Aase's Death.mp3",
+     "size": 11163680,
+     "sha256": "50adb93ba5a040ba6948c2166a6e92525acd181e17a647f275f02723ad2aac47"
+    },
+    {
+     "url": "https://archive.org/download/musopen-dvd/Musopen-DVD.zip/Musopen%20DVD%2FGrieg%20-%20Peer%20Gynt%2FPeer%20Gynt%20Suite%20No.%201%2C%20Op.%2046%20-%20III.%20Anitra%27s%20Dream.mp3",
+     "name": "Edvard Grieg - Peer Gynt Suite No. 1, Op. 46 - III. Anitra's Dance.mp3",
+     "size": 9797606,
+     "sha256": "81a96192042fecee1b829e4edc8a745f6b07b235094a506b8c44fd8b13e66f11"
+    },
+    {
+     "url": "https://archive.org/download/musopen-dvd/Musopen-DVD.zip/Musopen%20DVD%2FGrieg%20-%20Peer%20Gynt%2FPeer%20Gynt%20Suite%20No.%201%2C%20Op.%2046%20-%20IV.%20In%20the%20Hall%20Of%20The%20Mountain%20King.mp3",
+     "name": "Edvard Grieg - Peer Gynt Suite No. 1, Op. 46 - IV. In the Hall of the Mountain King.mp3",
+     "size": 6375240,
+     "sha256": "29b8f4f8629e9abd4b16517980ce384a1e5ee18c8ff8e766fc6dc9b6520cc157"
+    },
+    {
+     "url": "https://archive.org/download/musopen-dvd/Musopen-DVD.zip/Musopen%20DVD%2FString%20Quartets%2FDvorak%20-%20American%20in%20F%20major%2FString%20Quartet%20No.%2012%20in%20F%20Major%2C%20Op.%2096%2C%20American%20-%20I.%20Allegro%20ma%20non%20troppo.mp3",
+     "name": "Antonin Dvorak - String Quartet No. 12 in F major, Op. 96 'American' - I. Allegro ma non troppo.mp3",
+     "size": 19237325,
+     "sha256": "d792f2b4724c460c365f8f3bdbdbf450a46a81807087b02655b480bdec15617b"
+    },
+    {
+     "url": "https://archive.org/download/musopen-dvd/Musopen-DVD.zip/Musopen%20DVD%2FString%20Quartets%2FDvorak%20-%20American%20in%20F%20major%2FString%20Quartet%20No.%2012%20in%20F%20Major%2C%20Op.%2096%2C%20American%20-%20II.%20Lento.mp3",
+     "name": "Antonin Dvorak - String Quartet No. 12 in F major, Op. 96 'American' - II. Lento.mp3",
+     "size": 19070255,
+     "sha256": "32d73e6e70c7649f9810a4379f8f35bc0e9efc04434b049451829caa1394dcb8"
+    },
+    {
+     "url": "https://archive.org/download/musopen-dvd/Musopen-DVD.zip/Musopen%20DVD%2FString%20Quartets%2FDvorak%20-%20American%20in%20F%20major%2FString%20Quartet%20No.%2012%20in%20F%20Major%2C%20Op.%2096%2C%20American%20-%20III.%20Molto%20Vivace.mp3",
+     "name": "Antonin Dvorak - String Quartet No. 12 in F major, Op. 96 'American' - III. Molto vivace.mp3",
+     "size": 10212351,
+     "sha256": "b4020c01c2e58a3d68590321b37cc0a4fddbc25c420a1e51ebe692da238c3c36"
+    },
+    {
+     "url": "https://archive.org/download/musopen-dvd/Musopen-DVD.zip/Musopen%20DVD%2FString%20Quartets%2FDvorak%20-%20American%20in%20F%20major%2FString%20Quartet%20No.%2012%20in%20F%20Major%2C%20Op.%2096%2C%20American%20-%20IV.%20Finale%20-%20Vivace%20ma%20non%20troppo.mp3",
+     "name": "Antonin Dvorak - String Quartet No. 12 in F major, Op. 96 'American' - IV. Finale. Vivace ma non troppo.mp3",
+     "size": 14275103,
+     "sha256": "5b2672b0027b9b78634cd6b81ce9d0dd1bd651390a146b7cad27d7530e6cd3be"
+    },
+    {
+     "url": "https://archive.org/download/musopen-dvd/Musopen-DVD.zip/Musopen%20DVD%2FTchaikovsky%20-%20Symphony%20Pathetique%2FSymphony%20No.%206%20In%20B%20Minor%2C%20Op.%2074%2C%20%27Pathetique%27%20-%20I.%20Adagio%2C%20Allegro%20Non%20Troppo.mp3",
+     "name": "Pyotr Ilyich Tchaikovsky - Symphony No. 6 in B minor, Op. 74 'Pathetique' - I. Adagio - Allegro non troppo.mp3",
+     "size": 42257128,
+     "sha256": "7d94431adb2500770447ff20f73a0ed7493a5d84a438ecc012b65d50a22d18fa"
+    },
+    {
+     "url": "https://archive.org/download/musopen-dvd/Musopen-DVD.zip/Musopen%20DVD%2FTchaikovsky%20-%20Symphony%20Pathetique%2FSymphony%20No.%206%20in%20B%20minor%2C%20Op.%2074%2C%20%27Pathetique%27%20-%20II.%20Allegro%20con%20gracia.mp3",
+     "name": "Pyotr Ilyich Tchaikovsky - Symphony No. 6 in B minor, Op. 74 'Pathetique' - II. Allegro con grazia.mp3",
+     "size": 20054312,
+     "sha256": "e1ec94b0a5ad05d19a249aa1496db5a521440631d19bb1b8f53b7b9de453db4c"
+    },
+    {
+     "url": "https://archive.org/download/musopen-dvd/Musopen-DVD.zip/Musopen%20DVD%2FTchaikovsky%20-%20Symphony%20Pathetique%2FSymphony%20No.%206%20in%20B%20minor%2C%20Op.%2074%2C%20%27Pathetique%27%20-%20III.%20Allegro%20molto%20vivace.mp3",
+     "name": "Pyotr Ilyich Tchaikovsky - Symphony No. 6 in B minor, Op. 74 'Pathetique' - III. Allegro molto vivace.mp3",
+     "size": 23933678,
+     "sha256": "9f5357878a28fda83478db9821da002feb8ec8b91c89a6f13260a56f74bf87d5"
+    },
+    {
+     "url": "https://archive.org/download/musopen-dvd/Musopen-DVD.zip/Musopen%20DVD%2FTchaikovsky%20-%20Symphony%20Pathetique%2FSymphony%20No.%206%20in%20B%20minor%2C%20Op.%2074%2C%20%27Pathetique%27%20-%20IV.%20Finale%20Adagio%20lamentoso.mp3",
+     "name": "Pyotr Ilyich Tchaikovsky - Symphony No. 6 in B minor, Op. 74 'Pathetique' - IV. Finale. Adagio lamentoso.mp3",
+     "size": 24970484,
+     "sha256": "f32357dacbf4975caec8be98b254633050b61d297b6b66407e5776dd27e1e7b9"
+    }
+   ],
+   "license": "Public domain (Musopen)"
   },
   {
    "id": "libretexts-science",
@@ -2370,7 +3518,7 @@
   {
    "id": "pocket",
    "title": "Pocket",
-   "description": "Fits a 64 GB USB stick. The essentials: Wikipedia's top million articles, US maps, medicine, survival guides, farming and technology books, and a small AI assistant.",
+   "description": "Fits a 64 GB USB stick. The essentials: Wikipedia's top million articles, US maps, medicine, survival guides, farming and technology books, classic poetry and novels, and a small AI assistant.",
    "budget": 60000000000,
    "items": [
     "wikipedia-top1m",
@@ -2392,6 +3540,8 @@
     "lowtech-magazine",
     "gutenberg-s",
     "gutenberg-r",
+    "classic-poetry",
+    "classic-novels",
     "qa-home",
     "qa-repair",
     "devdocs",
@@ -2423,7 +3573,7 @@
   {
    "id": "standard",
    "title": "Standard",
-   "description": "Fits a 256 GB drive. All of Wikipedia (text), dictionary, US maps, full medical shelf, repair guides, the practical Gutenberg shelves plus classic literature, textbooks, Q&A and two AI models.",
+   "description": "Fits a 256 GB drive. All of Wikipedia (text), dictionary, US maps, full medical shelf, repair guides, the practical Gutenberg shelves plus classic literature, poetry and novels, public-domain music, textbooks, Q&A and two AI models.",
    "budget": 240000000000,
    "items": [
     "wikipedia-nopic",
@@ -2457,6 +3607,8 @@
     "gutenberg-g",
     "gutenberg-pr",
     "gutenberg-ps",
+    "classic-poetry",
+    "classic-novels",
     "wikibooks-nopic",
     "libretexts-science",
     "libretexts-k12",
@@ -2497,13 +3649,16 @@
     "places-stores",
     "places-health",
     "places-grocery",
-    "places-restrooms"
+    "places-restrooms",
+    "music-popular",
+    "music-jazz-blues",
+    "music-classical"
    ]
   },
   {
    "id": "complete",
    "title": "Complete",
-   "description": "Fits a 1 TB drive. Wikipedia with images, North America maps, the entire English Gutenberg library, Survivor Library, Stack Overflow, every textbook set and four AI models.",
+   "description": "Fits a 1 TB drive. Wikipedia with images, North America maps, the entire English Gutenberg library, Survivor Library, Stack Overflow, every textbook set, public-domain music and four AI models.",
    "budget": 930000000000,
    "items": [
     "wikipedia-maxi",
@@ -2581,7 +3736,10 @@
     "places-stores",
     "places-health",
     "places-grocery",
-    "places-restrooms"
+    "places-restrooms",
+    "music-popular",
+    "music-jazz-blues",
+    "music-classical"
    ]
   }
  ]

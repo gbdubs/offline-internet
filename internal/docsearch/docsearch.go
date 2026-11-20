@@ -24,6 +24,16 @@ type Doc struct {
 	path     string
 }
 
+// IsAudio reports whether a document is a recording, which Ark plays in its
+// music player rather than opening in the reader.
+func IsAudio(name string) bool {
+	switch strings.ToLower(filepath.Ext(name)) {
+	case ".mp3", ".m4a", ".aac", ".ogg", ".oga", ".opus", ".wav", ".flac":
+		return true
+	}
+	return false
+}
+
 // List returns all installed documents.
 func List(lib *library.Library) []Doc {
 	var out []Doc

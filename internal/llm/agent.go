@@ -42,6 +42,13 @@ type UIMessage struct {
 	Role   string   `json:"role"`
 	Text   string   `json:"text"`
 	Images []string `json:"images,omitempty"` // data: URLs
+	Files  []File   `json:"files,omitempty"`
+}
+
+// File is a file the user attached, as text.
+type File struct {
+	Name string `json:"name"`
+	Text string `json:"text"`
 }
 
 type Event struct {
@@ -211,7 +218,27 @@ type session struct {
 	lib     Library
 	sources []Source
 	byLink  map[string]int
+	files   map[int]string // text of attached files, by source number
 	emit    func(Event)
+}
+
+// part returns part p of a long text, counting from 1, and how many parts it has.
+func part(text string, p int) (string, int, int) {
+	parts := (len(text) + readChunk - 1) / readChunk
+	if parts == 0 {
+		return "", 0, 0
+	}
+	p = min(max(p, 1), parts)
+	start := (p - 1) * readChunk
+	end := min(start+readChunk, len(text))
+	// Avoid splitting a UTF-8 sequence.
+	for start > 0 && start < len(text) && text[start]&0xC0 == 0x80 {
+		start--
+	}
+	for end < len(text) && text[end]&0xC0 == 0x80 {
+		end++
+	}
+	return text[start:end], p, parts
 }
 
 func (s *session) addSource(h Hit) int {
@@ -241,14 +268,15 @@ func (s *session) runTool(ctx context.Context, name, args string) string {
 			a.Collection = ""
 		}
 		s.emit(Event{Type: "tool", Text: "Searching for “" + a.Query + "”"})
+		var sb strings.Builder
+		sb.WriteString(s.searchFiles(a.Query))
 		hits, err := s.lib.Search(ctx, a.Query, a.Collection, 8)
-		if err != nil {
+		if err != nil && sb.Len() == 0 {
 			return "Search failed: " + err.Error()
 		}
-		if len(hits) == 0 {
+		if len(hits) == 0 && sb.Len() == 0 {
 			return "No results. Try different or fewer keywords."
 		}
-		var sb strings.Builder
 		for _, h := range hits {
 			n := s.addSource(h)
 			fmt.Fprintf(&sb, "[%d] %s (%s)\n    %s\n", n, h.Title, h.Source, truncate(h.Snippet, 300))
@@ -263,34 +291,22 @@ func (s *session) runTool(ctx context.Context, name, args string) string {
 			return fmt.Sprintf("Unknown source %d. Use a number from search results.", a.Source)
 		}
 		src := s.sources[a.Source-1]
-		if a.Part < 1 {
-			a.Part = 1
-		}
 		s.emit(Event{Type: "tool", Text: "Reading “" + src.Title + "”"})
-		title, text, err := s.lib.Read(ctx, src.Link)
-		if err != nil {
-			return "Could not read: " + err.Error()
+		title, text, ok := src.Title, "", false
+		if text, ok = s.files[a.Source]; !ok {
+			var err error
+			if title, text, err = s.lib.Read(ctx, src.Link); err != nil {
+				return "Could not read: " + err.Error()
+			}
+			if title == "" {
+				title = src.Title
+			}
 		}
-		if title == "" {
-			title = src.Title
-		}
-		parts := (len(text) + readChunk - 1) / readChunk
+		chunk, p, parts := part(text, a.Part)
 		if parts == 0 {
 			return "The article is empty."
 		}
-		if a.Part > parts {
-			a.Part = parts
-		}
-		start := (a.Part - 1) * readChunk
-		end := min(start+readChunk, len(text))
-		// Avoid splitting a UTF-8 sequence.
-		for start > 0 && start < len(text) && text[start]&0xC0 == 0x80 {
-			start--
-		}
-		for end < len(text) && text[end]&0xC0 == 0x80 {
-			end++
-		}
-		return fmt.Sprintf("[%d] %s — part %d of %d\n\n%s", a.Source, title, a.Part, parts, text[start:end])
+		return fmt.Sprintf("[%d] %s — part %d of %d\n\n%s", a.Source, title, p, parts, chunk)
 	}
 	return "Unknown tool " + name
 }
@@ -326,16 +342,23 @@ func (e *Engine) Chat(ctx context.Context, lib Library, modelID string, history 
 	for c := range cols {
 		colNames = append(colNames, c)
 	}
-	s := &session{lib: lib, byLink: map[string]int{}, emit: emit}
+	s := &session{lib: lib, byLink: map[string]int{}, files: map[int]string{}, emit: emit}
 	var asked []string
+	hasFiles := false
 	for _, m := range history {
 		if m.Role == "user" {
 			asked = append(asked, m.Text)
+			hasFiles = hasFiles || len(m.Files) > 0
 		}
 	}
 	system, rounds := systemPrompt(lib), maxToolRounds
 	fallback, direct := noAnswer, false
-	if help := lib.AboutArk(asked); help != nil && len(help.Pages) > 0 {
+	if hasFiles {
+		system += filesPrompt
+		fallback = fileFallback
+	}
+	// A question about an attached file isn't about Ark, whatever its words.
+	if help := lib.AboutArk(asked); help != nil && len(help.Pages) > 0 && len(history[len(history)-1].Files) == 0 {
 		emit(Event{Type: "tool", Text: "Checking Ark's handbook"})
 		for _, p := range help.Pages {
 			s.addSource(Hit{Title: p.Title, Link: p.Link, Source: "Ark handbook"})
@@ -344,29 +367,53 @@ func (e *Engine) Chat(ctx context.Context, lib Library, modelID string, history 
 		system, rounds = helpPrompt(lib, help, 1), 0 // the answer is already here
 		fallback, direct = handbookAnswer(help.Pages[0]), true
 	}
+	newest := len(history) - 1
+	nums := s.number(history)
+	if len(nums) > 0 {
+		for _, f := range history[newest].Files {
+			emit(Event{Type: "tool", Text: "Reading “" + f.Name + "”"})
+		}
+		emit(Event{Type: "sources", Sources: s.sources})
+	}
+	notes, partial := fileNotes(history, nums, inlineFiles)
+	if len(history[newest].Images) > 0 && !vision {
+		emit(Event{Type: "status", Text: "This model can't see images; answering from your text only."})
+	}
+	// The newest message, with its photos if the model can see them.
+	content := func(note string) any {
+		m := history[newest]
+		if len(m.Images) == 0 || !vision {
+			return m.Text + note
+		}
+		parts := []map[string]any{{"type": "text", "text": m.Text + note}}
+		for _, img := range m.Images {
+			parts = append(parts, map[string]any{"type": "image_url", "image_url": map[string]string{"url": img}})
+		}
+		return parts
+	}
 	msgs := []chatMsg{{Role: "system", Content: system}}
 	for i, m := range history {
-		if m.Role != "user" && m.Role != "assistant" {
-			continue
+		switch {
+		case i == newest:
+			msgs = append(msgs, chatMsg{Role: "user", Content: content(notes[i])})
+		case m.Role == "user":
+			msgs = append(msgs, chatMsg{Role: "user", Content: m.Text + notes[i]})
+		case m.Role == "assistant":
+			msgs = append(msgs, chatMsg{Role: "assistant", Content: cleanReply(m.Text)})
 		}
-		if m.Role == "user" && len(m.Images) > 0 && i == len(history)-1 {
-			if !vision {
-				emit(Event{Type: "status", Text: "This model can't see images; answering from your text only."})
-				msgs = append(msgs, chatMsg{Role: "user", Content: m.Text})
-				continue
-			}
-			parts := []map[string]any{{"type": "text", "text": m.Text}}
-			for _, img := range m.Images {
-				parts = append(parts, map[string]any{"type": "image_url", "image_url": map[string]string{"url": img}})
-			}
-			msgs = append(msgs, chatMsg{Role: "user", Content: parts})
-			continue
+	}
+	nctx := e.contextSize()
+	r := &room{count: func(ctx context.Context, msgs []chatMsg, tools []map[string]any) int {
+		return e.promptTokens(ctx, base, msgs, tools)
+	},
+		limit: nctx - replyRoom(nctx), system: system, newest: len(msgs) - 1, emit: emit}
+	if len(nums[newest]) > 0 {
+		r.fileBudget = inlineFiles
+		r.showFiles = func(budget int) any {
+			var n map[int]string
+			n, partial = fileNotes(history, nums, budget)
+			return content(n[newest])
 		}
-		text := m.Text
-		if m.Role == "assistant" {
-			text = cleanReply(text)
-		}
-		msgs = append(msgs, chatMsg{Role: m.Role, Content: text})
 	}
 	toolDefs := tools(colNames)
 	for round := 0; ; round++ {
@@ -375,13 +422,42 @@ func (e *Engine) Chat(ctx context.Context, lib Library, modelID string, history 
 		if !useTools && rounds > 0 { // out of searches: without this the model keeps trying
 			msgs = append(msgs, chatMsg{Role: "user", Content: answerNow})
 		}
-		text, calls, err := e.complete(ctx, base, msgs, toolDefs, useTools, direct, emit)
+		defs := toolDefs
+		if !useTools {
+			defs = nil
+		}
+		var text string
+		var calls []toolCall
+		var cut bool
+		for tries := 0; ; tries++ {
+			if msgs, err = r.fit(ctx, msgs, defs); err != nil {
+				return err
+			}
+			text, calls, cut, err = e.complete(ctx, base, msgs, defs, direct, emit)
+			var full ctxFullError
+			if !errors.As(err, &full) {
+				break
+			}
+			if tries == 2 { // the count was wrong more than once
+				return errTooLong
+			}
+			r.limit -= full.need - full.have + 256
+		}
 		if err != nil {
 			return err
 		}
 		if len(calls) == 0 || !useTools {
-			if strings.TrimSpace(text) == "" {
+			notices := r.notices(partial)
+			switch {
+			case cut && strings.TrimSpace(text) == "":
+				notices = append(notices, "The model ran out of room while thinking, before it could answer. Try a shorter or more specific question, or start a new conversation.")
+			case cut:
+				notices = append(notices, "The answer was cut off because the model ran out of room. Ask it to continue, or start a new conversation.")
+			case strings.TrimSpace(text) == "":
 				emit(Event{Type: "delta", Text: fallback})
+			}
+			for _, n := range notices {
+				emit(Event{Type: "notice", Text: n})
 			}
 			emit(Event{Type: "done", Sources: s.sources})
 			return nil
@@ -403,13 +479,14 @@ func handbookAnswer(p HelpPage) string {
 // complete runs one model turn. A direct turn already has what it needs, so it
 // skips the model's private reasoning, which can otherwise circle until the
 // model runs out of room without ever answering.
-func (e *Engine) complete(ctx context.Context, base string, msgs []chatMsg, toolDefs []map[string]any, useTools, direct bool, emit func(Event)) (string, []toolCall, error) {
+// It reports whether the model ran out of room before it finished.
+func (e *Engine) complete(ctx context.Context, base string, msgs []chatMsg, toolDefs []map[string]any, direct bool, emit func(Event)) (string, []toolCall, bool, error) {
 	body := map[string]any{
 		"messages":    msgs,
 		"stream":      true,
 		"temperature": 0.4,
 	}
-	if useTools {
+	if len(toolDefs) > 0 {
 		body["tools"] = toolDefs
 	}
 	if direct {
@@ -421,12 +498,27 @@ func (e *Engine) complete(ctx context.Context, base string, msgs []chatMsg, tool
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return "", nil, err
+		return "", nil, false, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != 200 {
 		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 2000))
-		return "", nil, fmt.Errorf("model error (HTTP %d): %s", resp.StatusCode, msg)
+		var e struct {
+			Error struct {
+				Type    string `json:"type"`
+				Message string `json:"message"`
+				Need    int    `json:"n_prompt_tokens"`
+				Have    int    `json:"n_ctx"`
+			} `json:"error"`
+		}
+		json.Unmarshal(msg, &e)
+		if e.Error.Type == "exceed_context_size_error" {
+			return "", nil, false, ctxFullError{e.Error.Need, e.Error.Have}
+		}
+		if e.Error.Message != "" {
+			msg = []byte(e.Error.Message)
+		}
+		return "", nil, false, fmt.Errorf("model error (HTTP %d): %s", resp.StatusCode, msg)
 	}
 	var text strings.Builder
 	var filter replyFilter
@@ -438,6 +530,7 @@ func (e *Engine) complete(ctx context.Context, base string, msgs []chatMsg, tool
 	}
 	calls := map[int]*toolCall{}
 	var order []int
+	cut := false
 	sc := bufio.NewScanner(resp.Body)
 	sc.Buffer(make([]byte, 1<<20), 16<<20)
 	for sc.Scan() {
@@ -451,7 +544,8 @@ func (e *Engine) complete(ctx context.Context, base string, msgs []chatMsg, tool
 		}
 		var chunk struct {
 			Choices []struct {
-				Delta struct {
+				Finish string `json:"finish_reason"`
+				Delta  struct {
 					Content   string     `json:"content"`
 					Reasoning string     `json:"reasoning_content"`
 					ToolCalls []toolCall `json:"tool_calls"`
@@ -462,6 +556,7 @@ func (e *Engine) complete(ctx context.Context, base string, msgs []chatMsg, tool
 			continue
 		}
 		d := chunk.Choices[0].Delta
+		cut = cut || chunk.Choices[0].Finish == "length"
 		if d.Reasoning != "" {
 			emit(Event{Type: "thinking", Text: d.Reasoning})
 		}
@@ -483,7 +578,7 @@ func (e *Engine) complete(ctx context.Context, base string, msgs []chatMsg, tool
 		}
 	}
 	if err := sc.Err(); err != nil {
-		return "", nil, err
+		return "", nil, false, err
 	}
 	say(filter.flush())
 	var out []toolCall
@@ -494,5 +589,5 @@ func (e *Engine) complete(ctx context.Context, base string, msgs []chatMsg, tool
 		}
 		out = append(out, *c)
 	}
-	return text.String(), out, nil
+	return text.String(), out, cut, nil
 }

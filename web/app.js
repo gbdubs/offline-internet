@@ -75,7 +75,7 @@ function saveSelection() { localStorage.setItem("ark.selection", JSON.stringify(
 function catInfo(id) { return (state.catalog?.categories || []).find(c => c.id === id) || { id, title: id, icon: "folder" }; }
 
 // ---------- router ----------
-const routes = { "": home, ask, learn, library, maps, manage, downloads, copy, land, care, phone, saved, about, help, read, related, browse, workshop, search: home };
+const routes = { "": home, ask, learn, library, music, maps, manage, storage, downloads, copy, land, care, phone, saved, about, help, read, related, browse, workshop, search: home };
 let currentRoute = null;
 function parseHash() {
   const h = location.hash.replace(/^#\/?/, "");
@@ -183,6 +183,7 @@ async function render() {
   main.onclick = null;
   stopPolling();
   arkSpeech.stop();
+  unwatchChat();
   try { await fn(params, returning); } catch (e) { if (seq === navSeq) main.innerHTML = `<div class="notice error">${esc(e.message)}</div>`; }
   if (seq !== navSeq) return; // another screen has taken over
   if (main.className !== "full") main.insertAdjacentHTML("afterbegin", noticesHTML());
@@ -272,6 +273,7 @@ async function pollActivity() {
     const r = await api("/api/activity");
     if (activity.items.length && !r.items.length) activity.doneAt = Date.now();
     activity.items = r.items || [];
+    if (currentRoute !== "ask") $("#ask-dot").hidden = !r.unreadChats; // Ask keeps it up to date itself
     drawActivity();
   } catch (e) {}
   const open = !$("#act-panel").hidden;
@@ -321,6 +323,7 @@ async function loadStatus() {
     document.body.classList.toggle("remote", !state.status.local);
     const s = state.status;
     $("#drive-lost").hidden = !s.driveMissing;
+    $("#nav-music").hidden = !s.music;
     const care = (s.problems || 0) + (s.updates || 0), badge = $("#care-badge");
     badge.hidden = !care; badge.textContent = care;
     $("#more-dot").hidden = !care && $("#jobs-badge").hidden;
@@ -552,6 +555,8 @@ const KIND_INFO = {
   article: ["Article", "book"], place: ["Place", "pin"], pdf: ["PDF", "file"], guide: ["Guide", "compass"],
   collection: ["Collection", "library"], page: ["In Ark", "sliders"], street: ["Street", "map"],
 };
+// Recordings are found like documents but shown, and opened, as music.
+const kindInfo = r => r.kind === "pdf" && isAudio(r.link) ? ["Recording", "music"] : KIND_INFO[r.kind] || KIND_INFO.article;
 const TYPE_CHIPS = [["article", "Articles"], ["place", "Places"], ["street", "Streets"], ["pdf", "PDFs"], ["guide", "Guides"]];
 const SORTS = [["best", "Best match"], ["az", "Title A to Z"], ["za", "Title Z to A"], ["source", "Source"], ["newest", "Newest source"], ["longest", "Longest first"]];
 const WHY_LABEL = { alias: "Also known by this name", typo: "Similar spelling", begins: "Starts with your search", section: "Matches a section" };
@@ -580,6 +585,7 @@ function freshSearch(q) {
 }
 function resultHref(r, anchor) {
   if (r.link.startsWith("#")) return r.link;
+  if (isAudio(r.link)) return `#/music?play=${encodeURIComponent(r.link)}`;
   return `#/read?u=${encodeURIComponent(r.link + (anchor ? "#" + anchor : ""))}&t=${encodeURIComponent(r.title)}`;
 }
 
@@ -598,7 +604,7 @@ function attachSuggest(input, box, submit) {
       if (document.activeElement !== input || input.value.trim() !== q) return;
       items = r.response.results;
       at = -1;
-      box.innerHTML = items.map((x, i) => `<a class="sg" data-i="${i}" href="${esc(resultHref(x))}">${ic((KIND_INFO[x.kind] || KIND_INFO.article)[1], "sm")}<span class="sg-t">${esc(x.title)}</span><span class="sg-s">${esc(x.kind === "street" ? x.snippet.split(" · ")[0] : x.source)}</span></a>`).join("") +
+      box.innerHTML = items.map((x, i) => `<a class="sg" data-i="${i}" href="${esc(resultHref(x))}">${ic(kindInfo(x)[1], "sm")}<span class="sg-t">${esc(x.title)}</span><span class="sg-s">${esc(x.kind === "street" ? x.snippet.split(" · ")[0] : x.source)}</span></a>`).join("") +
         `<button type="button" class="sg all">${ic("search", "sm")}Search everything for “${esc(q)}”</button>`;
       box.hidden = false;
     } catch {}
@@ -844,7 +850,7 @@ async function searchPage(st, lib) {
       return;
     }
     box.innerHTML = shown.map((r, i) => {
-      const [kindName, icon] = KIND_INFO[r.kind] || KIND_INFO.article;
+      const [kindName, icon] = kindInfo(r);
       const p = run.peeked.get(r.link) || {};
       const snip = p.snippet || r.snippet || "";
       const why = p.section ? `In section: ${p.section}` : r.kind === "street" && r.why !== "typo" ? "" : WHY_LABEL[r.why];
@@ -1039,14 +1045,31 @@ async function read(params, returning) {
   // The article's controls live in the header, beside its title.
   const shellLink = (link, title) => `/#/read?${new URLSearchParams({ u: link, t: title || "" })}`;
   pageBar(`<span class="tb-title" id="rt">${esc(params.get("t") || "")}</span><button class="btn small tb-pill" id="resume" hidden>Continue where you left off</button><span class="grow"></span>
-    ${isDoc ? "" : `<a class="tb-icon" id="rel" data-tip="Related pages" aria-label="Related pages">${ic("link")}</a><a class="tb-icon" id="srcb" data-tip="Browse this source" aria-label="Browse this source">${ic("list")}</a>`}
+    ${isDoc ? "" : `<a class="tb-icon" id="rel" data-tip="Related pages" aria-label="Related pages">${ic("graph")}</a><a class="tb-icon" id="srcb" data-tip="Browse this source" aria-label="Browse this source">${ic("list")}</a>`}
     ${canSpeak() && !isDoc ? `<button class="tb-icon" id="speak"></button>` : ""}
     ${local ? `<button class="tb-icon" id="mark" data-tip="Bookmark" aria-label="Bookmark">${ic("bookmark")}</button>` : ""}
     ${state.status?.llm?.models?.length && !isDoc ? `<button class="tb-icon" id="askthis" data-tip="Ask about this page" aria-label="Ask about this page">${ic("message")}</button>` : ""}
     <a class="tb-icon" id="newtab" href="${esc(shellLink(u, params.get("t")))}" target="_blank" data-tip="Open in new window" aria-label="Open in new window">${ic("window")}</a>`);
-  main.innerHTML = `<div class="reader"><iframe id="frame" title="Page" src="${esc(page ? `${u}#page=${page}` : u)}"></iframe></div>`;
+  // Moving from one page of an archive to the next keeps the same frame and
+  // swaps its page in place. Rebuilding the frame shows a blank one first, and
+  // the new page paints before it has its theme and margins.
+  let frame = $("#frame"), stale = null;
+  try {
+    const here = frame?.parentElement === main.firstElementChild && main.firstElementChild.className === "reader" && frame.contentWindow.location;
+    if (here && !isDoc && !page && here.pathname.startsWith("/kiwix/")) {
+      stale = frame.contentDocument; // still showing the page being left; it is not the new one
+      const to = new URL(u, location.origin);
+      if (to.pathname + to.search !== here.pathname + here.search) frame.contentWindow.location.replace(to.href);
+      else { stale = null; if (to.hash) frame.contentWindow.location.hash = to.hash; }
+    } else frame = null;
+  } catch { frame = null; }
+  if (!frame) {
+    stale = null;
+    main.innerHTML = `<div class="reader"><iframe id="frame" title="Page" src="${esc(page ? `${u}#page=${page}` : u)}"></iframe></div>`;
+    frame = $("#frame");
+  }
   const backTo = returning ? savedScroll().frac || 0 : 0;
-  const frame = $("#frame"), cur = { link: u, title: params.get("t") || "" };
+  const cur = { link: u, title: params.get("t") || "" };
   let marks = local ? (await api("/api/saved/bookmarks").catch(() => ({ items: [] }))).items : [];
   if (!live()) return;
   const markFor = () => marks.find(m => stableLink(m.link) === stableLink(cur.link));
@@ -1055,7 +1078,7 @@ async function read(params, returning) {
   const onFrame = async () => {
     let doc;
     try { doc = frame.contentDocument; cur.link = frame.contentWindow.location.pathname + frame.contentWindow.location.search; } catch (e) { doc = null; }
-    if (doc && doc === seenDoc) return; // this page has already been set up
+    if (doc && (doc === seenDoc || doc === stale)) return; // this page has already been set up, or is the one being left
     if (seenDoc) arkSpeech.stop(); // a link led to another page
     seenDoc = doc;
     if (doc?.title) { cur.title = doc.title; $("#rt").textContent = doc.title; }
@@ -1088,8 +1111,10 @@ async function read(params, returning) {
   const prepare = () => {
     let doc;
     try { doc = frame.contentDocument; } catch { return; }
-    if (!doc?.body || doc.readyState === "loading" || doc.URL === "about:blank" || isDoc) return;
-    const stage = doc.readyState === "complete" ? 2 : 1, was = prepared.get(doc) || 0;
+    if (!doc?.body || doc.URL === "about:blank" || doc === stale || isDoc) return;
+    // A page is drawn while it is still loading, so it is prepared then too, once its styles are in.
+    if (doc.readyState === "loading" && ![...doc.querySelectorAll('link[rel~="stylesheet"]')].every(l => l.sheet)) return;
+    const stage = doc.readyState === "complete" ? 3 : doc.readyState === "loading" ? 1 : 2, was = prepared.get(doc) || 0;
     if (was >= stage) return;
     prepared.set(doc, stage);
     if (!was) { routeFrameLinks(doc, () => cur.title); arkFind.watch(doc); arkLinks.watch(doc); arkInspect.watch(doc); }
@@ -1097,8 +1122,11 @@ async function read(params, returning) {
     themePage(doc);
   };
   startPolling(prepare, 120);
+  // While a page loads, check every frame so it has its theme and margins by the time it is first drawn.
+  const watchLoad = () => { const until = Date.now() + 4000, tick = () => { if (!live() || Date.now() > until) return; prepare(); requestAnimationFrame(tick); }; tick(); };
+  watchLoad();
   frame.onload = () => { prepare(); onFrame(); };
-  if (frame.contentDocument?.readyState === "complete" && frame.contentWindow.location.href !== "about:blank") onFrame();
+  if (!stale && frame.contentDocument?.readyState === "complete" && frame.contentWindow.location.href !== "about:blank") onFrame();
   const mb = $("#mark");
   if (mb) mb.onclick = async () => {
     const existing = markFor(); let place = { fraction: 0, section: "" };
@@ -1133,33 +1161,90 @@ async function read(params, returning) {
 
 // ---------- Related articles and browsing ----------
 const preferredLang = () => localStorage.getItem("ark.lang") || "";
-function listRow(r, current) {
-  const [kind, icon] = KIND_INFO[r.kind] || KIND_INFO.article;
-  return `<div class="list-row ${current ? "on" : ""}">${ic(icon, "sm")}<div class="grow"><a href="${esc(resultHref(r))}">${esc(r.title)}</a>${r.snippet ? `<div class="small muted clip">${esc(r.snippet)}</div>` : ""}</div>${r.source && r.showSource ? `<span class="small muted nowrap">${esc(r.source)}</span>` : ""}${r.link.startsWith("/kiwix/") && !r.lat ? `<a class="list-rel" href="#/related?u=${encodeURIComponent(r.link)}&t=${encodeURIComponent(r.title)}" title="See what's connected to this">${ic("link", "xs")}</a>` : ""}</div>`;
+// The icon of the source a result comes from: the collection's own icon, or its category's.
+function sourceIcon(r, icons) {
+  const tip = esc(r.source || "Ark");
+  if (icons[r.book]) return `<img class="src-ic" src="${esc(icons[r.book])}" alt="" title="${tip}" loading="lazy" onerror="this.style.visibility='hidden'">`;
+  const name = r.category && r.category !== "ark" ? catInfo(r.category).icon : kindInfo(r)[1];
+  return `<span class="src-ic" title="${tip}">${ic(name, "sm")}</span>`;
 }
+function listRow(r, current, icons) {
+  const [kind, icon] = kindInfo(r);
+  return `<div class="list-row ${current ? "on" : ""}">${icons ? sourceIcon(r, icons) : ic(icon, "sm")}<div class="grow"><a href="${esc(resultHref(r))}">${esc(r.title)}</a>${r.snippet ? `<div class="small muted clip">${esc(r.snippet)}</div>` : ""}</div>${r.source && r.showSource ? `<span class="small muted nowrap">${esc(r.source)}</span>` : ""}${r.link.startsWith("/kiwix/") && !r.lat ? `<a class="list-rel" href="#/related?u=${encodeURIComponent(r.link)}&t=${encodeURIComponent(r.title)}" title="See what's connected to this">${ic("graph", "xs")}</a>` : ""}</div>`;
+}
+const REL_SORTS = [["", "Most connected first"], ["az", "Title A to Z"], ["za", "Title Z to A"], ["source", "Source"]];
 async function related(params) {
   const live = onScreen(); // see render()
   await currentStatus();
   if (!live()) return;
   const u = params.get("u") || "", t = params.get("t") || "", lang = preferredLang();
   const q = new URLSearchParams({ link: u, title: t, lang });
-  main.innerHTML = `<a class="backlink" href="#/read?u=${encodeURIComponent(u)}&t=${encodeURIComponent(t)}">${ic("arrow-left", "sm")}Back to the article</a><h1 style="margin-top:8px">${esc(t || "Related")}</h1><div id="relsrc" class="muted"></div><div id="rel"><p class="muted">Looking for connections…</p></div><div id="relm"></div>`;
-  const r = await api("/api/related?" + q), l = r.links, box = $("#rel");
+  main.innerHTML = `<a class="backlink" href="#/read?u=${encodeURIComponent(u)}&t=${encodeURIComponent(t)}">${ic("arrow-left", "sm")}Back to the article</a><h1 style="margin-top:8px">${esc(t || "Related")}</h1><div id="relsrc" class="muted"></div>
+    <div class="lib-tools rel-tools" hidden><input type="search" id="relq" placeholder="Filter by keyword…" autocomplete="off" aria-label="Filter related pages"><select id="relfrom" aria-label="Source"></select><select id="relsort" aria-label="Sort">${REL_SORTS.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</select><button class="btn small" id="reltoggle"></button></div>
+    <p class="muted small" id="relnone" hidden>Nothing here matches that.</p><div id="rel"><p class="muted">Looking for connections…</p></div><div id="relm"></div>`;
+  const [r, lib] = await Promise.all([api("/api/related?" + q), api("/api/library").catch(() => ({ books: [] })), loadCatalog().catch(() => {})]);
+  const l = r.links, box = $("#rel");
   if (!live()) return;
   if (!box) return;
+  const icons = Object.fromEntries(lib.books.filter(b => b.icon).map(b => [b.name, b.icon]));
   const title = r.title || t;
   $("h1", main).textContent = title;
-  if (l.book) $("#relsrc").innerHTML = `From <a href="#/browse?book=${encodeURIComponent(l.book)}&at=${encodeURIComponent(title)}">${esc(l.source)}</a>`;
-  const section = (head, sub, items) => items.length ? `<h2>${esc(head)}</h2>${sub ? `<p class="muted small">${sub}</p>` : ""}<div class="card list-card">${items.map(x => listRow(x)).join("")}</div>` : "";
-  const more = l.linkedFromTotal > l.linkedFrom.length ? `${l.linkedFromTotal.toLocaleString()} pages link here. These are the most prominent.` : "";
-  box.innerHTML = section("Pages that link here", more, l.linkedFrom) + section("Linked from this page", "", l.linksTo) +
-    section("Same topic elsewhere", "", r.sameTopic.map(x => ({ ...x, showSource: true }))) +
-    (l.nearby.length ? `<h2>Next to it in ${esc(l.source)}</h2><div class="card list-card">${l.nearby.map(x => listRow(x)).join("")}</div><a class="btn small" style="margin-top:8px" href="#/browse?book=${encodeURIComponent(l.book)}&at=${encodeURIComponent(title)}">${ic("list", "sm")}Browse all of ${esc(l.source)}</a>` : "") +
-    (l.found && !l.linksKnown ? `<div class="notice" style="margin-top:12px">Links between pages are still being indexed for this collection.</div>` : "");
+  if (l.book) $("#relsrc").innerHTML = `From ${sourceIcon({ book: l.book, source: l.source }, icons)} <a href="#/browse?book=${encodeURIComponent(l.book)}&at=${encodeURIComponent(title)}">${esc(l.source)}</a>`;
+  const secs = [
+    { id: "from", head: "Pages that link here", sub: l.linkedFromTotal > l.linkedFrom.length ? `${l.linkedFromTotal.toLocaleString()} pages link here. These are the most prominent.` : "", items: l.linkedFrom },
+    { id: "to", head: "Linked from this page", items: l.linksTo },
+    { id: "same", head: "Same topic elsewhere", items: r.sameTopic, showSource: true },
+    { id: "near", head: `Next to it in ${l.source}`, items: l.nearby, after: `<a class="btn small" style="margin-top:8px" href="#/browse?book=${encodeURIComponent(l.book)}&at=${encodeURIComponent(title)}">${ic("list", "sm")}Browse all of ${esc(l.source)}</a>` },
+  ];
+  const notice = l.found && !l.linksKnown ? `<div class="notice" style="margin-top:12px">Links between pages are still being indexed for this collection.</div>` : "";
+  const closed = new Set(JSON.parse(localStorage.getItem("ark.relClosed") || "[]"));
+  const saveClosed = () => localStorage.setItem("ark.relClosed", JSON.stringify([...closed]));
+  const kw = $("#relq"), from = $("#relfrom"), sort = $("#relsort"), toggle = $("#reltoggle"), tools = $(".rel-tools");
+  // One name per collection: mentions come from the full-text search, which names collections differently.
+  const keyOf = x => x.book || x.source || "Ark", names = {};
+  const srcOf = x => names[keyOf(x)] ||= x.source || "Ark";
+  if (l.book) names[l.book] = l.source;
+  const order = { az: (a, b) => a.title.localeCompare(b.title), za: (a, b) => b.title.localeCompare(a.title), source: (a, b) => srcOf(a).localeCompare(srcOf(b)) || a.title.localeCompare(b.title) };
+  const words = () => kw.value.toLowerCase().split(/\s+/).filter(Boolean);
+  const paintSources = () => {
+    const all = [...new Set(secs.flatMap(s => s.items.map(keyOf)))].map(k => [k, srcOf(secs.flatMap(s => s.items).find(x => keyOf(x) === k))]).sort((a, b) => a[1].localeCompare(b[1])), was = from.value;
+    from.innerHTML = `<option value="">All sources</option>` + all.map(([k, n]) => `<option value="${esc(k)}" ${k === was ? "selected" : ""}>${esc(n)}</option>`).join("");
+    tools.hidden = !all.length;
+  };
+  const paintToggle = () => { const d = $$(".rel-sec", box); toggle.textContent = d.length && d.every(x => x.open) ? "Collapse all" : "Expand all"; };
+  const paint = () => {
+    const w = words(), src = from.value, by = order[sort.value];
+    let shown = 0;
+    box.innerHTML = secs.map(s => {
+      let items = s.items.filter(x => (!src || keyOf(x) === src) && w.every(k => `${x.title} ${x.snippet || ""} ${srcOf(x)}`.toLowerCase().includes(k)));
+      if (!items.length) return "";
+      if (by) items = [...items].sort(by);
+      shown += items.length;
+      const n = items.length === s.items.length ? items.length : `${items.length} of ${s.items.length}`;
+      return `<details class="lib-sec rel-sec" data-sec="${s.id}" ${w.length || !closed.has(s.id) ? "open" : ""}><summary><span class="chev">${ic("chevron", "sm")}</span><span class="lib-t">${esc(s.head)}</span><span class="muted small lib-n">${n}</span></summary>
+        ${s.sub ? `<p class="muted small">${esc(s.sub)}</p>` : ""}<div class="card list-card">${items.map(x => listRow({ ...x, source: srcOf(x), showSource: s.showSource }, false, icons)).join("")}</div>${s.after || ""}</details>`;
+    }).join("") + notice;
+    $("#relnone").hidden = !!shown || !secs.some(s => s.items.length);
+    $$(".rel-sec", box).forEach(d => d.addEventListener("toggle", () => {
+      if (words().length) return; // opened only to show matches
+      d.open ? closed.delete(d.dataset.sec) : closed.add(d.dataset.sec);
+      saveClosed(); paintToggle();
+    }));
+    paintToggle();
+  };
+  kw.oninput = from.onchange = sort.onchange = paint;
+  toggle.onclick = () => {
+    const d = $$(".rel-sec", box), open = !d.every(x => x.open);
+    for (const x of d) { x.open = open; open ? closed.delete(x.dataset.sec) : closed.add(x.dataset.sec); }
+    saveClosed(); paintToggle();
+  };
+  paintSources(); paint();
   const m = $("#relm"); m.innerHTML = `<p class="muted small">Searching the full text for mentions…</p>`;
   const x = await api("/api/related/mentions?" + q).catch(() => ({ results: [] }));
-  if (!live()) return;
-  if ($("#relm") === m) m.innerHTML = section("Mentioned in", x.total > x.results.length ? `About ${x.total.toLocaleString()} pages mention this.` : "", x.results.map(y => ({ ...y, showSource: true })));
+  if (!live() || $("#relm") !== m) return;
+  m.innerHTML = "";
+  secs.push({ id: "ment", head: "Mentioned in", sub: x.total > x.results.length ? `About ${x.total.toLocaleString()} pages mention this.` : "", items: x.results, showSource: true });
+  paintSources(); paint();
 }
 async function browse(params) {
   const live = onScreen(); // see render()
@@ -1214,7 +1299,7 @@ async function saved(params) {
       <div class="grow marks-main">${open ? `<div class="row"><h2 class="ttl" style="margin:0">${ic("folder")}${esc(pathOf(open.id).join(" / "))}</h2><span class="spacer"></span><button class="btn small" id="subf">New folder inside</button><button class="btn small" id="renf">Rename</button><button class="btn small" id="delf">Delete</button></div>` : ""}
       ${shown.length ? `<div class="card">${shown.map(b => `<div class="res mark" draggable="true" data-id="${esc(b.id)}">${ic("file", "sm")}<div class="grow">${b.available ? `<a href="${readHref(b)}"><b>${esc(b.title)}</b></a>` : `<b class="muted">${esc(b.title)}</b>`}<div class="small muted">${esc([b.book, ...place(b), whenText(b.at), b.note, b.available ? "" : "Not in this library"].filter(Boolean).join(" · "))}</div></div>
         <select class="mv" aria-label="Move to folder"><option value="">${folders.length ? "No folder" : "No folders yet"}</option>${opts(b.folder || "")}</select><button class="icon-btn" data-del="${esc(b.id)}" title="Remove">${ic("x", "sm")}</button></div>`).join("")}</div>` : `<div class="card muted">${items.length ? "Nothing in this folder yet. Drag a bookmark here, or use the menu beside it." : "Open any article and press Bookmark to save your place."}</div>`}</div></div>`;
-    const ask = async (title, value) => { let name = null; const ok = await modal({ title, ok: "Save", body: `<label class="fld">Name<input id="fn" value="${esc(value)}"></label>`, onOk: r => { name = $("#fn", r).value; } }); return ok === true ? name?.trim() : ""; };
+    const ask = askName;
     const addIn = async parent => { const name = await ask("New folder", ""); if (name) { const f = await api("/api/saved/folders", { name, parent }); location.hash = `#/saved?tab=bookmarks&f=${f.id}`; } };
     $("#newf").onclick = () => addIn("");
     if (open) {
@@ -1239,8 +1324,8 @@ async function saved(params) {
     $("#hc").onclick = async () => { if (await modal({ title: "Clear all history?", body: "This also forgets your place in every article. Bookmarks and conversations stay.", ok: "Clear", danger: true })) { await api("/api/saved/history/clear", {}); saved(params); } };
     box.onclick = async e => { const b = e.target.closest("[data-del]"); if (b) { await api("/api/saved/history/remove", { id: b.dataset.del }); saved(params); } };
   } else {
-    const { items } = await api("/api/conversations");
-    box.innerHTML = items.length ? `<div class="card">${items.map(c => row(`#/ask?c=${c.id}`, c.title, `${whenText(c.updated)} · ${c.messages} messages`, c.id)).join("")}</div>` : `<div class="card muted">Conversations from Ask will appear here.</div>`;
+    const { items, folders } = await api("/api/conversations");
+    box.innerHTML = items.length ? `<div class="card">${items.map(c => row(`#/ask?c=${c.id}`, c.title, [chatFolderPath(folders, c.folder).join(" / "), chatStateText(c.state), c.unread ? "New answer" : "", whenText(c.updated), `${c.messages} messages`].filter(Boolean).join(" · "), c.id)).join("")}</div>` : `<div class="card muted">Conversations from Ask will appear here.</div>`;
     box.onclick = async e => { const b = e.target.closest("[data-del]"); if (b) { await api(`/api/conversations/${b.dataset.del}/delete`, {}); saved(params); } };
   }
 }
@@ -1265,17 +1350,21 @@ async function library() {
   const bookCard = b => `<div class="book-wrap" data-find="${esc(`${b.title} ${b.summary} ${b.tags || ""} ${b.name}`.toLowerCase())}"><a class="card book" href="#/read?u=${encodeURIComponent(b.link + "/")}&t=${encodeURIComponent(b.title)}">
       <img src="${esc(b.icon)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><h3>${esc(b.title)}</h3><p>${esc(b.summary)}</p></div></a>
       <a class="book-browse" href="#/browse?book=${encodeURIComponent(b.name)}" title="List everything in this collection">${ic("list", "xs")}Browse</a></div>`;
+  const albumCard = a => `<div class="book-wrap" data-find="${esc(`${a.title} ${a.tracks.map(t => `${t.title} ${t.artist}`).join(" ")}`.toLowerCase())}"><a class="card book" href="#/music?c=${encodeURIComponent(a.id)}">
+      <div class="bi">${ic("music")}</div><div><h3>${esc(a.title)}</h3><p>${a.tracks.length} recordings · ${fmtBytes(a.size)}</p></div></a></div>`;
+  const docCards = (k, docs) => k === "music" ? musicAlbums(docs).map(albumCard) : docs.map(docCard);
   const docCard = d => `<div class="book-wrap" data-find="${esc(`${d.title} ${d.item}`.toLowerCase())}"><a class="card book" href="#/read?u=${encodeURIComponent(d.link)}&t=${encodeURIComponent(d.title)}">
       <div class="bi">${ic("file")}</div><div><h3>${esc(d.title)}</h3><p>${esc(d.item)} · ${fmtBytes(d.size)}</p></div></a></div>`;
-  main.innerHTML = `<h1>Library</h1><p class="muted">${lib.books.length} collections and ${lib.docs.length} documents on <b>${esc(st?.name)}</b>.</p>
+  const recordings = lib.docs.filter(d => isAudio(d.link)).length;
+  main.innerHTML = `<h1>Library</h1><p class="muted">${lib.books.length} collections and ${lib.docs.length - recordings} documents${recordings ? `, with ${recordings} recordings of music,` : ""} on <b>${esc(st?.name)}</b>.</p>
     ${st?.kiwix?.error ? `<div class="notice warn">${esc(st.kiwix.error)}</div>` : ""}
     ${Object.entries(st?.kiwix?.bad || {}).map(([f, m]) => `<div class="notice error"><b>${esc(f)}</b>: ${esc(m)}</div>`).join("")}
     ${keys.length ? `<div class="lib-tools"><input type="search" id="libq" placeholder="Find a collection by name or subject…" autocomplete="off" aria-label="Find in library"><button class="btn small" id="libtoggle"></button></div><p class="muted small" id="libnone" hidden>Nothing in your library matches that.</p>`
       : `<div class="notice">Nothing here yet. ${st?.local ? `<a href="#/manage">Choose content to download →</a>` : ""}</div>`}
     ${keys.map(k => {
-      const c = catInfo(k), n = groups[k].books.length + groups[k].docs.length;
+      const c = catInfo(k), cards = groups[k].books.map(bookCard).concat(docCards(k, groups[k].docs)), n = cards.length;
       return `<details class="lib-sec" data-cat="${esc(k)}" data-title="${esc(c.title.toLowerCase())}" ${closed.has(k) ? "" : "open"}><summary><span class="chev">${ic("chevron", "sm")}</span>${ic(c.icon)}<span class="lib-t">${esc(c.title)}</span><span class="muted small lib-n">${n}</span></summary>
-        <div class="grid">${groups[k].books.map(bookCard).join("")}${groups[k].docs.map(docCard).join("")}</div></details>`;
+        <div class="grid">${cards.join("")}</div></details>`;
     }).join("")}
     ${(lib.apps || []).length ? `<h2 class="ttl">${ic("phone")}For other devices</h2><div class="grid">${lib.apps.map(a => `<a class="card book" href="${esc(a.link)}" download>
       <div class="bi">${ic("phone")}</div><div><h3>${esc(a.title)}</h3><p>${esc(a.description)}</p></div></a>`).join("")}</div>` : ""}`;
@@ -1307,6 +1396,202 @@ async function library() {
     }
     $("#libnone").hidden = any;
   };
+}
+
+// ---------- Music ----------
+// Recordings are documents in the "music" category, saved as
+// "Artist - Title (Year).mp3". One audio element plays them, and its bar stays
+// at the bottom of the window while you move between screens.
+const AUDIO_RE = /\.(mp3|m4a|aac|ogg|oga|opus|wav|flac)$/i;
+const isAudio = link => AUDIO_RE.test((link || "").split(/[?#]/)[0]);
+function trackInfo(d) {
+  const name = d.title || "", cut = name.indexOf(" - ");
+  let artist = cut > 0 ? name.slice(0, cut) : "", title = cut > 0 ? name.slice(cut + 3) : name, year = "";
+  const m = /\s\((\d{4})\)$/.exec(title);
+  if (m) { year = m[1]; title = title.slice(0, m.index); }
+  return { link: d.link, title, artist, year, album: d.item, albumId: d.itemId };
+}
+function musicAlbums(docs) {
+  const albums = [];
+  for (const d of docs || []) {
+    if (d.category !== "music" || !isAudio(d.link)) continue;
+    let a = albums.find(x => x.id === d.itemId);
+    if (!a) albums.push(a = { id: d.itemId, title: d.item, tracks: [], size: 0 });
+    a.tracks.push(trackInfo(d));
+    a.size += d.size || 0;
+  }
+  return albums;
+}
+const player = (() => {
+  const audio = new Audio(), bar = $("#player");
+  audio.preload = "metadata";
+  let queue = [], order = [], at = -1, shuffle = localStorage.getItem("ark.shuffle") === "1", dragging = false, errors = 0, savedAt = 0;
+  const cur = () => queue[order[at]];
+  const clock = s => isFinite(s) && s > 0 ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` : "0:00";
+  const shuffled = (n, first) => {
+    const rest = [...Array(n).keys()].filter(i => i !== first);
+    for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+    return [first, ...rest];
+  };
+  bar.innerHTML = `<div class="pl-btns"><button class="icon-btn" data-pl="prev" title="Previous" aria-label="Previous">${ic("prev")}</button>
+    <button class="icon-btn pl-play" data-pl="toggle" title="Play" aria-label="Play">${ic("play")}</button>
+    <button class="icon-btn" data-pl="next" title="Next" aria-label="Next">${ic("next")}</button></div>
+    <a class="pl-now" href="#/music"><b></b><span></span></a>
+    <div class="pl-seek"><span class="pl-t">0:00</span><input type="range" min="0" max="1000" value="0" aria-label="Position in recording"><span class="pl-d">0:00</span></div>
+    <button class="icon-btn pl-shuffle" data-pl="shuffle" title="Shuffle" aria-label="Shuffle">${ic("shuffle")}</button>
+    <button class="icon-btn" data-pl="close" title="Stop and close the player" aria-label="Stop and close the player">${ic("x")}</button>`;
+  const seek = $("input", bar);
+  const save = () => {
+    savedAt = Date.now();
+    if (cur()) localStorage.setItem("ark.player", JSON.stringify({ queue, order, at, t: audio.currentTime || 0 }));
+  };
+  const drawTime = () => {
+    $(".pl-t", bar).textContent = clock(audio.currentTime);
+    $(".pl-d", bar).textContent = clock(audio.duration);
+    if (!dragging) seek.value = audio.duration ? Math.round(1000 * audio.currentTime / audio.duration) : 0;
+  };
+  const drawPlaying = () => {
+    const b = $(".pl-play", bar), label = audio.paused ? "Play" : "Pause";
+    b.innerHTML = ic(audio.paused ? "play" : "pause");
+    b.title = label; b.setAttribute("aria-label", label);
+  };
+  const draw = () => {
+    const t = cur();
+    bar.hidden = !t;
+    document.body.classList.toggle("playing", !!t);
+    if (!t) return;
+    $(".pl-now b", bar).textContent = t.title;
+    $(".pl-now span", bar).textContent = [t.artist, t.year, t.album].filter(Boolean).join(" · ");
+    $(".pl-now", bar).title = `${t.title}${t.artist ? " — " + t.artist : ""}`;
+    $(".pl-shuffle", bar).classList.toggle("on", shuffle);
+    $(".pl-shuffle", bar).setAttribute("aria-pressed", shuffle ? "true" : "false");
+    drawPlaying(); drawTime();
+    if ("mediaSession" in navigator && window.MediaMetadata) {
+      try { navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist, album: t.album }); } catch {}
+    }
+    document.dispatchEvent(new CustomEvent("ark-track"));
+  };
+  const load = (autoplay = true, startAt = 0) => {
+    const t = cur();
+    if (!t) return;
+    audio.src = t.link;
+    if (startAt) audio.addEventListener("loadedmetadata", () => { audio.currentTime = Math.min(startAt, Math.max(0, audio.duration - 1)); }, { once: true });
+    if (autoplay) audio.play().catch(() => {});
+    draw(); save();
+  };
+  const next = () => { if (at < order.length - 1) { at++; load(); } else { audio.pause(); audio.currentTime = 0; drawPlaying(); } };
+  const prev = () => { if (audio.currentTime > 3 || at <= 0) audio.currentTime = 0; else { at--; load(); } };
+  const toggle = () => { if (!cur()) return; audio.paused ? audio.play().catch(() => {}) : audio.pause(); };
+  const setShuffle = on => {
+    shuffle = on;
+    localStorage.setItem("ark.shuffle", on ? "1" : "0");
+    if (cur()) { const i = order[at]; order = on ? shuffled(queue.length, i) : [...queue.keys()]; at = order.indexOf(i); }
+    draw(); save();
+  };
+  const close = () => {
+    audio.pause(); audio.removeAttribute("src"); audio.load();
+    queue = []; order = []; at = -1;
+    localStorage.removeItem("ark.player");
+    draw();
+  };
+  bar.addEventListener("click", e => {
+    const b = e.target.closest("[data-pl]");
+    if (!b) return;
+    ({ prev, next, toggle, close, shuffle: () => setShuffle(!shuffle) })[b.dataset.pl]();
+  });
+  seek.addEventListener("input", () => { dragging = true; $(".pl-t", bar).textContent = clock(seek.value / 1000 * audio.duration); });
+  seek.addEventListener("change", () => { dragging = false; if (audio.duration) audio.currentTime = seek.value / 1000 * audio.duration; });
+  audio.addEventListener("timeupdate", () => { drawTime(); if (Date.now() - savedAt > 5000) save(); });
+  audio.addEventListener("loadedmetadata", drawTime);
+  audio.addEventListener("playing", () => { errors = 0; });
+  audio.addEventListener("play", drawPlaying);
+  audio.addEventListener("pause", () => { drawPlaying(); save(); });
+  audio.addEventListener("ended", next);
+  audio.addEventListener("error", () => {
+    if (!cur() || !audio.getAttribute("src")) return;
+    toast(`Couldn't play “${cur().title}”.`);
+    if (++errors < 3) next(); else { errors = 0; audio.pause(); drawPlaying(); }
+  });
+  if ("mediaSession" in navigator) {
+    const on = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch {} };
+    on("play", toggle); on("pause", toggle); on("previoustrack", prev); on("nexttrack", next);
+    on("seekto", d => { if (d.seekTime != null) audio.currentTime = d.seekTime; });
+  }
+  try { // pick up where the last visit stopped, paused
+    const s = JSON.parse(localStorage.getItem("ark.player") || "null");
+    if (s?.queue?.length && s.order?.[s.at] != null) { queue = s.queue; order = s.order; at = s.at; load(false, s.t); }
+  } catch {}
+  return {
+    play(tracks, start = 0, opts = {}) {
+      if (opts.shuffle != null) { shuffle = opts.shuffle; localStorage.setItem("ark.shuffle", shuffle ? "1" : "0"); }
+      queue = tracks.slice(); order = shuffle ? shuffled(queue.length, start) : [...queue.keys()]; at = shuffle ? 0 : start;
+      load();
+    },
+    current: cur,
+    toggle,
+    get playing() { return !!cur() && !audio.paused; },
+  };
+})();
+// Music pauses while Ark reads aloud or plays a voice sample, then carries on.
+let musicHeldForSpeech = false;
+document.addEventListener("ark-speech", e => {
+  if (e.detail.on) { if (player.playing) { player.toggle(); musicHeldForSpeech = true; } }
+  else if (musicHeldForSpeech) { musicHeldForSpeech = false; if (!player.playing) player.toggle(); }
+});
+function markTracks() {
+  const link = player.current()?.link;
+  $$(".track").forEach(b => b.classList.toggle("on", b.dataset.link === link));
+}
+document.addEventListener("ark-track", markTracks);
+
+async function music(params) {
+  const alive = onScreen();
+  const lib = await api("/api/library");
+  if (!alive()) return;
+  const albums = musicAlbums(lib.docs), n = albums.reduce((s, a) => s + a.tracks.length, 0);
+  if (!albums.length) {
+    main.innerHTML = `<h1>Music</h1><div class="notice">No music yet. ${state.status?.local ? `<a href="#/manage?cat=music">Choose recordings to download →</a>` : ""}</div>`;
+    return;
+  }
+  main.innerHTML = `<h1>Music</h1><p class="muted">${n.toLocaleString()} recordings in ${albums.length} ${albums.length === 1 ? "collection" : "collections"}. Music keeps playing while you use the rest of Ark.</p>
+    <div class="lib-tools"><input type="search" id="musq" placeholder="Find a recording, artist or year…" autocomplete="off" aria-label="Find a recording"></div>
+    <p class="muted small" id="musnone" hidden>No recordings match that.</p>
+    ${albums.map((a, ai) => `<section class="album" data-album="${esc(a.id)}"><div class="music-head"><h2>${esc(a.title)}</h2><span class="muted small">${a.tracks.length} recordings · ${fmtBytes(a.size)}</span>
+      <button class="btn small" data-playall="${ai}">${ic("play", "sm")}Play</button><button class="btn small" data-shuffle="${ai}">${ic("shuffle", "sm")}Shuffle</button></div>
+      <div class="tracks">${a.tracks.map((t, i) => `<button class="track" data-a="${ai}" data-t="${i}" data-link="${esc(t.link)}" data-find="${esc(`${t.title} ${t.artist} ${t.year}`.toLowerCase())}">
+        <span class="tn">${i + 1}</span><span class="tt"><b>${esc(t.title)}</b>${t.artist ? `<span>${esc(t.artist)}</span>` : ""}</span><span class="ty">${esc(t.year)}</span></button>`).join("")}</div></section>`).join("")}`;
+  markTracks();
+  main.onclick = e => {
+    const t = e.target.closest(".track"), all = e.target.closest("[data-playall]"), sh = e.target.closest("[data-shuffle]");
+    if (t) {
+      if (player.current()?.link === t.dataset.link) return player.toggle();
+      const a = albums[+t.dataset.a];
+      return player.play(a.tracks, +t.dataset.t);
+    }
+    if (all) player.play(albums[+all.dataset.playall].tracks, 0, { shuffle: false });
+    if (sh) { const a = albums[+sh.dataset.shuffle]; player.play(a.tracks, Math.floor(Math.random() * a.tracks.length), { shuffle: true }); }
+  };
+  const q = $("#musq");
+  q.oninput = () => {
+    const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let any = false;
+    for (const s of $$(".album")) {
+      const whole = words.length && words.every(w => $("h2", s).textContent.toLowerCase().includes(w));
+      let shown = 0;
+      for (const t of $$(".track", s)) { const on = !words.length || whole || words.every(w => t.dataset.find.includes(w)); t.hidden = !on; shown += on; }
+      s.hidden = !shown; any ||= !!shown;
+    }
+    $("#musnone").hidden = any;
+  };
+  const want = params.get("play");
+  if (want) {
+    for (const a of albums) {
+      const i = a.tracks.findIndex(t => t.link === want);
+      if (i >= 0) { if (player.current()?.link !== want) player.play(a.tracks, i); break; }
+    }
+  }
+  const focus = params.get("c") || (want && albums.find(a => a.tracks.some(t => t.link === want))?.id);
+  if (focus) $$(".album").find(s => s.dataset.album === focus)?.scrollIntoView({ block: "start" });
 }
 
 // ---------- Maps ----------
@@ -1571,19 +1856,31 @@ async function maps(params) {
 }
 
 // ---------- Ask ----------
-let chatAbort = null;
+// On this Mac, the server answers in the background, one question at a time
+// across all conversations (internal/server/chats.go): the screen only watches
+// a conversation, so answers carry on when the person leaves, and questions
+// sent meanwhile wait their turn. Phones answer in the page instead.
+let chatAbort = null; // a phone's answer being written
+let chatRedraw = null; // the Ask screen's drawing, while it's showing
+let chatEvents = null;
 function newConversationId() { return `c-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`; }
-async function persistChat() {
-  sessionStorage.setItem("ark.convId", state.convId || "");
-  if (!state.status?.local) { sessionStorage.setItem("ark.chat", JSON.stringify(state.chat.slice(-30))); return; }
-  if (!state.chat.length) return;
-  state.convId ||= newConversationId();
-  sessionStorage.setItem("ark.convId", state.convId);
-  const first = state.chat.find(m => m.role === "user");
-  const title = (first?.text || "Conversation").replace(/^\(I'm reading[^\n]*\n+/, "").slice(0, 80);
-  let photos = 0;
-  const chat = state.chat.map(m => { const c = { ...m }; delete c.pending; for (const i of c.images || []) photos += i.length; if (photos > 4e6) delete c.images; return c; });
-  await api(`/api/conversations/${state.convId}`, { title, chat }).catch(() => {});
+function watchChat(id, on) {
+  chatEvents?.close();
+  chatEvents = new EventSource(`/api/conversations/events${id ? `?c=${encodeURIComponent(id)}` : ""}`);
+  chatEvents.onmessage = e => on(JSON.parse(e.data));
+}
+function unwatchChat() { chatEvents?.close(); chatEvents = null; }
+let chatMarking = false;
+function markChatRead() {
+  if (!state.chatUnread || !state.convId || document.hidden || currentRoute !== "ask" || chatMarking) return;
+  chatMarking = true;
+  api(`/api/conversations/${state.convId}/read`, {}).catch(() => {}).finally(() => { chatMarking = false; });
+}
+document.addEventListener("visibilitychange", markChatRead);
+function persistChat() { // phones keep their conversation in the page
+  const recent = state.chat.slice(-30).map(m => { const c = { ...m }; delete c.pending; return c; });
+  try { sessionStorage.setItem("ark.chat", JSON.stringify(recent)); }
+  catch { sessionStorage.setItem("ark.chat", JSON.stringify(recent.map(m => m.files ? { ...m, files: m.files.map(f => ({ name: f.name, text: "" })) } : m))); } // too big to keep: names only
 }
 
 async function copyText(text) {
@@ -1602,17 +1899,21 @@ function flashCopied(btn) {
 }
 const plainQuestion = t => (t || "").replace(/^\(I'm reading[^\n]*\n+/, "");
 function messageText(m) {
-  if (m.role === "user") return plainQuestion(m.text);
+  if (m.role === "user") return plainQuestion(m.text) + (m.files?.length ? `\n\n(Attached: ${m.files.map(f => f.name).join(", ")})` : "");
   const cited = (m.sources || []).filter(s => m.text?.includes(`[${s.n}]`));
   return (m.text || "") + (cited.length ? "\n\nSources:\n" + cited.map(s => `[${s.n}] ${s.title}${s.book ? ` (${s.book})` : ""}`).join("\n") : "");
 }
 const conversationText = chat => chat.filter(m => m.text).map(m => `**${m.role === "user" ? "You" : "Ark"}**\n\n${messageText(m)}`).join("\n\n---\n\n");
 
 function msgHTML(m, i) {
-  const listen = m.role === "assistant" && canSpeak() ? `<button class="msg-copy" data-say-msg="${i}">${ic("volume", "xs")}Listen</button>` : "";
-  const copy = i === undefined || !m.text || m.pending ? "" : `<div class="msg-actions"><button class="msg-copy" data-copy-msg="${i}">${ic("file", "xs")}Copy</button>${listen}</div>`;
+  const local = state.status?.local, last = i === state.chat.length - 1;
+  const retry = local && last && m.role === "assistant" && !m.pending && !state.chatState && (m.error || !m.text) ? `<button class="msg-copy" data-retry>${ic("refresh", "xs")}Ask again</button>` : "";
+  const copy = i === undefined || !m.text || m.pending ? "" : `<button class="msg-copy" data-copy-msg="${i}">${ic("file", "xs")}Copy</button>`;
+  const listen = copy && m.role === "assistant" && canSpeak() ? `<button class="msg-copy" data-say-msg="${i}">${ic("volume", "xs")}Listen</button>` : "";
+  const acts = copy || retry ? `<div class="msg-actions">${copy}${listen}${retry}</div>` : "";
   if (m.role === "user") {
-    return `<div class="msg user"><div class="bubble">${esc(m.text)}${(m.images || []).map(i => `<img src="${i}">`).join("")}</div>${copy}</div>`;
+    const wait = m.queued ? `<div class="msg-queued small muted">${ic("clock", "xs")}Waiting to be answered<button class="msg-copy" data-unqueue="${i}">${ic("x", "xs")}Remove</button></div>` : "";
+    return `<div class="msg user${m.queued ? " queued" : ""}"><div class="bubble">${esc(m.text)}${(m.images || []).map(i => `<img src="${i}">`).join("")}${(m.files || []).map(fileChip).join("")}</div>${wait || acts}</div>`;
   }
   const steps = (m.steps || []).map(s => `<div>${esc(s)}</div>`).join("");
   const think = m.thinking ? `<details class="think" ${m.pending && !m.text ? "open" : ""}><summary>Reasoning</summary><div class="thinking">${esc(m.thinking)}</div></details>` : "";
@@ -1621,10 +1922,59 @@ function msgHTML(m, i) {
   const consulted = !srcs.length && !m.pending;
   if (consulted) srcs = (m.sources || []).slice(0, 5);
   return `<div class="msg assistant">${steps ? `<div class="steps">${steps}</div>` : ""}${think}
-    <div class="bubble">${m.text ? renderMarkdown(m.text, m.sources) : (m.pending ? `<span class="muted">…</span>` : "")}</div>${copy}
-    ${m.error ? `<div class="notice error">${esc(m.error)}</div>` : ""}
-    ${srcs.length ? `<div class="sources">${consulted ? `<span class="muted small">Consulted:</span>` : ""}${srcs.map(s => `<a href="${esc(resultHref(s))}" title="${esc(s.book)}">[${s.n}] ${esc(s.title)}</a>`).join("")}</div>` : ""}</div>`;
+    <div class="bubble">${m.text ? renderMarkdown(m.text, m.sources) : (m.pending ? `<span class="muted">…</span>` : "")}</div>
+    ${(m.notices || []).map(n => `<div class="notice warn small">${ic("info", "xs")} ${esc(n)}</div>`).join("")}
+    ${m.error ? `<div class="notice error">${esc(m.error)}</div>` : ""}${acts}
+    ${srcs.length ? `<div class="sources">${consulted ? `<span class="muted small">Consulted:</span>` : ""}${srcs.map(s => s.link ? `<a href="${esc(resultHref(s))}" title="${esc(s.book)}">[${s.n}] ${esc(s.title)}</a>` : `<span title="${esc(s.book)}">[${s.n}] ${esc(s.title)}</span>`).join("")}</div>` : ""}</div>`;
 }
+
+// The note about the AI's mistakes can be hidden for a few days at a time.
+const AI_NOTE_DAYS = 3;
+function aiNoteHTML(where) {
+  if (Date.now() - (+localStorage.getItem("ark.aiNoteHidden") || 0) < AI_NOTE_DAYS * 864e5) return "";
+  return `<div class="disclaimer ${where}">Answers come from a local AI and your offline library. The AI can make mistakes; check the cited sources, especially for medical decisions.<button type="button" class="icon-btn" data-ainote-x aria-label="Hide this note for ${AI_NOTE_DAYS} days" title="Hide for ${AI_NOTE_DAYS} days">${ic("x", "xs")}</button></div>`;
+}
+document.addEventListener("click", e => { if (e.target.closest("[data-ainote-x]")) { localStorage.setItem("ark.aiNoteHidden", Date.now()); $$(".disclaimer").forEach(d => d.remove()); } });
+
+// popMenu shows a small menu below a button: items are [label, action].
+function popMenu(anchor, items) {
+  $(".pop-menu")?.remove();
+  const m = document.createElement("div");
+  m.className = "ctx-menu pop-menu"; m.setAttribute("role", "menu");
+  m.innerHTML = items.map(([label], i) => `<button type="button" role="menuitem" data-i="${i}">${esc(label)}</button>`).join("");
+  document.body.append(m);
+  const a = anchor.getBoundingClientRect(), r = m.getBoundingClientRect();
+  m.style.left = `${Math.max(6, Math.min(a.left, innerWidth - r.width - 6))}px`;
+  m.style.top = `${a.bottom + 4 + r.height > innerHeight - 6 ? Math.max(6, a.top - r.height - 4) : a.bottom + 4}px`;
+  const close = () => { m.remove(); document.removeEventListener("mousedown", away, true); document.removeEventListener("keydown", key, true); };
+  const away = e => { if (!m.contains(e.target)) close(); };
+  const key = e => { if (e.key === "Escape") { e.stopPropagation(); close(); anchor.focus(); } };
+  document.addEventListener("mousedown", away, true);
+  document.addEventListener("keydown", key, true);
+  m.onclick = e => { const b = e.target.closest("[data-i]"); if (b) { close(); items[+b.dataset.i][1](); } };
+  m.querySelector("button")?.focus();
+}
+// askName asks for a name in a dialog; it returns "" if cancelled.
+async function askName(title, value = "") {
+  let name = "";
+  const done = modal({ title, ok: "Save", body: `<label class="fld">Name<input id="fn" value="${esc(value)}"></label>`, onOk: r => { name = $("#fn", r).value; } });
+  const input = $("#modal-root #fn");
+  input.focus(); input.select();
+  input.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $('#modal-root [data-a="1"]').click(); } };
+  return (await done) === true ? name.trim() : "";
+}
+// chooseFolder asks which folder to move something to: "" for none, null if
+// cancelled. A folder being moved (skip) can't go inside itself.
+async function chooseFolder(title, folders, current = "", skip = "") {
+  const kids = id => folders.filter(f => (f.parent || "") === id && f.id !== skip);
+  const walk = (id, d) => kids(id).map(f => `<option value="${esc(f.id)}" ${f.id === current ? "selected" : ""}>${"\u00a0\u00a0\u00a0".repeat(d)}${esc(f.name)}</option>` + walk(f.id, d + 1)).join("");
+  let to = null;
+  const ok = await modal({ title, ok: "Move", body: `<label class="fld">Folder<select id="fm"><option value="">Not in a folder</option>${walk("", 0)}</select></label>`, onOk: r => { to = $("#fm", r).value; } });
+  return ok === true ? to : null;
+}
+function chatFolderPath(folders, id) { const f = folders.find(x => x.id === id); return f ? [...chatFolderPath(folders, f.parent), f.name] : []; }
+
+function chatStateText(st) { return st === "answering" ? "Answering…" : st === "queued" ? "Waiting its turn" : ""; }
 
 async function ask(params) {
   const live = onScreen(); // see render()
@@ -1651,44 +2001,161 @@ async function ask(params) {
   const chosen = localStorage.getItem("ark.model") || llm.default;
   const local = state.status?.local, wanted = params.get("c") || (params.get("q") || params.get("ctx") ? "" : sessionStorage.getItem("ark.convId") || "");
   if (local) {
-    state.chat = []; state.convId = "";
-    if (wanted) { const c = await api(`/api/conversations/${wanted}`).catch(() => null); if (c) { state.chat = c.chat || []; state.convId = c.id; } }
-  }
-  main.innerHTML = `<div class="chat-wrap">${local ? `<aside class="convs" data-resize="right" data-resize-key="chat-list" data-resize-min="160" data-resize-max="40%" data-resize-label="Drag to change the width of the conversation list"><button class="btn small" id="newchat2">${ic("plus", "sm")}New conversation</button><div id="convlist"></div></aside>` : ""}<div class="chat">
-    <div class="chat-head"><b>Ask</b>
-      <select id="model">${models.map(m => `<option value="${esc(m.id)}" ${m.id === chosen ? "selected" : ""}>${esc(m.title)}${m.fits ? "" : " — needs " + m.minRamGB + " GB"}</option>`).join("")}</select>
-      <span class="muted small" id="llmstate">${llm.running ? "Ready" : "Starts when you ask"}</span>
-      <span class="spacer"></span>${canSpeak() ? `<button class="btn small" id="autosay" aria-pressed="false">${ic("volume", "sm")}Read answers aloud</button>` : ""}<button class="btn small" id="copychat">${ic("file", "sm")}Copy conversation</button><button class="btn small" id="newchat">New conversation</button></div>
+    state.chat = []; state.convId = ""; state.chatState = ""; state.chatUnread = false; state.newFolder = "";
+    if (wanted) {
+      const c = await api(`/api/conversations/${encodeURIComponent(wanted)}`).catch(() => null);
+      if (!live()) return;
+      if (c) { state.chat = c.chat || []; state.convId = c.id; state.chatState = c.state; }
+    }
+    sessionStorage.setItem("ark.convId", state.convId);
+  } else state.chatState = chatAbort ? "answering" : "";
+  main.innerHTML = `<div class="chat-wrap${local ? " has-list" : ""}">${local ? `<aside class="convs" data-resize="right" data-resize-key="chat-list" data-resize-min="160" data-resize-max="40%" data-resize-label="Drag to change the width of the conversation list"><div class="convs-top"><button class="btn small" id="newchat2">${ic("plus", "sm")}New conversation</button><button class="icon-btn" id="newfold" title="New folder" aria-label="New folder">${ic("folder")}</button></div><div id="convlist"></div>${aiNoteHTML("in-list")}</aside>` : ""}<div class="chat">
     <div class="msgs" id="msgs"></div>
     <div class="composer">
       <form class="cbox" id="cf" data-resize="top" data-resize-key="chat-input" data-resize-min="76" data-resize-max="65vh" data-resize-label="Drag to change the height of the message box">
         <div class="attach-preview" id="ap"></div>
         <textarea id="ci" rows="1" aria-label="Message" placeholder="Ask anything — e.g. “How do I purify water from a stream?”"></textarea>
         <div class="cbox-bar">
-          <label class="cbox-btn tip-up" data-tip="Attach a photo" aria-label="Attach a photo, such as a plant, a rash or a part">${ic("paperclip")}<input type="file" accept="image/*" id="img" hidden></label>
+          <label class="cbox-btn tip-up" data-tip="Attach a photo or file" aria-label="Attach a photo, such as a plant, a rash or a part, or a file, such as a PDF, Word document or spreadsheet">${ic("paperclip")}<input type="file" id="img" multiple hidden></label>
           ${canDictate() ? `<button class="cbox-btn tip-up" type="button" id="dictate" aria-label="Dictate: speak instead of typing">${ic("mic")}</button>` : ""}
-          <span class="cbox-hint">Enter to send · Shift-Enter for a new line</span>
+          ${canSpeak() ? `<button class="cbox-btn tip-up" type="button" id="autosay" aria-pressed="false">${ic("volume")}</button>` : ""}
+          <select id="model" class="cbox-model" aria-label="AI model" title="AI model">${models.map(m => `<option value="${esc(m.id)}" ${m.id === chosen ? "selected" : ""}>${esc(m.title)}${m.fits ? "" : " — needs " + m.minRamGB + " GB"}</option>`).join("")}</select>
+          <span class="cbox-hint" id="chint"></span>
+          <button type="button" class="cbox-btn tip-up cbox-more" id="chatmore" data-tip="More" aria-label="More: new conversation, copy conversation">${ic("more")}</button>
+          <button type="button" class="cbox-btn tip-up" id="stop" data-tip="Stop this answer" aria-label="Stop this answer" hidden>${ic("x")}</button>
           <button class="cbox-send tip-up" id="send" data-tip="Send" aria-label="Send">${ic("send")}</button>
         </div>
       </form>
-      <div class="disclaimer">Answers come from a local AI and your offline library. The AI can make mistakes; check the cited sources, especially for medical decisions.</div>
+      ${aiNoteHTML(local ? "in-composer has-list" : "in-composer")}
     </div></div></div>`;
+  // The conversation list: folders, which open and close, then conversations.
+  let convData = { items: [], folders: [] };
+  const openFolds = new Set(JSON.parse(localStorage.getItem("ark.chatFolds") || "[]"));
+  const saveFolds = () => localStorage.setItem("ark.chatFolds", JSON.stringify([...openFolds]));
   const drawConvs = async () => {
     const box = $("#convlist"); if (!box) return;
-    const { items } = await api("/api/conversations").catch(() => ({ items: [] }));
-    box.innerHTML = items.slice(0, 60).map(c => `<a class="conv ${c.id === state.convId ? "on" : ""}" href="#/ask?c=${c.id}" title="${esc(c.title)}">${esc(c.title)}<span class="small muted">${esc(whenText(c.updated))}</span></a>`).join("");
+    const data = await api("/api/conversations").catch(() => null);
+    if (!box.isConnected || !data) return;
+    convData = { items: data.items || [], folders: data.folders || [] };
+    renderConvs();
   };
-  drawConvs();
+  const renderConvs = () => {
+    const box = $("#convlist"), { items, folders } = convData;
+    if (!box) return;
+    const known = new Set(folders.map(f => f.id)), home = c => known.has(c.folder) ? c.folder : "";
+    const kids = id => folders.filter(f => (f.parent || "") === id);
+    const under = id => [id, ...kids(id).flatMap(f => under(f.id))];
+    const cur = items.find(c => c.id === state.convId);
+    for (let f = cur && folders.find(x => x.id === home(cur)); f; f = folders.find(x => x.id === f.parent)) openFolds.add(f.id); // keep the open conversation in view
+    const pad = d => `style="padding-left:${9 + d * 14}px"`;
+    const conv = (c, d) => `<a class="conv${c.id === state.convId ? " on" : ""}${c.unread ? " unread" : ""}" draggable="true" data-conv="${esc(c.id)}" ${pad(d)} href="#/ask?c=${esc(c.id)}" title="${esc(c.title)}">${esc(c.title)}<span class="small ${c.state ? "conv-busy" : "muted"}">${esc(chatStateText(c.state) || (c.unread ? "New answer · " : "") + whenText(c.updated))}</span><button type="button" class="conv-more" data-more-conv="${esc(c.id)}" aria-label="More actions for this conversation">${ic("more", "sm")}</button></a>`;
+    const folder = (f, d) => {
+      const ids = new Set(under(f.id)), inside = items.filter(c => ids.has(home(c))), open = openFolds.has(f.id);
+      return `<div class="cfold${open ? " open" : ""}${inside.some(c => c.unread) ? " unread" : ""}" draggable="true" data-fold="${esc(f.id)}" ${pad(d)} role="button" tabindex="0" aria-expanded="${open}" title="${esc(f.name)}">${ic("chevron", "xs")}${ic("folder", "sm")}<span class="grow">${esc(f.name)}</span><span class="small muted">${inside.length || ""}</span><button type="button" class="conv-more" data-more-fold="${esc(f.id)}" aria-label="More actions for this folder">${ic("more", "sm")}</button></div>`
+        + (open ? level(f.id, d + 1) || `<div class="small muted conv-empty" ${pad(d + 1)}>Empty</div>` : "");
+    };
+    const level = (id, d) => kids(id).map(f => folder(f, d)).join("") + items.filter(c => home(c) === id).map(c => conv(c, d)).join("");
+    box.innerHTML = level("", 0) || `<p class="small muted conv-empty">Your conversations will appear here.</p>`;
+    $("#ask-dot").hidden = !items.some(c => c.unread && c.id !== state.convId);
+  };
+  const findConv = id => convData.items.find(c => c.id === id), findFold = id => convData.folders.find(f => f.id === id);
+  const act = p => p.catch(e => toast(e.message)).then(drawConvs);
+  const moveConv = (id, folder) => { if ((findConv(id)?.folder || "") !== folder) act(api(`/api/conversations/${id}/move`, { folder })); };
+  const moveFold = (id, parent) => { const f = findFold(id); if (f && id !== parent && (f.parent || "") !== parent) act(api("/api/conversations/folders", { ...f, parent })); };
+  const toggleFold = id => { if (!openFolds.delete(id)) openFolds.add(id); saveFolds(); renderConvs(); };
+  const newFolder = async (parent = "") => {
+    const name = await askName("New folder");
+    if (!name) return;
+    if (parent) { openFolds.add(parent); saveFolds(); }
+    act(api("/api/conversations/folders", { name, parent }));
+  };
+  const convMenu = (btn, id) => { const c = findConv(id); if (c) popMenu(btn, [
+    ["Rename…", async () => { const title = await askName("Rename conversation", c.title); if (title) act(api(`/api/conversations/${id}/rename`, { title })); }],
+    ["Copy conversation", () => copyChat(id)],
+    ["Move to folder…", async () => { const to = await chooseFolder("Move conversation", convData.folders, c.folder || ""); if (to !== null) moveConv(id, to); }],
+    ["Delete…", async () => {
+      if (!await modal({ title: `Delete “${c.title}”?`, body: "The conversation is removed from this Ark. This can't be undone.", ok: "Delete", danger: true })) return;
+      await act(api(`/api/conversations/${id}/delete`, {}));
+      if (id === state.convId) startNew();
+    }]]); };
+  const foldMenu = (btn, id) => { const f = findFold(id); if (f) popMenu(btn, [
+    ["New conversation here", () => startNew(id)],
+    ["New folder inside…", () => newFolder(id)],
+    ["Rename…", async () => { const name = await askName("Rename folder", f.name); if (name) act(api("/api/conversations/folders", { ...f, name })); }],
+    ["Move to folder…", async () => { const to = await chooseFolder(`Move “${f.name}”`, convData.folders, f.parent || "", id); if (to !== null) moveFold(id, to); }],
+    ["Delete folder…", async () => { if (await modal({ title: `Delete “${f.name}”?`, body: "Its conversations and folders move up one level. No conversation is deleted.", ok: "Delete", danger: true })) act(api("/api/conversations/folders/remove", { id })); }]]); };
+  const convBox = $("#convlist");
+  if (convBox) {
+    convBox.onclick = e => {
+      const more = e.target.closest(".conv-more");
+      if (more) { e.preventDefault(); return more.dataset.moreConv ? convMenu(more, more.dataset.moreConv) : foldMenu(more, more.dataset.moreFold); }
+      const f = e.target.closest("[data-fold]"); if (f) toggleFold(f.dataset.fold);
+    };
+    convBox.onkeydown = e => { if (e.target.dataset?.fold && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleFold(e.target.dataset.fold); } };
+    // Drag a conversation or folder onto a folder to file it there, or onto the list to take it out.
+    const target = e => e.target.closest?.(".cfold") || convBox;
+    const clear = () => $$(".over", convBox.parentNode).forEach(x => x.classList.remove("over"));
+    convBox.ondragstart = e => { const c = e.target.closest?.("[data-conv]"), f = e.target.closest?.("[data-fold]"); if (c) e.dataTransfer.setData("text/ark-conv", c.dataset.conv); else if (f) e.dataTransfer.setData("text/ark-cfold", f.dataset.fold); };
+    convBox.ondragover = e => { if (![...e.dataTransfer.types].some(t => t.startsWith("text/ark-c"))) return; e.preventDefault(); clear(); target(e).classList.add("over"); };
+    convBox.ondragleave = e => { if (!convBox.contains(e.relatedTarget)) clear(); };
+    convBox.ondragend = clear;
+    convBox.ondrop = e => {
+      clear();
+      const to = target(e).dataset.fold || "", c = e.dataTransfer.getData("text/ark-conv"), f = e.dataTransfer.getData("text/ark-cfold");
+      if (!c && !f) return;
+      e.preventDefault();
+      if (to) { openFolds.add(to); saveFolds(); }
+      if (c) moveConv(c, to); else moveFold(f, to);
+    };
+    $("#newfold").onclick = () => newFolder();
+  }
   const msgs = $("#msgs"), ci = $("#ci");
-  let images = [];
-  const draw = () => {
-    msgs.innerHTML = state.chat.length ? state.chat.map(msgHTML).join("") : `<div class="msg"><h2 style="text-align:center">What would you like to know?</h2>
+  let images = [], files = [], reading = 0, drawn = -1; // drawn: how many messages are showing, -1 for the welcome
+  // answered runs when an answer finishes (set up below, for reading aloud).
+  let answered = null, wasBusy = !!state.chatState;
+  const showState = () => {
+    const st = state.chatState;
+    if (wasBusy && !st) setTimeout(() => answered?.()); // after the finished answer is drawn
+    wasBusy = !!st;
+    $("#stop").hidden = st !== "answering";
+    $("#send").disabled = !local && !!st;
+    $("#chint").textContent = st && local ? `${chatStateText(st)} · Enter queues a follow-up` : st ? chatStateText(st) : "Enter to send · Shift-Enter for a new line";
+  };
+  // Redraws from message `from` on, since earlier ones haven't changed.
+  const draw = (from = 0) => {
+    if (!msgs.isConnected) return;
+    if (!state.chat.length) {
+      drawn = -1;
+      const inFolder = state.newFolder && chatFolderPath(convData.folders, state.newFolder).join(" / ");
+      msgs.innerHTML = `<div class="msg"><h2 style="text-align:center">What would you like to know?</h2>${inFolder ? `<p class="muted small" style="text-align:center">${ic("folder", "xs")} This conversation will be kept in ${esc(inFolder)}</p>` : ""}
       <div class="suggest">${["How do I treat a deep cut without a hospital?", "How can I make stream water safe to drink?", "What vegetables grow fastest from seed?", "How do I size a small solar battery system?"]
         .map(q => `<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div></div>`;
-    msgs.scrollTop = msgs.scrollHeight;
-    arkLinks.mark(document);
+      showState();
+      return;
+    }
+    const atEnd = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 80;
+    if (drawn < 0 || from === 0 || from > drawn) msgs.innerHTML = state.chat.map(msgHTML).join("");
+    else {
+      from -= 1; // the one before, which may lose its Ask again button
+      while (msgs.children.length > from) msgs.lastElementChild.remove();
+      msgs.insertAdjacentHTML("beforeend", state.chat.slice(from).map((m, k) => msgHTML(m, from + k)).join(""));
+    }
+    if (atEnd || drawn < 0 || from === 0) msgs.scrollTop = msgs.scrollHeight;
+    drawn = state.chat.length;
+    arkLinks.mark(msgs);
+    showState();
   };
+  chatRedraw = draw;
   draw();
+  const onEvent = ev => {
+    if (ev.type === "list") { drawConvs(); return; }
+    if (ev.type !== "chat" || ev.id !== state.convId || !msgs.isConnected) return;
+    state.chat = state.chat.slice(0, ev.from).concat(ev.chat || []);
+    state.chatState = ev.state; state.chatUnread = ev.unread;
+    draw(ev.from);
+    markChatRead();
+  };
+  if (local) watchChat(state.convId, onEvent);
   msgs.onclick = async e => {
     const q = e.target.dataset?.q; if (q) { ci.value = q; send(); return; }
     const say = e.target.closest("[data-say-msg]");
@@ -1696,13 +2163,30 @@ async function ask(params) {
     const code = e.target.closest("[data-copy-code]"), one = e.target.closest("[data-copy-msg]");
     if (code && await copyText(code.closest(".code-block").querySelector("code").textContent)) flashCopied(code);
     if (one && await copyText(messageText(state.chat[+one.dataset.copyMsg]))) flashCopied(one);
+    const un = e.target.closest("[data-unqueue]");
+    if (un) api(`/api/conversations/${state.convId}/unqueue`, { index: +un.dataset.unqueue }).catch(err => toast(err.message));
+    if (e.target.closest("[data-retry]")) api(`/api/conversations/${state.convId}/retry`, { model: $("#model").value }).catch(err => toast(err.message));
   };
-  $("#copychat").onclick = async e => {
-    const b = e.currentTarget, text = conversationText(state.chat);
+  const copyChat = async id => {
+    // The open conversation is copied at once, while the click still allows it.
+    const chat = !id || id === state.convId ? state.chat : (await api(`/api/conversations/${encodeURIComponent(id)}`).catch(() => null))?.chat || [];
+    const text = conversationText(chat);
     if (!text) return toast("Nothing to copy yet");
-    if (await copyText(text)) flashCopied(b);
+    if (await copyText(text)) toast("Copied the conversation");
   };
+  // Without the conversation list (on a phone or in a narrow window), these are here.
+  $("#chatmore").onclick = e => popMenu(e.currentTarget, [["New conversation", () => startNew()], ["Copy conversation", () => copyChat()]]);
   $("#model").onchange = e => { localStorage.setItem("ark.model", e.target.value); };
+  $("#stop").onclick = () => { if (local) api(`/api/conversations/${state.convId}/stop`, {}).catch(() => {}); else chatAbort?.abort(); };
+  // A new conversation leaves any answer being written to finish on its own.
+  const startNew = (folder = "") => {
+    if (!local) { chatAbort?.abort(); sessionStorage.removeItem("ark.chat"); }
+    state.chat = []; state.convId = ""; state.chatState = ""; state.chatUnread = false; state.newFolder = folder;
+    sessionStorage.setItem("ark.convId", ""); history.replaceState(null, "", "#/ask");
+    if (local) watchChat("", onEvent);
+    draw(); renderConvs(); ci.focus();
+  };
+  if ($("#newchat2")) $("#newchat2").onclick = () => startNew();
   // Reads an answer aloud, marking each paragraph; its Listen button becomes Stop.
   function readAnswer(i, btn) {
     const bubble = msgs.children[i]?.querySelector(".bubble");
@@ -1711,19 +2195,43 @@ async function ask(params) {
     const paint = on => { const b = msgs.querySelector(`[data-say-msg="${i}"]`); if (b) { b.classList.toggle("on", on); b.innerHTML = `${ic(on ? "stop" : "volume", "xs")}${on ? "Stop" : "Listen"}`; } };
     arkSpeech.readElement(bubble, { onState: paint });
   }
-  const autosay = $("#autosay");
-  const paintAutosay = () => { if (!autosay) return; const on = localStorage.getItem("ark.speakAnswers") === "1"; autosay.classList.toggle("on", on); autosay.setAttribute("aria-pressed", on ? "true" : "false"); };
-  if (autosay) autosay.onclick = () => { localStorage.setItem("ark.speakAnswers", localStorage.getItem("ark.speakAnswers") === "1" ? "0" : "1"); paintAutosay(); if (localStorage.getItem("ark.speakAnswers") !== "1") arkSpeech.stop(); };
+  // Read answers aloud: each answer is read when it finishes, while Ask is showing.
+  const autosay = $("#autosay"), speakAnswers = () => localStorage.getItem("ark.speakAnswers") === "1";
+  const paintAutosay = () => {
+    if (!autosay) return;
+    const on = speakAnswers();
+    autosay.classList.toggle("on", on); autosay.setAttribute("aria-pressed", on ? "true" : "false");
+    autosay.dataset.tip = on ? "Reading answers aloud: on" : "Read answers aloud"; autosay.setAttribute("aria-label", autosay.dataset.tip);
+  };
+  if (autosay) autosay.onclick = () => { localStorage.setItem("ark.speakAnswers", speakAnswers() ? "0" : "1"); paintAutosay(); if (!speakAnswers()) arkSpeech.stop(); };
   paintAutosay();
+  answered = () => {
+    const i = state.chat.length - 1, m = state.chat[i];
+    if (speakAnswers() && canSpeak() && m?.role === "assistant" && m.text && !m.error && !m.pending && msgs.isConnected) readAnswer(i);
+  };
   if ($("#dictate")) arkSpeech.dictateInto($("#dictate"), ci);
-  const startNew = () => { chatAbort?.abort(); state.chat = []; state.convId = ""; sessionStorage.removeItem("ark.chat"); sessionStorage.setItem("ark.convId", ""); history.replaceState(null, "", "#/ask"); draw(); drawConvs(); ci.focus(); };
-  $("#newchat").onclick = startNew;
-  if ($("#newchat2")) $("#newchat2").onclick = startNew;
+  const drawAttached = () => {
+    $("#ap").innerHTML = images.map(i => `<img src="${i}">`).join("") + files.map(fileChip).join("")
+      + (reading ? `<span class="muted small">Reading ${reading === 1 ? "the file" : reading + " files"}…</span>` : "")
+      + (images.length || files.length ? ` <button type="button" class="icon-btn" id="clrimg" aria-label="Remove attachments">${ic("x", "sm")}</button>` : "");
+    const c = $("#clrimg"); if (c) c.onclick = () => { images = []; files = []; drawAttached(); };
+  };
+  // Photos go to the model as pictures; other files are read into text on the Mac.
   $("#img").onchange = async e => {
-    for (const f of e.target.files) images.push(await resizeImage(f, 1024));
-    $("#ap").innerHTML = images.map(i => `<img src="${i}">`).join("") + (images.length ? ` <button class="icon-btn" id="clrimg">${ic("x", "sm")}</button>` : "");
-    const c = $("#clrimg"); if (c) c.onclick = () => { images = []; $("#ap").innerHTML = ""; };
+    const picked = [...e.target.files];
     e.target.value = "";
+    for (const f of picked) { // one at a time, so files keep the order they were picked in
+      if (f.type.startsWith("image/") && !/svg/.test(f.type)) { images.push(await resizeImage(f, 1024)); drawAttached(); continue; }
+      reading++; drawAttached();
+      try {
+        const r = await fetch(`/api/chat/attachment?name=${encodeURIComponent(f.name)}`, { method: "POST", headers: { "X-Ark": "1" }, body: f });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || r.statusText);
+        files.push({ name: d.name, text: d.text });
+        if (d.truncated) toast(`${d.name} is very long, so only its beginning was kept`, 4000);
+      } catch (err) { toast(err.message, 5000); }
+      reading--; drawAttached();
+    }
   };
   // The box grows with what's typed, until its height is set by dragging its top edge.
   const cbox = $("#cf");
@@ -1735,66 +2243,81 @@ async function ask(params) {
 
   async function send() {
     const text = ci.value.trim();
-    if (!text && !images.length) return;
-    if (chatAbort) return;
-    let full = text || "What is in this photo?";
+    if (reading) return toast("Still reading the attached file…");
+    if (!text && !images.length && !files.length) return;
+    if (!local && chatAbort) return;
+    let full = text || (files.length ? `Summarize ${files.length > 1 ? "these files" : "this file"}.` : "What is in this photo?");
     if (params.get("ctx")) {
       full = `(I'm reading “${params.get("ctxt")}” at library path ${params.get("ctx")} — read it with read_article using that path.)\n\n` + full;
       history.replaceState(null, "", "#/ask");
       params.delete("ctx");
     }
-    state.chat.push({ role: "user", text: full, images });
-    const reply = { role: "assistant", text: "", steps: [], sources: [], thinking: "", pending: true };
-    state.chat.push(reply);
-    ci.value = ""; images = []; $("#ap").innerHTML = ""; ci.oninput();
-    draw();
-    $("#send").disabled = true;
-    $("#llmstate").textContent = "Working…";
-    chatAbort = new AbortController();
-    const history_ = state.chat.slice(0, -1).map(m => ({ role: m.role, text: m.text, images: m.images }));
-    // Only the newest message keeps its photos.
-    history_.forEach((m, i) => { if (i < history_.length - 1) delete m.images; });
-    try {
-      const r = await fetch("/api/chat", { method: "POST", signal: chatAbort.signal, headers: { "Content-Type": "application/json", "X-Ark": "1" },
-        body: JSON.stringify({ model: $("#model").value, messages: history_ }) });
-      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
-      const reader = r.body.getReader();
-      const dec = new TextDecoder();
-      let buf = "", last = 0;
-      for (;;) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buf += dec.decode(value, { stream: true });
-        let i;
-        while ((i = buf.indexOf("\n\n")) >= 0) {
-          const line = buf.slice(0, i); buf = buf.slice(i + 2);
-          if (!line.startsWith("data:")) continue;
-          const ev = JSON.parse(line.slice(5));
-          if (ev.type === "status" || ev.type === "tool") reply.steps.push(ev.text);
-          else if (ev.type === "thinking") reply.thinking += ev.text;
-          else if (ev.type === "delta") reply.text += ev.text;
-          else if (ev.type === "sources" || ev.type === "done") { if (ev.sources) reply.sources = ev.sources; }
-          else if (ev.type === "error") reply.error = ev.text;
-        }
-        if (Date.now() - last > 80) { last = Date.now(); const el = msgs.lastElementChild; if (el) el.outerHTML = msgHTML(reply); msgs.scrollTop = msgs.scrollHeight; }
-      }
-    } catch (e) {
-      if (e.name !== "AbortError") reply.error = e.message;
+    const sent = images, sentFiles = files;
+    ci.value = ""; images = []; files = []; drawAttached(); ci.oninput();
+    if (!local) return answerHere(full, sent, sentFiles, $("#model").value);
+    if (!state.convId) {
+      state.convId = newConversationId();
+      sessionStorage.setItem("ark.convId", state.convId);
+      history.replaceState(null, "", `#/ask?c=${state.convId}`);
+      watchChat(state.convId, onEvent);
     }
-    reply.pending = false;
-    chatAbort = null;
-    await persistChat();
-    if (state.convId) history.replaceState(null, "", `#/ask?c=${state.convId}`);
-    drawConvs();
-    draw();
-    $("#send").disabled = false;
-    $("#llmstate").textContent = "Ready";
-    if (reply.text && !reply.error && localStorage.getItem("ark.speakAnswers") === "1" && canSpeak()) readAnswer(state.chat.length - 1);
+    try { await api(`/api/conversations/${state.convId}/send`, { model: $("#model").value, text: full, images: sent, files: sentFiles, folder: state.newFolder || "" }); state.newFolder = ""; }
+    catch (e) { toast(e.message); if (!ci.value) ci.value = text; }
   }
   if (params.get("q")) { ci.value = params.get("q"); history.replaceState(null, "", "#/ask"); send(); }
   else if (params.get("ctx")) { ci.placeholder = `Ask about “${params.get("ctxt")}”…`; ci.focus(); }
   else ci.focus();
 }
+
+// answerHere streams a phone's answer into the page. It carries on while the
+// phone visits other screens, and shows again on returning to Ask.
+async function answerHere(full, images, files, model) {
+  state.chat.push({ role: "user", text: full, images, ...(files.length ? { files } : {}) });
+  const reply = { role: "assistant", text: "", steps: [], sources: [], thinking: "", pending: true };
+  state.chat.push(reply);
+  state.chatState = "answering";
+  chatAbort = new AbortController();
+  const redraw = (from = state.chat.length - 1) => { if (currentRoute === "ask") chatRedraw?.(from); };
+  redraw(0);
+  const history_ = state.chat.slice(0, -1).map(m => ({ role: m.role, text: m.text, images: m.images, files: m.files }));
+  // Only the newest message keeps its photos. Files stay, so later questions can read them again.
+  history_.forEach((m, i) => { if (i < history_.length - 1) delete m.images; });
+  try {
+    const r = await fetch("/api/chat", { method: "POST", signal: chatAbort.signal, headers: { "Content-Type": "application/json", "X-Ark": "1" },
+      body: JSON.stringify({ model, messages: history_ }) });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
+    const reader = r.body.getReader();
+    const dec = new TextDecoder();
+    let buf = "", last = 0;
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf("\n\n")) >= 0) {
+        const line = buf.slice(0, i); buf = buf.slice(i + 2);
+        if (!line.startsWith("data:")) continue;
+        const ev = JSON.parse(line.slice(5));
+        if (ev.type === "status" || ev.type === "tool") reply.steps.push(ev.text);
+        else if (ev.type === "thinking") reply.thinking += ev.text;
+        else if (ev.type === "delta") reply.text += ev.text;
+        else if (ev.type === "sources" || ev.type === "done") { if (ev.sources) reply.sources = ev.sources; }
+        else if (ev.type === "notice") (reply.notices ||= []).push(ev.text); // something didn't fit in the model's memory
+        else if (ev.type === "error") reply.error = ev.text;
+      }
+      if (Date.now() - last > 80) { last = Date.now(); redraw(); }
+    }
+  } catch (e) {
+    if (e.name !== "AbortError") reply.error = e.message;
+  }
+  reply.pending = false;
+  chatAbort = null;
+  state.chatState = "";
+  persistChat();
+  redraw();
+}
+
+const fileChip = f => `<span class="file-chip" title="${esc(f.name)}">${ic("file", "xs")}<span>${esc(f.name)}</span></span>`;
 
 function resizeImage(file, max) {
   return new Promise((resolve, reject) => {
@@ -2040,7 +2563,7 @@ function drawStorage() {
     <div class="meter" style="margin-top:10px"><div class="used" style="width:${pct(other)}"></div><div class="ark" style="width:${pct(ark)}"></div>
       <div class="dling" style="width:${pct(dl.promised)}"></div><div class="${fits ? "sel" : "over"}" style="width:${pct(Math.min(download, available))}"></div></div>
     <div class="legend"><span><i style="background:#9b978c"></i>Other files ${fmtBytes(other)}</span><span><i style="background:var(--accent)"></i>Ark content ${fmtBytes(ark)}</span>
-      ${dl.promised ? `<span><i class="dling"></i>Downloading ${fmtBytes(dl.promised)}</span>` : ""}<span><i style="background:#d99a2b"></i>To download ${fmtBytes(download)}</span></div>
+      ${dl.promised ? `<span><i class="dling"></i>Downloading ${fmtBytes(dl.promised)}</span>` : ""}<span><i style="background:#d99a2b"></i>To download ${fmtBytes(download)}</span>${ark ? `<span class="spacer"></span><a href="#/storage">See what's using space →</a>` : ""}</div>
     ${disk.maxFileSize ? `<div class="notice warn">This drive is formatted FAT32, which can't store files over 4 GB (Wikipedia and maps are bigger). Reformat it as exFAT in Disk Utility.</div>` : ""}`;
   const bar = $("#actionbar");
   const online = state.catalog.online;
@@ -2193,6 +2716,187 @@ function drawRateChart(points) {
     tip.hidden = false; tip.style.left = Math.min(cx + 12, W - 170) + "px";
   };
   table.innerHTML = `<table class="simple"><tr><th>Time</th><th>Network</th><th>Drive writes</th></tr>${points.slice(-30).reverse().map(p => `<tr><td>${esc(new Date(p.at * 1000).toLocaleTimeString())}</td><td>${fmtRate(p.net)}</td><td>${fmtRate(p.drive)}</td></tr>`).join("")}</table>`;
+}
+
+// ---------- Storage ----------
+// What each installed source costs, on the drive and in the search index: two
+// donuts (by category and by source) over a table to prune from.
+const usageView = { measure: "size", cat: "", safe: false, sort: "", data: null, colors: {} };
+const USAGE_MEASURES = [["size", "Space on drive"], ["index", "Search index"], ["docs", "Names in search"]];
+const usageVal = (u, m = usageView.measure) => Math.max(0, (m === "size" ? u.size : m === "index" ? u.indexBytes : u.indexDocs) || 0);
+const usageFmt = (n, m = usageView.measure) => m === "docs" ? `${n.toLocaleString()} names` : fmtBytes(n);
+const usagePct = (n, total) => !total || !n ? "0%" : n / total < .001 ? "<0.1%" : `${(100 * n / total).toFixed(n / total < .1 ? 1 : 0)}%`;
+const usageSafe = u => !u.required && (u.includedIn || []).length > 0;
+const usageCatOf = u => usageView.colors[u.category] ? u.category : "other"; // the key its category has in the donut
+function usageCatTitle(id) {
+  if (id === "other") return "Other categories";
+  return (usageView.data.categories || []).find(c => c.id === id)?.title || id;
+}
+// Categories by size for a measure. Past eight, the smallest share "Other".
+function usageCats(m = usageView.measure, raw = false) {
+  const by = {};
+  for (const u of usageView.data.items) {
+    const k = raw ? u.category : usageCatOf(u);
+    (by[k] ||= { id: k, value: 0, items: [] }).value += usageVal(u, m);
+    by[k].items.push(u);
+  }
+  return Object.values(by).sort((a, b) => (a.id === "other") - (b.id === "other") || b.value - a.value);
+}
+
+async function storage(params) {
+  const live = onScreen(); // see render()
+  await currentStatus();
+  if (!live()) return;
+  const data = await api("/api/usage");
+  if (!live()) return;
+  usageView.data = data;
+  usageView.cat = params.get("cat") || "";
+  if (USAGE_MEASURES.some(([k]) => k === params.get("m"))) usageView.measure = params.get("m");
+  // A category keeps its color whatever is measured: the seven largest on the
+  // drive have their own, and any more share gray as "Other".
+  const bySize = usageCats("size", true);
+  usageView.colors = Object.fromEntries(bySize.map((c, i) => [c.id, bySize.length <= 8 || i < 7 ? i + 1 : 0]));
+  const total = data.items.reduce((a, u) => a + u.size, 0), dup = data.items.filter(usageSafe).reduce((a, u) => a + u.size, 0);
+  const tile = (label, value, sub) => `<div class="card stat"><div class="small muted">${label}</div><div class="stat-v">${value}</div><div class="small muted">${sub}</div></div>`;
+  const ix = data.index || {};
+  main.innerHTML = `<div class="usage"><h1>Storage</h1>
+    <p class="muted">What each source takes on <b>${esc(state.status.name)}</b> and adds to search, so you can see what to remove.</p>
+    <div class="stats">${tile("Ark content", fmtBytes(total), `${data.items.length} source${data.items.length === 1 ? "" : "s"}`)}
+      ${tile("Search index", fmtBytes(ix.bytes), `${(ix.docs || 0).toLocaleString()} names · ${ix.ready || 0} of ${ix.archives || 0} collections ready`)}
+      ${tile("Free on this drive", fmtBytes(state.status.disk?.free), `of ${fmtBytes(state.status.disk?.total)}`)}
+      ${dup ? tile("Already inside other sources", fmtBytes(dup), `<button class="btn small" id="u-dup">Show what's safe to remove</button>`) : ""}</div>
+    <div class="row u-filters"><div class="tabs" id="u-measure" role="group" aria-label="Measure">${USAGE_MEASURES.map(([k, t]) => `<button class="chip" data-m="${k}">${t}</button>`).join("")}</div>
+      <span class="spacer"></span><span id="u-filter"></span><a class="btn small" href="#/manage">Get Content</a></div>
+    <div class="u-charts"><div class="card"><h3>By category</h3><div class="u-chart" id="u-cat"></div></div>
+      <div class="card"><h3>By source</h3><div class="u-chart" id="u-src"></div></div></div>
+    <div class="card" style="margin-top:12px"><div id="u-table"></div></div></div>`;
+  $("#u-measure").onclick = e => { const m = e.target.closest("[data-m]")?.dataset.m; if (m) { usageView.measure = m; usageView.sort = ""; drawUsage(); } };
+  if ($("#u-dup")) $("#u-dup").onclick = () => { usageView.safe = true; usageView.cat = ""; drawUsage(); $("#u-table").scrollIntoView({ behavior: "smooth", block: "start" }); };
+  drawUsage();
+}
+
+function drawUsage() {
+  const m = usageView.measure;
+  $$("#u-measure [data-m]").forEach(b => { b.classList.toggle("active", b.dataset.m === m); b.setAttribute("aria-pressed", b.dataset.m === m); });
+  const c = usageView.cat;
+  $("#u-filter").innerHTML = c || usageView.safe ? `<button class="chip active" id="u-clear">${esc(usageView.safe ? "Safe to remove" : usageCatTitle(c))} ${ic("x", "xs")}</button>` : "";
+  if ($("#u-clear")) $("#u-clear").onclick = () => { usageView.cat = ""; usageView.safe = false; drawUsage(); };
+  const cats = usageCats(), total = cats.reduce((a, x) => a + x.value, 0);
+  const catSlices = cats.filter(x => x.value > 0).map(x => ({ c: x.id, k: "", label: usageCatTitle(x.id), value: x.value, color: usageView.colors[x.id] || 0 }));
+  // Sources follow the category ring's order. Slivers under half a percent
+  // join one "more" slice per category so the ring stays readable.
+  const srcSlices = [];
+  for (const x of cats) {
+    const items = x.items.filter(u => usageVal(u) > 0).sort((a, b) => usageVal(b) - usageVal(a));
+    const big = items.filter(u => usageVal(u) >= total * .005), rest = items.filter(u => usageVal(u) < total * .005);
+    for (const u of big) srcSlices.push({ c: x.id, k: u.id, label: u.title, value: usageVal(u), color: usageView.colors[x.id] || 0 });
+    if (rest.length) srcSlices.push({ c: x.id, k: "more:" + x.id, label: `${rest.length} smaller in ${usageCatTitle(x.id)}`, value: rest.reduce((a, u) => a + usageVal(u), 0), color: usageView.colors[x.id] || 0 });
+  }
+  const none = total ? "" : `<p class="muted small" style="padding:24px 0">${m === "size" ? "Nothing is installed yet." : "The search index is still being built, or nothing installed is searchable."}</p>`;
+  $("#u-cat").innerHTML = none || usageDonut(catSlices, total, "All categories") + `<div class="u-legend">${catSlices.map(s => `<button data-c="${esc(s.c)}"><i class="sw" style="background:var(--cat-${s.color})"></i><span title="${esc(s.label)}">${esc(s.label)}</span><span class="v">${usageFmt(s.value)} · ${usagePct(s.value, total)}</span></button>`).join("")}</div>`;
+  const safeIds = new Set(usageView.data.items.filter(usageSafe).map(u => u.id));
+  const safeCats = new Set(usageView.data.items.filter(usageSafe).map(usageCatOf));
+  const top = srcSlices.filter(s => !s.k.startsWith("more:") && (!c || s.c === c) && (!usageView.safe || safeIds.has(s.k))).sort((a, b) => b.value - a.value).slice(0, 6);
+  $("#u-src").innerHTML = none || usageDonut(srcSlices, total, "All sources") + `<div class="u-legend">${top.map(s => `<button data-k="${esc(s.k)}" data-c="${esc(s.c)}"><i class="sw" style="background:var(--cat-${s.color})"></i><span title="${esc(s.label)}">${esc(s.label)}</span><span class="v">${usageFmt(s.value)} · ${usagePct(s.value, total)}</span></button>`).join("")}
+    <span class="small muted" style="padding:4px 6px">Each source wears its category's color. All ${usageView.data.items.length} are in the table below.</span></div>`;
+  const slices = { cat: catSlices, src: srcSlices };
+  const highlight = (hc, hk) => {
+    for (const [id, list] of [["#u-cat", slices.cat], ["#u-src", slices.src]]) {
+      const box = $(id); if (!box || none) continue;
+      const safeOnly = !hk && !hc && usageView.safe;
+      $$("path[data-c]", box).forEach(p => p.classList.toggle("dim", hk ? p.dataset.k !== hk : safeOnly ? !(p.dataset.k ? safeIds.has(p.dataset.k) : safeCats.has(p.dataset.c)) : !!hc && p.dataset.c !== hc));
+      $$(".u-legend button", box).forEach(b => b.classList.toggle("on", hk ? b.dataset.k === hk : !!hc && b.dataset.c === hc && !b.dataset.k));
+      const s = hk && id === "#u-src" ? list.find(x => x.k === hk) : hc ? { label: usageCatTitle(hc), value: list.filter(x => x.c === hc).reduce((a, x) => a + x.value, 0) } : null;
+      $(".dn-c", box).innerHTML = s ? `<b>${usageFmt(s.value)}</b><span>${usagePct(s.value, total)}</span><span class="muted">${esc(s.label)}</span>` : `<b>${usageFmt(total)}</b><span class="muted">${id === "#u-cat" ? "All categories" : "All sources"}</span>`;
+    }
+  };
+  const rest = () => highlight(usageView.cat, "");
+  for (const id of ["#u-cat", "#u-src"]) {
+    const box = $(id);
+    box.onpointerover = e => { const t = e.target.closest("[data-c]"); if (t) highlight(t.dataset.c, t.dataset.k || ""); };
+    box.onpointerleave = rest;
+    box.onfocusin = box.onpointerover;
+    box.onclick = e => {
+      const t = e.target.closest("[data-c]"); if (!t) return;
+      const k = t.dataset.k || "";
+      if (k && !k.startsWith("more:")) {
+        if (!$(`#u-table tr[data-id="${CSS.escape(k)}"]`)) { usageView.cat = ""; usageView.safe = false; drawUsage(); }
+        const r = $(`#u-table tr[data-id="${CSS.escape(k)}"]`);
+        r?.scrollIntoView({ behavior: "smooth", block: "center" }); r?.classList.add("hl"); setTimeout(() => r?.classList.remove("hl"), 1600);
+        return;
+      }
+      usageView.cat = usageView.cat === t.dataset.c ? "" : t.dataset.c; usageView.safe = false;
+      drawUsage();
+    };
+  }
+  rest();
+  drawUsageTable(total);
+}
+
+// One donut: slices clockwise from the top, 2px of surface between them.
+function usageDonut(slices, total, name) {
+  const C = 100, R1 = 96, R0 = 60, pt = (r, a) => `${(C + r * Math.sin(a)).toFixed(2)} ${(C - r * Math.cos(a)).toFixed(2)}`;
+  let a = 0;
+  const paths = slices.map(s => {
+    const a0 = a, a1 = a + Math.min(2 * Math.PI - 1e-4, 2 * Math.PI * s.value / total); a += 2 * Math.PI * s.value / total;
+    const big = a1 - a0 > Math.PI ? 1 : 0;
+    return `<path data-c="${esc(s.c)}" ${s.k ? `data-k="${esc(s.k)}"` : ""} tabindex="0" fill="var(--cat-${s.color})" d="M${pt(R1, a0)}A${R1} ${R1} 0 ${big} 1 ${pt(R1, a1)}L${pt(R0, a1)}A${R0} ${R0} 0 ${big} 0 ${pt(R0, a0)}Z"><title>${esc(s.label)}: ${usageFmt(s.value)} (${usagePct(s.value, total)})</title></path>`;
+  }).join("");
+  return `<div class="dn"><svg viewBox="0 0 200 200" role="img" aria-label="${esc(name)}: ${usageFmt(total)}">${paths}</svg><div class="dn-c"></div></div>`;
+}
+
+function drawUsageTable(total) {
+  const m = usageView.measure, sort = usageView.sort || m;
+  const items = usageView.data.items.filter(u => (!usageView.cat || usageCatOf(u) === usageView.cat) && (!usageView.safe || usageSafe(u)));
+  const key = { size: u => u.size, index: u => u.indexBytes, docs: u => u.indexDocs };
+  items.sort(sort === "title" ? (a, b) => a.title.localeCompare(b.title) : (a, b) => key[sort](b) - key[sort](a));
+  const sum = items.reduce((a, u) => a + usageVal(u), 0);
+  const searchable = u => u.kind === "zim" || u.kind === "places";
+  const head = (k, t, cls = "") => `<th class="${cls}"><button data-sort="${k}" ${sort === k ? `aria-sort="${k === "title" ? "ascending" : "descending"}" class="on"` : ""}>${t}${sort === k ? `<span class="sort-dir ${k === "title" ? "up" : ""}">${ic("chevron", "xs")}</span>` : ""}</button></th>`;
+  $("#u-table").innerHTML = `<div class="row"><b>${items.length} source${items.length === 1 ? "" : "s"}${usageView.cat ? ` in ${esc(usageCatTitle(usageView.cat))}` : usageView.safe ? " already inside others" : ""}</b>
+      <span class="muted small">${usageFmt(sum)}${total && sum !== total ? ` · ${usagePct(sum, total)} of the total` : ""}</span></div>
+    <div class="table-wide"><table class="simple usage-t"><thead><tr>${head("title", "Source")}<th>Category</th>${head("size", "On drive", "num")}${head("index", "Search index", "num")}${head("docs", "Names", "num")}<th></th></tr></thead><tbody>
+    ${items.map(u => `<tr data-id="${esc(u.id)}"><td><div class="row" style="gap:8px;flex-wrap:nowrap"><i class="sw" style="background:var(--cat-${usageView.colors[usageCatOf(u)] || 0})"></i><b>${esc(u.title)}</b></div><div class="u-notes">${usageNotes(u)}</div></td>
+      <td class="muted">${esc(usageCatTitle(u.category))}</td>
+      <td class="num">${fmtBytes(u.size)}${m === "size" ? `<div class="small muted">${usagePct(u.size, total)}</div>` : ""}</td>
+      <td class="num">${searchable(u) ? (u.indexBytes ? fmtBytes(u.indexBytes) : `<span class="muted">Not yet</span>`) : `<span class="muted">—</span>`}${m === "index" && u.indexBytes ? `<div class="small muted">${usagePct(u.indexBytes, total)}</div>` : ""}</td>
+      <td class="num">${u.indexDocs ? u.indexDocs.toLocaleString() : `<span class="muted">—</span>`}${m === "docs" && u.indexDocs ? `<div class="small muted">${usagePct(u.indexDocs, total)}</div>` : ""}</td>
+      <td class="num">${u.required ? "" : `<button class="btn small danger" data-remove="${esc(u.id)}">Remove</button>`}</td></tr>`).join("") || `<tr><td colspan="6" class="muted">Nothing here.</td></tr>`}</tbody></table></div>`;
+  $("#u-table").onclick = async e => {
+    const s = e.target.closest("[data-sort]")?.dataset.sort;
+    if (s) { usageView.sort = s; return drawUsageTable(total); }
+    const id = e.target.dataset.remove; if (!id) return;
+    const u = usageView.data.items.find(x => x.id === id);
+    const loses = [
+      (u.includedIn || []).length ? `Its content stays available in ${esc(u.includedIn.join(", "))}.` : "",
+      (u.includes || []).length ? `It also holds ${esc(u.includes.join(", "))}, which you have separately.` : "",
+      (u.onlyFor || []).length ? `<b>Some readings in ${esc(u.onlyFor.join(", "))} will have nothing to open.</b>` : "",
+      u.onlyModel ? `<b>The assistant will have no model until you add one.</b>` : "",
+      u.indexBytes ? `Its ${u.indexDocs.toLocaleString()} names leave search, freeing ${fmtBytes(u.indexBytes)} more.` : "",
+    ].filter(Boolean).map(x => `<p>${x}</p>`).join("");
+    if (!(await modal({ title: `Remove ${u.title}?`, body: `<p>This deletes ${fmtBytes(u.size)} from this drive. You'll need internet, or another Ark, to get it back.</p>${loses}`, ok: "Remove", danger: true }))) return;
+    try {
+      await api("/api/remove", { id });
+      state.selection.delete(id); saveSelection();
+      toast(`Removed ${u.title}`);
+      await loadStatus();
+      const p = new URLSearchParams(usageView.cat ? { cat: usageView.cat } : {});
+      await storage(p);
+    } catch (err) { toast(err.message, 5000); }
+  };
+}
+
+// What removing a source would cost, or that it wouldn't.
+function usageNotes(u) {
+  const list = xs => esc(xs.slice(0, 3).join(", ") + (xs.length > 3 ? ` and ${xs.length - 3} more` : ""));
+  return [
+    u.required ? `<span class="pill">Needed by Ark</span>` : "",
+    (u.includedIn || []).length && !u.required ? `<span class="pill ok">${ic("check", "xs")}Also inside ${list(u.includedIn)}: safe to remove</span>` : "",
+    (u.includes || []).length ? `<span class="pill">Contains ${list(u.includes)}</span>` : "",
+    (u.onlyFor || []).length ? `<span class="pill warn">${ic("alert", "xs")}Only source for readings in ${list(u.onlyFor)}</span>`
+      : (u.guides || []).length ? `<span class="pill">Used by ${u.guides.length} guide${u.guides.length === 1 ? "" : "s"}, also covered elsewhere</span>` : "",
+    u.onlyModel ? `<span class="pill warn">${ic("alert", "xs")}The assistant's only model</span>` : "",
+  ].join("");
 }
 
 // ---------- Copy to drive ----------
@@ -2723,7 +3427,7 @@ async function drawSearchIndex() {
   if (!x || !$("#cindex")) return;
   const line = x.building ? `${x.stage === "Streets" ? "Adding street names" : x.stage === "Headings" ? "Adding section headings" : "Indexing names"} in ${esc(x.building)} (${Math.round(x.progress * 100)}%)` : x.paused ? esc(x.paused) : x.ready >= x.archives ? "Up to date" : "Waiting to continue";
   const html = `<div class="card stack"><div class="row"><div><b>${x.ready} of ${x.archives} collections ready</b>
-    <div class="small muted">${x.docs.toLocaleString()} names in ${fmtBytes(x.bytes)} · ${x.deep} with headings or streets · ${line}</div>${(x.failed || []).length ? `<div class="small" style="color:var(--danger)">Couldn't index: ${x.failed.map(esc).join(", ")}</div>` : ""}</div><span class="spacer"></span><button class="btn small" id="ix-rebuild">Rebuild</button></div>
+    <div class="small muted">${x.docs.toLocaleString()} names in ${fmtBytes(x.bytes)} · ${x.deep} with headings or streets · ${line}</div>${(x.failed || []).length ? `<div class="small" style="color:var(--danger)">Couldn't index: ${x.failed.map(esc).join(", ")}</div>` : ""}</div><span class="spacer"></span><a class="btn small" href="#/storage?m=index">Size by source</a><button class="btn small" id="ix-rebuild">Rebuild</button></div>
     <label class="check"><input type="checkbox" id="ix-deep" ${deep ? "checked" : ""}><span>Include section headings and street names. This reads whole archives once, when no downloads are running, and adds a little to the index.</span></label></div>`;
   if (box.dataset.h === html) return;
   box.dataset.h = html; box.innerHTML = html;
