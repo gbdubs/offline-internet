@@ -1,0 +1,225 @@
+package server
+
+import (
+	"context"
+	"encoding/json"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/gbdubs/offline-internet/internal/llm"
+	"github.com/gbdubs/offline-internet/internal/userdata"
+)
+
+// fakeAssistant answers each question with "re: <question>", once it is let go.
+type fakeAssistant struct {
+	asked   chan []llm.UIMessage
+	release chan struct{}
+}
+
+func newFakeRunner(t *testing.T) (*chatRunner, *fakeAssistant, *userdata.Store) {
+	t.Helper()
+	f := &fakeAssistant{asked: make(chan []llm.UIMessage, 10), release: make(chan struct{})}
+	store := userdata.Open(t.TempDir())
+	r := newChatRunner(store, func(ctx context.Context, model string, h []llm.UIMessage, emit func(llm.Event)) error {
+		f.asked <- h
+		emit(llm.Event{Type: "tool", Text: "Searching"})
+		select {
+		case <-f.release:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+		emit(llm.Event{Type: "delta", Text: "re: " + h[len(h)-1].Text})
+		emit(llm.Event{Type: "done"})
+		return nil
+	}, func(string) func() { return func() {} })
+	return r, f, store
+}
+
+func (f *fakeAssistant) next(t *testing.T) []llm.UIMessage {
+	t.Helper()
+	select {
+	case h := <-f.asked:
+		return h
+	case <-time.After(2 * time.Second):
+		t.Fatal("the assistant wasn't asked")
+		return nil
+	}
+}
+
+func waitIdle(t *testing.T, r *chatRunner, id string) chatView {
+	t.Helper()
+	for i := 0; i < 200; i++ {
+		if v, err := r.View(id); err == nil && v.State == "" {
+			return v
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatal("still working")
+	return chatView{}
+}
+
+func TestChatsAnswerInOrderAcrossConversations(t *testing.T) {
+	r, f, store := newFakeRunner(t)
+	if err := r.Send("chat-a", "", "", "First question", nil); err != nil {
+		t.Fatal(err)
+	}
+	f.next(t)
+	// While the first is answered, another conversation and a follow-up wait.
+	r.Send("chat-b", "", "", "Other question", nil)
+	r.Send("chat-a", "", "", "Follow-up", nil)
+	if v, _ := r.View("chat-a"); v.State != "answering" || len(v.Chat) != 3 || !v.Chat[1].Pending || !v.Chat[2].Queued {
+		t.Fatalf("%+v", v)
+	}
+	if v, _ := r.View("chat-b"); v.State != "queued" {
+		t.Fatalf("%+v", v)
+	}
+	if r.Waiting() != 2 {
+		t.Fatalf("waiting %d", r.Waiting())
+	}
+	f.release <- struct{}{}
+	if h := f.next(t); h[len(h)-1].Text != "Other question" {
+		t.Fatalf("answered out of order: %+v", h)
+	}
+	f.release <- struct{}{}
+	h := f.next(t)
+	if len(h) != 3 || h[1].Text != "re: First question" || h[2].Text != "Follow-up" {
+		t.Fatalf("the follow-up should see the first answer: %+v", h)
+	}
+	f.release <- struct{}{}
+	v := waitIdle(t, r, "chat-a")
+	if len(v.Chat) != 4 || v.Chat[3].Text != "re: Follow-up" || !v.Unread || v.Title != "First question" {
+		t.Fatalf("%+v", v)
+	}
+	// It was saved, and reading it clears the mark without moving it in the list.
+	if r.Unread() != 2 {
+		t.Fatalf("unread %d", r.Unread())
+	}
+	before := store.Conversations()[0]
+	r.Read(before.ID)
+	after := store.Conversations()[0]
+	if after.ID != before.ID || after.Unread || !after.Updated.Equal(before.Updated) || r.Unread() != 1 {
+		t.Fatalf("%+v %+v", before, after)
+	}
+	saved, _ := store.Conversation("chat-a")
+	if len(saved.Chat) != 4 {
+		t.Fatalf("%d saved", len(saved.Chat))
+	}
+}
+
+func TestChatsStopUnqueueAndRetry(t *testing.T) {
+	r, f, _ := newFakeRunner(t)
+	r.Send("chat-a", "", "", "One", nil)
+	f.next(t)
+	r.Send("chat-a", "", "", "Two", nil)
+	r.Send("chat-a", "", "", "Three", nil)
+	if err := r.Unqueue("chat-a", 3); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Unqueue("chat-a", 0); err == nil {
+		t.Error("removed a question already answered")
+	}
+	r.Stop("chat-a")
+	h := f.next(t) // "Two" is answered after "One" is stopped
+	if h[len(h)-1].Text != "Two" || len(h) != 2 {
+		t.Fatalf("%+v", h)
+	}
+	f.release <- struct{}{}
+	v := waitIdle(t, r, "chat-a")
+	if len(v.Chat) != 4 || v.Chat[1].Error != stoppedEarly || v.Chat[3].Text != "re: Two" {
+		t.Fatalf("%+v", v.Chat)
+	}
+	if err := r.Retry("chat-a", ""); err != nil {
+		t.Fatal(err)
+	}
+	f.next(t)
+	f.release <- struct{}{}
+	if v := waitIdle(t, r, "chat-a"); len(v.Chat) != 4 || v.Chat[3].Text != "re: Two" {
+		t.Fatalf("%+v", v.Chat)
+	}
+}
+
+func TestChatsSavedMidAnswerShowAsStopped(t *testing.T) {
+	store := userdata.Open(t.TempDir())
+	raw := func(s string) json.RawMessage { return json.RawMessage(s) }
+	store.SaveConversation(userdata.Conversation{ConversationInfo: userdata.ConversationInfo{ID: "chat-a"}, Chat: []json.RawMessage{
+		raw(`{"role":"user","text":"One"}`), raw(`{"role":"assistant","text":"Half","pending":true}`), raw(`{"role":"user","text":"Two","queued":true}`)}})
+	r := newChatRunner(store, nil, nil)
+	v, err := r.View("chat-a")
+	if err != nil || v.State != "" || len(v.Chat) != 4 || v.Chat[1].Error != interruptedAnswer || v.Chat[3].Error != unansweredInStop {
+		t.Fatalf("%v %+v", err, v)
+	}
+}
+
+func TestChatEventsSendOnlyWhatChanged(t *testing.T) {
+	r, f, _ := newFakeRunner(t)
+	seen := chatSeen{list: -1, ver: -1}
+	list, v, _ := r.watch("chat-a", &seen)
+	if !list || v == nil || len(v.Chat) != 0 {
+		t.Fatalf("%v %+v", list, v)
+	}
+	if list, v, _ = r.watch("chat-a", &seen); list || v != nil {
+		t.Fatal("repeated an unchanged conversation")
+	}
+	r.Send("chat-a", "", "", "One", nil)
+	f.next(t)
+	_, v, _ = r.watch("chat-a", &seen)
+	if v == nil || v.From != 0 || len(v.Chat) != 2 {
+		t.Fatalf("%+v", v)
+	}
+	f.release <- struct{}{}
+	waitIdle(t, r, "chat-a")
+	if _, v, _ = r.watch("chat-a", &seen); v == nil || v.From != 1 || len(v.Chat) != 1 || !strings.HasPrefix(v.Chat[0].Text, "re:") {
+		t.Fatalf("%+v", v)
+	}
+}
+
+func TestChatsRenameAndFolders(t *testing.T) {
+	r, f, store := newFakeRunner(t)
+	r.Send("chat-a", "", "", "Water", nil)
+	f.next(t)
+	f.release <- struct{}{}
+	waitIdle(t, r, "chat-a")
+	r.Send("chat-b", "", "", "Power", nil)
+	f.next(t)
+	f.release <- struct{}{}
+	waitIdle(t, r, "chat-b")
+
+	outer, _ := store.SaveChatFolder(userdata.Folder{Name: "Home"})
+	inner, _ := store.SaveChatFolder(userdata.Folder{Name: "Kitchen", Parent: outer.ID})
+	if err := r.Move("chat-a", inner.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Move("chat-a", "missing"); err == nil {
+		t.Error("moved into a missing folder")
+	}
+	if err := r.Rename("chat-a", "  Drinking water "); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Rename("chat-a", " "); err == nil {
+		t.Error("accepted an empty name")
+	}
+	l := store.Conversations()
+	if l[0].ID != "chat-b" || l[1].Title != "Drinking water" || l[1].Folder != inner.ID {
+		t.Fatalf("renaming shouldn't move it up the list: %+v", l)
+	}
+	// A conversation started in a folder is kept there.
+	r.Send("chat-c", inner.ID, "", "Gas", nil)
+	f.next(t)
+	f.release <- struct{}{}
+	waitIdle(t, r, "chat-c")
+	if err := r.RemoveFolder(inner.ID); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range store.Conversations() {
+		if c.ID != "chat-b" && c.Folder != outer.ID {
+			t.Errorf("should have moved up to Home: %+v", c)
+		}
+	}
+	if v, _ := r.View("chat-a"); v.Folder != outer.ID || v.Title != "Drinking water" {
+		t.Errorf("%+v", v.ConversationInfo)
+	}
+	if fs := store.ChatFolders(); len(fs) != 1 {
+		t.Errorf("%+v", fs)
+	}
+}

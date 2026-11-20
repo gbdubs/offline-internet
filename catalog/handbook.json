@@ -8,8 +8,8 @@
    "link": "#/library",
    "linkLabel": "Open the Library",
    "text": [
-    "Ark is an offline library for Macs. It keeps useful parts of the internet on a drive or on the Mac itself, so they still work with no connection: Wikipedia, medical references, survival and repair guides, books, maps, programming documentation and a private AI assistant.",
-    "The bar across the top has Back and Forward, a search box, and icons for Search, Ask (the assistant), Learn (guided study paths), Library, Saved and Maps. Point at an icon to see its name. More, the ⋯ button, holds Get Content, Downloads, Copy to Drive, Phone, Workshop, Care & Updates, Help and About, along with light and dark appearance. When you read a page, its own buttons, such as Bookmark and Open in new window, appear in the top bar too. Press / or Command-K to jump to search.",
+    "Ark is an offline library for Macs. It keeps useful parts of the internet on a drive or on the Mac itself, so they still work with no connection: Wikipedia, medical references, survival and repair guides, books, poetry and novels, public-domain music, maps, programming documentation and a private AI assistant.",
+    "The bar across the top has Back and Forward, a search box, and icons for Search, Ask (the assistant), Learn (guided study paths), Library, Saved and Maps, and Music once music has been added. Point at an icon to see its name. More, the ⋯ button, holds Get Content, Storage, Downloads, Copy to Drive, Phone, Workshop, Care & Updates, Help and About, along with light and dark appearance. When you read a page, its own buttons, such as Bookmark and Open in new window, appear in the top bar too. Press / or Command-K to jump to search.",
     "Ark belongs to whoever has the copy. There is no account, administrator or online service behind it."
    ]
   },
@@ -86,6 +86,19 @@
    ]
   },
   {
+   "id": "storage",
+   "title": "Seeing what uses space",
+   "summary": "Storage shows how much each category and source takes on the drive and in the search index, and what removing one would cost.",
+   "keywords": "storage space size disk drive full free up prune remove delete large biggest pie chart donut breakdown category source index search index names duplicate included safe",
+   "link": "#/storage",
+   "linkLabel": "Open Storage",
+   "text": [
+    "Storage, under More, shows two rings: one by category and one by each source, in its category's color. Switch between Space on drive, Search index (what each source adds to the search index) and Names in search. Point at a slice to see its size and share; click a category to list only its sources, or a source to find it in the table.",
+    "The table lists every installed source with its size, its search index and how many names it adds, sorted by any column. Notes say what removing it would cost: Safe to remove when another installed source already contains it, Only source for readings in a guide when a guide would lose something to open, and The assistant's only model. Remove deletes it from the drive after saying what will be lost.",
+    "Get Content links here from its storage bar, and Care & Updates from its search index."
+   ]
+  },
+  {
    "id": "background",
    "title": "What Ark is doing in the background",
    "summary": "A spinning button in the top bar shows downloads, indexing, AI loading and other work, with progress and time left.",
@@ -121,6 +134,32 @@
     "Without power: how-to articles is a small collection of about 120 short articles written for Ark. Each answers one common question about getting by when the power is out, such as opening a garage door, keeping a house warm or cool, getting water from a well, deciding what food to keep, getting news, charging a phone, running a generator safely, or keeping insulin cold. It starts with a first-hour checklist.",
     "It comes with Ark, so adding it in Get Content needs no internet and takes about 100 KB. Once added, its articles open in the reader, are found by search, and the assistant can cite them.",
     "Each article lists the public sources it draws on, mostly Ready.gov, CDC, FDA, USDA, EPA, the Consumer Product Safety Commission, the National Weather Service, the FCC and the Red Cross. The articles were drafted with AI help from those sources, so they can contain mistakes: in an emergency, follow official instructions and call 911 when someone is in danger."
+   ]
+  },
+  {
+   "id": "classics",
+   "title": "Classic poetry and novels",
+   "summary": "Two small, text-only collections of classic poetry and novels from Project Gutenberg, built on this Mac when added.",
+   "keywords": "poetry poems poem poet verse novel novels fiction literature classic classics books reading read shakespeare austen dickens keats wordsworth dickinson whitman gutenberg anthology",
+   "link": "#/manage?cat=books",
+   "linkLabel": "Find them in Get Content",
+   "text": [
+    "Classic poetry in English has 108 books of poetry, from Chaucer, Spenser, Shakespeare and Milton through Wordsworth, Keats, Tennyson, the Brownings, Dickinson and Whitman to Hardy, Yeats, Frost and the poets of the First World War, plus anthologies such as The Oxford Book of English Verse and Palgrave's Golden Treasury. Classic novels has 167 novels, from Defoe and Austen to Joyce, Woolf and Fitzgerald, with adventure, mystery, children's classics and some famous translations such as War and Peace and Les Misérables.",
+    "They are text only, so they are small: about 18 MB for the poetry and 47 MB for the novels. When you add one, Ark downloads each book's public-domain edition from a Project Gutenberg mirror, removes the pictures and builds one collection, which takes a few minutes. Each opens on a page listing the books by period, with an index by author. Search finds books by title and author.",
+    "The complete Project Gutenberg library in Get Content already includes these books, with pictures, so they aren't needed alongside it."
+   ]
+  },
+  {
+   "id": "music",
+   "title": "Music",
+   "summary": "Public-domain recordings, and a player that keeps playing while you use the rest of Ark.",
+   "keywords": "music song songs audio listen listening play player playing recordings records album jazz blues ragtime classical symphony public domain mp3 shuffle pause skip",
+   "link": "#/music",
+   "linkLabel": "Open Music",
+   "text": [
+    "Get Content has three music collections, under Music. Popular songs, 1903–1925 (55 records, about 200 MB) has early hits from Sousa's Band, Billy Murray, Al Jolson, Caruso, Paul Whiteman and early country musicians. Early jazz and blues, 1917–1925 (58 records, about 300 MB) has the Original Dixieland Jazz Band, Mamie Smith, Bessie Smith, Ma Rainey, King Oliver, Jelly Roll Morton, Bix Beiderbecke, Fletcher Henderson and Gershwin's Rhapsody in Blue. These are transfers of 78s from the Internet Archive, and records published before 1926 are in the public domain in the United States. Classical favourites (67 tracks, about 660 MB) are modern recordings that Musopen released into the public domain, including Bach's Goldberg Variations, Mozart's Symphony No. 40, Beethoven's Eroica, Chopin, Grieg, Smetana, Dvořák and Tchaikovsky.",
+    "Once music is added, a Music icon appears in the top bar. Music lists each collection with its recordings. Click a recording to play it, or choose Play or Shuffle for a whole collection. A bar at the bottom of the window has previous, play or pause, next, a position slider and shuffle, and it stays while you search, read or use maps. Close it with its × button. Search also finds recordings by title and artist.",
+    "Ark remembers where you stopped and shows the player, paused, the next time you open it. Music plays on a phone connected to Ark as well."
    ]
   },
   {
@@ -176,13 +215,17 @@
    "id": "assistant",
    "title": "The AI assistant",
    "summary": "Ask runs a private model on this Mac and cites what it reads.",
-   "keywords": "assistant ask chat ai llm model models qwen gemma private memory photo image hallucinate wrong accurate conversation message box attach photo paperclip send resize height bigger taller",
+   "keywords": "assistant ask chat ai llm model models qwen gemma private memory photo image hallucinate wrong accurate conversation conversations message box attach photo paperclip send resize height bigger taller background queue queued follow-up followup waiting unread read dot several many multiple at once stop retry again leave page rename name title copy model choose folder folders nested organize organise move drag note disclaimer warning hide dismiss",
    "link": "#/ask",
    "linkLabel": "Open Ask",
    "text": [
     "Ask uses a language model that runs entirely on this Mac. Nothing you type is sent anywhere. It searches your library, reads articles and cites them with numbers you can open. It can also look at photos.",
     "It can be wrong, so check its sources, especially for medical or safety decisions. Larger models are generally better but need more memory. Add them in Get Content while you have internet.",
-    "Type in the message box at the bottom and press Enter or the arrow button to send; Shift-Enter starts a new line. The paperclip attaches a photo, such as a plant, a rash or a part. The box grows as you type; drag its top edge to make it taller or shorter, and double-click that edge to go back to growing on its own."
+    "Type in the message box at the bottom and press Enter or the arrow button to send; Shift-Enter starts a new line. The paperclip attaches a photo, such as a plant, a rash or a part. The model menu beside it chooses which AI model answers. The box grows as you type; drag its top edge to make it taller or shorter, and double-click that edge to go back to growing on its own.",
+    "On this Mac, answers are written in the background. You can go to another screen, or close the window, and the answer keeps going; it is waiting in its conversation when you come back. You can send a follow-up while an answer is still being written: it waits its turn and is answered next, and Remove takes it back before then. The x button beside Send stops the answer being written.",
+    "Several conversations can run at once. The assistant answers one question at a time, in the order they were asked, so you can start a few conversations and come back later. The conversation list shows which one is answering and which are waiting, and a dot marks answers you haven't read yet; a dot on Ask in the top bar means one is waiting for you. If an answer fails or Ark stops before it finishes, Ask again tries once more. On a phone, an answer is written in the page, so one question is answered at a time.",
+    "Conversations can be renamed and kept in folders, and folders can sit inside other folders. Use the folder button beside New conversation to make a folder, or the ... button on a conversation or folder to rename it, copy the whole conversation, move it, delete it, or start a new conversation inside a folder. You can also drag a conversation or folder onto another folder, or onto the list to take it out of folders. Deleting a folder keeps what was in it, moving it up one level.",
+    "The note about the AI making mistakes sits at the bottom of the conversation list. The x hides it; it comes back after three days."
    ]
   },
   {
@@ -196,9 +239,9 @@
     "Maps shows the offline maps you have installed. The search bar floats over the map: press / to open it and Esc to hide it. Results open beneath it as numbered, color-coded pins that match the list.",
     "You can search for a street, an address, two streets that cross, a town, coordinates, or a landmark such as a university or park that has coordinates in Wikipedia. Abbreviations like Ln, Blvd and MLK and many typos are understood. Add a town or state to narrow results. The map has street names but not house numbers, so an address is shown on its street.",
     "If nothing is found, Ark offers your other maps and your library. Coordinates in articles and assistant answers open in Maps too.",
-    "Places with articles in your encyclopedias, such as towns, landmarks, mountains and airports from Wikipedia, show as blue dots, with the most important ones first as you zoom out. The Layers panel turns them off. Click a blue dot, or a town, peak, park or shop the map itself names, to see a card with the opening of its article and a picture when there is one, then Read article to open it. Clicking a store from the Stores list offers the article about its chain, such as Starbucks or Home Depot.",
+    "Places with articles in your encyclopedias, such as towns, landmarks, mountains and airports from Wikipedia, show as blue dots, with the most important ones first as you zoom out. In the Layers panel, the Wikipedia articles row hides, shows or highlights them. Click a blue dot, or a town, peak, park or shop the map itself names, to see a card with the opening of its article and a picture when there is one, then Read article to open it. Clicking a store from the Stores list offers the article about its chain, such as Starbucks or Home Depot.",
     "Trails are drawn as dashed lines, with peaks, campsites, shelters and water. Search for a trail, peak or trailhead by name, or type a kind of thing to find the nearest ones, including unnamed ones: water, campsite, shelter, trailhead, bathroom or restroom, gas, groceries, coffee, pharmacy, hardware store or hospital. Kinds of store work from the map's own shops, and much better with the Stores place list installed.",
-    "The Layers button on the right (the stacked squares) chooses what the map shows. Each part of the map, such as highways, main roads, streets, trails, rail lines, water, woods, parks, buildings and borders, and each of Ark's own layers, such as outdoor places, stores and services, places with articles, public lands and My maps, can be hidden, shown or highlighted in a bright color. Some can be narrowed to the kinds you want, such as only BLM land or only restrooms: use the sliders button beside them. The Base map slider fades everything else so highlights stand out, and Map labels hides the map's names. Reset puts everything back. Your choices are kept for next time.",
+    "The Layers button on the right (the stacked squares) chooses what the map shows. Each part of the map, such as highways, main roads, streets, trails, rail lines, water, woods, parks, buildings and borders, and each of Ark's own layers, such as outdoor places, stores and services, Wikipedia articles, public lands and My maps, can be hidden, shown or highlighted in a bright color. Some can be narrowed to the kinds you want, such as only BLM land or only restrooms: use the sliders button beside them. Click the colored dot beside a layer or kind to change its color, such as the color of Wikipedia articles, of campsites or BLM land, of contour lines, or what highways turn when highlighted. The Base map slider fades everything else so highlights stand out, and Map labels hides the map's names. Reset puts everything back. Your choices are kept for next time.",
     "To draw, use the marker or path buttons on the right. A path can follow trails, streets on foot or roads by car, and shows its length, an estimated time and the main roads it takes. Long routes by car or on foot are planned the way people plan them: every street near each end, and highways and main roads between, so even a route across the country takes a few seconds. Routes are worked out from the map's own drawing data, without turn restrictions or traffic, so check them against signs and the ground. Saved markers and paths are in My maps, in folders, and can be shared as GPX files that other GPS apps open.",
     "To mark a road closed, use the closed road button on the right (a circle with a bar), or Closed road while drawing a path, then click the road. To close an area instead, such as around a wildfire or flood, choose a size first and click its middle. Closures show in red and are kept in My maps. Every route goes around them, and the path you are drawing is worked out again at once. A route that starts or ends inside a closed area leaves it by the shortest way. If closures block every way, that stretch is drawn straight and marked. Click a closure's red dot to change its size or reopen the road. Hiding it in My maps routes as if it were open. Ark knows only the closures you mark, not real ones.",
     "Routes are drawn on the map with their length and time, but Ark doesn't give turn-by-turn directions."

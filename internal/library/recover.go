@@ -82,7 +82,7 @@ func (l *Library) Reconcile(cat *catalog.Catalog, snap *catalog.Snapshot) (added
 				if m := zimVersionRE.FindStringSubmatch(rel); m != nil {
 					version = m[1]
 				}
-			case s.Bundled != "" || s.Terrain != "": // copied from inside Ark.app, such as places sets, or built here
+			case s.Bundled != "" || s.Terrain != "" || s.Shelf != "": // copied from inside Ark.app, such as places sets, or built here
 				if r, err := filepath.Rel(l.Dir, filepath.Join(l.ContentDir(it.Kind), s.Name)); err == nil {
 					rel = r
 				}

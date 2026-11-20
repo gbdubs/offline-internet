@@ -26,6 +26,7 @@ import (
 	"github.com/gbdubs/offline-internet/internal/download"
 	"github.com/gbdubs/offline-internet/internal/jobs"
 	"github.com/gbdubs/offline-internet/internal/library"
+	"github.com/gbdubs/offline-internet/internal/shelf"
 	"github.com/gbdubs/offline-internet/internal/terrain"
 )
 
@@ -45,6 +46,7 @@ type resolved struct {
 	platform  string
 	pieces    []string
 	pieceSize int64
+	shelf     *catalog.Shelf
 }
 
 // Install downloads every file of an item and records it as installed.
@@ -78,6 +80,11 @@ func (in *Installer) Install(ctx context.Context, it *catalog.Item, job *jobs.Jo
 		} else if r.src.Terrain != "" {
 			size := r.size
 			err = terrain.Build(ctx, r.dest, terrain.Sets[r.src.Terrain], func(done, n int) {
+				job.Update(b+size*int64(done)/int64(max(n, 1)), total, "downloading")
+			})
+		} else if r.src.Shelf != "" {
+			size := r.size
+			err = shelf.Build(ctx, r.dest, r.shelf, time.Now(), func(done, n int) {
 				job.Update(b+size*int64(done)/int64(max(n, 1)), total, "downloading")
 			})
 		} else {
@@ -154,6 +161,17 @@ func (in *Installer) resolve(ctx context.Context, it *catalog.Item, s catalog.So
 	case s.Terrain != "":
 		if terrain.Sets[s.Terrain] == nil {
 			return nil, fmt.Errorf("unknown elevation area %q", s.Terrain)
+		}
+		r.dest = filepath.Join(in.Lib.ContentDir(it.Kind), s.Name)
+		r.version = time.Now().UTC().Format("2006-01-02")
+		return r, nil
+	case s.Shelf != "":
+		shelves, err := catalog.LoadShelves()
+		if err != nil {
+			return nil, err
+		}
+		if r.shelf = shelves[s.Shelf]; r.shelf == nil {
+			return nil, fmt.Errorf("unknown shelf %q", s.Shelf)
 		}
 		r.dest = filepath.Join(in.Lib.ContentDir(it.Kind), s.Name)
 		r.version = time.Now().UTC().Format("2006-01-02")

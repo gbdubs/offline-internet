@@ -13,6 +13,8 @@ import (
 	"slices"
 	"sync"
 	"time"
+
+	"github.com/gbdubs/offline-internet/internal/download"
 )
 
 // Elevation comes from the Terrain Tiles on AWS Open Data, which join public
@@ -102,6 +104,13 @@ func Build(ctx context.Context, out string, regions []Region, progress func(done
 		blocks[b] = append(blocks[b], k)
 	}
 	slices.SortFunc(order, cmpKey)
+	// Count what moves, so the Download Manager shows this download's speed.
+	add := func(k key, g Grid) error {
+		before := w.off
+		err := w.add(k, g)
+		download.CountWritten(w.off - before)
+		return err
+	}
 	client := &http.Client{Timeout: time.Minute}
 	done, failed := 0, 0
 	for _, b := range order {
@@ -146,7 +155,7 @@ func Build(ctx context.Context, out string, regions []Region, progress func(done
 		}
 		slices.SortFunc(keys, cmpKey)
 		for _, k := range keys {
-			if err := w.add(k, fine[k]); err != nil {
+			if err := add(k, fine[k]); err != nil {
 				return err
 			}
 		}
@@ -175,7 +184,7 @@ func Build(ctx context.Context, out string, regions []Region, progress func(done
 			}
 			slices.SortFunc(keys, cmpKey)
 			for _, k := range keys {
-				if err := w.add(k, next[k]); err != nil {
+				if err := add(k, next[k]); err != nil {
 					return err
 				}
 			}
@@ -231,7 +240,7 @@ func fetch(ctx context.Context, c *http.Client, k key) (Grid, error) {
 		req.Header.Set("User-Agent", "Ark-offline-library (+https://github.com/gbdubs/offline-internet)")
 		resp, err := c.Do(req)
 		if err == nil && resp.StatusCode == 200 {
-			g, err := decodeTerrarium(resp.Body)
+			g, err := decodeTerrarium(download.CountNet(resp.Body))
 			resp.Body.Close()
 			if err == nil {
 				return g, nil

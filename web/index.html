@@ -18,11 +18,12 @@
     <div class="tb-page" id="tb-page"></div>
     <nav class="nav-links" id="nav" aria-label="Main">
       <a href="#/" data-route="home" data-tip="Search" aria-label="Search"><span class="ni"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-search"/></svg></span><span class="nl">Search</span></a>
-      <a href="#/ask" data-route="ask" data-tip="Ask" aria-label="Ask"><span class="ni"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-message"/></svg></span><span class="nl">Ask</span></a>
+      <a href="#/ask" data-route="ask" data-tip="Ask" aria-label="Ask"><span class="ni"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-message"/></svg></span><span class="nl">Ask</span><span class="dot" id="ask-dot" hidden></span></a>
       <a href="#/learn" data-route="learn" data-tip="Learn" aria-label="Learn"><span class="ni"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-compass"/></svg></span><span class="nl">Learn</span></a>
       <a href="#/library" data-route="library" data-tip="Library" aria-label="Library"><span class="ni"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-library"/></svg></span><span class="nl">Library</span></a>
       <a href="#/saved" data-route="saved" data-tip="Saved" aria-label="Saved"><span class="ni"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-bookmark"/></svg></span><span class="nl">Saved</span></a>
       <a href="#/maps" data-route="maps" data-tip="Maps" aria-label="Maps"><span class="ni"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-map"/></svg></span><span class="nl">Maps</span></a>
+      <a href="#/music" data-route="music" data-tip="Music" aria-label="Music" id="nav-music" hidden><span class="ni"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-music"/></svg></span><span class="nl">Music</span></a>
     </nav>
     <div class="tb-act local-only" id="tb-act" hidden><button id="act-btn" data-tip="Working…" aria-label="Background work" aria-haspopup="dialog" aria-expanded="false"><svg class="icon act-spin" aria-hidden="true"><use href="/icons.svg#i-refresh"/></svg><span class="act-n" id="act-n"></span></button>
       <div class="act-panel" id="act-panel" role="dialog" aria-label="Background work" hidden></div></div>
@@ -30,6 +31,7 @@
       <div class="more-menu" id="more-menu" hidden>
         <div class="more-links">
           <a href="#/manage" data-route="manage" class="local-only"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-plus"/></svg><span>Get Content</span></a>
+          <a href="#/storage" data-route="storage" class="local-only"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-layers"/></svg><span>Storage</span></a>
           <a href="#/downloads" data-route="downloads" class="local-only"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-download"/></svg><span>Downloads</span><span class="badge" id="jobs-badge" hidden></span></a>
           <a href="#/copy" data-route="copy" class="local-only"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-drive"/></svg><span>Copy to Drive</span></a>
           <a href="#/phone" data-route="phone"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-phone"/></svg><span>Phone</span></a>
@@ -44,6 +46,7 @@
     </div>
   </header>
   <main id="main"></main>
+  <div id="player" role="region" aria-label="Music player" hidden></div>
   <div id="drive-lost" hidden>The drive holding this Ark was disconnected. Plug it back in and Ark will continue.</div>
 </div>
 <div id="modal-root"></div>

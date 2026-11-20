@@ -200,22 +200,14 @@ func (s *Server) apiBookmarkRemove(w http.ResponseWriter, r *http.Request) (any,
 }
 
 func (s *Server) apiConversations(w http.ResponseWriter, r *http.Request) (any, error) {
-	return map[string]any{"items": s.Saved.Conversations()}, nil
+	return map[string]any{"items": s.Chats.List(), "folders": s.Saved.ChatFolders()}, nil
 }
 
 func (s *Server) apiConversation(w http.ResponseWriter, r *http.Request) (any, error) {
-	return s.Saved.Conversation(r.PathValue("id"))
-}
-
-func (s *Server) apiConversationSave(w http.ResponseWriter, r *http.Request) (any, error) {
-	var c userdata.Conversation
-	if err := decode(r, &c); err != nil {
-		return nil, err
-	}
-	c.ID = r.PathValue("id")
-	return map[string]bool{"ok": true}, s.Saved.SaveConversation(c)
+	return s.Chats.View(r.PathValue("id"))
 }
 
 func (s *Server) apiConversationDelete(w http.ResponseWriter, r *http.Request) (any, error) {
+	s.Chats.Forget(r.PathValue("id"))
 	return map[string]bool{"ok": true}, s.Saved.DeleteConversation(r.PathValue("id"))
 }

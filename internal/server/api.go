@@ -51,6 +51,7 @@ func (s *Server) apiStatus(w http.ResponseWriter, r *http.Request) (any, error) 
 		"disk":           disk,
 		"installedBytes": s.Lib.InstalledSize(),
 		"installedCount": len(s.Lib.List()),
+		"music":          musicTracks(s.Lib),
 		"local":          isLoopback(r),
 		"kiwix":          map[string]any{"running": running, "books": books, "error": kerr, "bad": bad},
 		"llm":            s.LLM.Status(),
@@ -239,6 +240,18 @@ func (s *Server) apiJobsClear(w http.ResponseWriter, r *http.Request) (any, erro
 	s.Jobs.ClearFinished()
 	s.Land.ClearFinished()
 	return map[string]bool{"ok": true}, nil
+}
+
+// musicTracks counts installed recordings, so the Music screen is offered
+// only once there is something to play.
+func musicTracks(lib *library.Library) int {
+	n := 0
+	for _, in := range lib.List() {
+		if in.Item != nil && in.Item.Kind == catalog.KindFile && in.Item.Category == "music" {
+			n += len(in.Files)
+		}
+	}
+	return n
 }
 
 func (s *Server) apiLibrary(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -676,7 +689,11 @@ func (a *agentLibrary) Search(ctx context.Context, q, collection string, limit i
 		}
 	}
 	for _, d := range docsearch.Search(ctx, a.s.Lib, q, 3) {
-		hits = append(hits, llm.Hit{Title: d.Title, Link: d.Link, Snippet: "PDF document in " + d.Item, Source: d.Item})
+		what := "PDF document in "
+		if docsearch.IsAudio(d.Link) {
+			what = "Music recording in "
+		}
+		hits = append(hits, llm.Hit{Title: d.Title, Link: d.Link, Snippet: what + d.Item, Source: d.Item})
 	}
 	if err != nil && len(hits) == 0 {
 		return nil, err
