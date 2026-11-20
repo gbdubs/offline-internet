@@ -310,7 +310,7 @@ input:focus, textarea:focus, select:focus { border-color: var(--accent); box-sha
 details.think summary { cursor: pointer; font-size: .82rem; color: var(--muted); }
 .cite { font-size: .75em; vertical-align: super; background: var(--accent-2); color: var(--accent); border-radius: 4px; padding: 0 4px; margin: 0 1px; cursor: pointer; }
 .sources { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.sources a { font-size: .8rem; border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; color: var(--text); max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sources a, .sources span[title] { font-size: .8rem; border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; color: var(--text); max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .composer { border-top: 1px solid var(--line); background: var(--panel); padding: 12px 24px 14px; }
 /* The message box spans the chat, holds its own buttons, and its top edge drags to set its height. */
 .cbox { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); padding: 4px 8px 6px 12px; cursor: text; }
@@ -334,6 +334,10 @@ details.think summary { cursor: pointer; font-size: .82rem; color: var(--muted);
 .attach-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .attach-preview:not(:empty) { padding-top: 6px; }
 .attach-preview img { height: 56px; border-radius: 6px; }
+.file-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 260px; font-size: .8rem; border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; background: var(--panel); color: var(--text); white-space: nowrap; }
+.file-chip span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.msg .bubble .file-chip { display: flex; width: fit-content; margin-top: 6px; }
+span.cite { cursor: default; }
 .disclaimer { font-size: .78rem; color: var(--muted); text-align: center; margin-top: 6px; }
 .suggest { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 20px; }
 

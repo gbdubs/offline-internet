@@ -30,7 +30,9 @@ type chatMessage struct {
 	Role     string       `json:"role"`
 	Text     string       `json:"text"`
 	Images   []string     `json:"images,omitempty"`
+	Files    []llm.File   `json:"files,omitempty"` // attached files, as text; pages see only their names
 	Steps    []string     `json:"steps,omitempty"`
+	Notices  []string     `json:"notices,omitempty"` // what the model had no room for
 	Sources  []llm.Source `json:"sources,omitempty"`
 	Thinking string       `json:"thinking,omitempty"`
 	Error    string       `json:"error,omitempty"`
@@ -194,11 +196,11 @@ var readingNote = regexp.MustCompile(`^\(I'm reading[^\n]*\n+`)
 
 // Send adds a question to a conversation, starting the conversation if it's
 // new (in folder), and queues it to be answered.
-func (r *chatRunner) Send(id, folder, model, text string, images []string) error {
+func (r *chatRunner) Send(id, folder, model, text string, images []string, files []llm.File) error {
 	if !validChatID(id) {
 		return errors.New("bad conversation id")
 	}
-	if strings.TrimSpace(text) == "" && len(images) == 0 {
+	if strings.TrimSpace(text) == "" && len(images) == 0 && len(files) == 0 {
 		return errors.New("nothing to send")
 	}
 	r.mu.Lock()
@@ -215,7 +217,7 @@ func (r *chatRunner) Send(id, folder, model, text string, images []string) error
 		}
 		r.live[id] = c
 	}
-	c.msgs = append(c.msgs, chatMessage{Role: "user", Text: text, Images: images, Queued: true})
+	c.msgs = append(c.msgs, chatMessage{Role: "user", Text: text, Images: images, Files: files, Queued: true})
 	c.info.Updated = time.Now()
 	r.queue = append(r.queue, chatTurn{id, model})
 	r.changedLocked(c, true)
@@ -421,6 +423,8 @@ func (r *chatRunner) work() {
 				if e.Sources != nil {
 					m.Sources = e.Sources
 				}
+			case "notice":
+				m.Notices = append(m.Notices, e.Text)
 			case "error":
 				m.Error = e.Text
 			default:
@@ -457,14 +461,14 @@ func (r *chatRunner) work() {
 }
 
 // uiHistory is what the assistant is given: the conversation so far, with
-// photos only on the newest question.
+// photos only on the newest question, and every attached file.
 func uiHistory(msgs []chatMessage) []llm.UIMessage {
 	var out []llm.UIMessage
 	for i, m := range msgs {
 		if m.Role == "assistant" && m.Text == "" {
 			continue // one that failed
 		}
-		u := llm.UIMessage{Role: m.Role, Text: m.Text}
+		u := llm.UIMessage{Role: m.Role, Text: m.Text, Files: m.Files}
 		if i == len(msgs)-1 {
 			u.Images = m.Images
 		}
@@ -483,7 +487,18 @@ type chatView struct {
 
 func (r *chatRunner) viewLocked(id string, c *liveChat, from int) chatView {
 	from = min(from, len(c.msgs))
-	return chatView{ConversationInfo: c.info, State: r.stateLocked(id, c.msgs), From: from, Chat: c.msgs[from:]}
+	chat := c.msgs[from:]
+	if slices.ContainsFunc(chat, func(m chatMessage) bool { return len(m.Files) > 0 }) {
+		chat = slices.Clone(chat) // pages need only the files' names, not their text each time
+		for i, m := range chat {
+			names := make([]llm.File, len(m.Files))
+			for j, f := range m.Files {
+				names[j] = llm.File{Name: f.Name}
+			}
+			chat[i].Files = names
+		}
+	}
+	return chatView{ConversationInfo: c.info, State: r.stateLocked(id, c.msgs), From: from, Chat: chat}
 }
 
 // View returns a conversation, from memory while it's being worked on.
@@ -617,10 +632,11 @@ func (s *Server) apiChatEvents(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) apiChatSend(w http.ResponseWriter, r *http.Request) (any, error) {
 	var req struct {
-		Model  string   `json:"model"`
-		Text   string   `json:"text"`
-		Images []string `json:"images"`
-		Folder string   `json:"folder"` // for a new conversation
+		Model  string     `json:"model"`
+		Text   string     `json:"text"`
+		Images []string   `json:"images"`
+		Files  []llm.File `json:"files"`
+		Folder string     `json:"folder"` // for a new conversation
 	}
 	if err := decode(r, &req); err != nil {
 		return nil, err
@@ -629,7 +645,7 @@ func (s *Server) apiChatSend(w http.ResponseWriter, r *http.Request) (any, error
 	if !validChatID(id) {
 		return nil, errors.New("bad conversation id")
 	}
-	return map[string]bool{"ok": true}, s.Chats.Send(id, req.Folder, req.Model, req.Text, req.Images)
+	return map[string]bool{"ok": true}, s.Chats.Send(id, req.Folder, req.Model, req.Text, req.Images, req.Files)
 }
 
 func (s *Server) apiChatRetry(w http.ResponseWriter, r *http.Request) (any, error) {

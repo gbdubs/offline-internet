@@ -364,6 +364,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /android/Kiwix-Android.apk", s.serveAPK)
 	mux.HandleFunc("GET /phone/file/{name}", s.servePhoneFile)
 	mux.HandleFunc("POST /api/chat", s.apiChat)
+	api("POST /api/chat/attachment", s.apiChatAttachment)
 	s.handler = s.guard(mux)
 	return s.handler
 }
@@ -398,7 +399,7 @@ func isLoopback(r *http.Request) bool {
 
 // Phones and other devices on the network may browse, search and ask
 // questions; only the Mac itself may download, delete or copy.
-var remoteAllowedPost = map[string]bool{"/api/chat": true, "/api/planner": true, "/api/links/resolve": true, "/api/terrain/profile": true}
+var remoteAllowedPost = map[string]bool{"/api/chat": true, "/api/chat/attachment": true, "/api/planner": true, "/api/links/resolve": true, "/api/terrain/profile": true}
 
 // phonePort is where a cabled phone reaches Ark.
 const phonePort = 8080
