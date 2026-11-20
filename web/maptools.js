@@ -9,6 +9,17 @@ const MAP_COLORS = ["#d9480f", "#1f6fd1", "#1b8a4b", "#9b3fc4", "#c2277a", "#0f8
 const tone = (light, dark) => () => isDark() ? dark : light;
 const TONE = { article: tone("#3451b2", "#9db4ff"), land: tone("#7a5230", "#d9b38c"), store: tone("#0f7173", "#3fb8b9"), food: tone("#2b8a3e", "#69c97a"), health: tone("#c92a2a", "#ff8787") };
 const FOLLOW_MODES = [["straight", "Straight lines"], ["trail", "Follow trails"], ["walk", "Follow streets on foot"], ["drive", "Follow roads by car"]];
+// How far around a closure reaches, in meters: one road, or an area such as a fire.
+const closedSizes = () => usesMiles
+  ? [[30, "Just this road"], [400, "0.25 mile around"], [800, "0.5 mile around"], [1600, "1 mile around"], [3200, "2 miles around"], [8000, "5 miles around"], [16000, "10 miles around"]]
+  : [[30, "Just this road"], [250, "250 m around"], [500, "500 m around"], [1000, "1 km around"], [3000, "3 km around"], [10000, "10 km around"], [20000, "20 km around"]];
+const CLOSED_COLOR = "#c92a2a";
+// The size last chosen, as the nearest that the list offers in these units.
+const closedSize = () => {
+  const want = +localStorage.getItem("ark.mapClosedSize") || 30;
+  return closedSizes().reduce((a, b) => Math.abs(b[0] - want) < Math.abs(a[0] - want) ? b : a)[0];
+};
+const closedLabel = m => m <= 40 ? "Closed road" : `Closed ${(closedSizes().find(s => s[0] === m)?.[1] || `${fmtDistance(m / 1000)} around`)}`;
 
 function haversineKm(a, b) {
   const r = Math.PI / 180, x = Math.sin((b[0] - a[0]) * r / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin((b[1] - a[1]) * r / 2) ** 2;
@@ -32,19 +43,20 @@ function circleOf(center, meters) {
 
 // mapTools adds the tools to a map screen. host is the element holding the map.
 function mapTools({ view, book, host, local }) {
-  let items = [], folders = [], tool = null, draft = null, gps = null, gpsTimer = 0, follow = false, recording = null, firstFix = true;
+  let items = [], folders = [], tool = null, back = null, draft = null, gps = null, gpsTimer = 0, follow = false, recording = null, firstFix = true;
   const openFolders = new Set(JSON.parse(localStorage.getItem("ark.mapOpenFolders") || "[]"));
   host.insertAdjacentHTML("beforeend", `<div class="map-tools" role="toolbar" aria-label="Map tools">
       ${local ? `<button id="tgps" title="Where am I? (USB GPS receiver)" aria-label="Where am I">${ic("locate")}</button>` : ""}
       <button id="tlay" title="Layers: choose what the map shows, highlight it, or fade the rest" aria-label="Layers">${ic("layers")}</button>
       ${local ? `<button id="tmark" title="Add a marker" aria-label="Add a marker">${ic("pin")}</button>
       <button id="tpath" title="Draw a path or route" aria-label="Draw a path">${ic("route")}</button>
+      <button id="tclose" title="Mark a road or area closed. Routes go around it." aria-label="Mark a road closed">${ic("block")}</button>
       <button id="tmine" title="My maps" aria-label="My maps">${ic("folder")}</button>` : ""}</div>
     <div class="map-mine" id="tpanel" data-resize="left" data-resize-key="map-mine" data-resize-min="240" data-resize-max="70%" data-resize-label="Drag to change the width of My maps" hidden></div>
     <div class="map-mine map-layers" id="tlayers" data-resize="left" data-resize-key="map-layers" data-resize-min="280" data-resize-max="70%" data-resize-label="Drag to change the width of Layers" hidden></div>
     <div class="map-bottom"><div class="map-gps" id="tgpsbox" hidden></div><div class="map-draw" id="tdraw" hidden></div><div class="map-draw map-profile" id="tprof" hidden></div><div class="map-draw map-place" id="tplace" hidden></div></div>`);
   const $t = s => host.querySelector(s);
-  const btn = { gps: $t("#tgps"), lay: $t("#tlay"), mark: $t("#tmark"), path: $t("#tpath"), mine: $t("#tmine") };
+  const btn = { gps: $t("#tgps"), lay: $t("#tlay"), mark: $t("#tmark"), path: $t("#tpath"), close: $t("#tclose"), mine: $t("#tmine") };
   const panel = $t("#tpanel"), bar = $t("#tdraw"), gpsBox = $t("#tgpsbox"), placeCard = $t("#tplace"), profBox = $t("#tprof"), layPanel = $t("#tlayers");
   const map = () => view.map();
   // The viewer runs in its own frame, and its workers only accept that frame's objects.
@@ -90,7 +102,7 @@ function mapTools({ view, book, host, local }) {
           "text-field": ["coalesce", ["get", "name"], ["match", ["get", "subclass"], ["drinking_water", "water_point"], "Water", "spring", "Spring", "toilets", "Toilet", "shelter", "Shelter", ["camp_site"], "Campsite", ""]] },
         paint: { "text-color": color, "text-halo-color": halo, "text-halo-width": 1.4 } }));
     }
-    for (const id of ["ark-items", "ark-draft", "ark-gps", "ark-places", "ark-articles", "ark-lands"]) m.addSource(id, own({ type: "geojson", data: { type: "FeatureCollection", features: [] } }));
+    for (const id of ["ark-items", "ark-closed", "ark-draft", "ark-gps", "ark-places", "ark-articles", "ark-lands"]) m.addSource(id, own({ type: "geojson", data: { type: "FeatureCollection", features: [] } }));
     // Public lands: a light wash with an outline, colored by who manages them.
     // Wilderness, drawn over the land it lies in, gets a dashed outline.
     const landVis = "visible";
@@ -130,6 +142,15 @@ function mapTools({ view, book, host, local }) {
     m.addLayer(own({ id: "ark-gps-area", type: "fill", source: "ark-gps", filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": "#1f6fd1", "fill-opacity": 0.13 } }));
     m.addLayer(own({ id: "ark-gps-track", type: "line", source: "ark-gps", filter: ["==", ["geometry-type"], "LineString"], paint: { "line-color": "#1f6fd1", "line-width": 3, "line-opacity": 0.7 } }));
     m.addLayer(own({ id: "ark-gps-dot", type: "circle", source: "ark-gps", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 7, "circle-color": "#1f6fd1", "circle-stroke-color": "#fff", "circle-stroke-width": 2.5 } }));
+    // Roads and areas marked closed: a red wash and dashed edge, and a dot to click.
+    m.addLayer(own({ id: "ark-closed-fill", type: "fill", source: "ark-closed", filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": CLOSED_COLOR, "fill-opacity": dark ? 0.2 : 0.14 } }));
+    m.addLayer(own({ id: "ark-closed-line", type: "line", source: "ark-closed", filter: ["==", ["geometry-type"], "Polygon"],
+      paint: { "line-color": CLOSED_COLOR, "line-width": 2, "line-dasharray": [2, 1.5], "line-opacity": 0.9 } }));
+    m.addLayer(own({ id: "ark-closed-dot", type: "circle", source: "ark-closed", filter: ["==", ["geometry-type"], "Point"],
+      paint: { "circle-radius": 7, "circle-color": CLOSED_COLOR, "circle-stroke-color": "#fff", "circle-stroke-width": 2.5 } }));
+    m.addLayer(own({ id: "ark-closed-name", type: "symbol", source: "ark-closed", filter: ["==", ["geometry-type"], "Point"], minzoom: 9,
+      layout: { "text-field": ["get", "title"], "text-font": font, "text-size": 12, "text-offset": [0, 1.1], "text-anchor": "top", "text-optional": true },
+      paint: { "text-color": dark ? "#ff8787" : CLOSED_COLOR, "text-halo-color": halo, "text-halo-width": 1.8 } }));
     m.addLayer(own({ id: "ark-items-line", type: "line", source: "ark-items", filter: ["==", ["geometry-type"], "LineString"], layout: { "line-cap": "round", "line-join": "round" },
       paint: { "line-color": ["get", "color"], "line-width": ["interpolate", ["linear"], ["zoom"], 8, 2.5, 15, 5], "line-opacity": 0.85 } }));
     m.addLayer(own({ id: "ark-items-line-name", type: "symbol", source: "ark-items", filter: ["==", ["geometry-type"], "LineString"], minzoom: 11,
@@ -294,8 +315,20 @@ function mapTools({ view, book, host, local }) {
   });
   function setData(id, features) { try { map()?.getSource(id)?.setData(own({ type: "FeatureCollection", features })); } catch {} }
   function drawItems() {
-    setData("ark-items", items.filter(i => !i.hidden).map(i => ({ type: "Feature", properties: { id: i.id, title: i.title, color: i.color || MAP_COLORS[0] },
+    const shown = items.filter(i => !i.hidden);
+    setData("ark-items", shown.filter(i => i.kind !== "closed").map(i => ({ type: "Feature", properties: { id: i.id, title: i.title, color: i.color || MAP_COLORS[0] },
       geometry: i.kind === "marker" ? ptOf(i.points[0]) : lineOf(i.points) })));
+    setData("ark-closed", shown.filter(i => i.kind === "closed").flatMap(i => [
+      { type: "Feature", properties: { id: i.id }, geometry: circleOf(i.points[0], i.meters || 30) },
+      { type: "Feature", properties: { id: i.id, title: i.title }, geometry: ptOf(i.points[0]) }]));
+  }
+  // Routes go around the closures that show. When they change, the path being
+  // drawn is worked out again.
+  let closedSig = null;
+  function noteClosures() {
+    const sig = JSON.stringify(items.filter(i => i.kind === "closed" && !i.hidden).map(i => [i.id, i.points, i.meters]));
+    if (closedSig !== null && sig !== closedSig && tool === "path" && draft?.waypoints.length > 1) reroute();
+    closedSig = sig;
   }
 
   // --- saved items ---
@@ -304,27 +337,30 @@ function mapTools({ view, book, host, local }) {
     const r = await api("/api/saved/map").catch(() => null);
     if (!r) return;
     items = r.items || []; folders = r.folders || [];
-    drawItems();
+    drawItems(); noteClosures();
     if (!panel.hidden) renderPanel();
   }
   const folderOptions = sel => `<option value="">No folder</option>${folders.map(f => `<option value="${esc(f.id)}" ${f.id === sel ? "selected" : ""}>${esc(f.name)}</option>`).join("")}<option value="+">New folder…</option>`;
   async function editItem(it) {
     let out = null;
     const isNew = !it.id;
+    const closed = it.kind === "closed";
+    const sizes = closed && !closedSizes().some(x => x[0] === it.meters) ? [[it.meters, `${fmtDistance(it.meters / 1000)} around`], ...closedSizes()] : closedSizes();
     const ok = await modal({ title: isNew ? (it.kind === "marker" ? "Save marker" : "Save path") : "Edit", ok: "Save",
       body: `<label class="fld">Name<input id="mi-t" value="${esc(it.title || "")}" maxlength="200"></label>
-        <label class="fld">Note<textarea id="mi-n" rows="2" maxlength="4000">${esc(it.note || "")}</textarea></label>
+        ${closed ? `<label class="fld">Closed<select id="mi-r">${sizes.map(([m, t]) => `<option value="${m}" ${m === it.meters ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>` : ""}
+        <label class="fld">Note<textarea id="mi-n" rows="2" maxlength="4000" ${closed ? `placeholder="Fire, flooding, bridge out…"` : ""}>${esc(it.note || "")}</textarea></label>
         <label class="fld">Folder<select id="mi-f">${folderOptions(it.folder || localStorage.getItem("ark.mapFolder") || "")}</select></label>
         <input id="mi-nf" placeholder="New folder name" hidden>
-        <div class="map-swatches">${MAP_COLORS.map(c => `<label><input type="radio" name="mi-c" value="${c}" ${c === (it.color || MAP_COLORS[0]) ? "checked" : ""}><span style="background:${c}"></span></label>`).join("")}</div>`,
-      onOk: r => { out = { title: $("#mi-t", r).value, note: $("#mi-n", r).value, folder: $("#mi-f", r).value, newFolder: $("#mi-nf", r).value.trim(), color: $("input[name=mi-c]:checked", r)?.value }; } });
+        ${closed ? "" : `<div class="map-swatches">${MAP_COLORS.map(c => `<label><input type="radio" name="mi-c" value="${c}" ${c === (it.color || MAP_COLORS[0]) ? "checked" : ""}><span style="background:${c}"></span></label>`).join("")}</div>`}`,
+      onOk: r => { out = { title: $("#mi-t", r).value, note: $("#mi-n", r).value, folder: $("#mi-f", r).value, newFolder: $("#mi-nf", r).value.trim(), color: $("input[name=mi-c]:checked", r)?.value, meters: closed ? +$("#mi-r", r).value : it.meters }; } });
     if (ok !== true || !out) return null;
     if (out.folder === "+") {
       const f = out.newFolder ? await api("/api/saved/map/folder", { name: out.newFolder }).catch(e => (toast(e.message), null)) : null;
       out.folder = f?.id || "";
     }
     localStorage.setItem("ark.mapFolder", out.folder);
-    const saved = await api("/api/saved/map/item", { ...it, title: out.title, note: out.note, folder: out.folder, color: out.color }).catch(e => (toast(e.message, 5000), null));
+    const saved = await api("/api/saved/map/item", { ...it, title: out.title, note: out.note, folder: out.folder, color: out.color, meters: out.meters }).catch(e => (toast(e.message, 5000), null));
     if (saved) { toast(isNew ? "Saved to My maps" : "Saved"); await load(); }
     return saved;
   }
@@ -334,7 +370,7 @@ function mapTools({ view, book, host, local }) {
     const lats = points.map(p => p[0]), lons = points.map(p => p[1]);
     m.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: { top: 80, bottom: 80, left: 80, right: 380 }, maxZoom: 15, duration: 700 });
   }
-  const itemMeta = i => i.kind === "marker" ? fmtCoords({ lat: i.points[0][0], lon: i.points[0][1] }) : fmtDistance((i.meters || 0) / 1000);
+  const itemMeta = i => i.kind === "marker" ? fmtCoords({ lat: i.points[0][0], lon: i.points[0][1] }) : i.kind === "closed" ? `${closedLabel(i.meters)}${i.hidden ? ", not avoided while hidden" : ""}` : fmtDistance((i.meters || 0) / 1000);
   function renderPanel() {
     const groups = [{ id: "", name: "Not in a folder" }, ...folders].map(f => ({ ...f, list: items.filter(i => (i.folder || "") === f.id) })).filter(g => g.id || g.list.length);
     panel.innerHTML = `<div class="map-head"><b>My maps</b><button class="map-x" data-a="close" aria-label="Close">${ic("x", "sm")}</button></div>
@@ -345,9 +381,9 @@ function mapTools({ view, book, host, local }) {
             <button class="linkish grow" data-a="ftoggle">${ic(openFolders.has(g.id) || !g.id ? "chevron" : "folder", "sm")}<b>${esc(g.name)}</b> <span class="muted small">${g.list.length}</span></button>
             ${g.id ? `<button class="map-x" data-a="fmenu" title="Folder options" aria-label="Folder options">${ic("sliders", "sm")}</button>` : ""}</div>
           ${openFolders.has(g.id) || !g.id ? `<div class="mm-items">${g.list.map(i => `<div class="mm-item" data-id="${esc(i.id)}"><input type="checkbox" data-a="vis" ${i.hidden ? "" : "checked"} aria-label="Show on map">
-            <span class="mm-sw" style="background:${esc(i.color || MAP_COLORS[0])}"></span><button class="linkish grow" data-a="go"><span>${esc(i.title)}</span><small class="muted">${esc(itemMeta(i))}</small></button>
+            <span class="mm-sw" style="background:${esc(i.kind === "closed" ? CLOSED_COLOR : i.color || MAP_COLORS[0])}"></span><button class="linkish grow" data-a="go"><span>${esc(i.title)}</span><small class="muted">${esc(itemMeta(i))}</small></button>
             <button class="map-x" data-a="edit" title="Edit" aria-label="Edit">${ic("sliders", "sm")}</button></div>`).join("") || `<p class="muted small">Empty.</p>`}</div>` : ""}</div>`).join("")
-        : `<p class="muted small">Markers and paths you save appear here. Use ${ic("pin", "xs")} to add a marker and ${ic("route", "xs")} to draw a path that can follow trails and roads.</p>`}
+        : `<p class="muted small">Markers and paths you save appear here. Use ${ic("pin", "xs")} to add a marker and ${ic("route", "xs")} to draw a path that can follow trails and roads. Use ${ic("block", "xs")} to mark a road or area closed, and routes go around it.</p>`}
       </div>`;
   }
   async function folderMenu(id) {
@@ -391,15 +427,38 @@ function mapTools({ view, book, host, local }) {
     items.forEach(i => { if (ids.includes(i.id)) i.hidden = !on; });
     drawItems();
     await api("/api/saved/map/set", { ids, hidden: !on }).catch(e => toast(e.message));
-    renderPanel();
+    renderPanel(); noteClosures();
   }
   async function itemMenu(it) {
+    if (it.kind === "closed") return closedMenu(it);
     const a = await modal({ title: it.title, ok: "Edit", extra: "Delete", body: `<p class="small">${esc(itemMeta(it))}${it.note ? `<br>${esc(it.note)}` : ""}</p>
       <div class="row wrap"><button class="btn small" id="im-x">${ic("file", "sm")}Export as GPX</button>${it.kind === "marker" ? `<button class="btn small" id="im-r">${ic("route", "sm")}Route here</button>` : ""}${it.kind === "path" && layers.terrain() ? `<button class="btn small" id="im-p">${ic("mountain", "sm")}Elevation profile</button>` : ""}</div>` });
     if (a === true) editItem(it);
     if (a === "extra" && await modal({ title: `Delete “${it.title}”?`, body: "This can't be undone.", ok: "Delete", danger: true }) === true) {
       await api("/api/saved/map/remove", { ids: [it.id] }); load();
     }
+  }
+  // A closure: change how far it reaches, hide it to route as if open, or reopen it.
+  async function closedMenu(it) {
+    const a = await modal({ title: it.title, ok: "Edit", extra: "Reopen", body: `<p class="small">${esc(itemMeta(it))}. Routes go around it while it shows on the map.${it.note ? `<br>${esc(it.note)}` : ""}</p>
+      <div class="row wrap"><button class="btn small" id="im-x">${ic("file", "sm")}Export as GPX</button></div>` });
+    if (a === true) editItem(it);
+    if (a === "extra") { await api("/api/saved/map/remove", { ids: [it.id] }).catch(e => toast(e.message)); toast("Reopened. Routes can use it again."); load(); }
+  }
+  // Marks a road or area closed where the map was clicked. A single road is
+  // snapped to the nearest road, so the closure sits on it.
+  async function markClosed(p) {
+    const meters = closedSize();
+    let at = p;
+    if (meters <= 40) {
+      const s = await fetch(`/api/map/snap?${new URLSearchParams({ book, mode: "drive", lat: p[0], lon: p[1] })}`).then(x => x.json()).catch(() => null);
+      if (s?.found && s.meters < 100) at = [s.lat, s.lon];
+    }
+    const saved = await api("/api/saved/map/item", { kind: "closed", title: "", points: [at], meters, folder: localStorage.getItem("ark.mapFolder") || "" }).catch(e => (toast(e.message, 5000), null));
+    if (!saved) return;
+    toast(`${saved.title} marked. Routes go around it. Click its red dot to change or reopen it.`, 5000);
+    if (back === "path") { back = null; setTool("path", true); } else setTool(null);
+    await load();
   }
   async function modalClick(e) {
     if (e.target.closest("#im-x, #mf-x")) {
@@ -490,19 +549,39 @@ function mapTools({ view, book, host, local }) {
     bar.hidden = false;
     const mode = localStorage.getItem("ark.mapFollow") || "trail";
     const select = `<select id="dmode" aria-label="How lines follow the map">${FOLLOW_MODES.map(([id, t]) => `<option value="${id}" ${id === mode ? "selected" : ""}>${t}</option>`).join("")}</select>`;
+    if (tool === "closed") {
+      const size = closedSize();
+      bar.innerHTML = `<span class="small grow"><b>Click a road</b> to mark it closed, or the middle of an area such as a fire. Routes will go around it.</span>
+        <select id="dclosed" aria-label="How much is closed">${closedSizes().map(([m, t]) => `<option value="${m}" ${m === size ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>
+        <button class="btn small" data-d="cancel">${back === "path" ? "Back to the path" : "Cancel"}</button>`;
+      return;
+    }
     if (tool === "marker") {
       bar.innerHTML = `<span class="small"><b>Click the map</b> to place a marker.</span><label class="check small"><input type="checkbox" id="dsnap" ${localStorage.getItem("ark.mapSnap") === "on" ? "checked" : ""}><span>Snap to nearest trail or road</span></label><button class="btn small" data-d="cancel">Cancel</button>`;
       return;
     }
-    const n = draft?.waypoints.length || 0, gaps = draft?.segs.filter(s => s.gap).length || 0;
-    bar.innerHTML = `${select}<span class="small grow">${n < 2 ? "<b>Click the map</b> to add points." : `<b>${fmtDistance(meters() / 1000)}</b>${minutes() ? ` · about ${fmtMinutes(minutes())}` : ""}${gaps ? ` · <span class="warn-text">${gaps} straight where no connection was found</span>` : ""}`}${draft?.busy ? " <span class='muted'>Finding the way…</span>" : ""}</span>
+    const n = draft?.waypoints.length || 0, segs = draft?.segs || [];
+    const blocked = segs.filter(s => s.blocked).length, gaps = segs.filter(s => s.gap && !s.blocked).length;
+    const notes = [via(segs) && `via ${esc(via(segs))}`, segs.some(s => s.avoided) && "goes around closed roads", segs.some(s => s.inside) && "starts or ends inside a closed area, and leaves it the shortest way",
+      blocked && `<span class="warn-text">closed roads block ${blocked === 1 ? "a stretch" : `${blocked} stretches`}, drawn straight</span>`,
+      gaps && `<span class="warn-text">${gaps} straight where no connection was found</span>`].filter(Boolean);
+    bar.innerHTML = `${select}<span class="small grow">${n < 2 ? "<b>Click the map</b> to add points." : `<b>${fmtDistance(meters() / 1000)}</b>${minutes() ? ` · about ${fmtMinutes(minutes())}` : ""}${notes.map(x => ` · ${x}`).join("")}`}${draft?.busy ? " <span class='muted'>Finding the way…</span>" : ""}</span>
+      ${mode !== "straight" ? `<button class="btn small" data-d="close" title="Mark a road or area closed, and route around it">${ic("block", "sm")}Closed road</button>` : ""}
       ${layers.terrain() && n > 1 ? `<button class="btn small" data-d="profile" title="Elevation along this path">${ic("mountain", "sm")}Elevation</button>` : ""}<button class="btn small" data-d="undo" ${n ? "" : "disabled"} title="Undo the last point">${ic("undo", "sm")}</button><button class="btn small" data-d="cancel">Cancel</button><button class="btn small primary" data-d="save" ${n > 1 ? "" : "disabled"}>Save</button>`;
   }
   async function leg(a, b, mode) {
     if (mode === "straight") return { points: [a, b], meters: haversineKm(a, b) * 1000 };
     const r = await fetch(`/api/map/route?${new URLSearchParams({ book, mode, points: `${a[0]},${a[1]};${b[0]},${b[1]}` })}`).then(x => x.json()).catch(() => null);
     if (!r?.points) { toast(r?.error || "Couldn't work out a way there", 4000); return { points: [a, b], meters: haversineKm(a, b) * 1000, gap: true }; }
-    return { points: r.points, meters: r.meters, minutes: r.minutes, gap: !!r.gaps?.length };
+    if (r.blocked?.length) toast("Closed roads block every way found there, so it's drawn straight. Hide or reopen a closure to route through it.", 6000);
+    return { points: r.points, meters: r.meters, minutes: r.minutes, gap: !!r.gaps?.length, blocked: !!r.blocked?.length, avoided: r.avoided || 0, inside: r.inside || 0, parts: r.parts || [] };
+  }
+  // The main named roads of a path, longest first: "via I 15, Las Vegas Freeway".
+  function via(segs) {
+    const by = new Map();
+    let total = 0;
+    for (const s of segs) for (const p of s.parts || []) { total += p.meters; if (p.name) by.set(p.name, (by.get(p.name) || 0) + p.meters); }
+    return [...by].filter(([, m]) => m > total * 0.12).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n]) => n).join(", ");
   }
   async function addWaypoint(p) {
     const mode = localStorage.getItem("ark.mapFollow") || "trail";
@@ -525,22 +604,36 @@ function mapTools({ view, book, host, local }) {
     for (let i = 1; i < w.length; i++) segs.push(await leg(w[i - 1], w[i], mode));
     if (draft && draft.waypoints.length === w.length) { draft.segs = segs; draft.busy = false; drawDraft(); renderBar(); }
   }
-  function setTool(t) {
-    if (tool === "path" && t !== "path" && prof) showProfile(null);
+  // keep holds on to the path being drawn, while marking a closure along it.
+  function setTool(t, keep = false) {
+    if (tool === "path" && t !== "path" && prof && !keep) showProfile(null);
     tool = t;
-    draft = t === "path" ? { waypoints: [], segs: [] } : null;
+    if (!keep) { draft = t === "path" ? { waypoints: [], segs: [] } : null; back = null; }
     btn.mark?.classList.toggle("on", t === "marker");
     btn.path?.classList.toggle("on", t === "path");
+    btn.close?.classList.toggle("on", t === "closed");
     const c = map()?.getCanvas(); if (c) c.style.cursor = t ? "crosshair" : "";
     drawDraft(); renderBar();
   }
+  // Leaves the closure tool, back to the path when it came from one.
+  function cancelTool() {
+    if (tool === "closed" && back === "path") { back = null; setTool("path", true); }
+    else setTool(null);
+  }
+  function closeTool() {
+    if (tool === "closed") return cancelTool();
+    if (tool === "path") { back = "path"; setTool("closed", true); }
+    else setTool("closed");
+  }
   bar.addEventListener("change", e => {
+    if (e.target.id === "dclosed") localStorage.setItem("ark.mapClosedSize", e.target.value);
     if (e.target.id === "dmode") { localStorage.setItem("ark.mapFollow", e.target.value); reroute(); }
     if (e.target.id === "dsnap") localStorage.setItem("ark.mapSnap", e.target.checked ? "on" : "");
   });
   bar.addEventListener("click", async e => {
     const d = e.target.closest("[data-d]")?.dataset.d; if (!d) return;
-    if (d === "cancel") setTool(null);
+    if (d === "cancel") cancelTool();
+    if (d === "close") closeTool();
     if (d === "profile" && draft?.waypoints.length > 1 && !draft.busy) showProfile(draftPoints(), "This path", true);
     if (d === "undo" && draft?.waypoints.length) { draft.waypoints.pop(); if (draft.segs.length >= draft.waypoints.length && draft.segs.length) draft.segs.pop(); drawDraft(); renderBar(); }
     if (d === "save" && draft?.waypoints.length > 1 && !draft.busy) {
@@ -555,6 +648,7 @@ function mapTools({ view, book, host, local }) {
       if (draft.end && !draft.waypoints.length) { const end = draft.end; draft.end = null; await addWaypoint(p); return addWaypoint(end); }
       return addWaypoint(p);
     }
+    if (tool === "closed") return markClosed(p);
     if (tool === "marker") {
       let at = p;
       if (localStorage.getItem("ark.mapSnap") === "on") {
@@ -567,7 +661,8 @@ function mapTools({ view, book, host, local }) {
       return saved;
     }
     if (e.originalEvent?.target?.closest?.(".ark-pin")) return; // a search result's pin has its own card
-    const m = map(), hit = m?.queryRenderedFeatures(e.point, { layers: ["ark-items-point", "ark-items-line"].filter(id => m.getLayer(id)) })[0];
+    const m = map(), near = [[e.point.x - 4, e.point.y - 4], [e.point.x + 4, e.point.y + 4]];
+    const hit = m?.queryRenderedFeatures(near, { layers: ["ark-closed-dot"].filter(id => m.getLayer(id)) })[0] || m?.queryRenderedFeatures(e.point, { layers: ["ark-items-point", "ark-items-line"].filter(id => m.getLayer(id)) })[0];
     const it = hit && items.find(i => i.id === hit.properties.id);
     if (it) return itemMenu(it);
     const box = [[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]];
@@ -593,6 +688,7 @@ function mapTools({ view, book, host, local }) {
   }
   btn.mark?.addEventListener("click", () => setTool(tool === "marker" ? null : "marker"));
   btn.path?.addEventListener("click", () => setTool(tool === "path" ? null : "path"));
+  btn.close?.addEventListener("click", closeTool);
   btn.mine?.addEventListener("click", () => {
     panel.hidden = !panel.hidden; btn.mine.classList.toggle("on", !panel.hidden);
     if (!panel.hidden) { renderPanel(); layPanel.hidden = true; btn.lay.classList.remove("on"); }
@@ -710,7 +806,7 @@ function mapTools({ view, book, host, local }) {
   load();
   activeMapTools = {
     host, routeTo, modalClick, hasFix: () => !!gps?.fix,
-    key: e => { if (e.key === "Escape" && tool) { setTool(null); return true; } },
+    key: e => { if (e.key === "Escape" && tool) { cancelTool(); return true; } },
   };
   return activeMapTools;
 }

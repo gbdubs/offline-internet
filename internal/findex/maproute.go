@@ -15,10 +15,18 @@ import (
 	"github.com/gbdubs/offline-internet/internal/zim"
 )
 
-// Routing reads the road and trail shapes already in a map's detailed tiles, so
-// it needs nothing extra on the drive. Tiles hold drawing data rather than a
-// road network: junctions are worked out from where lines touch and cross, and
-// turn restrictions and closures are unknown. Results are suggestions.
+// Routing reads the road and trail shapes already in a map's tiles, so it needs
+// nothing extra on the drive. Tiles hold drawing data rather than a road
+// network: junctions are worked out from where lines touch and cross, and turn
+// restrictions are unknown. Closures are only those the person marked. Results
+// are suggestions.
+//
+// Long routes work the way people plan them: every street near the start and
+// the end, and only the main roads in between. Near the stops (and near marked
+// closures, so there is a way around them) the graph is built from the detailed
+// tiles; elsewhere from the overview tiles, which hold only highways and main
+// roads and cover 256 times the area each. The two meet where a road crosses
+// the edge between them.
 
 const (
 	routeZoom    = 14
@@ -28,6 +36,16 @@ const (
 	maxRouteNode = 3_500_000
 	routeBudget  = 12 * time.Second
 	maxSnapM     = 600
+
+	coarseZoom  = 10 // the overview tiles: motorways, trunk, primary and secondary roads
+	coarseShift = routeZoom - coarseZoom
+	coarseSize  = routeExtent << coarseShift // one overview tile, in route units
+	portBucket  = 1024
+	portReach   = 600 // how far apart (about 300 m) the same road may cross the edge of an overview tile
+	coarseSlack = 120 // overview lines are simplified, so a closure reaches a little further on them
+	insideCost  = 10  // a closed area the route starts or ends in is left (or entered) the shortest way
+	mainKM      = 60  // legs longer than this keep to main roads away from their ends,
+	localKM     = 12  // taking every road only this near them
 )
 
 // Road classes, cheapest to store and compare as small numbers.
@@ -56,15 +74,18 @@ type routeMode struct {
 	oneway  bool
 	snapTo  [rcCount]bool
 	maxFast float64
+	// mainRoads lets a long way keep to the main roads away from its ends.
+	// Trails don't: they rarely follow main roads.
+	mainRoads bool
 }
 
 var routeModes = map[string]*routeMode{
 	"trail": {speed: [rcCount]float64{0, 0, 1.4, 2, 2.6, 3.2, 3.6, 4.2, 4.5}, travel: 4, foot: true,
 		snapTo: [rcCount]bool{rcTrack: true, rcPath: true}, maxFast: 4.5},
 	"walk": {speed: [rcCount]float64{0, 1.5, 3, 3.6, 4.2, 5, 4.8, 4.2, 4.6}, travel: 4.8, foot: true,
-		snapTo: [rcCount]bool{rcPrimary: true, rcSecondary: true, rcTertiary: true, rcMinor: true, rcService: true, rcTrack: true, rcPath: true}, maxFast: 5},
+		snapTo: [rcCount]bool{rcPrimary: true, rcSecondary: true, rcTertiary: true, rcMinor: true, rcService: true, rcTrack: true, rcPath: true}, maxFast: 5, mainRoads: true},
 	"drive": {speed: [rcCount]float64{105, 90, 70, 60, 50, 40, 18, 12, 0}, oneway: true,
-		snapTo: [rcCount]bool{rcMotorway: true, rcTrunk: true, rcPrimary: true, rcSecondary: true, rcTertiary: true, rcMinor: true, rcService: true, rcTrack: true}, maxFast: 105},
+		snapTo: [rcCount]bool{rcMotorway: true, rcTrunk: true, rcPrimary: true, rcSecondary: true, rcTertiary: true, rcMinor: true, rcService: true, rcTrack: true}, maxFast: 105, mainRoads: true},
 }
 
 type routePt struct{ x, y int32 }
@@ -187,7 +208,11 @@ func clipLine(p []routePt, x0, y0 int32) [][]routePt {
 }
 
 // tileRoads reads the usable lines of a tile and splits them where they meet.
-func tileRoads(tile []byte, tx, ty int) []roadLine {
+func tileRoads(tile []byte, tx, ty int) []roadLine { return tileRoadsJoin(tile, tx, ty, joinPixels) }
+
+// tileRoadsJoin reads a tile's roads, treating a line that ends within join
+// pixels of another as meeting it.
+func tileRoadsJoin(tile []byte, tx, ty int, join int32) []roadLine {
 	ox, oy := int32(tx*routeExtent), int32(ty*routeExtent)
 	var lines []roadLine
 	type named struct {
@@ -253,7 +278,7 @@ func tileRoads(tile []byte, tx, ty int) []roadLine {
 				continue
 			}
 			l := roadLine{}
-			class, name := "", ""
+			class, name, ref, network := "", "", "", ""
 			for len(tags) > 0 {
 				k, n := uvarint(tags)
 				if n == 0 {
@@ -273,6 +298,10 @@ func tileRoads(tile []byte, tx, ty int) []roadLine {
 					class = s
 				case "name":
 					name = s
+				case "ref": // a highway may have only a number
+					ref = s
+				case "network":
+					network = s
 				case "brunnel":
 					l.raised = s == "bridge" || s == "tunnel"
 				case "oneway":
@@ -285,6 +314,9 @@ func tileRoads(tile []byte, tx, ty int) []roadLine {
 				}
 			}
 			parts := mvtLines(geom, scale, ox, oy)
+			if name == "" {
+				name = refName(ref, network)
+			}
 			if lname == "transportation_name" {
 				if name != "" {
 					c := roadClasses[strings.TrimSuffix(class, "_construction")]
@@ -308,7 +340,7 @@ func tileRoads(tile []byte, tx, ty int) []roadLine {
 			}
 		}
 	})
-	splitAtJunctions(lines)
+	splitAtJunctions(lines, join)
 	lines = slices.DeleteFunc(lines, func(l roadLine) bool { return len(l.pts) < 2 })
 	for i := range lines { // give each line the name lying along it, checked away from junctions
 		p := lines[i].pts
@@ -333,6 +365,168 @@ func tileRoads(tile []byte, tx, ty int) []roadLine {
 		}
 	}
 	return lines
+}
+
+// overviewRoads reads an overview tile as if it were a detailed one, then moves
+// it into the detailed tiles' units. Overview lines are simplified: a ramp may
+// stop several pixels short of the road it joins, and a road a pixel or two
+// short of the tile's edge, so both are given more room to meet.
+func overviewRoads(tile []byte, tx, ty, zoom int) []roadLine {
+	const join, edge = 12, 16 // in the tile's pixels
+	shift := routeZoom - zoom
+	lines := tileRoadsJoin(tile, 0, 0, join)
+	onEdge := func(v int32) int32 {
+		if v <= edge {
+			return 0
+		}
+		if v >= routeExtent-edge {
+			return routeExtent
+		}
+		return v
+	}
+	moved := map[routePt]routePt{}
+	for _, l := range lines {
+		for _, p := range []routePt{l.pts[0], l.pts[len(l.pts)-1]} {
+			if q := (routePt{onEdge(p.x), onEdge(p.y)}); q != p {
+				moved[p] = q
+			}
+		}
+	}
+	lines = append(lines, bridgeGaps(lines, moved)...)
+	size := int32(routeExtent) << shift
+	ox, oy := int32(tx)*size, int32(ty)*size
+	for i := range lines {
+		for j, p := range lines[i].pts {
+			if q, ok := moved[p]; ok {
+				p = q
+			}
+			lines[i].pts[j] = routePt{ox + p.x<<shift, oy + p.y<<shift}
+		}
+	}
+	return lines
+}
+
+// bridgeGaps joins road ends that face each other across a short gap.
+// Overview tiles drop short pieces, such as bridges, so a highway can stop and
+// start again a few hundred meters on. A point is an open end when everything
+// joined to it lies on one side: the end of a line, or where a line of two
+// carriageways merged into one turns back on itself.
+func bridgeGaps(lines []roadLine, onEdge map[routePt]routePt) []roadLine {
+	const gap = 80 // pixels of the tile: about 600 m at the overview zoom
+	next := map[routePt][]routePt{}
+	for _, l := range lines {
+		for i := 0; i+1 < len(l.pts); i++ {
+			next[l.pts[i]] = append(next[l.pts[i]], l.pts[i+1])
+			next[l.pts[i+1]] = append(next[l.pts[i+1]], l.pts[i])
+		}
+	}
+	type tip struct {
+		p      routePt
+		line   int
+		dx, dy float64 // the way it is open
+	}
+	unit := func(a, b routePt) (float64, float64) {
+		dx, dy := float64(b.x-a.x), float64(b.y-a.y)
+		d := math.Hypot(dx, dy)
+		return dx / d, dy / d
+	}
+	var tips []tip
+	seen := map[routePt]bool{}
+	for i, l := range lines {
+		for _, p := range l.pts {
+			if _, edge := onEdge[p]; seen[p] || edge || p.x <= 0 || p.y <= 0 || p.x >= routeExtent || p.y >= routeExtent {
+				continue
+			}
+			seen[p] = true
+			var mx, my float64
+			for _, q := range next[p] {
+				ux, uy := unit(p, q)
+				mx, my = mx+ux, my+uy
+			}
+			m := math.Hypot(mx, my)
+			if m == 0 {
+				continue
+			}
+			mx, my = mx/m, my/m
+			open := true
+			for _, q := range next[p] {
+				if ux, uy := unit(p, q); ux*mx+uy*my < 0.5 {
+					open = false
+				}
+			}
+			if open {
+				tips = append(tips, tip{p, i, -mx, -my})
+			}
+		}
+	}
+	faces := func(a, b tip) bool {
+		if segLen(a.p, b.p) > gap*gap || lines[a.line].class != lines[b.line].class {
+			return false
+		}
+		ux, uy := unit(a.p, b.p)
+		return ux*a.dx+uy*a.dy > 0.5 && -ux*b.dx-uy*b.dy > 0.5
+	}
+	nearest := func(i int) int {
+		best, at := int64(math.MaxInt64), -1
+		for j := range tips {
+			if j != i && faces(tips[i], tips[j]) {
+				if d := segLen(tips[i].p, tips[j].p); d < best {
+					best, at = d, j
+				}
+			}
+		}
+		return at
+	}
+	var out []roadLine
+	join := func(t tip, to routePt) {
+		a := lines[t.line]
+		out = append(out, roadLine{pts: []routePt{t.p, to}, class: a.class, name: a.name, noFoot: a.noFoot, noCar: a.noCar})
+	}
+	for i, t := range tips {
+		j := nearest(i)
+		if j >= 0 && nearest(j) == i {
+			if j > i {
+				join(t, tips[j].p)
+			}
+			continue
+		}
+		// The rest of the road may be in the next tile: carry it to the edge,
+		// where it meets that tile's lines.
+		best := float64(gap)
+		var hit routePt
+		for _, edge := range []float64{0, routeExtent} {
+			if t.dx != 0 { // a side edge
+				if k := (edge - float64(t.p.x)) / t.dx; k > 0 && k < best {
+					best, hit = k, routePt{int32(edge), int32(math.Round(float64(t.p.y) + k*t.dy))}
+				}
+			}
+			if t.dy != 0 { // the top or bottom
+				if k := (edge - float64(t.p.y)) / t.dy; k > 0 && k < best {
+					best, hit = k, routePt{int32(math.Round(float64(t.p.x) + k*t.dx)), int32(edge)}
+				}
+			}
+		}
+		if best < gap && hit.x >= 0 && hit.y >= 0 && hit.x <= routeExtent && hit.y <= routeExtent {
+			join(t, hit)
+		}
+	}
+	return out
+}
+
+// refName names a highway known only by its number, as signs do: I-70, US 6.
+func refName(ref, network string) string {
+	if ref == "" || strings.ContainsAny(ref, " -") || ref[0] < '0' || ref[0] > '9' {
+		return ref
+	}
+	switch network {
+	case "us-interstate":
+		return "I-" + ref
+	case "us-highway":
+		return "US " + ref
+	case "us-state":
+		return "Route " + ref
+	}
+	return ref
 }
 
 func segLen(a, b routePt) int64 {
@@ -368,15 +562,15 @@ func segCross(a, b, c, d routePt) (routePt, bool) {
 }
 
 // splitAtJunctions adds a shared point wherever two lines cross, or one ends on another.
-func splitAtJunctions(lines []roadLine) {
+func splitAtJunctions(lines []roadLine, join int32) {
 	type ref struct{ line, seg int32 }
 	const cell = 7 // 128 units
 	grid := map[uint64][]ref{}
 	for i := range lines {
 		p := lines[i].pts
 		for k := 0; k+1 < len(p); k++ {
-			x0, x1 := min(p[k].x, p[k+1].x)-joinPixels, max(p[k].x, p[k+1].x)+joinPixels
-			y0, y1 := min(p[k].y, p[k+1].y)-joinPixels, max(p[k].y, p[k+1].y)+joinPixels
+			x0, x1 := min(p[k].x, p[k+1].x)-join, max(p[k].x, p[k+1].x)+join
+			y0, y1 := min(p[k].y, p[k+1].y)-join, max(p[k].y, p[k+1].y)+join
 			for x := x0 >> cell; x <= x1>>cell; x++ {
 				for y := y0 >> cell; y <= y1>>cell; y++ {
 					key := uint64(uint32(x))<<32 | uint64(uint32(y))
@@ -392,7 +586,7 @@ func splitAtJunctions(lines []roadLine) {
 	cuts := make([][]cut, len(lines))
 	add := func(l, s int32, p routePt) { cuts[l] = append(cuts[l], cut{s, p}) }
 	seen := map[[2]ref]bool{}
-	near := int64(joinPixels * joinPixels)
+	near := int64(join) * int64(join)
 	touch := func(a, b ref) { // does an end of a's segment lie on b's segment?
 		la, lb := &lines[a.line], &lines[b.line]
 		for _, end := range []int32{a.seg, a.seg + 1} {
@@ -476,7 +670,7 @@ type routeEdge struct {
 	to     int32
 	meters float32
 	class  uint8
-	flags  uint8 // 1 no walking, 2 no driving, 4 against one-way
+	flags  uint8 // 1 no walking, 2 no driving, 4 against one-way, 8 from an overview tile
 	name   int32
 }
 
@@ -489,12 +683,35 @@ type routeGraph struct {
 	names  []string
 	byName map[string]int32
 	lines  map[uint32][]roadLine
-	ppm    float64 // map units per meter here
+
+	// Main roads only, away from the stops. coarse is nil when every tile is detailed.
+	coarse func(x, y int) []roadLine
+	near   map[uint32]bool // overview tiles that use the detailed tiles instead
+	used   map[uint32]bool // overview tiles read; false when one held no roads
+	ports  map[uint64][]routePort
 }
 
-func newRouteGraph(load func(x, y int) []roadLine, lat float64) *routeGraph {
-	return &routeGraph{load: load, ids: map[uint64]int32{}, tiles: map[uint32]bool{}, names: []string{""}, byName: map[string]int32{"": 0}, lines: map[uint32][]roadLine{},
-		ppm: float64(int64(1)<<routeZoom) * routeExtent / (40075016.7 * math.Cos(lat*math.Pi/180))}
+// routePort is the end of a line on the edge between a detailed and an
+// overview tile, where the two meet.
+type routePort struct {
+	n      int32
+	at     int32 // position along the edge
+	class  uint8
+	name   int32
+	coarse bool
+	side   bool // its tile lies after the edge
+}
+
+func newRouteGraph(load func(x, y int) []roadLine) *routeGraph {
+	return &routeGraph{load: load, ids: map[uint64]int32{}, tiles: map[uint32]bool{}, names: []string{""}, byName: map[string]int32{"": 0}, lines: map[uint32][]roadLine{}}
+}
+
+// ppm gives map units per meter at a height on the map. The map stretches
+// toward the poles, so a long route north or south needs it worked out along
+// the way.
+func ppm(y int32) float64 {
+	n := float64(int64(1)<<routeZoom) * routeExtent
+	return n / 40075016.7 * math.Cosh(math.Pi*(1-2*float64(y)/n))
 }
 
 func (g *routeGraph) node(p routePt) int32 {
@@ -516,7 +733,63 @@ func (g *routeGraph) node(p routePt) int32 {
 }
 
 func (g *routeGraph) dist(a, b int32) float64 {
-	return math.Hypot(float64(g.xs[a]-g.xs[b]), float64(g.ys[a]-g.ys[b])) / g.ppm
+	return math.Hypot(float64(g.xs[a]-g.xs[b]), float64(g.ys[a]-g.ys[b])) / ppm((g.ys[a]+g.ys[b])/2)
+}
+
+// withCoarse makes a graph use overview tiles except near the given
+// positions, and near closures, where there must be back roads to go around.
+func (g *routeGraph) withCoarse(load func(x, y int) []roadLine, near [][2]float64, closed []RouteClosure) *routeGraph {
+	g.coarse, g.near, g.used, g.ports = load, map[uint32]bool{}, map[uint32]bool{}, map[uint64][]routePort{}
+	mark := func(lat, lon, meters float64) {
+		p := routeUnits(lat, lon)
+		r := int32((meters + (localKM+3)*1000) * ppm(p.y))
+		for cx := (p.x - r) / coarseSize; cx <= (p.x+r)/coarseSize; cx++ {
+			for cy := (p.y - r) / coarseSize; cy <= (p.y+r)/coarseSize; cy++ {
+				g.near[coarseKey(int(cx), int(cy))] = true
+			}
+		}
+	}
+	for _, p := range near {
+		mark(p[0], p[1], 0)
+	}
+	for _, c := range closed {
+		mark(c.Lat, c.Lon, c.Meters)
+	}
+	return g
+}
+
+func coarseKey(x, y int) uint32 { return 1<<31 | uint32(x)<<16 | uint32(y) }
+
+// detailed says whether the detailed tiles are used at a position, reading the
+// overview tile there when they aren't. An overview tile with no roads at all,
+// as in back country with only small roads, is filled in with detail instead.
+func (g *routeGraph) detailed(x, y int32) bool {
+	if g.coarse == nil || x < 0 || y < 0 {
+		return true
+	}
+	cx, cy := int(x/coarseSize), int(y/coarseSize)
+	key := coarseKey(cx, cy)
+	if g.near[key] {
+		return true
+	}
+	if used, ok := g.used[key]; ok {
+		return !used
+	}
+	lines := g.coarse(cx, cy)
+	g.used[key] = len(lines) > 0
+	if len(lines) == 0 {
+		return true
+	}
+	g.tiles[key] = true
+	g.addLines(lines, true, int32(cx)*coarseSize, int32(cy)*coarseSize)
+	return false
+}
+
+// ensureAt reads whichever tile holds a position.
+func (g *routeGraph) ensureAt(x, y int32) {
+	if g.detailed(x, y) {
+		g.ensure(int(x)/routeExtent, int(y)/routeExtent)
+	}
 }
 
 func (g *routeGraph) ensure(tx, ty int) {
@@ -527,6 +800,11 @@ func (g *routeGraph) ensure(tx, ty int) {
 	g.tiles[key] = true
 	lines := g.load(tx, ty)
 	g.lines[key] = lines
+	g.addLines(lines, false, int32(tx)*routeExtent, int32(ty)*routeExtent)
+}
+
+// addLines joins a tile's lines into the graph. ox and oy are the tile's corner.
+func (g *routeGraph) addLines(lines []roadLine, coarse bool, ox, oy int32) {
 	for i := range lines {
 		l := &lines[i]
 		name, ok := g.byName[l.name]
@@ -542,7 +820,11 @@ func (g *routeGraph) ensure(tx, ty int) {
 		if l.noCar {
 			flags |= 2
 		}
-		prev := g.node(l.pts[0])
+		if coarse {
+			flags |= 8
+		}
+		first := g.node(l.pts[0])
+		prev := first
 		for _, p := range l.pts[1:] {
 			n := g.node(p)
 			if n != prev {
@@ -558,24 +840,76 @@ func (g *routeGraph) ensure(tx, ty int) {
 				prev = n
 			}
 		}
+		if g.ports != nil {
+			g.port(first, l.pts[0], l.class, name, coarse, ox, oy)
+			g.port(prev, l.pts[len(l.pts)-1], l.class, name, coarse, ox, oy)
+		}
+	}
+}
+
+// port joins a line ending on the edge of an overview tile to the same road
+// in the tile across it. Each tile simplifies its lines on its own, so the
+// same road can cross the edge some way apart in the two: ends of the same
+// class close together along the edge are taken to meet. Detailed tiles meet
+// each other exactly and need none of this. p is where the line ends, which
+// the node it joins may be a few units from; ox and oy are its tile's corner.
+func (g *routeGraph) port(n int32, p routePt, class uint8, name int32, coarse bool, ox, oy int32) {
+	for axis, v := range [2]int32{p.x, p.y} {
+		if v%coarseSize != 0 {
+			continue
+		}
+		at, side := p.y, v == [2]int32{ox, oy}[axis] // side: the line's tile is after the edge
+		if axis == 1 {
+			at = p.x
+		}
+		key := func(b int32) uint64 { return uint64(axis)<<62 | uint64(uint32(v/coarseSize))<<32 | uint64(uint32(b)) }
+		b := at / portBucket
+		for d := int32(-1); d <= 1; d++ {
+			for _, o := range g.ports[key(b+d)] {
+				if (!o.coarse && !coarse) || o.side == side || o.class != class || o.n == n || abs(int(o.at-at)) > portReach {
+					continue
+				}
+				m := float32(g.dist(n, o.n))
+				g.adj[n] = append(g.adj[n], routeEdge{o.n, m, class, 0, name})
+				g.adj[o.n] = append(g.adj[o.n], routeEdge{n, m, class, 0, o.name})
+			}
+		}
+		g.ports[key(b)] = append(g.ports[key(b)], routePort{n, at, class, name, coarse, side})
 	}
 }
 
 func (g *routeGraph) ensureAround(n int32) {
-	x, y := int(g.xs[n]), int(g.ys[n])
-	tx, ty := x/routeExtent, y/routeExtent
-	g.ensure(tx, ty)
-	if x%routeExtent <= 6 {
-		g.ensure(tx-1, ty)
+	x, y := g.xs[n], g.ys[n]
+	g.ensureAt(x, y)
+	const e = 6
+	if x%routeExtent <= e {
+		g.ensureAt(x-e-1, y)
 	}
-	if x%routeExtent >= routeExtent-6 {
-		g.ensure(tx+1, ty)
+	if x%routeExtent >= routeExtent-e {
+		g.ensureAt(x+e+1, y)
 	}
-	if y%routeExtent <= 6 {
-		g.ensure(tx, ty-1)
+	if y%routeExtent <= e {
+		g.ensureAt(x, y-e-1)
 	}
-	if y%routeExtent >= routeExtent-6 {
-		g.ensure(tx, ty+1)
+	if y%routeExtent >= routeExtent-e {
+		g.ensureAt(x, y+e+1)
+	}
+	if g.coarse == nil {
+		return
+	}
+	// On the edge of an overview tile, the same road across it may be drawn a
+	// little way along the edge, in the next detailed tile.
+	if cx := x % coarseSize; cx <= e || cx >= coarseSize-e {
+		for _, dx := range []int32{-e - 1, e + 1} {
+			g.ensureAt(x+dx, y-portReach)
+			g.ensureAt(x+dx, y+portReach)
+		}
+	}
+	if cy := y % coarseSize; cy <= e || cy >= coarseSize-e {
+		for _, dy := range []int32{-e - 1, e + 1} {
+			g.ensureAt(x-portReach, y+dy)
+			g.ensureAt(x+portReach, y+dy)
+		}
 	}
 }
 
@@ -622,7 +956,7 @@ func (g *routeGraph) snap(p routePt, m *routeMode, limit float64) (*routeSnap, b
 	if best == math.MaxInt64 {
 		return nil, false
 	}
-	out.meters = math.Sqrt(float64(best)) / g.ppm
+	out.meters = math.Sqrt(float64(best)) / ppm(p.y)
 	if out.meters > limit {
 		return nil, false
 	}
@@ -654,8 +988,92 @@ type routeStep struct {
 	edge routeEdge
 }
 
-// search connects two snapped positions.
-func (g *routeGraph) search(ctx context.Context, a, b *routeSnap, m *routeMode, deadline time.Time) ([]routePt, []routeEdge, error) {
+// RouteClosure is a road or area someone marked closed: routes keep out of
+// the circle.
+type RouteClosure struct {
+	Lat    float64 `json:"lat"`
+	Lon    float64 `json:"lon"`
+	Meters float64 `json:"meters"`
+}
+
+// routeClosed is a closure in map units, for one leg.
+type routeClosed struct {
+	p      routePt
+	r      float64
+	inside bool // the leg starts or ends in it, so it slows the way rather than blocking it
+	hit    bool // the search met it
+}
+
+// closedFor readies the closures for a leg between two snapped positions.
+func (g *routeGraph) closedFor(list []RouteClosure, ends ...routePt) []routeClosed {
+	var out []routeClosed
+	for _, c := range list {
+		p := routeUnits(c.Lat, c.Lon)
+		x := routeClosed{p: p, r: max(c.Meters, 1) * ppm(p.y)}
+		for _, e := range ends {
+			if math.Hypot(float64(e.x-x.p.x), float64(e.y-x.p.y)) <= x.r {
+				x.inside = true
+			}
+		}
+		out = append(out, x)
+	}
+	return out
+}
+
+// closedOn says whether an edge passes through a closure: blocked, or for one
+// the leg starts or ends in, how much slower it is.
+func (g *routeGraph) closedOn(from int32, e *routeEdge, closed []routeClosed) (blocked bool, cost float64) {
+	cost = 1
+	a, b := routePt{g.xs[from], g.ys[from]}, routePt{g.xs[e.to], g.ys[e.to]}
+	for i := range closed {
+		c := &closed[i]
+		r := c.r
+		if e.flags&8 != 0 {
+			r += coarseSlack
+		}
+		ri := int32(r) + 1
+		if min(a.x, b.x) > c.p.x+ri || max(a.x, b.x) < c.p.x-ri || min(a.y, b.y) > c.p.y+ri || max(a.y, b.y) < c.p.y-ri {
+			continue
+		}
+		if d, _ := pointSeg(c.p, a, b); float64(d) > r*r {
+			continue
+		}
+		c.hit = true
+		if !c.inside {
+			return true, 0
+		}
+		cost = insideCost
+	}
+	return false, cost
+}
+
+// localFor gives the circles a long leg uses every road in: around its ends,
+// and around closures, so there are back roads to go around them by.
+func (g *routeGraph) localFor(closed []routeClosed, ends ...routePt) []routeClosed {
+	var out []routeClosed
+	for _, p := range ends {
+		out = append(out, routeClosed{p: p, r: localKM * 1000 * ppm(p.y)})
+	}
+	for _, c := range closed {
+		out = append(out, routeClosed{p: c.p, r: localKM*1000*ppm(c.p.y) + c.r})
+	}
+	return out
+}
+
+func within(p routePt, circles []routeClosed) bool {
+	for _, c := range circles {
+		dx, dy := float64(p.x-c.p.x), float64(p.y-c.p.y)
+		if dx*dx+dy*dy <= c.r*c.r {
+			return true
+		}
+	}
+	return false
+}
+
+// search connects two snapped positions, keeping out of closures. With local
+// circles, minor roads are used only inside them, as people drive: streets at
+// the ends, main roads between.
+func (g *routeGraph) search(ctx context.Context, a, b *routeSnap, m *routeMode, deadline time.Time, closed, local []routeClosed) ([]routePt, []routeEdge, error) {
 	start := g.tempNode(a, m)
 	goal := g.tempNode(b, m)
 	best := map[int32]float64{start: 0}
@@ -691,12 +1109,21 @@ func (g *routeGraph) search(ctx context.Context, a, b *routeSnap, m *routeMode, 
 			}
 		}
 		g.ensureAround(n)
+		mainOnly := local != nil && !within(routePt{g.xs[n], g.ys[n]}, local)
 		for i := range g.adj[n] {
 			e := &g.adj[n][i]
-			if !m.allows(e) || done[e.to] {
+			if !m.allows(e) || done[e.to] || (mainOnly && e.class > rcTertiary) {
 				continue
 			}
-			c := best[n] + float64(e.meters)/m.speed[e.class]
+			slow := 1.0
+			if len(closed) > 0 {
+				blocked, k := g.closedOn(n, e, closed)
+				if blocked {
+					continue
+				}
+				slow = k
+			}
+			c := best[n] + float64(e.meters)/m.speed[e.class]*slow
 			if old, ok := best[e.to]; !ok || c < old {
 				best[e.to] = c
 				prev[e.to] = routeStep{n, *e}
@@ -740,7 +1167,10 @@ type RouteResult struct {
 	Meters  float64      `json:"meters"`
 	Minutes float64      `json:"minutes"`
 	Parts   []RoutePart  `json:"parts,omitempty"`
-	Gaps    []int        `json:"gaps,omitempty"` // legs joined by a straight line
+	Gaps    []int        `json:"gaps,omitempty"`    // legs joined by a straight line
+	Blocked []int        `json:"blocked,omitempty"` // of those, legs where closures left no way
+	Avoided int          `json:"avoided,omitempty"` // closures the way had to go around
+	Inside  int          `json:"inside,omitempty"`  // closed areas the route starts or ends in, and so passes through
 	Millis  int          `json:"millis"`
 }
 
@@ -803,17 +1233,19 @@ func (m *Manager) routeArchive(book string) *zim.Archive {
 	return nil
 }
 
-func (m *Manager) tileLoader(book string, z *zim.Archive) func(x, y int) []roadLine {
+// tileLoader reads the roads of a map's tiles at a zoom: the detailed ones, or
+// the overview ones, which come back in the detailed tiles' units.
+func (m *Manager) tileLoader(book string, z *zim.Archive, zoom int) func(x, y int) []roadLine {
 	return func(x, y int) []roadLine {
-		if x < 0 || y < 0 || x >= 1<<routeZoom || y >= 1<<routeZoom {
+		if x < 0 || y < 0 || x >= 1<<zoom || y >= 1<<zoom {
 			return nil
 		}
-		key := fmt.Sprint(book, "/", x, "/", y)
+		key := fmt.Sprint(book, "/", zoom, "/", x, "/", y)
 		if l, ok := m.roads.get(key); ok {
 			return slices.Clone(l)
 		}
 		var lines []roadLine
-		if e, err := z.Find('C', fmt.Sprintf("tiles/%d/%d/%d.pbf", routeZoom, x, y)); err == nil && e != nil {
+		if e, err := z.Find('C', fmt.Sprintf("tiles/%d/%d/%d.pbf", zoom, x, y)); err == nil && e != nil {
 			if r, err := z.Resolve(e); err == nil {
 				if b, err := z.Content(r); err == nil {
 					func() {
@@ -822,7 +1254,11 @@ func (m *Manager) tileLoader(book string, z *zim.Archive) func(x, y int) []roadL
 								lines = nil
 							}
 						}()
-						lines = tileRoads(b, x, y)
+						if zoom == routeZoom {
+							lines = tileRoads(b, x, y)
+						} else {
+							lines = overviewRoads(b, x, y, zoom)
+						}
 					}()
 				}
 			}
@@ -839,7 +1275,7 @@ func (m *Manager) SnapToRoad(book, mode string, lat, lon float64) (*SnapResult, 
 	if md == nil || z == nil {
 		return nil, errors.New("this map can't be used for routes yet")
 	}
-	g := newRouteGraph(m.tileLoader(book, z), lat)
+	g := newRouteGraph(m.tileLoader(book, z, routeZoom))
 	s, ok := g.snap(routeUnits(lat, lon), md, maxSnapM)
 	if !ok {
 		return &SnapResult{Lat: lat, Lon: lon}, nil
@@ -848,9 +1284,10 @@ func (m *Manager) SnapToRoad(book, mode string, lat, lon float64) (*SnapResult, 
 	return &SnapResult{p[0], p[1], math.Round(s.meters), s.name, true}, nil
 }
 
-// Route finds a way through a list of positions. A leg that can't be connected
-// is drawn straight and reported, so a path is never silently wrong.
-func (m *Manager) Route(ctx context.Context, book, mode string, stops [][2]float64) (*RouteResult, error) {
+// Route finds a way through a list of positions, keeping out of closures. A leg
+// that can't be connected is drawn straight and reported, so a path is never
+// silently wrong.
+func (m *Manager) Route(ctx context.Context, book, mode string, stops [][2]float64, closed []RouteClosure) (*RouteResult, error) {
 	start := time.Now()
 	md := routeModes[mode]
 	if md == nil {
@@ -863,7 +1300,9 @@ func (m *Manager) Route(ctx context.Context, book, mode string, stops [][2]float
 	if z == nil {
 		return nil, errors.New("this map can't be used for routes yet")
 	}
-	g := newRouteGraph(m.tileLoader(book, z), stops[0][0])
+	load := m.tileLoader(book, z, routeZoom)
+	detail := newRouteGraph(load)
+	var main *routeGraph // built when a leg is long enough to need it
 	deadline := start.Add(routeBudget)
 	out := &RouteResult{}
 	add := func(p [2]float64) {
@@ -894,22 +1333,65 @@ func (m *Manager) Route(ctx context.Context, book, mode string, stops [][2]float
 	}
 	snaps := make([]*routeSnap, len(stops))
 	for i, s := range stops {
-		if x, ok := g.snap(routeUnits(s[0], s[1]), md, maxSnapM); ok {
+		if x, ok := detail.snap(routeUnits(s[0], s[1]), md, maxSnapM); ok {
 			snaps[i] = x
 		}
 	}
+	avoided, inside := map[int]bool{}, map[int]bool{}
 	for leg := 0; leg+1 < len(stops); leg++ {
 		a, b := snaps[leg], snaps[leg+1]
 		if a == nil || b == nil {
 			straight(leg)
 			continue
 		}
-		pts, edges, err := g.search(ctx, a, b, md, deadline)
+		ends := []routePt{a.p, b.p, routeUnits(stops[leg][0], stops[leg][1]), routeUnits(stops[leg+1][0], stops[leg+1][1])}
+		var pts []routePt
+		var edges []routeEdge
+		var cl []routeClosed
+		var err error
+		from := detail
+		km := distanceKM(stops[leg][0], stops[leg][1], stops[leg+1][0], stops[leg+1][1])
+		if km > mainKM && md.mainRoads {
+			if main == nil {
+				main = newRouteGraph(load).withCoarse(m.tileLoader(book, z, coarseZoom), stops, closed)
+			}
+			ma, ok1 := main.snap(a.p, md, maxSnapM)
+			mb, ok2 := main.snap(b.p, md, maxSnapM)
+			if ok1 && ok2 {
+				// Keep some time for every road, in case the only way
+				// out is a long back road.
+				until := deadline
+				if km < 400 {
+					until = time.Now().Add(time.Until(deadline) * 2 / 3)
+				}
+				cl = main.closedFor(closed, ends...)
+				pts, edges, err = main.search(ctx, ma, mb, md, until, cl, main.localFor(cl, a.p, b.p))
+				from = main
+			}
+		}
+		if from == main && pts == nil && ctx.Err() == nil && time.Now().Before(deadline) {
+			pts, edges, err, from = nil, nil, nil, detail
+		}
+		if from == detail {
+			cl = detail.closedFor(closed, ends...)
+			pts, edges, err = detail.search(ctx, a, b, md, deadline, cl, nil)
+		}
 		if err != nil {
 			return nil, err
 		}
+		blocked := false
+		for i, c := range cl {
+			if c.hit && c.inside {
+				inside[i] = true
+			} else if c.hit {
+				avoided[i], blocked = true, true
+			}
+		}
 		if pts == nil {
 			straight(leg)
+			if blocked {
+				out.Blocked = append(out.Blocked, leg)
+			}
 			continue
 		}
 		for _, p := range pts {
@@ -918,7 +1400,7 @@ func (m *Manager) Route(ctx context.Context, book, mode string, stops [][2]float
 		for i := range edges {
 			e := &edges[i]
 			out.Meters += float64(e.meters)
-			part(g.names[e.name], float64(e.meters))
+			part(from.names[e.name], float64(e.meters))
 			speed := md.travel
 			if speed == 0 {
 				speed = md.speed[e.class]
@@ -926,6 +1408,7 @@ func (m *Manager) Route(ctx context.Context, book, mode string, stops [][2]float
 			minutes += float64(e.meters) / 1000 / speed * 60
 		}
 	}
+	out.Avoided, out.Inside = len(avoided), len(inside)
 	out.Meters, out.Minutes = math.Round(out.Meters), math.Round(minutes)
 	for i := range out.Parts {
 		out.Parts[i].Meters = math.Round(out.Parts[i].Meters)
