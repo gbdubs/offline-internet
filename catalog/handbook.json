@@ -9,7 +9,7 @@
    "linkLabel": "Open the Library",
    "text": [
     "Ark is an offline library for Macs. It keeps useful parts of the internet on a drive or on the Mac itself, so they still work with no connection: Wikipedia, medical references, survival and repair guides, books, maps, programming documentation and a private AI assistant.",
-    "The bar across the top has Back and Forward, a search box, and icons for Search, Ask (the assistant), Learn (guided study paths), Library, Saved and Maps. Point at an icon to see its name. More, the ⋯ button, holds Get Content, Downloads, Copy to Drive, Phone, Workshop, Care & Updates, Help and About, along with light and dark appearance. When you read a page, its own buttons, such as Bookmark and Open in new window, appear in the top bar too. Press / or Command-K to jump to search.",
+    "The bar across the top has Back and Forward, a search box, and icons for Search, Ask (the assistant), Learn (guided study paths), Library, Saved and Maps. Point at an icon to see its name. More, the ⋯ button, holds Get Content, Storage, Downloads, Copy to Drive, Phone, Workshop, Care & Updates, Help and About, along with light and dark appearance. When you read a page, its own buttons, such as Bookmark and Open in new window, appear in the top bar too. Press / or Command-K to jump to search.",
     "Ark belongs to whoever has the copy. There is no account, administrator or online service behind it."
    ]
   },
@@ -83,6 +83,19 @@
     "Open Get Content and pick a preset or individual items, then download them. Ark shows what fits. Downloads need internet, can be paused and resumed, and are checked when they finish. Downloads shows the queue and how long is left.",
     "The presets are Pocket for a 64 GB drive, Standard for 256 GB and Complete for 1 TB. Everything in a preset can be added or removed individually.",
     "You can't add your own files through the interface yet, but you can edit Ark's catalog in the Workshop."
+   ]
+  },
+  {
+   "id": "storage",
+   "title": "Seeing what uses space",
+   "summary": "Storage shows how much each category and source takes on the drive and in the search index, and what removing one would cost.",
+   "keywords": "storage space size disk drive full free up prune remove delete large biggest pie chart donut breakdown category source index search index names duplicate included safe",
+   "link": "#/storage",
+   "linkLabel": "Open Storage",
+   "text": [
+    "Storage, under More, shows two rings: one by category and one by each source, in its category's color. Switch between Space on drive, Search index (what each source adds to the search index) and Names in search. Point at a slice to see its size and share; click a category to list only its sources, or a source to find it in the table.",
+    "The table lists every installed source with its size, its search index and how many names it adds, sorted by any column. Notes say what removing it would cost: Safe to remove when another installed source already contains it, Only source for readings in a guide when a guide would lose something to open, and The assistant's only model. Remove deletes it from the drive after saying what will be lost.",
+    "Get Content links here from its storage bar, and Care & Updates from its search index."
    ]
   },
   {

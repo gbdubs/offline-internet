@@ -298,6 +298,7 @@ func (s *Server) Handler() http.Handler {
 	api("POST /api/workshop/projects/{id}/{action}", s.apiWorkshopAction)
 	api("GET /api/find/peek", s.apiFindPeek)
 	api("GET /api/find/status", s.apiFindStatus)
+	api("GET /api/usage", s.apiUsage)
 	api("POST /api/find/rebuild", s.apiFindRebuild)
 	api("POST /api/find/settings", s.apiFindSettings)
 	api("GET /api/llm", s.apiLLM)

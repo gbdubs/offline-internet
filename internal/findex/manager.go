@@ -246,6 +246,34 @@ func (m *Manager) Status() Status {
 	return st
 }
 
+// ItemUsage is what one library item adds to the search index.
+type ItemUsage struct {
+	Bytes    int64 `json:"bytes"`
+	Docs     int   `json:"docs"`
+	Archives int   `json:"archives"`
+	Deep     bool  `json:"deep,omitempty"` // every archive has headings or streets
+}
+
+// Usage sums the ready indexes by library item, for seeing what search costs.
+func (m *Manager) Usage() map[string]ItemUsage {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	out := map[string]ItemUsage{}
+	for _, a := range m.indexes {
+		id := a.info.ItemID
+		if id == "" {
+			id = a.info.Book
+		}
+		u, seen := out[id]
+		u.Bytes += a.man.Bytes
+		u.Docs += a.man.Docs
+		u.Archives++
+		u.Deep = a.man.Deep && (u.Deep || !seen)
+		out[id] = u
+	}
+	return out
+}
+
 func (m *Manager) loop() {
 	defer m.wg.Done()
 	t := time.NewTicker(45 * time.Second)

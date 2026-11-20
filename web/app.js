@@ -66,7 +66,7 @@ function saveSelection() { localStorage.setItem("ark.selection", JSON.stringify(
 function catInfo(id) { return (state.catalog?.categories || []).find(c => c.id === id) || { id, title: id, icon: "folder" }; }
 
 // ---------- router ----------
-const routes = { "": home, ask, learn, library, maps, manage, downloads, copy, land, care, phone, saved, about, help, read, related, browse, workshop, search: home };
+const routes = { "": home, ask, learn, library, maps, manage, storage, downloads, copy, land, care, phone, saved, about, help, read, related, browse, workshop, search: home };
 let currentRoute = null;
 function parseHash() {
   const h = location.hash.replace(/^#\/?/, "");
@@ -1960,7 +1960,7 @@ function drawStorage() {
     <div class="meter" style="margin-top:10px"><div class="used" style="width:${pct(other)}"></div><div class="ark" style="width:${pct(ark)}"></div>
       <div class="dling" style="width:${pct(dl.promised)}"></div><div class="${fits ? "sel" : "over"}" style="width:${pct(Math.min(download, available))}"></div></div>
     <div class="legend"><span><i style="background:#9b978c"></i>Other files ${fmtBytes(other)}</span><span><i style="background:var(--accent)"></i>Ark content ${fmtBytes(ark)}</span>
-      ${dl.promised ? `<span><i class="dling"></i>Downloading ${fmtBytes(dl.promised)}</span>` : ""}<span><i style="background:#d99a2b"></i>To download ${fmtBytes(download)}</span></div>
+      ${dl.promised ? `<span><i class="dling"></i>Downloading ${fmtBytes(dl.promised)}</span>` : ""}<span><i style="background:#d99a2b"></i>To download ${fmtBytes(download)}</span>${ark ? `<span class="spacer"></span><a href="#/storage">See what's using space →</a>` : ""}</div>
     ${disk.maxFileSize ? `<div class="notice warn">This drive is formatted FAT32, which can't store files over 4 GB (Wikipedia and maps are bigger). Reformat it as exFAT in Disk Utility.</div>` : ""}`;
   const bar = $("#actionbar");
   const online = state.catalog.online;
@@ -2113,6 +2113,187 @@ function drawRateChart(points) {
     tip.hidden = false; tip.style.left = Math.min(cx + 12, W - 170) + "px";
   };
   table.innerHTML = `<table class="simple"><tr><th>Time</th><th>Network</th><th>Drive writes</th></tr>${points.slice(-30).reverse().map(p => `<tr><td>${esc(new Date(p.at * 1000).toLocaleTimeString())}</td><td>${fmtRate(p.net)}</td><td>${fmtRate(p.drive)}</td></tr>`).join("")}</table>`;
+}
+
+// ---------- Storage ----------
+// What each installed source costs, on the drive and in the search index: two
+// donuts (by category and by source) over a table to prune from.
+const usageView = { measure: "size", cat: "", safe: false, sort: "", data: null, colors: {} };
+const USAGE_MEASURES = [["size", "Space on drive"], ["index", "Search index"], ["docs", "Names in search"]];
+const usageVal = (u, m = usageView.measure) => Math.max(0, (m === "size" ? u.size : m === "index" ? u.indexBytes : u.indexDocs) || 0);
+const usageFmt = (n, m = usageView.measure) => m === "docs" ? `${n.toLocaleString()} names` : fmtBytes(n);
+const usagePct = (n, total) => !total || !n ? "0%" : n / total < .001 ? "<0.1%" : `${(100 * n / total).toFixed(n / total < .1 ? 1 : 0)}%`;
+const usageSafe = u => !u.required && (u.includedIn || []).length > 0;
+const usageCatOf = u => usageView.colors[u.category] ? u.category : "other"; // the key its category has in the donut
+function usageCatTitle(id) {
+  if (id === "other") return "Other categories";
+  return (usageView.data.categories || []).find(c => c.id === id)?.title || id;
+}
+// Categories by size for a measure. Past eight, the smallest share "Other".
+function usageCats(m = usageView.measure, raw = false) {
+  const by = {};
+  for (const u of usageView.data.items) {
+    const k = raw ? u.category : usageCatOf(u);
+    (by[k] ||= { id: k, value: 0, items: [] }).value += usageVal(u, m);
+    by[k].items.push(u);
+  }
+  return Object.values(by).sort((a, b) => (a.id === "other") - (b.id === "other") || b.value - a.value);
+}
+
+async function storage(params) {
+  const live = onScreen(); // see render()
+  await currentStatus();
+  if (!live()) return;
+  const data = await api("/api/usage");
+  if (!live()) return;
+  usageView.data = data;
+  usageView.cat = params.get("cat") || "";
+  if (USAGE_MEASURES.some(([k]) => k === params.get("m"))) usageView.measure = params.get("m");
+  // A category keeps its color whatever is measured: the seven largest on the
+  // drive have their own, and any more share gray as "Other".
+  const bySize = usageCats("size", true);
+  usageView.colors = Object.fromEntries(bySize.map((c, i) => [c.id, bySize.length <= 8 || i < 7 ? i + 1 : 0]));
+  const total = data.items.reduce((a, u) => a + u.size, 0), dup = data.items.filter(usageSafe).reduce((a, u) => a + u.size, 0);
+  const tile = (label, value, sub) => `<div class="card stat"><div class="small muted">${label}</div><div class="stat-v">${value}</div><div class="small muted">${sub}</div></div>`;
+  const ix = data.index || {};
+  main.innerHTML = `<div class="usage"><h1>Storage</h1>
+    <p class="muted">What each source takes on <b>${esc(state.status.name)}</b> and adds to search, so you can see what to remove.</p>
+    <div class="stats">${tile("Ark content", fmtBytes(total), `${data.items.length} source${data.items.length === 1 ? "" : "s"}`)}
+      ${tile("Search index", fmtBytes(ix.bytes), `${(ix.docs || 0).toLocaleString()} names · ${ix.ready || 0} of ${ix.archives || 0} collections ready`)}
+      ${tile("Free on this drive", fmtBytes(state.status.disk?.free), `of ${fmtBytes(state.status.disk?.total)}`)}
+      ${dup ? tile("Already inside other sources", fmtBytes(dup), `<button class="btn small" id="u-dup">Show what's safe to remove</button>`) : ""}</div>
+    <div class="row u-filters"><div class="tabs" id="u-measure" role="group" aria-label="Measure">${USAGE_MEASURES.map(([k, t]) => `<button class="chip" data-m="${k}">${t}</button>`).join("")}</div>
+      <span class="spacer"></span><span id="u-filter"></span><a class="btn small" href="#/manage">Get Content</a></div>
+    <div class="u-charts"><div class="card"><h3>By category</h3><div class="u-chart" id="u-cat"></div></div>
+      <div class="card"><h3>By source</h3><div class="u-chart" id="u-src"></div></div></div>
+    <div class="card" style="margin-top:12px"><div id="u-table"></div></div></div>`;
+  $("#u-measure").onclick = e => { const m = e.target.closest("[data-m]")?.dataset.m; if (m) { usageView.measure = m; usageView.sort = ""; drawUsage(); } };
+  if ($("#u-dup")) $("#u-dup").onclick = () => { usageView.safe = true; usageView.cat = ""; drawUsage(); $("#u-table").scrollIntoView({ behavior: "smooth", block: "start" }); };
+  drawUsage();
+}
+
+function drawUsage() {
+  const m = usageView.measure;
+  $$("#u-measure [data-m]").forEach(b => { b.classList.toggle("active", b.dataset.m === m); b.setAttribute("aria-pressed", b.dataset.m === m); });
+  const c = usageView.cat;
+  $("#u-filter").innerHTML = c || usageView.safe ? `<button class="chip active" id="u-clear">${esc(usageView.safe ? "Safe to remove" : usageCatTitle(c))} ${ic("x", "xs")}</button>` : "";
+  if ($("#u-clear")) $("#u-clear").onclick = () => { usageView.cat = ""; usageView.safe = false; drawUsage(); };
+  const cats = usageCats(), total = cats.reduce((a, x) => a + x.value, 0);
+  const catSlices = cats.filter(x => x.value > 0).map(x => ({ c: x.id, k: "", label: usageCatTitle(x.id), value: x.value, color: usageView.colors[x.id] || 0 }));
+  // Sources follow the category ring's order. Slivers under half a percent
+  // join one "more" slice per category so the ring stays readable.
+  const srcSlices = [];
+  for (const x of cats) {
+    const items = x.items.filter(u => usageVal(u) > 0).sort((a, b) => usageVal(b) - usageVal(a));
+    const big = items.filter(u => usageVal(u) >= total * .005), rest = items.filter(u => usageVal(u) < total * .005);
+    for (const u of big) srcSlices.push({ c: x.id, k: u.id, label: u.title, value: usageVal(u), color: usageView.colors[x.id] || 0 });
+    if (rest.length) srcSlices.push({ c: x.id, k: "more:" + x.id, label: `${rest.length} smaller in ${usageCatTitle(x.id)}`, value: rest.reduce((a, u) => a + usageVal(u), 0), color: usageView.colors[x.id] || 0 });
+  }
+  const none = total ? "" : `<p class="muted small" style="padding:24px 0">${m === "size" ? "Nothing is installed yet." : "The search index is still being built, or nothing installed is searchable."}</p>`;
+  $("#u-cat").innerHTML = none || usageDonut(catSlices, total, "All categories") + `<div class="u-legend">${catSlices.map(s => `<button data-c="${esc(s.c)}"><i class="sw" style="background:var(--cat-${s.color})"></i><span title="${esc(s.label)}">${esc(s.label)}</span><span class="v">${usageFmt(s.value)} · ${usagePct(s.value, total)}</span></button>`).join("")}</div>`;
+  const safeIds = new Set(usageView.data.items.filter(usageSafe).map(u => u.id));
+  const safeCats = new Set(usageView.data.items.filter(usageSafe).map(usageCatOf));
+  const top = srcSlices.filter(s => !s.k.startsWith("more:") && (!c || s.c === c) && (!usageView.safe || safeIds.has(s.k))).sort((a, b) => b.value - a.value).slice(0, 6);
+  $("#u-src").innerHTML = none || usageDonut(srcSlices, total, "All sources") + `<div class="u-legend">${top.map(s => `<button data-k="${esc(s.k)}" data-c="${esc(s.c)}"><i class="sw" style="background:var(--cat-${s.color})"></i><span title="${esc(s.label)}">${esc(s.label)}</span><span class="v">${usageFmt(s.value)} · ${usagePct(s.value, total)}</span></button>`).join("")}
+    <span class="small muted" style="padding:4px 6px">Each source wears its category's color. All ${usageView.data.items.length} are in the table below.</span></div>`;
+  const slices = { cat: catSlices, src: srcSlices };
+  const highlight = (hc, hk) => {
+    for (const [id, list] of [["#u-cat", slices.cat], ["#u-src", slices.src]]) {
+      const box = $(id); if (!box || none) continue;
+      const safeOnly = !hk && !hc && usageView.safe;
+      $$("path[data-c]", box).forEach(p => p.classList.toggle("dim", hk ? p.dataset.k !== hk : safeOnly ? !(p.dataset.k ? safeIds.has(p.dataset.k) : safeCats.has(p.dataset.c)) : !!hc && p.dataset.c !== hc));
+      $$(".u-legend button", box).forEach(b => b.classList.toggle("on", hk ? b.dataset.k === hk : !!hc && b.dataset.c === hc && !b.dataset.k));
+      const s = hk && id === "#u-src" ? list.find(x => x.k === hk) : hc ? { label: usageCatTitle(hc), value: list.filter(x => x.c === hc).reduce((a, x) => a + x.value, 0) } : null;
+      $(".dn-c", box).innerHTML = s ? `<b>${usageFmt(s.value)}</b><span>${usagePct(s.value, total)}</span><span class="muted">${esc(s.label)}</span>` : `<b>${usageFmt(total)}</b><span class="muted">${id === "#u-cat" ? "All categories" : "All sources"}</span>`;
+    }
+  };
+  const rest = () => highlight(usageView.cat, "");
+  for (const id of ["#u-cat", "#u-src"]) {
+    const box = $(id);
+    box.onpointerover = e => { const t = e.target.closest("[data-c]"); if (t) highlight(t.dataset.c, t.dataset.k || ""); };
+    box.onpointerleave = rest;
+    box.onfocusin = box.onpointerover;
+    box.onclick = e => {
+      const t = e.target.closest("[data-c]"); if (!t) return;
+      const k = t.dataset.k || "";
+      if (k && !k.startsWith("more:")) {
+        if (!$(`#u-table tr[data-id="${CSS.escape(k)}"]`)) { usageView.cat = ""; usageView.safe = false; drawUsage(); }
+        const r = $(`#u-table tr[data-id="${CSS.escape(k)}"]`);
+        r?.scrollIntoView({ behavior: "smooth", block: "center" }); r?.classList.add("hl"); setTimeout(() => r?.classList.remove("hl"), 1600);
+        return;
+      }
+      usageView.cat = usageView.cat === t.dataset.c ? "" : t.dataset.c; usageView.safe = false;
+      drawUsage();
+    };
+  }
+  rest();
+  drawUsageTable(total);
+}
+
+// One donut: slices clockwise from the top, 2px of surface between them.
+function usageDonut(slices, total, name) {
+  const C = 100, R1 = 96, R0 = 60, pt = (r, a) => `${(C + r * Math.sin(a)).toFixed(2)} ${(C - r * Math.cos(a)).toFixed(2)}`;
+  let a = 0;
+  const paths = slices.map(s => {
+    const a0 = a, a1 = a + Math.min(2 * Math.PI - 1e-4, 2 * Math.PI * s.value / total); a += 2 * Math.PI * s.value / total;
+    const big = a1 - a0 > Math.PI ? 1 : 0;
+    return `<path data-c="${esc(s.c)}" ${s.k ? `data-k="${esc(s.k)}"` : ""} tabindex="0" fill="var(--cat-${s.color})" d="M${pt(R1, a0)}A${R1} ${R1} 0 ${big} 1 ${pt(R1, a1)}L${pt(R0, a1)}A${R0} ${R0} 0 ${big} 0 ${pt(R0, a0)}Z"><title>${esc(s.label)}: ${usageFmt(s.value)} (${usagePct(s.value, total)})</title></path>`;
+  }).join("");
+  return `<div class="dn"><svg viewBox="0 0 200 200" role="img" aria-label="${esc(name)}: ${usageFmt(total)}">${paths}</svg><div class="dn-c"></div></div>`;
+}
+
+function drawUsageTable(total) {
+  const m = usageView.measure, sort = usageView.sort || m;
+  const items = usageView.data.items.filter(u => (!usageView.cat || usageCatOf(u) === usageView.cat) && (!usageView.safe || usageSafe(u)));
+  const key = { size: u => u.size, index: u => u.indexBytes, docs: u => u.indexDocs };
+  items.sort(sort === "title" ? (a, b) => a.title.localeCompare(b.title) : (a, b) => key[sort](b) - key[sort](a));
+  const sum = items.reduce((a, u) => a + usageVal(u), 0);
+  const searchable = u => u.kind === "zim" || u.kind === "places";
+  const head = (k, t, cls = "") => `<th class="${cls}"><button data-sort="${k}" ${sort === k ? `aria-sort="${k === "title" ? "ascending" : "descending"}" class="on"` : ""}>${t}${sort === k ? `<span class="sort-dir ${k === "title" ? "up" : ""}">${ic("chevron", "xs")}</span>` : ""}</button></th>`;
+  $("#u-table").innerHTML = `<div class="row"><b>${items.length} source${items.length === 1 ? "" : "s"}${usageView.cat ? ` in ${esc(usageCatTitle(usageView.cat))}` : usageView.safe ? " already inside others" : ""}</b>
+      <span class="muted small">${usageFmt(sum)}${total && sum !== total ? ` · ${usagePct(sum, total)} of the total` : ""}</span></div>
+    <div class="table-wide"><table class="simple usage-t"><thead><tr>${head("title", "Source")}<th>Category</th>${head("size", "On drive", "num")}${head("index", "Search index", "num")}${head("docs", "Names", "num")}<th></th></tr></thead><tbody>
+    ${items.map(u => `<tr data-id="${esc(u.id)}"><td><div class="row" style="gap:8px;flex-wrap:nowrap"><i class="sw" style="background:var(--cat-${usageView.colors[usageCatOf(u)] || 0})"></i><b>${esc(u.title)}</b></div><div class="u-notes">${usageNotes(u)}</div></td>
+      <td class="muted">${esc(usageCatTitle(u.category))}</td>
+      <td class="num">${fmtBytes(u.size)}${m === "size" ? `<div class="small muted">${usagePct(u.size, total)}</div>` : ""}</td>
+      <td class="num">${searchable(u) ? (u.indexBytes ? fmtBytes(u.indexBytes) : `<span class="muted">Not yet</span>`) : `<span class="muted">—</span>`}${m === "index" && u.indexBytes ? `<div class="small muted">${usagePct(u.indexBytes, total)}</div>` : ""}</td>
+      <td class="num">${u.indexDocs ? u.indexDocs.toLocaleString() : `<span class="muted">—</span>`}${m === "docs" && u.indexDocs ? `<div class="small muted">${usagePct(u.indexDocs, total)}</div>` : ""}</td>
+      <td class="num">${u.required ? "" : `<button class="btn small danger" data-remove="${esc(u.id)}">Remove</button>`}</td></tr>`).join("") || `<tr><td colspan="6" class="muted">Nothing here.</td></tr>`}</tbody></table></div>`;
+  $("#u-table").onclick = async e => {
+    const s = e.target.closest("[data-sort]")?.dataset.sort;
+    if (s) { usageView.sort = s; return drawUsageTable(total); }
+    const id = e.target.dataset.remove; if (!id) return;
+    const u = usageView.data.items.find(x => x.id === id);
+    const loses = [
+      (u.includedIn || []).length ? `Its content stays available in ${esc(u.includedIn.join(", "))}.` : "",
+      (u.includes || []).length ? `It also holds ${esc(u.includes.join(", "))}, which you have separately.` : "",
+      (u.onlyFor || []).length ? `<b>Some readings in ${esc(u.onlyFor.join(", "))} will have nothing to open.</b>` : "",
+      u.onlyModel ? `<b>The assistant will have no model until you add one.</b>` : "",
+      u.indexBytes ? `Its ${u.indexDocs.toLocaleString()} names leave search, freeing ${fmtBytes(u.indexBytes)} more.` : "",
+    ].filter(Boolean).map(x => `<p>${x}</p>`).join("");
+    if (!(await modal({ title: `Remove ${u.title}?`, body: `<p>This deletes ${fmtBytes(u.size)} from this drive. You'll need internet, or another Ark, to get it back.</p>${loses}`, ok: "Remove", danger: true }))) return;
+    try {
+      await api("/api/remove", { id });
+      state.selection.delete(id); saveSelection();
+      toast(`Removed ${u.title}`);
+      await loadStatus();
+      const p = new URLSearchParams(usageView.cat ? { cat: usageView.cat } : {});
+      await storage(p);
+    } catch (err) { toast(err.message, 5000); }
+  };
+}
+
+// What removing a source would cost, or that it wouldn't.
+function usageNotes(u) {
+  const list = xs => esc(xs.slice(0, 3).join(", ") + (xs.length > 3 ? ` and ${xs.length - 3} more` : ""));
+  return [
+    u.required ? `<span class="pill">Needed by Ark</span>` : "",
+    (u.includedIn || []).length && !u.required ? `<span class="pill ok">${ic("check", "xs")}Also inside ${list(u.includedIn)}: safe to remove</span>` : "",
+    (u.includes || []).length ? `<span class="pill">Contains ${list(u.includes)}</span>` : "",
+    (u.onlyFor || []).length ? `<span class="pill warn">${ic("alert", "xs")}Only source for readings in ${list(u.onlyFor)}</span>`
+      : (u.guides || []).length ? `<span class="pill">Used by ${u.guides.length} guide${u.guides.length === 1 ? "" : "s"}, also covered elsewhere</span>` : "",
+    u.onlyModel ? `<span class="pill warn">${ic("alert", "xs")}The assistant's only model</span>` : "",
+  ].join("");
 }
 
 // ---------- Copy to drive ----------
@@ -2605,7 +2786,7 @@ async function drawSearchIndex() {
   if (!x || !$("#cindex")) return;
   const line = x.building ? `${x.stage === "Streets" ? "Adding street names" : x.stage === "Headings" ? "Adding section headings" : "Indexing names"} in ${esc(x.building)} (${Math.round(x.progress * 100)}%)` : x.paused ? esc(x.paused) : x.ready >= x.archives ? "Up to date" : "Waiting to continue";
   const html = `<div class="card stack"><div class="row"><div><b>${x.ready} of ${x.archives} collections ready</b>
-    <div class="small muted">${x.docs.toLocaleString()} names in ${fmtBytes(x.bytes)} · ${x.deep} with headings or streets · ${line}</div>${(x.failed || []).length ? `<div class="small" style="color:var(--danger)">Couldn't index: ${x.failed.map(esc).join(", ")}</div>` : ""}</div><span class="spacer"></span><button class="btn small" id="ix-rebuild">Rebuild</button></div>
+    <div class="small muted">${x.docs.toLocaleString()} names in ${fmtBytes(x.bytes)} · ${x.deep} with headings or streets · ${line}</div>${(x.failed || []).length ? `<div class="small" style="color:var(--danger)">Couldn't index: ${x.failed.map(esc).join(", ")}</div>` : ""}</div><span class="spacer"></span><a class="btn small" href="#/storage?m=index">Size by source</a><button class="btn small" id="ix-rebuild">Rebuild</button></div>
     <label class="check"><input type="checkbox" id="ix-deep" ${deep ? "checked" : ""}><span>Include section headings and street names. This reads whole archives once, when no downloads are running, and adds a little to the index.</span></label></div>`;
   if (box.dataset.h === html) return;
   box.dataset.h = html; box.innerHTML = html;
