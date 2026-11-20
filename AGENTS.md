@@ -17,12 +17,14 @@ affected until its owner chooses to use this copy.
 | `web/resize.js` | Resizable regions: mark an element `data-resize="right"` (or left, top, bottom) with a `data-resize-key`; wrap scrolling lists in `.rz-box` |
 | `web/inspect.js` | Copy Element Path: right-click (Option-right-click in a browser or on a map) copies where an element is, for asking for changes |
 | `web/links.js` | Links to the web: opened in Ark when an archive has the page (`/api/links/resolve`, `internal/findex/links.go`), otherwise marked and confirmed before leaving |
+| `web/speech.js` | Reading aloud (`arkSpeech.readDocument`, `readElement`) and dictation (`arkSpeech.dictateInto`) |
 | `web/icons.svg` | The only icons. Use `ic("name")`; never add emoji. |
 | `internal/server/` | HTTP routes. They are registered in `server.go`. |
 | `internal/findex/` | Name search index |
 | `internal/library/` | What is installed, and Ark's saved state |
 | `internal/userdata/` | Bookmarks, history and conversations |
 | `internal/llm/` | The local AI assistant |
+| `internal/speech/` | Reading aloud and dictation: speech models run by sherpa-onnx, or the Mac's own voices |
 | `internal/terrain/` | Elevation: the `.dem` format, contour lines, profiles, and building it from downloaded tiles |
 | `catalog/` | Sources (`catalog.json`), guides (`guides.json`), crops, and `handbook.json`, which the Help screen and the assistant use to explain Ark |
 | `catalog/without-power/` | Without-power articles in Markdown, built into a ZIM by `ark articles` (`internal/articles`) when the app is built |

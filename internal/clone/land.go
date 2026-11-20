@@ -228,7 +228,7 @@ func MakeLandPlan(src, landed *library.Library, opts LandOptions) (*LandPlan, er
 
 func newLandItem(rec *library.Installed) *LandItem {
 	i := rec.Item
-	it := &LandItem{ID: rec.ID, Title: i.Title, Category: i.Category, Description: i.Description, Group: i.Group, Covers: i.Covers, isModel: i.Kind == catalog.KindModel}
+	it := &LandItem{ID: rec.ID, Title: i.Title, Category: i.Category, Description: i.Description, Group: i.Group, Covers: i.Covers, isModel: i.Kind == catalog.KindModel && i.Model != nil}
 	for _, t := range i.Tags {
 		it.Essential = it.Essential || t == "essential"
 	}

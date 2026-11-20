@@ -8,6 +8,18 @@ LLAMA_ARM64_SHA256=5e330dc75722e0623601352960af004a69b1f32009abf1375e0c4c7235cbe
 LLAMA_AMD64_SHA256=445008585f3a49dc34750cec1eb68fc467aa336f9f1877ce8cbb5b8372b18727
 KIWIX_ARM64_SHA256=5c64d43176627e558a117146b02ea36b7da2b0cd3a332cbff075cde05d9585f9
 KIWIX_AMD64_SHA256=ae341280e97ad5902e7a4282a24340eac7d7061c267661c0ef2a88a34547f247
+# sherpa-onnx runs the speech models. Stay on 1.13: 2.0 dropped espeak-ng, so
+# its voices silently skip numbers and words missing from their word lists.
+# 1.13.8 links ONNX Runtime 1.28.2, which sherpa-onnx's author built from source
+# on 2026-09-03 (github.com/csukuangfj/onnxruntime-libs). That is after 1.27.0,
+# which fixed crafted models reading files and memory through sparse
+# initializers (Phrack 73). Microsoft's onnxruntime repository went offline in
+# November 2026; when moving to a newer sherpa-onnx, check which ONNX Runtime it
+# uses and where that build came from. Ark only runs models whose checksums are
+# in catalog.json.
+SHERPA_VERSION=1.13.8
+SHERPA_ARM64_SHA256=d97d56f677168b0a35cf96e587f65e4f036fe5776e40476e4f84e3f47cd4d978
+SHERPA_AMD64_SHA256=74dccfe7e35c6d0cc63021d4e85e4c83d73d93a30de336f358046eb7f41f36d8
 KIWIX_ANDROID_VERSION=3.13.0
 KIWIX_ANDROID_SHA256=f713de3d1553d3bcad042c92d5e08825c35103ccedecd7cda07284a285801f87
 # Tools for the Workshop (Apple Silicon).

@@ -1,0 +1,162 @@
+{
+ "voices": {
+  "voice-kitten": [
+   {
+    "sid": 0,
+    "file": "voice-kitten-0.m4a"
+   },
+   {
+    "sid": 1,
+    "file": "voice-kitten-1.m4a"
+   },
+   {
+    "sid": 2,
+    "file": "voice-kitten-2.m4a"
+   },
+   {
+    "sid": 3,
+    "file": "voice-kitten-3.m4a"
+   },
+   {
+    "sid": 4,
+    "file": "voice-kitten-4.m4a"
+   },
+   {
+    "sid": 5,
+    "file": "voice-kitten-5.m4a"
+   },
+   {
+    "sid": 6,
+    "file": "voice-kitten-6.m4a"
+   },
+   {
+    "sid": 7,
+    "file": "voice-kitten-7.m4a"
+   }
+  ],
+  "voice-kokoro": [
+   {
+    "sid": 2,
+    "file": "voice-kokoro-2.m4a"
+   },
+   {
+    "sid": 3,
+    "file": "voice-kokoro-3.m4a"
+   },
+   {
+    "sid": 6,
+    "file": "voice-kokoro-6.m4a"
+   },
+   {
+    "sid": 9,
+    "file": "voice-kokoro-9.m4a"
+   },
+   {
+    "sid": 11,
+    "file": "voice-kokoro-11.m4a"
+   },
+   {
+    "sid": 14,
+    "file": "voice-kokoro-14.m4a"
+   },
+   {
+    "sid": 16,
+    "file": "voice-kokoro-16.m4a"
+   },
+   {
+    "sid": 18,
+    "file": "voice-kokoro-18.m4a"
+   },
+   {
+    "sid": 21,
+    "file": "voice-kokoro-21.m4a"
+   },
+   {
+    "sid": 22,
+    "file": "voice-kokoro-22.m4a"
+   },
+   {
+    "sid": 25,
+    "file": "voice-kokoro-25.m4a"
+   },
+   {
+    "sid": 26,
+    "file": "voice-kokoro-26.m4a"
+   },
+   {
+    "sid": 27,
+    "file": "voice-kokoro-27.m4a"
+   },
+   {
+    "sid": 28,
+    "file": "voice-kokoro-28.m4a"
+   },
+   {
+    "sid": 29,
+    "file": "voice-kokoro-29.m4a"
+   },
+   {
+    "sid": 30,
+    "file": "voice-kokoro-30.m4a"
+   },
+   {
+    "sid": 31,
+    "file": "voice-kokoro-31.m4a"
+   },
+   {
+    "sid": 33,
+    "file": "voice-kokoro-33.m4a"
+   },
+   {
+    "sid": 35,
+    "file": "voice-kokoro-35.m4a"
+   },
+   {
+    "sid": 36,
+    "file": "voice-kokoro-36.m4a"
+   },
+   {
+    "sid": 42,
+    "file": "voice-kokoro-42.m4a"
+   },
+   {
+    "sid": 43,
+    "file": "voice-kokoro-43.m4a"
+   }
+  ]
+ },
+ "clips": [
+  {
+   "file": "dictation-phone.m4a",
+   "label": "A phone-quality recording with a name in it",
+   "said": "Yet these thoughts affected Hester Prynne less with hope than apprehension."
+  },
+  {
+   "file": "dictation-long.m4a",
+   "label": "A long sentence read aloud",
+   "said": "God, as a direct consequence of the sin which man thus punished, had given her a lovely child, whose place was on that same dishonored bosom, to connect her parent forever with the race and descent of mortals, and to be finally a blessed soul in heaven."
+  }
+ ],
+ "wrote": {
+  "dictation-parakeet": [
+   {
+    "text": "Yet these thoughts affected Hester Prynn less with hope than apprehension.",
+    "seconds": 1.142
+   },
+   {
+    "text": "God, as a direct consequence of the sin which man thus punished, had given her a lovely child, whose place was on that same dishonored bosom to connect her parent for ever with the race and descent of mortals, and to be finally a blessed soul in heaven.",
+    "seconds": 1.714
+   }
+  ],
+  "dictation-whisper-base": [
+   {
+    "text": "Yet these thoughts affected Hester Prinn less with hope than apprehension.",
+    "seconds": 0.465
+   },
+   {
+    "text": "God as a direct consequence of the sin which man thus punished had given her a lovely child whose place was on that same dishonored bosom to connect her parent forever with the race and descent of mortals, and to be finally a blessed soul in heaven.",
+    "seconds": 0.853
+   }
+  ]
+ }
+}

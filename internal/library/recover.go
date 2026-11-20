@@ -2,6 +2,7 @@ package library
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -66,6 +67,15 @@ func (l *Library) Reconcile(cat *catalog.Catalog, snap *catalog.Snapshot) (added
 		var files []File
 		version, complete := it.Updated, len(it.Sources) > 0
 		for _, s := range it.Sources {
+			if s.Unpack != "" { // unpacked into the item's folder; the archive is gone
+				found := unpackedFiles(l, filepath.Join("content", "models", it.ID))
+				if len(found) == 0 {
+					complete = false
+					break
+				}
+				files = append(files, found...)
+				continue
+			}
 			var rel string
 			switch {
 			case s.Kiwix != "":
@@ -155,4 +165,20 @@ func adHocForFile(file string, snap *catalog.Snapshot) *catalog.Item {
 		}
 	}
 	return &catalog.Item{ID: "file:" + stem, Title: strings.ReplaceAll(stem, "_", " "), Category: "extra", Kind: catalog.KindZIM, License: "See archive metadata"}
+}
+
+// unpackedFiles lists the files under a folder of the library.
+func unpackedFiles(l *Library, rel string) []File {
+	var out []File
+	filepath.WalkDir(l.Path(rel), func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || strings.HasPrefix(d.Name(), "._") || strings.HasSuffix(d.Name(), ".tmp") {
+			return nil
+		}
+		if fi, err := d.Info(); err == nil {
+			r, _ := filepath.Rel(l.Dir, p)
+			out = append(out, File{Path: r, Size: fi.Size()})
+		}
+		return nil
+	})
+	return out
 }

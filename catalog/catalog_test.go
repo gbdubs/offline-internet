@@ -303,3 +303,40 @@ func TestFindHandbook(t *testing.T) {
 		}
 	}
 }
+
+func TestSpeechModelsWellFormed(t *testing.T) {
+	cat, _ := load(t)
+	engines := map[string]string{"kokoro": "tts", "kitten": "tts", "whisper": "stt", "nemo_transducer": "stt"}
+	n := map[string]int{}
+	for _, it := range cat.Items {
+		sp := it.Speech
+		if sp == nil {
+			continue
+		}
+		n[sp.Task]++
+		if it.Kind != KindModel || it.Model != nil || it.Category != "speech" {
+			t.Errorf("%s: speech models are kind model, in the speech category, without language-model details", it.ID)
+		}
+		if engines[sp.Engine] != sp.Task {
+			t.Errorf("%s: engine %q can't do %q", it.ID, sp.Engine, sp.Task)
+		}
+		if sp.Task == "tts" && len(sp.Voices) == 0 {
+			t.Errorf("%s: a voice model needs voices", it.ID)
+		}
+		seen := map[int]bool{}
+		for _, v := range sp.Voices {
+			if v.Name == "" || v.Lang == "" || seen[v.SID] {
+				t.Errorf("%s: voice %d needs a unique sid, a name and a language", it.ID, v.SID)
+			}
+			seen[v.SID] = true
+		}
+		for _, s := range it.Sources {
+			if s.Unpack != "tar.bz2" && s.Unpack != "tar.gz" {
+				t.Errorf("%s: speech models are archives to unpack", it.ID)
+			}
+		}
+	}
+	if n["tts"] == 0 || n["stt"] == 0 {
+		t.Errorf("want at least one voice and one dictation model, have %v", n)
+	}
+}

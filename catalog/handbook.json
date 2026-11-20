@@ -17,13 +17,14 @@
    "id": "how-it-works",
    "title": "How Ark works",
    "summary": "A small Mac app, a local server and offline archives, all on your own machine.",
-   "keywords": "how work works working built architecture made technology language written program code server runs running parts components kiwix llama go swift javascript zim gguf inside",
+   "keywords": "how work works working built architecture made technology language written program code server runs running parts components kiwix llama go swift javascript zim gguf inside sherpa speech voice dictation",
    "link": "#/about",
    "linkLabel": "See this Ark's details",
    "text": [
     "Ark.app is a small Mac window written in Swift. It starts Ark's server, which is written in Go and runs only on this computer. The interface is plain HTML, CSS and JavaScript shown in that window.",
     "Most content is stored as ZIM archives, which are compressed copies of websites. A bundled program called kiwix-serve reads them. Ark also builds its own small search index for names, headings and streets.",
     "The assistant is a language model running on this Mac through llama.cpp. It starts when you first ask something and unloads after 20 idle minutes. It searches the library, reads articles and cites what it used.",
+    "Reading aloud and dictation use two small programs from sherpa-onnx, which run a voice or dictation model once for each request and then exit. Without one, Ark reads aloud with the Mac's own voices.",
     "On the drive, Ark.app holds the program and the ark folder holds your library: ark/content for archives, documents and models, ark/index for search indexes, ark/user for history, bookmarks and conversations, and ark/workshop for your Workshop projects."
    ]
   },
@@ -176,13 +177,27 @@
    "id": "assistant",
    "title": "The AI assistant",
    "summary": "Ask runs a private model on this Mac and cites what it reads.",
-   "keywords": "assistant ask chat ai llm model models qwen gemma private memory photo image hallucinate wrong accurate conversation message box attach photo paperclip send resize height bigger taller",
+   "keywords": "assistant ask chat ai llm model models qwen gemma private memory photo image hallucinate wrong accurate conversation message box attach photo paperclip send resize height bigger taller microphone dictate speak listen",
    "link": "#/ask",
    "linkLabel": "Open Ask",
    "text": [
     "Ask uses a language model that runs entirely on this Mac. Nothing you type is sent anywhere. It searches your library, reads articles and cites them with numbers you can open. It can also look at photos.",
     "It can be wrong, so check its sources, especially for medical or safety decisions. Larger models are generally better but need more memory. Add them in Get Content while you have internet.",
-    "Type in the message box at the bottom and press Enter or the arrow button to send; Shift-Enter starts a new line. The paperclip attaches a photo, such as a plant, a rash or a part. The box grows as you type; drag its top edge to make it taller or shorter, and double-click that edge to go back to growing on its own."
+    "Type in the message box at the bottom and press Enter or the arrow button to send; Shift-Enter starts a new line. The paperclip attaches a photo, such as a plant, a rash or a part. The box grows as you type; drag its top edge to make it taller or shorter, and double-click that edge to go back to growing on its own. The microphone, when a dictation model is installed, lets you speak your question instead."
+   ]
+  },
+  {
+   "id": "speech",
+   "title": "Reading aloud and dictation",
+   "summary": "Ark can read pages and answers aloud, and type what you say, all on this Mac.",
+   "keywords": "read aloud listen hear speak speech voice voices tts text to speech dictate dictation dictating microphone mic talk say spoken blind eyes accessibility kokoro kitten whisper parakeet sherpa speed slower faster sample samples example examples compare hear",
+   "link": "#/about",
+   "linkLabel": "Choose a voice",
+   "text": [
+    "To hear an article, open it and press the speaker button in the top bar. Ark starts at the first paragraph on screen, or reads only the text you have selected, and marks each paragraph as it reads. Press the button again or Escape to stop; Space pauses and resumes. Answers in Ask have a Listen button, and Read answers aloud at the top of Ask reads each new answer when it finishes.",
+    "To speak instead of typing, press the microphone in the question box in Ask, or beside the search box on the home screen, talk, then press it again. Ark writes what you said where the cursor is; press Escape while speaking to cancel. A search you speak runs straight away. The first time, macOS asks whether Ark may use the microphone.",
+    "Everything runs on this Mac and nothing is sent anywhere. This Mac's own voices work with nothing added. For more natural voices and for dictation, add them under Get Content, in Voices & Dictation: Natural voices (Kokoro) in six languages, Quick voices (Kitten) in English for older Macs, Accurate dictation (Parakeet) in English and 24 other European languages, and Dictation in 99 languages (Whisper Base). Each has samples there: press a voice's name to hear it read the same passage, and see what each dictation model wrote from the same real recordings, with the words it got wrong marked.",
+    "Choose the voice, its speed and the dictation model under About, in Reading aloud and dictation. A phone connected by cable can listen and uses the same voice. Phone browsers don't allow the microphone on a page from another device, so dictation works only on the Mac."
    ]
   },
   {
@@ -269,7 +284,7 @@
    "linkLabel": "Open Phone",
    "text": [
     "iPhones, iPads and Android phones can all read this Ark by cable. Open Phone on the Mac, turn on Allow a phone connected by cable and connect the phone. On an iPhone or iPad, open Settings, then Personal Hotspot, and turn on Allow Others to Join. On Android, turn on USB tethering in Settings.",
-    "Ark then shows an address to type into the phone's web browser. The phone can search, read, use maps and ask the assistant while the Mac stays on and connected. Ark doesn't use Wi-Fi for this.",
+    "Ark then shows an address to type into the phone's web browser. The phone can search, read, use maps and ask the assistant, and listen to pages read aloud, while the Mac stays on and connected. Ark doesn't use Wi-Fi for this.",
     "An Android phone can also keep collections for use away from the Mac. An iPhone can't do this through Ark. Open Phone in Ark on the phone, install Kiwix, save collections, then open them from the Download folder in Kiwix. Maps and the assistant aren't included."
    ]
   },
