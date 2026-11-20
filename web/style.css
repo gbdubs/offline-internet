@@ -291,8 +291,6 @@ input:focus, textarea:focus, select:focus { border-color: var(--accent); box-sha
 
 /* Ask */
 .chat { display: flex; flex-direction: column; height: calc(100vh - var(--top-h) - 1px); }
-.chat-head { padding: 14px 24px; border-bottom: 1px solid var(--line); background: var(--panel); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-.chat-head select { width: auto; max-width: 340px; }
 .msgs { flex: 1; overflow-y: auto; padding: 20px 24px; }
 .msg { max-width: 780px; margin: 0 auto 18px; }
 .msg.user .bubble { background: var(--accent-2); border-radius: 14px; padding: 10px 14px; display: inline-block; max-width: 100%; white-space: pre-wrap; }
@@ -319,6 +317,11 @@ details.think summary { cursor: pointer; font-size: .82rem; color: var(--muted);
 .cbox textarea, .cbox textarea:focus { flex: none; border: 0; border-radius: 0; background: none; box-shadow: none; outline: 0; resize: none; padding: 8px 2px 4px; min-height: 30px; max-height: 240px; line-height: 1.45; }
 .cbox.rz-sized textarea { flex: 1; min-height: 0; max-height: none; }
 .cbox-bar { display: flex; align-items: center; gap: 6px; flex: none; }
+.cbox-model { width: auto; min-width: 0; max-width: 220px; flex: 0 1 auto; border: 0; background: none; color: var(--muted); font: inherit; font-size: .78rem; padding: 4px 6px; border-radius: 6px; cursor: pointer; text-overflow: ellipsis; }
+.cbox-model:hover, .cbox-model:focus-visible { background: var(--panel-2); color: var(--text); }
+.cbox .cbox-model:focus { box-shadow: none; }
+.chat-wrap.has-list .cbox-more { display: none; }
+@media (max-width: 760px) { .chat-wrap.has-list .cbox-more { display: inline-flex; } }
 .cbox-hint { flex: 1; min-width: 0; text-align: right; padding-right: 4px; font-size: .74rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cbox-btn, .cbox-send { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; border-radius: 50%; cursor: pointer; padding: 0; }
 .cbox-btn { background: none; color: var(--muted); }
@@ -436,6 +439,36 @@ table.usage-t tr.hl td { background: var(--accent-2); transition: background .3s
 .conv span { display: block; }
 .conv:hover { background: var(--panel-2); text-decoration: none; }
 .conv.on { background: var(--accent-2); }
+.conv.unread { font-weight: 600; }
+.conv.unread::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--accent); vertical-align: middle; }
+.conv span { font-weight: 400; }
+.conv .conv-busy { color: var(--accent); }
+.convs-top { display: flex; gap: 4px; margin-bottom: 10px; }
+.convs .convs-top .btn { flex: 1; width: auto; margin-bottom: 0; }
+.convs-top .icon-btn:hover { background: var(--panel-2); color: var(--text); }
+.conv { position: relative; }
+.cfold { position: relative; display: flex; align-items: center; gap: 5px; padding: 7px 9px; border-radius: 8px; font-size: .86rem; color: var(--text); cursor: pointer; white-space: nowrap; }
+.cfold:hover { background: var(--panel-2); }
+.cfold .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cfold > .icon:first-child { flex: none; color: var(--muted); transition: transform .12s; }
+.cfold.open > .icon:first-child { transform: rotate(90deg); }
+.cfold > .icon { flex: none; }
+.cfold.unread .grow { font-weight: 600; }
+.cfold.unread .grow::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--accent); vertical-align: middle; }
+.cfold.over, #convlist.over { outline: 2px solid var(--accent); outline-offset: -2px; }
+.conv-empty { padding: 4px 9px; }
+.conv-more { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); display: none; align-items: center; border: 0; background: none; color: var(--muted); padding: 3px; border-radius: 5px; cursor: pointer; }
+/* The ... button shows only on hover, when it takes room from the title. */
+.conv:hover .conv-more, .cfold:hover .conv-more, .conv-more:focus-visible { display: inline-flex; }
+.conv:hover, .conv:focus-within, .cfold:hover, .cfold:focus-within { padding-right: 30px; }
+.cfold:hover > .small, .cfold:focus-within > .small { display: none; }
+@media (hover: none) { .conv-more { display: inline-flex; } .conv, .cfold { padding-right: 30px; } }
+.conv-more:hover { background: var(--accent-2); color: var(--accent); }
+.disclaimer .icon-btn { padding: 2px; margin-left: 4px; vertical-align: middle; line-height: 0; }
+.convs .disclaimer { position: relative; text-align: left; margin: 0 -8px; padding: 10px 30px 12px 12px; border-top: 1px solid var(--line); }
+.convs .disclaimer .icon-btn { position: absolute; top: 8px; right: 6px; margin: 0; }
+.composer .disclaimer.has-list { display: none; }
+@media (max-width: 760px) { .composer .disclaimer.has-list { display: block; } }
 #mark.on { color: var(--accent); border-color: var(--accent); }
 #mark.on .icon { fill: currentColor; }
 .fld { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; font-size: .85rem; }
@@ -473,7 +506,7 @@ table.simple td, table.simple th { text-align: left; padding: 6px 8px; border-bo
   .actionbar { left: 0; bottom: 58px; padding: 10px 16px; }
   .chat, .reader, .chat-wrap { height: calc(100vh - var(--top-h) - 62px); }
   .convs { display: none; }
-  .msgs, .composer, .chat-head { padding-left: 14px; padding-right: 14px; }
+  .msgs, .composer { padding-left: 14px; padding-right: 14px; }
   .hero { padding-top: 12px; }
 }
 
@@ -555,6 +588,10 @@ table.simple td, table.simple th { text-align: left; padding: 6px 8px; border-bo
 .msg.user .msg-actions { opacity: 0; transition: opacity .1s; }
 .msg.user:hover .msg-actions, .msg.user .msg-actions:focus-within { opacity: 1; }
 @media (hover: none) { .msg.user .msg-actions { opacity: 1; } }
+.msg.user.queued .bubble { opacity: .65; }
+.msg-queued { display: flex; justify-content: flex-end; align-items: center; gap: 6px; margin-top: 3px; }
+.msg-queued > .icon { margin-right: -2px; }
+.cbox-btn[hidden] { display: none; }
 
 /* map */
 .mapview { position: relative; height: calc(100vh - var(--top-h) - 1px); overflow: hidden; }

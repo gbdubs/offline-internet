@@ -31,3 +31,26 @@ func TestBookmarkFolders(t *testing.T) {
 		t.Error("moved into a missing folder")
 	}
 }
+
+func TestConversationFolders(t *testing.T) {
+	dir := t.TempDir()
+	s := Open(dir)
+	a, _ := s.SaveChatFolder(Folder{Name: "Garden"})
+	b, err := s.SaveChatFolder(Folder{Name: "Seeds", Parent: a.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.SaveChatFolder(Folder{ID: a.ID, Name: "Garden", Parent: b.ID}); err == nil {
+		t.Error("a folder went inside its own child")
+	}
+	if len(s.Folders()) != 0 {
+		t.Error("conversation folders mixed with bookmark folders")
+	}
+	if parent, err := s.RemoveChatFolder(a.ID); err != nil || parent != "" {
+		t.Fatal(parent, err)
+	}
+	r := Open(dir)
+	if f := r.ChatFolders(); len(f) != 1 || f[0].ID != b.ID || f[0].Parent != "" || !r.HasChatFolder(b.ID) {
+		t.Errorf("Seeds should remain, moved up: %+v", f)
+	}
+}
