@@ -28,6 +28,7 @@ import (
 	"github.com/gbdubs/offline-internet/internal/library"
 	"github.com/gbdubs/offline-internet/internal/places"
 	"github.com/gbdubs/offline-internet/internal/server"
+	"github.com/gbdubs/offline-internet/internal/speech"
 	"github.com/gbdubs/offline-internet/internal/update"
 	"github.com/gbdubs/offline-internet/internal/workshop"
 )
@@ -122,6 +123,18 @@ func main() {
 			}
 			log.Printf("articles: %d articles in %s", len(arts), os.Args[3])
 			return
+		case "speech-samples": // refresh web/samples from a library that has every speech model
+			if len(os.Args) != 4 {
+				log.Fatal("usage: ark speech-samples LIBRARY_ROOT web/samples")
+			}
+			lib, err := library.Open(os.Args[2])
+			if err == nil {
+				err = speechSamples(lib, os.Args[3])
+			}
+			if err != nil {
+				log.Fatal(err)
+			}
+			return
 		}
 	}
 	serve(os.Args[1:])
@@ -157,6 +170,18 @@ func isWritable(dir string) bool {
 	f.Close()
 	os.Remove(f.Name())
 	return true
+}
+
+func speechSamples(lib *library.Library, dir string) error {
+	snap, err := catalog.LoadSnapshot(nil)
+	if err != nil {
+		return err
+	}
+	cat, err := catalog.Load("", snap)
+	if err != nil {
+		return err
+	}
+	return speech.NewEngine(lib).MakeSamples(context.Background(), cat.Items, dir)
 }
 
 func serve(args []string) {

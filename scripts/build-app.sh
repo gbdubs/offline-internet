@@ -31,7 +31,7 @@ else
   chmod +x "$APP/Contents/MacOS/Ark"
 fi
 
-echo "› Search server and AI runtime (arm64 + amd64)"
+echo "› Search server, AI and speech runtime (arm64 + amd64)"
 scripts/fetch-runtime.sh "$APP/Contents/Resources/runtime"
 # pdftext lets the assistant read inside PDF documents (internal/rag).
 if command -v swiftc >/dev/null; then
@@ -49,7 +49,7 @@ for platform in ("darwin-arm64", "darwin-amd64"):
         sys.exit(f"{platform}: kiwix-serve needs macOS {m['kiwixMinMacOS']}, but Ark promises {app_min}")
 PY
 # Sign nested programs first; the app's seal then covers them.
-find "$APP/Contents/Resources/runtime" -type f \( -name '*.dylib' -o -name 'kiwix-serve' -o -name 'llama-server' -o -name 'pdftext' \) -print0 |
+find "$APP/Contents/Resources/runtime" -type f \( -name '*.dylib' -o -name 'kiwix-serve' -o -name 'llama-server' -o -name 'sherpa-onnx-*' -o -name 'pdftext' \) -print0 |
   xargs -0 codesign --force --sign "${SIGN_IDENTITY:--}"
 codesign --force --sign "${SIGN_IDENTITY:--}" "$APP/Contents/Resources/ark-server"
 
@@ -102,6 +102,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSMinimumSystemVersion</key><string>${APP_MIN_MACOS}</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSHumanReadableCopyright</key><string>Ark is free to use, change and share (0BSD). Bundled tools and content keep their own licenses.</string>
+  <key>NSMicrophoneUsageDescription</key><string>Ark listens only while you dictate, and turns your speech into text on this Mac. Nothing is sent anywhere.</string>
   <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
 </dict></plist>
 PLIST

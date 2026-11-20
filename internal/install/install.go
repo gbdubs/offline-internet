@@ -4,11 +4,13 @@ package install
 import (
 	"archive/tar"
 	"bytes"
+	"compress/bzip2"
 	"compress/gzip"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -99,6 +101,15 @@ func (in *Installer) Install(ctx context.Context, it *catalog.Item, job *jobs.Jo
 			return err
 		}
 		base += r.size
+		if r.src.Unpack != "" {
+			job.SetMessage("Unpacking " + filepath.Base(r.dest) + "…")
+			files, err := in.unpackArchive(r, func(done int64) { job.Update(b+done, total, "unpacking") })
+			if err != nil {
+				return err
+			}
+			rec.Files = append(rec.Files, files...)
+			continue
+		}
 		if it.Kind == catalog.KindTool {
 			files, err := in.unpackTool(it, r)
 			if err != nil {
@@ -418,6 +429,114 @@ func (in *Installer) unpackTool(it *catalog.Item, r *resolved) ([]library.File, 
 		}
 	}
 	return files, nil
+}
+
+// unpackArchive extracts a downloaded archive beside it, dropping the
+// archive's top folder and the paths its source skips, then deletes it.
+// The archive's checksum was verified when it was downloaded.
+func (in *Installer) unpackArchive(r *resolved, progress func(done int64)) ([]library.File, error) {
+	f, err := os.Open(r.dest)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	counted := &countingReader{r: f, progress: progress}
+	var raw io.Reader
+	switch r.src.Unpack {
+	case "tar.bz2":
+		raw = bzip2.NewReader(counted)
+	case "tar.gz":
+		gz, err := gzip.NewReader(counted)
+		if err != nil {
+			return nil, err
+		}
+		raw = gz
+	default:
+		return nil, fmt.Errorf("can't unpack %q archives", r.src.Unpack)
+	}
+	files, err := UnpackTar(raw, filepath.Dir(r.dest), r.src.Skip, in.Lib.Dir)
+	if err != nil {
+		return nil, fmt.Errorf("unpacking %s: %w", filepath.Base(r.dest), err)
+	}
+	f.Close()
+	os.Remove(r.dest)
+	return files, nil
+}
+
+// UnpackTar writes the regular files of a tar stream into dir, without the
+// first path element, skipping the given paths (a trailing "/" skips a
+// folder). Files are recorded relative to base.
+func UnpackTar(raw io.Reader, dir string, skip []string, base string) ([]library.File, error) {
+	tr := tar.NewReader(raw)
+	var files []library.File
+	for {
+		h, err := tr.Next()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return nil, err
+		}
+		if h.Typeflag != tar.TypeReg {
+			continue
+		}
+		name := path.Clean(strings.TrimPrefix(h.Name, "./"))
+		_, rel, ok := strings.Cut(name, "/")
+		if !ok || rel == "" || name == ".." || strings.HasPrefix(name, "../") || path.IsAbs(name) || skipped(rel, skip) || strings.HasPrefix(path.Base(rel), "._") {
+			continue
+		}
+		dest := filepath.Join(dir, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+			return nil, err
+		}
+		out, err := os.Create(dest + ".tmp")
+		if err != nil {
+			return nil, err
+		}
+		n, err := io.Copy(out, tr)
+		if cerr := out.Close(); err == nil {
+			err = cerr
+		}
+		if err == nil {
+			err = os.Rename(dest+".tmp", dest)
+		}
+		if err != nil {
+			os.Remove(dest + ".tmp")
+			return nil, err
+		}
+		relBase, _ := filepath.Rel(base, dest)
+		files = append(files, library.File{Path: relBase, Size: n})
+	}
+	if len(files) == 0 {
+		return nil, errors.New("the archive held no files")
+	}
+	return files, nil
+}
+
+// countingReader reports how much of an archive has been read, now and then.
+type countingReader struct {
+	r        io.Reader
+	n, last  int64
+	progress func(int64)
+}
+
+func (c *countingReader) Read(p []byte) (int, error) {
+	n, err := c.r.Read(p)
+	c.n += int64(n)
+	if c.progress != nil && c.n-c.last > 4<<20 {
+		c.last = c.n
+		c.progress(c.n)
+	}
+	return n, err
+}
+
+func skipped(rel string, skip []string) bool {
+	for _, s := range skip {
+		if rel == s || (strings.HasSuffix(s, "/") && strings.HasPrefix(rel, s)) {
+			return true
+		}
+	}
+	return false
 }
 
 func (in *Installer) fileRec(abs string, size int64, platform string) library.File {

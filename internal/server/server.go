@@ -25,6 +25,7 @@ import (
 	"github.com/gbdubs/offline-internet/internal/library"
 	"github.com/gbdubs/offline-internet/internal/llm"
 	"github.com/gbdubs/offline-internet/internal/rag"
+	"github.com/gbdubs/offline-internet/internal/speech"
 	"github.com/gbdubs/offline-internet/internal/update"
 	"github.com/gbdubs/offline-internet/internal/userdata"
 	"github.com/gbdubs/offline-internet/internal/workshop"
@@ -34,16 +35,17 @@ import (
 var Version = "0.1.0"
 
 type Server struct {
-	Lib   *library.Library
-	Kiwix *kiwix.Server
-	LLM   *llm.Engine
-	Jobs  *jobs.Manager
-	Inst  *install.Installer
-	Saved *userdata.Store
-	Chats *chatRunner   // the assistant's answers on this Mac; see chats.go
-	GPS   gps.Manager   // a USB GPS receiver, while the map is open
-	Land  *jobs.Manager // landing runs one item at a time: USB drives are slow
-	Find  *findex.Manager
+	Lib    *library.Library
+	Kiwix  *kiwix.Server
+	LLM    *llm.Engine
+	Speech *speech.Engine
+	Jobs   *jobs.Manager
+	Inst   *install.Installer
+	Saved  *userdata.Store
+	Chats  *chatRunner   // the assistant's answers on this Mac; see chats.go
+	GPS    gps.Manager   // a USB GPS receiver, while the map is open
+	Land   *jobs.Manager // landing runs one item at a time: USB drives are slow
+	Find   *findex.Manager
 	// Passage finding for the assistant; see rag.go.
 	Passages *rag.Manager
 	Embedder *rag.Pool
@@ -96,7 +98,7 @@ type Server struct {
 }
 
 func New(lib *library.Library) (*Server, error) {
-	s := &Server{Lib: lib, Kiwix: kiwix.New(lib), LLM: llm.NewEngine(lib), Jobs: jobs.NewManager(2), quit: make(chan struct{}),
+	s := &Server{Lib: lib, Kiwix: kiwix.New(lib), LLM: llm.NewEngine(lib), Speech: speech.NewEngine(lib), Jobs: jobs.NewManager(2), quit: make(chan struct{}),
 		Saved: userdata.Open(lib.Path("user")), tether: map[string]*http.Server{}}
 	snap, err := catalog.LoadSnapshot(nil)
 	if err != nil {
@@ -301,14 +303,18 @@ func (s *Server) Handler() http.Handler {
 	api("POST /api/links/resolve", s.apiLinksResolve)
 	api("GET /api/gps", s.apiGPS)
 	api("POST /api/gps/stop", s.apiGPSStop)
-	api("GET /api/saved/map", s.apiMapItems)
-	api("POST /api/saved/map/item", s.apiMapItemSave)
-	api("POST /api/saved/map/remove", s.apiMapItemsRemove)
-	api("POST /api/saved/map/set", s.apiMapItemsSet)
-	api("POST /api/saved/map/folder", s.apiMapFolderSave)
-	api("POST /api/saved/map/folder/remove", s.apiMapFolderRemove)
-	api("POST /api/saved/map/export", s.apiMapExport)
-	api("POST /api/saved/map/import", s.apiMapImport)
+	api("GET /api/maps", s.apiMaps)
+	api("GET /api/maps/map", s.apiMap)
+	api("POST /api/maps/map", s.apiMapSave)
+	api("POST /api/maps/copy", s.apiMapCopy)
+	api("POST /api/maps/remove", s.apiMapsRemove)
+	api("POST /api/maps/move", s.apiMapsMove)
+	api("POST /api/maps/folder", s.apiMapFolderSave)
+	api("POST /api/maps/folder/remove", s.apiMapFolderRemove)
+	api("POST /api/maps/folder/copy", s.apiMapFolderCopy)
+	api("POST /api/maps/views", s.apiMapViews)
+	api("POST /api/maps/export", s.apiMapExport)
+	api("POST /api/maps/import", s.apiMapImport)
 	api("GET /api/related", s.apiRelated)
 	api("GET /api/related/mentions", s.apiRelatedMentions)
 	api("GET /api/browse", s.apiBrowse)
@@ -326,6 +332,9 @@ func (s *Server) Handler() http.Handler {
 	api("GET /api/llm", s.apiLLM)
 	api("POST /api/llm/stop", s.apiLLMStop)
 	api("POST /api/settings", s.apiSettings)
+	api("GET /api/speech", s.apiSpeech)
+	api("POST /api/speech/settings", s.apiSpeechSettings)
+	api("POST /api/speech/transcribe", s.apiSpeechTranscribe)
 	api("GET /api/volumes", s.apiVolumes)
 	api("POST /api/clone/plan", s.apiClonePlan)
 	api("POST /api/clone", s.apiClone)
@@ -382,6 +391,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /android/Kiwix-Android.apk", s.serveAPK)
 	mux.HandleFunc("GET /phone/file/{name}", s.servePhoneFile)
 	mux.HandleFunc("POST /api/chat", s.apiChat)
+	api("POST /api/chat/attachment", s.apiChatAttachment)
+	mux.HandleFunc("POST /api/speech/say", s.apiSpeechSay)
 	s.handler = s.guard(mux)
 	return s.handler
 }
@@ -416,7 +427,8 @@ func isLoopback(r *http.Request) bool {
 
 // Phones and other devices on the network may browse, search and ask
 // questions; only the Mac itself may download, delete or copy.
-var remoteAllowedPost = map[string]bool{"/api/chat": true, "/api/planner": true, "/api/links/resolve": true, "/api/terrain/profile": true}
+var remoteAllowedPost = map[string]bool{"/api/chat": true, "/api/chat/attachment": true, "/api/planner": true, "/api/links/resolve": true, "/api/terrain/profile": true,
+	"/api/speech/say": true, "/api/speech/transcribe": true}
 
 // phonePort is where a cabled phone reaches Ark.
 const phonePort = 8080
@@ -457,7 +469,7 @@ func (s *Server) guard(next http.Handler) http.Handler {
 				writeJSON(w, http.StatusForbidden, map[string]string{"error": "Changes can only be made on the Mac running Ark."})
 				return
 			}
-		} else if !local && (remoteBlockedGet[r.URL.Path] || strings.HasPrefix(r.URL.Path, "/api/saved/") || strings.HasPrefix(r.URL.Path, "/api/conversations") || strings.HasPrefix(r.URL.Path, "/api/workshop")) {
+		} else if !local && (remoteBlockedGet[r.URL.Path] || strings.HasPrefix(r.URL.Path, "/api/saved/") || strings.HasPrefix(r.URL.Path, "/api/maps") || strings.HasPrefix(r.URL.Path, "/api/conversations") || strings.HasPrefix(r.URL.Path, "/api/workshop")) {
 			writeJSON(w, http.StatusForbidden, map[string]string{"error": "Only available on the Mac running Ark."})
 			return
 		}

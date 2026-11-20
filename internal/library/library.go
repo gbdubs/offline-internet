@@ -96,6 +96,12 @@ type Settings struct {
 	// PassageItems are the library items, by ID, whose passages are indexed
 	// on this computer ("documents" for the library's own PDFs).
 	PassageItems []string `json:"passageItems,omitempty"`
+	// Voice reads pages and answers aloud ("model:sid" or "system:Name").
+	Voice string `json:"voice,omitempty"`
+	// SpeechRate is how fast Voice reads; 1 is normal and 0 means unset.
+	SpeechRate float64 `json:"speechRate,omitempty"`
+	// Dictation is the speech model that turns speech into text.
+	Dictation string `json:"dictation,omitempty"`
 }
 
 // Platform is the current OS/arch in the form used for tool directories.
@@ -434,9 +440,18 @@ func (l *Library) Remove(id string) error {
 			return err
 		}
 	}
-	// Clean up per-item directories (models, tools) if now empty.
+	// Clean up per-item directories (models, tools) if now empty, along with
+	// empty folders inside an unpacked model, up to its own folder.
 	for _, f := range in.Files {
-		_ = os.Remove(filepath.Dir(l.Path(f.Path)))
+		dir := filepath.Dir(filepath.Clean(f.Path))
+		if os.Remove(l.Path(dir)) != nil {
+			continue
+		}
+		for d := filepath.Dir(dir); strings.Count(d, string(filepath.Separator)) >= 2; d = filepath.Dir(d) {
+			if os.Remove(l.Path(d)) != nil {
+				break
+			}
+		}
 	}
 	return l.save()
 }
