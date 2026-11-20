@@ -32,6 +32,10 @@ func TestKiwixSourcesExist(t *testing.T) {
 
 func TestItemsWellFormed(t *testing.T) {
 	cat, _ := load(t)
+	shelves, err := LoadShelves()
+	if err != nil {
+		t.Fatal(err)
+	}
 	cats := map[string]bool{}
 	for _, c := range cat.Categories {
 		cats[c.ID] = true
@@ -55,6 +59,9 @@ func TestItemsWellFormed(t *testing.T) {
 			}
 			if it.Kind == KindTerrain && (s.Terrain == "" || s.Name != it.ID+".dem" || s.Size == 0) {
 				t.Errorf("%s: elevation sources name an area, a file %s.dem and its expected size", it.ID, it.ID)
+			}
+			if s.Shelf != "" && (it.Kind != KindZIM || shelves[s.Shelf] == nil || s.Name != shelves[s.Shelf].Name+".zim" || s.Size == 0) {
+				t.Errorf("%s: shelf sources name a shelf in shelves.json, a file <shelf name>.zim and its expected size", it.ID)
 			}
 		}
 		for _, c := range it.Covers {
@@ -288,6 +295,9 @@ func TestFindHandbook(t *testing.T) {
 		{[]string{"How do I copy Ark to a friend's USB drive?"}, "copy"},
 		{[]string{"What license is Ark under?"}, "license"},
 		{[]string{"Tell me about Ark", "can I edit it?"}, "change-ark"},
+		{[]string{"Can I listen to music in Ark?"}, "music"},
+		{[]string{"Can I read poems in Ark?"}, "classics"},
+		{[]string{"Does Ark have any novels by Jane Austen?"}, "classics"},
 	} {
 		if got := ids(c.msgs...); !has(got, c.want) {
 			t.Errorf("%q: got %v, want %s", c.msgs, got, c.want)

@@ -229,7 +229,20 @@ func (s *Server) apiMapRoute(w http.ResponseWriter, r *http.Request) (any, error
 		}
 		stops = append(stops, [2]float64{lat, lon})
 	}
-	return s.Find.Route(r.Context(), v.Get("book"), v.Get("mode"), stops)
+	return s.Find.Route(r.Context(), v.Get("book"), v.Get("mode"), stops, s.mapClosures())
+}
+
+// mapClosures are the roads and areas marked closed that show on the map.
+// Hiding one is how to route as if it were open again.
+func (s *Server) mapClosures() []findex.RouteClosure {
+	items, _ := s.Saved.MapItems()
+	var out []findex.RouteClosure
+	for _, it := range items {
+		if it.Kind == "closed" && !it.Hidden && len(it.Points) == 1 {
+			out = append(out, findex.RouteClosure{Lat: it.Points[0][0], Lon: it.Points[0][1], Meters: it.Meters})
+		}
+	}
+	return out
 }
 
 // apiPlacesView lists places from installed places sets inside a map view.

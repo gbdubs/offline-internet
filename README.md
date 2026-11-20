@@ -6,7 +6,8 @@ the network is down. Plug the drive into a Mac and double-click **Ark.app**; no
 installation, no internet.
 
 - **Search** across Wikipedia, medical references, survival guides, repair
-  manuals, Project Gutenberg books, textbooks and Stack Exchange, all offline.
+  manuals, Project Gutenberg books, classic poetry and novels, textbooks and Stack Exchange, all offline.
+- **Listen** to public-domain music: early popular songs, jazz and blues, and classical favourites.
 - **Ask** a private AI assistant that runs on the Mac. It searches the library,
   reads the relevant articles and answers with citations. It can also look at
   photos (plants, injuries, parts).
@@ -204,6 +205,17 @@ like any other collection; because it has no Kiwix full-text index, the assistan
 through Ark's own index.
 The ZIM writer (`internal/zim/writer.go`) is small: version 6.1, every
 entry in the C namespace, a front-article listing, zstd clusters and an MD5 checksum.
+
+**Classic poetry and novels** (`catalog/shelves.json`, `internal/shelf`): hand-picked lists of
+Project Gutenberg ebook numbers. A catalog source with `"shelf"` is built on the Mac when it is
+added: each book's HTML edition is fetched from a Gutenberg mirror, its pictures are stripped and
+the books are written with the same ZIM writer into one text-only archive (about 18 MB of poetry,
+47 MB of novels), with a main page by period and an index by author.
+
+**Music** (`music` category, `music()` and `player` in `web/app.js`): public-domain recordings are
+ordinary pinned files saved as `Artist - Title (Year).mp3`. The Music screen groups them by
+collection, and one audio element plays them from a bar that stays at the bottom of the window
+across screens, remembers its place, and registers with the browser's Media Session API.
 
 **GPS** (`internal/gps`): a USB GPS receiver that sends NMEA sentences, which covers nearly all of
 them, is found among the Mac's serial devices and read while the map asks for it. The map
