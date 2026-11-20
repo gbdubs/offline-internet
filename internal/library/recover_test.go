@@ -228,3 +228,47 @@ func TestRebuildFindsBundledItems(t *testing.T) {
 		t.Errorf("the archive is kept once, not also as an ad-hoc item: %d items", n)
 	}
 }
+
+// Speech models are unpacked into their folder, so the folder's files are
+// recovered rather than the archive they came in.
+func TestRebuildFindsUnpackedModels(t *testing.T) {
+	l, _ := Open(t.TempDir())
+	cat, snap := catalogForTest.load(t)
+	dir := filepath.Join(l.ContentDir(catalog.KindModel), "voice-kitten")
+	os.MkdirAll(filepath.Join(dir, "espeak-ng-data"), 0o755)
+	os.WriteFile(filepath.Join(dir, "model.int8.onnx"), []byte("weights"), 0o644)
+	os.WriteFile(filepath.Join(dir, "espeak-ng-data", "en_dict"), []byte("d"), 0o644)
+	if _, err := l.Reconcile(cat, snap); err != nil {
+		t.Fatal(err)
+	}
+	in := l.Get("voice-kitten")
+	if in == nil || len(in.Files) != 2 {
+		t.Fatalf("voice-kitten recovered as %+v", in)
+	}
+	if l.Get("voice-kokoro") != nil {
+		t.Error("a model with no folder was recovered")
+	}
+}
+
+// Removing an unpacked model leaves no empty folders behind, but keeps the
+// models folder itself.
+func TestRemoveUnpackedModel(t *testing.T) {
+	l, _ := Open(t.TempDir())
+	var files []File
+	for _, rel := range []string{"content/models/voice-x/model.onnx", "content/models/voice-x/espeak-ng-data/voices/en", "content/models/voice-x/espeak-ng-data/en_dict"} {
+		os.MkdirAll(filepath.Dir(l.Path(rel)), 0o755)
+		os.WriteFile(l.Path(rel), []byte("x"), 0o644)
+		files = append(files, File{Path: rel, Size: 1})
+	}
+	os.WriteFile(l.Path("content", "models", "other.gguf"), []byte("x"), 0o644)
+	l.Put(&Installed{ID: "voice-x", Item: &catalog.Item{ID: "voice-x", Kind: catalog.KindModel}, Files: files})
+	if err := l.Remove("voice-x"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(l.Path("content", "models", "voice-x")); !os.IsNotExist(err) {
+		t.Errorf("the model's folder is still there: %v", err)
+	}
+	if _, err := os.Stat(l.Path("content", "models", "other.gguf")); err != nil {
+		t.Error("removing one model touched another")
+	}
+}

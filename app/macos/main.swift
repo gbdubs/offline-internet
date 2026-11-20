@@ -65,6 +65,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         c.userContentController = content
         c.preferences.setValue(true, forKey: "developerExtrasEnabled")
         c.preferences.javaScriptCanOpenWindowsAutomatically = true
+        c.mediaTypesRequiringUserActionForPlayback = [] // reading aloud plays one part after another
         return c
     }
 
@@ -306,6 +307,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         panel.canChooseDirectories = false
         guard let w = webView.window else { return completionHandler(nil) }
         panel.beginSheetModal(for: w) { r in completionHandler(r == .OK ? panel.urls : nil) }
+    }
+
+    // Dictation: Ark's own pages may use the microphone. macOS still asks the
+    // person once, with the reason given in Info.plist.
+    @available(macOS 12.0, *)
+    func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType, decisionHandler: @escaping (WKPermissionDecision) -> Void) {
+        let ours = ["127.0.0.1", "localhost", "::1"].contains(origin.host)
+        decisionHandler(ours && type == .microphone ? .grant : .deny)
     }
 
     func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {

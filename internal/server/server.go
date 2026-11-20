@@ -24,6 +24,7 @@ import (
 	"github.com/gbdubs/offline-internet/internal/kiwix"
 	"github.com/gbdubs/offline-internet/internal/library"
 	"github.com/gbdubs/offline-internet/internal/llm"
+	"github.com/gbdubs/offline-internet/internal/speech"
 	"github.com/gbdubs/offline-internet/internal/update"
 	"github.com/gbdubs/offline-internet/internal/userdata"
 	"github.com/gbdubs/offline-internet/internal/workshop"
@@ -36,6 +37,7 @@ type Server struct {
 	Lib      *library.Library
 	Kiwix    *kiwix.Server
 	LLM      *llm.Engine
+	Speech   *speech.Engine
 	Jobs     *jobs.Manager
 	Inst     *install.Installer
 	Saved    *userdata.Store
@@ -83,7 +85,7 @@ type Server struct {
 }
 
 func New(lib *library.Library) (*Server, error) {
-	s := &Server{Lib: lib, Kiwix: kiwix.New(lib), LLM: llm.NewEngine(lib), Jobs: jobs.NewManager(2), quit: make(chan struct{}),
+	s := &Server{Lib: lib, Kiwix: kiwix.New(lib), LLM: llm.NewEngine(lib), Speech: speech.NewEngine(lib), Jobs: jobs.NewManager(2), quit: make(chan struct{}),
 		Saved: userdata.Open(lib.Path("user")), tether: map[string]*http.Server{}}
 	snap, err := catalog.LoadSnapshot(nil)
 	if err != nil {
@@ -308,6 +310,9 @@ func (s *Server) Handler() http.Handler {
 	api("GET /api/llm", s.apiLLM)
 	api("POST /api/llm/stop", s.apiLLMStop)
 	api("POST /api/settings", s.apiSettings)
+	api("GET /api/speech", s.apiSpeech)
+	api("POST /api/speech/settings", s.apiSpeechSettings)
+	api("POST /api/speech/transcribe", s.apiSpeechTranscribe)
 	api("GET /api/volumes", s.apiVolumes)
 	api("POST /api/clone/plan", s.apiClonePlan)
 	api("POST /api/clone", s.apiClone)
@@ -365,6 +370,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /phone/file/{name}", s.servePhoneFile)
 	mux.HandleFunc("POST /api/chat", s.apiChat)
 	api("POST /api/chat/attachment", s.apiChatAttachment)
+	mux.HandleFunc("POST /api/speech/say", s.apiSpeechSay)
 	s.handler = s.guard(mux)
 	return s.handler
 }
@@ -399,7 +405,8 @@ func isLoopback(r *http.Request) bool {
 
 // Phones and other devices on the network may browse, search and ask
 // questions; only the Mac itself may download, delete or copy.
-var remoteAllowedPost = map[string]bool{"/api/chat": true, "/api/chat/attachment": true, "/api/planner": true, "/api/links/resolve": true, "/api/terrain/profile": true}
+var remoteAllowedPost = map[string]bool{"/api/chat": true, "/api/chat/attachment": true, "/api/planner": true, "/api/links/resolve": true, "/api/terrain/profile": true,
+	"/api/speech/say": true, "/api/speech/transcribe": true}
 
 // phonePort is where a cabled phone reaches Ark.
 const phonePort = 8080

@@ -24,7 +24,7 @@ var embeddedSnapshot []byte
 // Item kinds.
 const (
 	KindZIM     = "zim"     // Kiwix ZIM archive (served by kiwix-serve, full-text searchable)
-	KindModel   = "model"   // GGUF language model (+ optional vision projector)
+	KindModel   = "model"   // GGUF language model (+ optional vision projector), or a speech model (Item.Speech)
 	KindTool    = "tool"    // helper binaries (kiwix-serve, llama-server)
 	KindFile    = "file"    // standalone document (PDF, EPUB...)
 	KindApp     = "app"     // installers for other devices (Android APKs)
@@ -67,6 +67,8 @@ type Item struct {
 	Required bool       `json:"required,omitempty"`
 	Tags     []string   `json:"tags,omitempty"`
 	Model    *ModelInfo `json:"model,omitempty"`
+	// Speech marks a model that reads text aloud or turns speech into text.
+	Speech *SpeechInfo `json:"speech,omitempty"`
 
 	// Size is the estimated total download size in bytes (computed).
 	Size int64 `json:"size"`
@@ -102,6 +104,13 @@ type Source struct {
 	Role     string `json:"role,omitempty"`     // model: "weights" or "mmproj"
 	Size     int64  `json:"size,omitempty"`     // expected size (estimate unless SHA256 set)
 	SHA256   string `json:"sha256,omitempty"`
+
+	// Unpack names an archive format ("tar.bz2", "tar.gz") whose contents are
+	// extracted into the item's folder, without the archive's top folder.
+	// Paths in Skip (relative to that folder; a trailing "/" means a folder)
+	// are left out.
+	Unpack string   `json:"unpack,omitempty"`
+	Skip   []string `json:"skip,omitempty"`
 }
 
 type ModelInfo struct {
@@ -110,6 +119,26 @@ type ModelInfo struct {
 	Vision   bool   `json:"vision"`
 	Params   string `json:"params"`
 	Notes    string `json:"notes,omitempty"`
+}
+
+// SpeechInfo describes a speech model, run by sherpa-onnx (internal/speech).
+type SpeechInfo struct {
+	// Task is "tts" (reads text aloud) or "stt" (dictation).
+	Task string `json:"task"`
+	// Engine is the model family, which decides how it is run: kokoro or
+	// kitten (tts), whisper or nemo_transducer (stt).
+	Engine string `json:"engine"`
+	// Languages it understands or speaks, as BCP 47 tags.
+	Languages []string `json:"languages,omitempty"`
+	// Voices are the speakers a tts model offers.
+	Voices []Voice `json:"voices,omitempty"`
+}
+
+// Voice is one speaker of a tts model.
+type Voice struct {
+	SID  int    `json:"sid"`
+	Name string `json:"name"`
+	Lang string `json:"lang"` // BCP 47, e.g. en-US
 }
 
 type Preset struct {

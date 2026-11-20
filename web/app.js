@@ -62,6 +62,15 @@ function modal({ title, body, ok = "OK", cancel = "Cancel", danger = false, extr
     };
   });
 }
+// Reading aloud works whenever there is a voice; dictation needs a model and a
+// microphone the page may use (browsers allow it only on the Mac itself).
+const canSpeak = () => !!state.status?.speech?.voices?.length;
+const canDictate = () => !!state.status?.speech?.recognizers?.length && arkSpeech.canRecord();
+function speakButton(btn, start) {
+  const paint = on => { btn.classList.toggle("on", on); btn.innerHTML = ic(on ? "stop" : "volume"); btn.dataset.tip = on ? "Stop reading (Escape)" : "Read aloud"; btn.setAttribute("aria-label", btn.dataset.tip); };
+  btn.onclick = () => { if (btn.classList.contains("on")) arkSpeech.stop(); else start(paint); };
+  paint(false);
+}
 function saveSelection() { localStorage.setItem("ark.selection", JSON.stringify([...state.selection])); }
 function catInfo(id) { return (state.catalog?.categories || []).find(c => c.id === id) || { id, title: id, icon: "folder" }; }
 
@@ -173,6 +182,7 @@ async function render() {
   main.className = "";
   main.onclick = null;
   stopPolling();
+  arkSpeech.stop();
   unwatchChat();
   try { await fn(params, returning); } catch (e) { if (seq === navSeq) main.innerHTML = `<div class="notice error">${esc(e.message)}</div>`; }
   if (seq !== navSeq) return; // another screen has taken over
@@ -632,7 +642,7 @@ async function home(params) {
   main.innerHTML = `${floatingBanner()}
     <div class="hero"><h1>What do you need to know?</h1><p class="muted">Everything here works without the internet.</p></div>
     <form class="searchbar" id="sf"><div class="sb-field"><input type="search" id="q" placeholder="Search ${lib.books.length} collections…" autocomplete="off" spellcheck="false" ${empty ? "disabled" : ""}><div class="suggest-box" id="sg" hidden></div></div>
-      <button class="btn primary">Search</button></form>
+      ${canDictate() && !empty ? `<button class="btn sb-mic tip-up" type="button" id="qmic" aria-label="Search by speaking">${ic("mic")}</button>` : ""}<button class="btn primary">Search</button></form>
     <div id="results"></div>`;
   if (empty) {
     $("#results").innerHTML = s?.local ? `<div class="card" style="max-width:640px;margin:20px auto;text-align:center">
@@ -648,6 +658,7 @@ async function home(params) {
   const submit = () => { const v = $("#q").value.trim(); if (v) goSearch(freshSearch(v)); };
   $("#sf").onsubmit = e => { e.preventDefault(); submit(); };
   attachSuggest($("#q"), $("#sg"), submit);
+  if ($("#qmic")) arkSpeech.dictateInto($("#qmic"), $("#q"), { onText: submit });
   $("#q").focus();
   const hasMaps = lib.books.some(b => b.category === "maps");
   const tile = (href, icon, title, sub) => `<a class="card tile" href="${href}"><div class="t-icon">${ic(icon)}</div><h3>${title}</h3><div class="muted small">${sub}</div></a>`;
@@ -1035,6 +1046,7 @@ async function read(params, returning) {
   const shellLink = (link, title) => `/#/read?${new URLSearchParams({ u: link, t: title || "" })}`;
   pageBar(`<span class="tb-title" id="rt">${esc(params.get("t") || "")}</span><button class="btn small tb-pill" id="resume" hidden>Continue where you left off</button><span class="grow"></span>
     ${isDoc ? "" : `<a class="tb-icon" id="rel" data-tip="Related pages" aria-label="Related pages">${ic("graph")}</a><a class="tb-icon" id="srcb" data-tip="Browse this source" aria-label="Browse this source">${ic("list")}</a>`}
+    ${canSpeak() && !isDoc ? `<button class="tb-icon" id="speak"></button>` : ""}
     ${local ? `<button class="tb-icon" id="mark" data-tip="Bookmark" aria-label="Bookmark">${ic("bookmark")}</button>` : ""}
     ${state.status?.llm?.models?.length && !isDoc ? `<button class="tb-icon" id="askthis" data-tip="Ask about this page" aria-label="Ask about this page">${ic("message")}</button>` : ""}
     <a class="tb-icon" id="newtab" href="${esc(shellLink(u, params.get("t")))}" target="_blank" data-tip="Open in new window" aria-label="Open in new window">${ic("window")}</a>`);
@@ -1067,6 +1079,7 @@ async function read(params, returning) {
     let doc;
     try { doc = frame.contentDocument; cur.link = frame.contentWindow.location.pathname + frame.contentWindow.location.search; } catch (e) { doc = null; }
     if (doc && (doc === seenDoc || doc === stale)) return; // this page has already been set up, or is the one being left
+    if (seenDoc) arkSpeech.stop(); // a link led to another page
     seenDoc = doc;
     if (doc?.title) { cur.title = doc.title; $("#rt").textContent = doc.title; }
     $("#newtab").href = shellLink(cur.link, cur.title);
@@ -1137,6 +1150,11 @@ async function read(params, returning) {
     }
     paintMark();
   };
+  if ($("#speak")) speakButton($("#speak"), paint => {
+    let doc = null;
+    try { doc = frame.contentDocument; } catch {}
+    if (doc?.body) arkSpeech.readDocument(doc, { onState: paint });
+  });
   const ab = $("#askthis");
   if (ab) ab.onclick = () => { location.hash = `#/ask?ctx=${encodeURIComponent(cur.link)}&ctxt=${encodeURIComponent(cur.title)}`; };
 }
@@ -1511,8 +1529,15 @@ const player = (() => {
     },
     current: cur,
     toggle,
+    get playing() { return !!cur() && !audio.paused; },
   };
 })();
+// Music pauses while Ark reads aloud or plays a voice sample, then carries on.
+let musicHeldForSpeech = false;
+document.addEventListener("ark-speech", e => {
+  if (e.detail.on) { if (player.playing) { player.toggle(); musicHeldForSpeech = true; } }
+  else if (musicHeldForSpeech) { musicHeldForSpeech = false; if (!player.playing) player.toggle(); }
+});
 function markTracks() {
   const link = player.current()?.link;
   $$(".track").forEach(b => b.classList.toggle("on", b.dataset.link === link));
@@ -1884,7 +1909,8 @@ function msgHTML(m, i) {
   const local = state.status?.local, last = i === state.chat.length - 1;
   const retry = local && last && m.role === "assistant" && !m.pending && !state.chatState && (m.error || !m.text) ? `<button class="msg-copy" data-retry>${ic("refresh", "xs")}Ask again</button>` : "";
   const copy = i === undefined || !m.text || m.pending ? "" : `<button class="msg-copy" data-copy-msg="${i}">${ic("file", "xs")}Copy</button>`;
-  const acts = copy || retry ? `<div class="msg-actions">${copy}${retry}</div>` : "";
+  const listen = copy && m.role === "assistant" && canSpeak() ? `<button class="msg-copy" data-say-msg="${i}">${ic("volume", "xs")}Listen</button>` : "";
+  const acts = copy || retry ? `<div class="msg-actions">${copy}${listen}${retry}</div>` : "";
   if (m.role === "user") {
     const wait = m.queued ? `<div class="msg-queued small muted">${ic("clock", "xs")}Waiting to be answered<button class="msg-copy" data-unqueue="${i}">${ic("x", "xs")}Remove</button></div>` : "";
     return `<div class="msg user${m.queued ? " queued" : ""}"><div class="bubble">${esc(m.text)}${(m.images || []).map(i => `<img src="${i}">`).join("")}${(m.files || []).map(fileChip).join("")}</div>${wait || acts}</div>`;
@@ -1991,6 +2017,8 @@ async function ask(params) {
         <textarea id="ci" rows="1" aria-label="Message" placeholder="Ask anything — e.g. “How do I purify water from a stream?”"></textarea>
         <div class="cbox-bar">
           <label class="cbox-btn tip-up" data-tip="Attach a photo or file" aria-label="Attach a photo, such as a plant, a rash or a part, or a file, such as a PDF, Word document or spreadsheet">${ic("paperclip")}<input type="file" id="img" multiple hidden></label>
+          ${canDictate() ? `<button class="cbox-btn tip-up" type="button" id="dictate" aria-label="Dictate: speak instead of typing">${ic("mic")}</button>` : ""}
+          ${canSpeak() ? `<button class="cbox-btn tip-up" type="button" id="autosay" aria-pressed="false">${ic("volume")}</button>` : ""}
           <select id="model" class="cbox-model" aria-label="AI model" title="AI model">${models.map(m => `<option value="${esc(m.id)}" ${m.id === chosen ? "selected" : ""}>${esc(m.title)}${m.fits ? "" : " — needs " + m.minRamGB + " GB"}</option>`).join("")}</select>
           <span class="cbox-hint" id="chint"></span>
           <button type="button" class="cbox-btn tip-up cbox-more" id="chatmore" data-tip="More" aria-label="More: new conversation, copy conversation">${ic("more")}</button>
@@ -2083,8 +2111,12 @@ async function ask(params) {
   }
   const msgs = $("#msgs"), ci = $("#ci");
   let images = [], files = [], reading = 0, drawn = -1; // drawn: how many messages are showing, -1 for the welcome
+  // answered runs when an answer finishes (set up below, for reading aloud).
+  let answered = null, wasBusy = !!state.chatState;
   const showState = () => {
     const st = state.chatState;
+    if (wasBusy && !st) setTimeout(() => answered?.()); // after the finished answer is drawn
+    wasBusy = !!st;
     $("#stop").hidden = st !== "answering";
     $("#send").disabled = !local && !!st;
     $("#chint").textContent = st && local ? `${chatStateText(st)} · Enter queues a follow-up` : st ? chatStateText(st) : "Enter to send · Shift-Enter for a new line";
@@ -2126,6 +2158,8 @@ async function ask(params) {
   if (local) watchChat(state.convId, onEvent);
   msgs.onclick = async e => {
     const q = e.target.dataset?.q; if (q) { ci.value = q; send(); return; }
+    const say = e.target.closest("[data-say-msg]");
+    if (say) { readAnswer(+say.dataset.sayMsg, say); return; }
     const code = e.target.closest("[data-copy-code]"), one = e.target.closest("[data-copy-msg]");
     if (code && await copyText(code.closest(".code-block").querySelector("code").textContent)) flashCopied(code);
     if (one && await copyText(messageText(state.chat[+one.dataset.copyMsg]))) flashCopied(one);
@@ -2153,6 +2187,29 @@ async function ask(params) {
     draw(); renderConvs(); ci.focus();
   };
   if ($("#newchat2")) $("#newchat2").onclick = () => startNew();
+  // Reads an answer aloud, marking each paragraph; its Listen button becomes Stop.
+  function readAnswer(i, btn) {
+    const bubble = msgs.children[i]?.querySelector(".bubble");
+    if (!bubble) return;
+    if (btn?.classList.contains("on")) { arkSpeech.stop(); return; }
+    const paint = on => { const b = msgs.querySelector(`[data-say-msg="${i}"]`); if (b) { b.classList.toggle("on", on); b.innerHTML = `${ic(on ? "stop" : "volume", "xs")}${on ? "Stop" : "Listen"}`; } };
+    arkSpeech.readElement(bubble, { onState: paint });
+  }
+  // Read answers aloud: each answer is read when it finishes, while Ask is showing.
+  const autosay = $("#autosay"), speakAnswers = () => localStorage.getItem("ark.speakAnswers") === "1";
+  const paintAutosay = () => {
+    if (!autosay) return;
+    const on = speakAnswers();
+    autosay.classList.toggle("on", on); autosay.setAttribute("aria-pressed", on ? "true" : "false");
+    autosay.dataset.tip = on ? "Reading answers aloud: on" : "Read answers aloud"; autosay.setAttribute("aria-label", autosay.dataset.tip);
+  };
+  if (autosay) autosay.onclick = () => { localStorage.setItem("ark.speakAnswers", speakAnswers() ? "0" : "1"); paintAutosay(); if (!speakAnswers()) arkSpeech.stop(); };
+  paintAutosay();
+  answered = () => {
+    const i = state.chat.length - 1, m = state.chat[i];
+    if (speakAnswers() && canSpeak() && m?.role === "assistant" && m.text && !m.error && !m.pending && msgs.isConnected) readAnswer(i);
+  };
+  if ($("#dictate")) arkSpeech.dictateInto($("#dictate"), ci);
   const drawAttached = () => {
     $("#ap").innerHTML = images.map(i => `<img src="${i}">`).join("") + files.map(fileChip).join("")
       + (reading ? `<span class="muted small">Reading ${reading === 1 ? "the file" : reading + " files"}…</span>` : "")
@@ -2321,6 +2378,8 @@ async function manage(params) {
   // Installed items always count as part of the plan.
   for (const it of cat.items) if (it.installed && !it.required) state.selection.add(it.id);
   if (params.get("cat")) state.openCats.add(params.get("cat"));
+  state.samples ??= await fetch("/samples/samples.json").then(r => r.json()).catch(() => ({}));
+  if (!live()) return;
   main.innerHTML = `<h1>Get Content</h1>
     <p class="muted">Pick what you want on <b>${esc(state.status.name)}</b>. Start with a preset, then add or remove anything. Downloads resume automatically if your connection drops.</p>
     ${floatingBanner()}<div id="online"></div>
@@ -2379,6 +2438,40 @@ function drawPresets() {
   };
 }
 
+// Voice and dictation samples (web/samples, made by `ark speech-samples`), so
+// people can hear the difference before downloading.
+function speechSamplesHTML(item) {
+  const sm = state.samples || {}, play = (file, label) => `<button type="button" class="chip sample" data-sample="/samples/${esc(file)}">${ic("volume", "xs")}${label}</button>`;
+  if (item.speech.task === "tts") {
+    const files = Object.fromEntries((sm.voices?.[item.id] || []).map(v => [v.sid, v.file]));
+    const langs = [];
+    for (const v of item.speech.voices || []) {
+      if (!files[v.sid]) continue;
+      let g = langs.find(l => l.lang === v.lang);
+      if (!g) langs.push(g = { lang: v.lang, voices: [] });
+      g.voices.push(v);
+    }
+    if (!langs.length) return "";
+    const name = tag => { try { return new Intl.DisplayNames([navigator.language || "en"], { type: "language" }).of(tag); } catch { return tag; } };
+    return `<div class="samples"><div class="small muted">Hear each voice read the same passage:</div>${langs.map(g => `<div class="sample-row"><span class="small sample-lang">${esc(name(g.lang))}</span>${g.voices.map(v => play(files[v.sid], esc(v.name))).join("")}</div>`).join("")}</div>`;
+  }
+  const wrote = sm.wrote?.[item.id];
+  if (!wrote || !sm.clips?.length) return "";
+  return `<div class="samples"><div class="small muted">Real recordings, and what this model wrote (words it got wrong are marked):</div>${sm.clips.map((c, n) => wrote[n] ? `<div class="sample-stt">${play(c.file, esc(c.label))}
+    <div class="small"><span class="muted">Said:</span> ${esc(c.said)}</div>
+    <div class="small"><span class="muted">Wrote:</span> ${markMisheard(c.said, wrote[n].text)} <span class="muted">· ${wrote[n].seconds.toFixed(1)} s on the Mac that made these samples</span></div></div>` : "").join("")}</div>`;
+}
+// markMisheard marks written words that weren't said, ignoring case,
+// punctuation, and words split or joined differently ("for ever", "forever").
+function markMisheard(said, wrote) {
+  const norm = w => w.toLowerCase().replace(/[^\p{L}\p{N}']/gu, "");
+  const sw = said.split(/\s+/).map(norm), heard = new Set(sw);
+  sw.forEach((w, i) => { if (i) heard.add(sw[i - 1] + w); });
+  const ws = wrote.split(/\s+/), ok = ws.map(w => heard.has(norm(w)) || !norm(w));
+  ws.forEach((w, i) => { if (!ok[i] && i && heard.has(norm(ws[i - 1]) + norm(w))) ok[i] = ok[i - 1] = true; });
+  return ws.map((w, i) => ok[i] ? esc(w) : `<mark class="misheard">${esc(w)}</mark>`).join(" ");
+}
+
 function drawCats() {
   const cat = state.catalog;
   const box = $("#cats");
@@ -2397,12 +2490,13 @@ function drawCats() {
         if (i.group && !groupsSeen.has(i.group)) { groupsSeen.add(i.group); }
         const by = i.installed ? null : includedBy(i, manageChosen());
         const sel = state.selection.has(i.id) && !by;
+        const samples = i.speech ? speechSamplesHTML(i) : "";
         const noAI = i.model && state.status.llm?.unsupported;
         const ram = noAI ? `<span class="pill warn">won't run on this version of macOS</span>` : i.model ? `<span class="pill ${state.status.ramGB >= i.model.minRamGB ? "ok" : "warn"}">needs ${i.model.minRamGB} GB memory${state.status.ramGB >= i.model.minRamGB ? "" : ` (this Mac has ${state.status.ramGB})`}</span>` : "";
         return `<label class="item ${sel ? "selected" : ""} ${i.installed ? "installed" : ""} ${by ? "included" : ""}" ${by ? `data-tip="This is included via ${esc(by.title)}"` : ""}>
           <input type="checkbox" data-id="${esc(i.id)}" ${sel ? "checked" : ""} ${by ? "disabled data-half" : ""}>
           <div class="main"><div class="row"><h3>${esc(i.title)}</h3><span class="spacer"></span><span class="sz">${by ? "Included" : fmtBytes(i.installed ? i.installedSize || i.size : i.size)}</span></div>
-            <div class="desc">${esc(i.description)}</div>
+            <div class="desc">${esc(i.description)}</div>${samples}
             <div class="meta">${(state.status.downloads?.pending || []).includes(i.id) ? `<span class="pill">${ic("download", "xs")}Downloading</span>` : ""}${i.installed ? `<span class="pill ok">${ic("check", "xs")}On this drive${i.installedVersion ? " · " + esc(i.installedVersion) : ""}</span>` : ""}
               ${i.updateAvailable ? `<span class="pill warn">Update available (${esc(i.updated)})</span>` : ""}
               ${by ? `<span class="pill ok">${ic("check", "xs")}Included in ${esc(by.title)}</span>` : ""}
@@ -2419,6 +2513,13 @@ function drawCats() {
       const c = head.parentElement; c.classList.toggle("open");
       c.classList.contains("open") ? state.openCats.add(c.dataset.cat) : state.openCats.delete(c.dataset.cat);
       localStorage.setItem("ark.openCats", JSON.stringify([...state.openCats]));
+      return;
+    }
+    const sample = e.target.closest("[data-sample]");
+    if (sample) {
+      e.preventDefault();
+      if (sample.classList.contains("on")) return arkSpeech.stop();
+      arkSpeech.play(sample.dataset.sample, { onState: on => sample.classList.toggle("on", on) });
       return;
     }
     const rm = e.target.dataset.remove;
@@ -2581,10 +2682,10 @@ async function drawDownloads() {
 }
 function queueRow(q, i, p) {
   const live = q.state === "running" || q.state === "queued", pct = q.size ? 100 * q.done / q.size : 0;
-  const label = { queued: "Waiting", running: q.phase === "verifying" ? "Checking" : "Downloading", done: "Done", failed: "Failed", canceled: "Paused" }[q.state];
+  const label = { queued: "Waiting", running: q.phase === "verifying" ? "Checking" : q.phase === "unpacking" ? "Unpacking" : "Downloading", done: "Done", failed: "Failed", canceled: "Paused" }[q.state];
   const when = q.state === "done" ? (q.finished ? "Finished " + fmtClock(q.finished) : "") : live && p.ready && q.seconds ? "Done around " + fmtClock(new Date(Date.now() + q.seconds * 1000).toISOString()) : "";
   return `<div class="job"><div class="row"><span class="q-n">${i + 1}</span><b>${esc(q.title)}</b><span class="pill ${q.state === "done" ? "ok" : q.state === "failed" ? "warn" : ""}">${label}</span><span class="spacer"></span>
-    <span class="small muted">${q.state === "running" && q.phase !== "verifying" && q.speed > 0 ? fmtRate(q.speed) + " · " : ""}${fmtBytes(q.done)} of ${fmtBytes(q.size)}</span>
+    <span class="small muted">${q.state === "running" && !["verifying", "unpacking"].includes(q.phase) && q.speed > 0 ? fmtRate(q.speed) + " · " : ""}${fmtBytes(q.done)} of ${fmtBytes(q.size)}</span>
     ${live ? `<button class="btn small" data-c="${q.id}">Pause</button>` : ""}${q.state === "failed" || q.state === "canceled" ? `<button class="btn small" data-r="${q.id}">${q.state === "failed" ? "Retry" : "Resume"}</button>` : ""}</div>
     ${when ? `<div class="small muted q-sub">${esc(when)}</div>` : ""}${q.message ? `<div class="small muted q-sub">${esc(q.message)}</div>` : ""}${q.error ? `<div class="small q-sub" style="color:var(--danger)">${esc(q.error)}</div>` : ""}
     ${q.state === "running" ? `<div class="bar q-sub"><div style="width:${pct.toFixed(1)}%"></div></div>` : ""}</div>`;
@@ -3109,7 +3210,8 @@ async function about() {
   main.innerHTML = `<h1>About Ark</h1>
     <p>Ark is an offline library: a copy of the most useful parts of the internet that runs from a drive with no connection.</p>
     <p>Ark's own code is free to use, change, sell and share with no conditions, under the BSD Zero Clause License. Its source is included${s.local ? `, and you can <a href="#/workshop">change it in the Workshop</a>` : ""}.</p>
-    <h2>Appearance</h2><div class="theme-sw">${themeSwitch()}</div><h2>This Ark</h2>
+    <h2>Appearance</h2><div class="theme-sw">${themeSwitch()}</div>
+    <h2 id="speech">Reading aloud and dictation</h2><div class="card" id="speechset"><span class="muted">Loading…</span></div><h2>This Ark</h2>
     <div class="card"><table class="simple">
       <tr><th>Version</th><td>${esc(s.version)}</td></tr>
       <tr><th>Mode</th><td>${s.mode?.state === "floating" ? "Floating" : "Landed"}</td></tr>
@@ -3118,12 +3220,49 @@ async function about() {
       <tr><th>Content</th><td>${s.installedCount} items · ${fmtBytes(s.installedBytes)}</td></tr>
       <tr><th>Search engine</th><td>${s.kiwix.running ? `Running (${s.kiwix.books} archives)` : "Not running"}</td></tr>
       <tr><th>AI assistant</th><td>${s.llm.running ? "Running " + esc(s.llm.model) : ((s.llm.models || []).length ? "Starts when you ask a question" : "No model installed")}</td></tr>
+      <tr><th>Voices and dictation</th><td>${(s.speech?.voices || []).filter(v => v.model !== "system").length ? "Ark's voices" : "This Mac's voices"}${(s.speech?.recognizers || []).length ? " · dictation" : " · no dictation model"}</td></tr>
     </table></div>
     <h2>Sources & licenses</h2><p class="muted small">All content is public domain or freely licensed. Wikipedia and Stack Exchange are CC BY-SA; map data © OpenStreetMap contributors (ODbL).</p>
     <div class="card"><table class="simple"><tr><th>Item</th><th>License</th><th>Version</th></tr>
       ${inst.map(i => `<tr><td>${esc(i.title)}</td><td>${esc(i.license || "")}</td><td>${esc(i.installedVersion || "")}</td></tr>`).join("") || `<tr><td colspan=3 class="muted">Nothing installed yet.</td></tr>`}</table></div>
-    <h2>Built on</h2><p class="muted small"><a href="https://kiwix.org" target="_blank">Kiwix</a> (archives and search), <a href="https://github.com/ggml-org/llama.cpp" target="_blank">llama.cpp</a> (local AI),
+    <h2>Built on</h2><p class="muted small"><a href="https://kiwix.org" target="_blank">Kiwix</a> (archives and search), <a href="https://github.com/ggml-org/llama.cpp" target="_blank">llama.cpp</a> (local AI), <a href="https://github.com/k2-fsa/sherpa-onnx" target="_blank">sherpa-onnx</a> (voices and dictation),
       Project Gutenberg, Wikipedia, OpenStreetMap, Stack Exchange, and many public-domain government publications.</p>`;
+  drawSpeechSettings();
+}
+
+// Chooses the voice, its speed and the dictation model. Settings belong to
+// the library, so phones reading from this Mac hear the same voice.
+async function drawSpeechSettings() {
+  const box = $("#speechset");
+  if (!box) return;
+  const sp = await api("/api/speech").catch(() => null);
+  if (!sp || !$("#speechset")) return;
+  const local = state.status?.local;
+  const langName = tag => { try { return new Intl.DisplayNames([navigator.language || "en"], { type: "language" }).of(tag); } catch { return tag; } };
+  const groups = [];
+  for (const v of sp.voices) { let g = groups.find(x => x.name === v.group); if (!g) groups.push(g = { name: v.group, voices: [] }); g.voices.push(v); }
+  for (const g of groups) if (g.voices[0]?.model === "system") g.voices.sort((a, b) => !a.lang - !b.lang || langName(a.lang || "").localeCompare(langName(b.lang || "")) || a.name.localeCompare(b.name));
+  const opt = v => `<option value="${esc(v.id)}" ${v.id === sp.voice ? "selected" : ""}>${esc(v.name)}${v.lang ? " — " + esc(langName(v.lang)) : ""}</option>`;
+  const hasArkVoices = sp.voices.some(v => v.model !== "system");
+  box.innerHTML = `${!sp.runtime ? `<div class="notice warn">This copy of Ark doesn't include its speech programs, so only this Mac's own voices can read aloud, and dictation is unavailable.</div>` : ""}
+    <label class="fld">Voice for reading aloud<select id="sp-voice" ${local ? "" : "disabled"}>${groups.map(g => `<optgroup label="${esc(g.name)}">${g.voices.map(opt).join("")}</optgroup>`).join("")}</select></label>
+    <label class="fld"><span>Speed: <b id="sp-rate-v">${sp.rate.toFixed(2).replace(/0$/, "")}×</b></span><input type="range" id="sp-rate" min="0.5" max="2" step="0.05" value="${sp.rate}" ${local ? "" : "disabled"}></label>
+    <div class="row"><button class="btn small" id="sp-try">${ic("volume", "sm")}Listen to this voice</button></div>
+    <label class="fld">Dictation${sp.recognizers.length ? `<select id="sp-stt" ${local ? "" : "disabled"}>${sp.recognizers.map(r => `<option value="${esc(r.id)}" ${r.id === sp.dictation ? "selected" : ""}>${esc(r.title)}</option>`).join("")}</select>` : `<span class="muted small">No dictation model is installed.</span>`}</label>
+    ${sp.recognizers.length && !arkSpeech.canRecord() ? `<p class="muted small">Dictation works in the Ark app and in a browser on this Mac. Browsers don't allow a microphone on pages from another device's address.</p>` : ""}
+    ${local && (!hasArkVoices || !sp.recognizers.length) && sp.runtime ? `<p class="muted small"><a href="#/manage?cat=speech">Add ${!hasArkVoices ? "natural voices" : ""}${!hasArkVoices && !sp.recognizers.length ? " and " : ""}${!sp.recognizers.length ? "a dictation model" : ""}</a> — they run entirely on this Mac.</p>` : ""}
+    <p class="muted small">Look for ${ic("volume", "xs")} on articles and answers to hear them, and ${ic("mic", "xs")} in the question box to speak instead of typing. While reading, Space pauses and Escape stops.</p>`;
+  const save = async body => { try { await api("/api/speech/settings", body); statusAt = 0; } catch (e) { toast(e.message, 5000); } };
+  $("#sp-voice").onchange = e => { arkSpeech.stop(); save({ voice: e.target.value }); };
+  $("#sp-rate").oninput = e => { $("#sp-rate-v").textContent = (+e.target.value).toFixed(2).replace(/0$/, "") + "×"; };
+  $("#sp-rate").onchange = e => save({ rate: +e.target.value });
+  if ($("#sp-stt")) $("#sp-stt").onchange = e => save({ dictation: e.target.value });
+  $("#sp-try").onclick = e => {
+    const b = e.currentTarget;
+    if (b.classList.contains("on")) return arkSpeech.stop();
+    arkSpeech.read([{ text: "Hello. This is how Ark sounds when it reads to you. Boil water for at least one minute before drinking it." }],
+      { voice: $("#sp-voice").value, onState: on => { b.classList.toggle("on", on); b.innerHTML = `${ic(on ? "stop" : "volume", "sm")}${on ? "Stop" : "Listen to this voice"}`; } });
+  };
 }
 
 // ---------- Learn ----------

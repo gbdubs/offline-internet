@@ -11,6 +11,7 @@ keeps its own license, and you must follow those licenses when you share them.
 | kiwix-serve | GPL-3.0 | https://github.com/kiwix/kiwix-tools |
 | Kiwix for Android | GPL-3.0 | https://github.com/kiwix/kiwix-android |
 | llama.cpp server | MIT | https://github.com/ggml-org/llama.cpp |
+| sherpa-onnx speech programs, which include ONNX Runtime (MIT) and espeak-ng (GPL-3.0) | Apache-2.0, with GPL-3.0 for espeak-ng | https://github.com/k2-fsa/sherpa-onnx |
 | Pi coding agent | MIT | https://github.com/earendil-works/pi |
 | Go toolchain | BSD-3-Clause | https://go.dev |
 | Dahlia disk explorer, in builds that include it | Included by its author, with no separate license | https://github.com/gbdubs/dahlia-disk |
@@ -33,8 +34,12 @@ Elevation is downloaded, when that source is added, from the Terrain Tiles on AW
 National Elevation Dataset (public domain), NASA SRTM (public domain) and other open elevation
 data credited at https://github.com/tilezen/joerd/blob/master/docs/attribution.md.
 
+Dictation samples in `web/samples/` are recordings from LibriSpeech (CC BY 4.0, V. Panayotov
+et al.), read by LibriVox volunteers from public-domain books. The voice samples there were
+made by Ark with the voice models listed in its catalog.
+
 The without-power articles in `catalog/without-power/` were written for Ark, with AI help,
 from the public sources each one lists, and are released under the same license as Ark.
 
-Downloaded archives, books, maps and AI models have their own terms, listed
+Downloaded archives, books, maps, AI models and voice and dictation models have their own terms, listed
 under **About** in Ark.

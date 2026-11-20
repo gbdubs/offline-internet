@@ -57,6 +57,7 @@ func (s *Server) apiStatus(w http.ResponseWriter, r *http.Request) (any, error) 
 		"local":          isLoopback(r),
 		"kiwix":          map[string]any{"running": running, "books": books, "error": kerr, "bad": bad},
 		"llm":            s.LLM.Status(),
+		"speech":         s.Speech.Status(),
 		"busy":           s.Jobs.Active() || s.Land.Active(),
 		"tools":          map[string]bool{"dahlia": dahliaApp() != ""},
 		"app":            library.AppBundle() != "",

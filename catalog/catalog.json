@@ -68,6 +68,12 @@
    "description": "Local language models that answer questions using your library. Bigger models are smarter but need more memory."
   },
   {
+   "id": "speech",
+   "title": "Voices & Dictation",
+   "icon": "mic",
+   "description": "Read pages and answers aloud, and speak instead of typing. Runs entirely on this Mac."
+  },
+  {
    "id": "extra",
    "title": "Added from Kiwix Library",
    "icon": "plus",
@@ -3168,6 +3174,300 @@
    }
   },
   {
+   "id": "voice-kokoro",
+   "title": "Natural voices (Kokoro)",
+   "category": "speech",
+   "description": "Lifelike voices for reading pages and answers aloud, in English, Spanish, French, Italian, Portuguese and Hindi. Comfortable on Apple Silicon; slower on older Intel Macs.",
+   "kind": "model",
+   "license": "Apache-2.0",
+   "sources": [
+    {
+     "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-multi-lang-v1_0.tar.bz2",
+     "name": "kokoro-int8-multi-lang-v1_0.tar.bz2",
+     "size": 132353410,
+     "sha256": "72c347230107ef8a31098ec4d468a605244beef5f1ed00db97efa13518800653",
+     "unpack": "tar.bz2",
+     "skip": [
+      "dict/",
+      "lexicon-zh.txt",
+      "date-zh.fst",
+      "number-zh.fst",
+      "phone-zh.fst"
+     ]
+    }
+   ],
+   "speech": {
+    "task": "tts",
+    "engine": "kokoro",
+    "languages": [
+     "en",
+     "es",
+     "fr",
+     "it",
+     "pt",
+     "hi"
+    ],
+    "voices": [
+     {
+      "sid": 3,
+      "name": "Heart",
+      "lang": "en-US"
+     },
+     {
+      "sid": 2,
+      "name": "Bella",
+      "lang": "en-US"
+     },
+     {
+      "sid": 6,
+      "name": "Nicole",
+      "lang": "en-US"
+     },
+     {
+      "sid": 9,
+      "name": "Sarah",
+      "lang": "en-US"
+     },
+     {
+      "sid": 16,
+      "name": "Michael",
+      "lang": "en-US"
+     },
+     {
+      "sid": 14,
+      "name": "Fenrir",
+      "lang": "en-US"
+     },
+     {
+      "sid": 18,
+      "name": "Puck",
+      "lang": "en-US"
+     },
+     {
+      "sid": 11,
+      "name": "Adam",
+      "lang": "en-US"
+     },
+     {
+      "sid": 21,
+      "name": "Emma",
+      "lang": "en-GB"
+     },
+     {
+      "sid": 22,
+      "name": "Isabella",
+      "lang": "en-GB"
+     },
+     {
+      "sid": 26,
+      "name": "George",
+      "lang": "en-GB"
+     },
+     {
+      "sid": 25,
+      "name": "Fable",
+      "lang": "en-GB"
+     },
+     {
+      "sid": 27,
+      "name": "Lewis",
+      "lang": "en-GB"
+     },
+     {
+      "sid": 28,
+      "name": "Dora",
+      "lang": "es"
+     },
+     {
+      "sid": 29,
+      "name": "Alex",
+      "lang": "es"
+     },
+     {
+      "sid": 30,
+      "name": "Siwis",
+      "lang": "fr-FR"
+     },
+     {
+      "sid": 35,
+      "name": "Sara",
+      "lang": "it"
+     },
+     {
+      "sid": 36,
+      "name": "Nicola",
+      "lang": "it"
+     },
+     {
+      "sid": 42,
+      "name": "Dora",
+      "lang": "pt-BR"
+     },
+     {
+      "sid": 43,
+      "name": "Alex",
+      "lang": "pt-BR"
+     },
+     {
+      "sid": 31,
+      "name": "Alpha",
+      "lang": "hi"
+     },
+     {
+      "sid": 33,
+      "name": "Omega",
+      "lang": "hi"
+     }
+    ]
+   }
+  },
+  {
+   "id": "voice-kitten",
+   "title": "Quick voices (Kitten)",
+   "category": "speech",
+   "description": "Small, fast English voices for reading aloud. Starts almost instantly on any Mac.",
+   "kind": "model",
+   "license": "Apache-2.0",
+   "sources": [
+    {
+     "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kitten-nano-en-v0_8-int8.tar.bz2",
+     "name": "kitten-nano-en-v0_8-int8.tar.bz2",
+     "size": 31220690,
+     "sha256": "6fa5be852612ce761094ba74ee6123b4fc4acfefa79bf64dc63acae4a83af2fd",
+     "unpack": "tar.bz2"
+    }
+   ],
+   "speech": {
+    "task": "tts",
+    "engine": "kitten",
+    "languages": [
+     "en"
+    ],
+    "voices": [
+     {
+      "sid": 1,
+      "name": "Female 1",
+      "lang": "en-US"
+     },
+     {
+      "sid": 3,
+      "name": "Female 2",
+      "lang": "en-US"
+     },
+     {
+      "sid": 5,
+      "name": "Female 3",
+      "lang": "en-US"
+     },
+     {
+      "sid": 7,
+      "name": "Female 4",
+      "lang": "en-US"
+     },
+     {
+      "sid": 0,
+      "name": "Male 1",
+      "lang": "en-US"
+     },
+     {
+      "sid": 2,
+      "name": "Male 2",
+      "lang": "en-US"
+     },
+     {
+      "sid": 4,
+      "name": "Male 3",
+      "lang": "en-US"
+     },
+     {
+      "sid": 6,
+      "name": "Male 4",
+      "lang": "en-US"
+     }
+    ]
+   }
+  },
+  {
+   "id": "dictation-parakeet",
+   "title": "Accurate dictation (Parakeet)",
+   "category": "speech",
+   "description": "Very accurate dictation with punctuation, in English and 24 other European languages. Best on a Mac with 8 GB+ memory.",
+   "kind": "model",
+   "license": "CC-BY-4.0",
+   "sources": [
+    {
+     "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2",
+     "name": "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2",
+     "size": 487211443,
+     "sha256": "1495e91b59d7fc53ddca91f3431758ec99f8fa253fdb0e1e851be0f72b14b0f9",
+     "unpack": "tar.bz2",
+     "skip": [
+      "test_wavs/"
+     ]
+    }
+   ],
+   "speech": {
+    "task": "stt",
+    "engine": "nemo_transducer",
+    "languages": [
+     "bg",
+     "hr",
+     "cs",
+     "da",
+     "nl",
+     "en",
+     "et",
+     "fi",
+     "fr",
+     "de",
+     "el",
+     "hu",
+     "it",
+     "lv",
+     "lt",
+     "mt",
+     "pl",
+     "pt",
+     "ro",
+     "sk",
+     "sl",
+     "es",
+     "sv",
+     "ru",
+     "uk"
+    ]
+   }
+  },
+  {
+   "id": "dictation-whisper-base",
+   "title": "Dictation in 99 languages (Whisper Base)",
+   "category": "speech",
+   "description": "Turns what you say into text in almost any language, and works out which language you're speaking. Quick on any Mac; less accurate than Parakeet.",
+   "kind": "model",
+   "license": "MIT",
+   "sources": [
+    {
+     "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-base.tar.bz2",
+     "name": "sherpa-onnx-whisper-base.tar.bz2",
+     "size": 207557382,
+     "sha256": "911b2083efd7c0dca2ac3b358b75222660dc09fb716d64fbfc417ba6c99ff3de",
+     "unpack": "tar.bz2",
+     "skip": [
+      "test_wavs/",
+      "base-encoder.onnx",
+      "base-decoder.onnx"
+     ]
+    }
+   ],
+   "speech": {
+    "task": "stt",
+    "engine": "whisper",
+    "languages": [
+     "*"
+    ]
+   }
+  },
+  {
    "id": "tool-kiwix",
    "title": "Kiwix server",
    "category": "system",
@@ -3246,6 +3546,8 @@
     "qa-repair",
     "devdocs",
     "llm-small",
+    "voice-kitten",
+    "dictation-whisper-base",
     "docs-survival-manuals",
     "docs-field-medicine",
     "docs-home-canning",
@@ -3319,6 +3621,8 @@
     "qa-computing",
     "llm-small",
     "llm-medium",
+    "voice-kokoro",
+    "dictation-parakeet",
     "docs-survival-manuals",
     "docs-field-medicine",
     "docs-home-canning",
@@ -3402,6 +3706,10 @@
     "llm-medium",
     "llm-large",
     "llm-xl",
+    "voice-kokoro",
+    "voice-kitten",
+    "dictation-parakeet",
+    "dictation-whisper-base",
     "docs-survival-manuals",
     "docs-field-medicine",
     "docs-home-canning",

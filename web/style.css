@@ -864,3 +864,18 @@ body.playing .linkstat { bottom: calc(10px + var(--player-h)); }
 @media (max-width: 760px) {
   body.playing .actionbar { bottom: calc(58px + var(--player-h)); }
 }
+
+/* Reading aloud and dictation (web/speech.js) */
+.cbox-btn.rec, .sb-mic.rec { color: var(--danger); background: var(--danger-bg); box-shadow: 0 0 0 calc(2px + var(--level, 0) * 7px) var(--danger-bg); transition: box-shadow .08s; }
+.cbox-btn.busy, .sb-mic.busy { color: var(--accent); animation: act-pulse 1s ease-in-out infinite; }
+.searchbar .sb-mic { padding: 0 13px; border-radius: 14px; flex: none; }
+.msg-copy.on, .btn.on, .cbox-btn.on { background: var(--accent-2); color: var(--accent); }
+#speechset select { max-width: 420px; }
+#speechset input[type="range"] { max-width: 420px; accent-color: var(--accent); }
+.samples { margin: 8px 0 2px; display: flex; flex-direction: column; gap: 6px; }
+.sample-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.sample-lang { min-width: 130px; color: var(--muted); }
+.chip.sample { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; font-size: .8rem; }
+.chip.sample.on { background: var(--accent-2); color: var(--accent); border-color: var(--accent); }
+.sample-stt { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 6px 0 2px; }
+mark.misheard { background: var(--warn-bg); color: var(--warn); border-radius: 3px; padding: 0 2px; }
