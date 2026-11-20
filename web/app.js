@@ -66,7 +66,7 @@ function saveSelection() { localStorage.setItem("ark.selection", JSON.stringify(
 function catInfo(id) { return (state.catalog?.categories || []).find(c => c.id === id) || { id, title: id, icon: "folder" }; }
 
 // ---------- router ----------
-const routes = { "": home, ask, learn, library, maps, manage, storage, downloads, copy, land, care, phone, saved, about, help, read, related, browse, workshop, search: home };
+const routes = { "": home, ask, learn, library, music, maps, manage, storage, downloads, copy, land, care, phone, saved, about, help, read, related, browse, workshop, search: home };
 let currentRoute = null;
 function parseHash() {
   const h = location.hash.replace(/^#\/?/, "");
@@ -313,6 +313,7 @@ async function loadStatus() {
     document.body.classList.toggle("remote", !state.status.local);
     const s = state.status;
     $("#drive-lost").hidden = !s.driveMissing;
+    $("#nav-music").hidden = !s.music;
     const care = (s.problems || 0) + (s.updates || 0), badge = $("#care-badge");
     badge.hidden = !care; badge.textContent = care;
     $("#more-dot").hidden = !care && $("#jobs-badge").hidden;
@@ -544,6 +545,8 @@ const KIND_INFO = {
   article: ["Article", "book"], place: ["Place", "pin"], pdf: ["PDF", "file"], guide: ["Guide", "compass"],
   collection: ["Collection", "library"], page: ["In Ark", "sliders"], street: ["Street", "map"],
 };
+// Recordings are found like documents but shown, and opened, as music.
+const kindInfo = r => r.kind === "pdf" && isAudio(r.link) ? ["Recording", "music"] : KIND_INFO[r.kind] || KIND_INFO.article;
 const TYPE_CHIPS = [["article", "Articles"], ["place", "Places"], ["street", "Streets"], ["pdf", "PDFs"], ["guide", "Guides"]];
 const SORTS = [["best", "Best match"], ["az", "Title A to Z"], ["za", "Title Z to A"], ["source", "Source"], ["newest", "Newest source"], ["longest", "Longest first"]];
 const WHY_LABEL = { alias: "Also known by this name", typo: "Similar spelling", begins: "Starts with your search", section: "Matches a section" };
@@ -572,6 +575,7 @@ function freshSearch(q) {
 }
 function resultHref(r, anchor) {
   if (r.link.startsWith("#")) return r.link;
+  if (isAudio(r.link)) return `#/music?play=${encodeURIComponent(r.link)}`;
   return `#/read?u=${encodeURIComponent(r.link + (anchor ? "#" + anchor : ""))}&t=${encodeURIComponent(r.title)}`;
 }
 
@@ -590,7 +594,7 @@ function attachSuggest(input, box, submit) {
       if (document.activeElement !== input || input.value.trim() !== q) return;
       items = r.response.results;
       at = -1;
-      box.innerHTML = items.map((x, i) => `<a class="sg" data-i="${i}" href="${esc(resultHref(x))}">${ic((KIND_INFO[x.kind] || KIND_INFO.article)[1], "sm")}<span class="sg-t">${esc(x.title)}</span><span class="sg-s">${esc(x.kind === "street" ? x.snippet.split(" · ")[0] : x.source)}</span></a>`).join("") +
+      box.innerHTML = items.map((x, i) => `<a class="sg" data-i="${i}" href="${esc(resultHref(x))}">${ic(kindInfo(x)[1], "sm")}<span class="sg-t">${esc(x.title)}</span><span class="sg-s">${esc(x.kind === "street" ? x.snippet.split(" · ")[0] : x.source)}</span></a>`).join("") +
         `<button type="button" class="sg all">${ic("search", "sm")}Search everything for “${esc(q)}”</button>`;
       box.hidden = false;
     } catch {}
@@ -835,7 +839,7 @@ async function searchPage(st, lib) {
       return;
     }
     box.innerHTML = shown.map((r, i) => {
-      const [kindName, icon] = KIND_INFO[r.kind] || KIND_INFO.article;
+      const [kindName, icon] = kindInfo(r);
       const p = run.peeked.get(r.link) || {};
       const snip = p.snippet || r.snippet || "";
       const why = p.section ? `In section: ${p.section}` : r.kind === "street" && r.why !== "typo" ? "" : WHY_LABEL[r.why];
@@ -1118,7 +1122,7 @@ async function read(params, returning) {
 // ---------- Related articles and browsing ----------
 const preferredLang = () => localStorage.getItem("ark.lang") || "";
 function listRow(r, current) {
-  const [kind, icon] = KIND_INFO[r.kind] || KIND_INFO.article;
+  const [kind, icon] = kindInfo(r);
   return `<div class="list-row ${current ? "on" : ""}">${ic(icon, "sm")}<div class="grow"><a href="${esc(resultHref(r))}">${esc(r.title)}</a>${r.snippet ? `<div class="small muted clip">${esc(r.snippet)}</div>` : ""}</div>${r.source && r.showSource ? `<span class="small muted nowrap">${esc(r.source)}</span>` : ""}${r.link.startsWith("/kiwix/") && !r.lat ? `<a class="list-rel" href="#/related?u=${encodeURIComponent(r.link)}&t=${encodeURIComponent(r.title)}" title="See what's connected to this">${ic("link", "xs")}</a>` : ""}</div>`;
 }
 async function related(params) {
@@ -1249,17 +1253,21 @@ async function library() {
   const bookCard = b => `<div class="book-wrap" data-find="${esc(`${b.title} ${b.summary} ${b.tags || ""} ${b.name}`.toLowerCase())}"><a class="card book" href="#/read?u=${encodeURIComponent(b.link + "/")}&t=${encodeURIComponent(b.title)}">
       <img src="${esc(b.icon)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><h3>${esc(b.title)}</h3><p>${esc(b.summary)}</p></div></a>
       <a class="book-browse" href="#/browse?book=${encodeURIComponent(b.name)}" title="List everything in this collection">${ic("list", "xs")}Browse</a></div>`;
+  const albumCard = a => `<div class="book-wrap" data-find="${esc(`${a.title} ${a.tracks.map(t => `${t.title} ${t.artist}`).join(" ")}`.toLowerCase())}"><a class="card book" href="#/music?c=${encodeURIComponent(a.id)}">
+      <div class="bi">${ic("music")}</div><div><h3>${esc(a.title)}</h3><p>${a.tracks.length} recordings · ${fmtBytes(a.size)}</p></div></a></div>`;
+  const docCards = (k, docs) => k === "music" ? musicAlbums(docs).map(albumCard) : docs.map(docCard);
   const docCard = d => `<div class="book-wrap" data-find="${esc(`${d.title} ${d.item}`.toLowerCase())}"><a class="card book" href="#/read?u=${encodeURIComponent(d.link)}&t=${encodeURIComponent(d.title)}">
       <div class="bi">${ic("file")}</div><div><h3>${esc(d.title)}</h3><p>${esc(d.item)} · ${fmtBytes(d.size)}</p></div></a></div>`;
-  main.innerHTML = `<h1>Library</h1><p class="muted">${lib.books.length} collections and ${lib.docs.length} documents on <b>${esc(st?.name)}</b>.</p>
+  const recordings = lib.docs.filter(d => isAudio(d.link)).length;
+  main.innerHTML = `<h1>Library</h1><p class="muted">${lib.books.length} collections and ${lib.docs.length - recordings} documents${recordings ? `, with ${recordings} recordings of music,` : ""} on <b>${esc(st?.name)}</b>.</p>
     ${st?.kiwix?.error ? `<div class="notice warn">${esc(st.kiwix.error)}</div>` : ""}
     ${Object.entries(st?.kiwix?.bad || {}).map(([f, m]) => `<div class="notice error"><b>${esc(f)}</b>: ${esc(m)}</div>`).join("")}
     ${keys.length ? `<div class="lib-tools"><input type="search" id="libq" placeholder="Find a collection by name or subject…" autocomplete="off" aria-label="Find in library"><button class="btn small" id="libtoggle"></button></div><p class="muted small" id="libnone" hidden>Nothing in your library matches that.</p>`
       : `<div class="notice">Nothing here yet. ${st?.local ? `<a href="#/manage">Choose content to download →</a>` : ""}</div>`}
     ${keys.map(k => {
-      const c = catInfo(k), n = groups[k].books.length + groups[k].docs.length;
+      const c = catInfo(k), cards = groups[k].books.map(bookCard).concat(docCards(k, groups[k].docs)), n = cards.length;
       return `<details class="lib-sec" data-cat="${esc(k)}" data-title="${esc(c.title.toLowerCase())}" ${closed.has(k) ? "" : "open"}><summary><span class="chev">${ic("chevron", "sm")}</span>${ic(c.icon)}<span class="lib-t">${esc(c.title)}</span><span class="muted small lib-n">${n}</span></summary>
-        <div class="grid">${groups[k].books.map(bookCard).join("")}${groups[k].docs.map(docCard).join("")}</div></details>`;
+        <div class="grid">${cards.join("")}</div></details>`;
     }).join("")}
     ${(lib.apps || []).length ? `<h2 class="ttl">${ic("phone")}For other devices</h2><div class="grid">${lib.apps.map(a => `<a class="card book" href="${esc(a.link)}" download>
       <div class="bi">${ic("phone")}</div><div><h3>${esc(a.title)}</h3><p>${esc(a.description)}</p></div></a>`).join("")}</div>` : ""}`;
@@ -1291,6 +1299,195 @@ async function library() {
     }
     $("#libnone").hidden = any;
   };
+}
+
+// ---------- Music ----------
+// Recordings are documents in the "music" category, saved as
+// "Artist - Title (Year).mp3". One audio element plays them, and its bar stays
+// at the bottom of the window while you move between screens.
+const AUDIO_RE = /\.(mp3|m4a|aac|ogg|oga|opus|wav|flac)$/i;
+const isAudio = link => AUDIO_RE.test((link || "").split(/[?#]/)[0]);
+function trackInfo(d) {
+  const name = d.title || "", cut = name.indexOf(" - ");
+  let artist = cut > 0 ? name.slice(0, cut) : "", title = cut > 0 ? name.slice(cut + 3) : name, year = "";
+  const m = /\s\((\d{4})\)$/.exec(title);
+  if (m) { year = m[1]; title = title.slice(0, m.index); }
+  return { link: d.link, title, artist, year, album: d.item, albumId: d.itemId };
+}
+function musicAlbums(docs) {
+  const albums = [];
+  for (const d of docs || []) {
+    if (d.category !== "music" || !isAudio(d.link)) continue;
+    let a = albums.find(x => x.id === d.itemId);
+    if (!a) albums.push(a = { id: d.itemId, title: d.item, tracks: [], size: 0 });
+    a.tracks.push(trackInfo(d));
+    a.size += d.size || 0;
+  }
+  return albums;
+}
+const player = (() => {
+  const audio = new Audio(), bar = $("#player");
+  audio.preload = "metadata";
+  let queue = [], order = [], at = -1, shuffle = localStorage.getItem("ark.shuffle") === "1", dragging = false, errors = 0, savedAt = 0;
+  const cur = () => queue[order[at]];
+  const clock = s => isFinite(s) && s > 0 ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` : "0:00";
+  const shuffled = (n, first) => {
+    const rest = [...Array(n).keys()].filter(i => i !== first);
+    for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+    return [first, ...rest];
+  };
+  bar.innerHTML = `<div class="pl-btns"><button class="icon-btn" data-pl="prev" title="Previous" aria-label="Previous">${ic("prev")}</button>
+    <button class="icon-btn pl-play" data-pl="toggle" title="Play" aria-label="Play">${ic("play")}</button>
+    <button class="icon-btn" data-pl="next" title="Next" aria-label="Next">${ic("next")}</button></div>
+    <a class="pl-now" href="#/music"><b></b><span></span></a>
+    <div class="pl-seek"><span class="pl-t">0:00</span><input type="range" min="0" max="1000" value="0" aria-label="Position in recording"><span class="pl-d">0:00</span></div>
+    <button class="icon-btn pl-shuffle" data-pl="shuffle" title="Shuffle" aria-label="Shuffle">${ic("shuffle")}</button>
+    <button class="icon-btn" data-pl="close" title="Stop and close the player" aria-label="Stop and close the player">${ic("x")}</button>`;
+  const seek = $("input", bar);
+  const save = () => {
+    savedAt = Date.now();
+    if (cur()) localStorage.setItem("ark.player", JSON.stringify({ queue, order, at, t: audio.currentTime || 0 }));
+  };
+  const drawTime = () => {
+    $(".pl-t", bar).textContent = clock(audio.currentTime);
+    $(".pl-d", bar).textContent = clock(audio.duration);
+    if (!dragging) seek.value = audio.duration ? Math.round(1000 * audio.currentTime / audio.duration) : 0;
+  };
+  const drawPlaying = () => {
+    const b = $(".pl-play", bar), label = audio.paused ? "Play" : "Pause";
+    b.innerHTML = ic(audio.paused ? "play" : "pause");
+    b.title = label; b.setAttribute("aria-label", label);
+  };
+  const draw = () => {
+    const t = cur();
+    bar.hidden = !t;
+    document.body.classList.toggle("playing", !!t);
+    if (!t) return;
+    $(".pl-now b", bar).textContent = t.title;
+    $(".pl-now span", bar).textContent = [t.artist, t.year, t.album].filter(Boolean).join(" · ");
+    $(".pl-now", bar).title = `${t.title}${t.artist ? " — " + t.artist : ""}`;
+    $(".pl-shuffle", bar).classList.toggle("on", shuffle);
+    $(".pl-shuffle", bar).setAttribute("aria-pressed", shuffle ? "true" : "false");
+    drawPlaying(); drawTime();
+    if ("mediaSession" in navigator && window.MediaMetadata) {
+      try { navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist, album: t.album }); } catch {}
+    }
+    document.dispatchEvent(new CustomEvent("ark-track"));
+  };
+  const load = (autoplay = true, startAt = 0) => {
+    const t = cur();
+    if (!t) return;
+    audio.src = t.link;
+    if (startAt) audio.addEventListener("loadedmetadata", () => { audio.currentTime = Math.min(startAt, Math.max(0, audio.duration - 1)); }, { once: true });
+    if (autoplay) audio.play().catch(() => {});
+    draw(); save();
+  };
+  const next = () => { if (at < order.length - 1) { at++; load(); } else { audio.pause(); audio.currentTime = 0; drawPlaying(); } };
+  const prev = () => { if (audio.currentTime > 3 || at <= 0) audio.currentTime = 0; else { at--; load(); } };
+  const toggle = () => { if (!cur()) return; audio.paused ? audio.play().catch(() => {}) : audio.pause(); };
+  const setShuffle = on => {
+    shuffle = on;
+    localStorage.setItem("ark.shuffle", on ? "1" : "0");
+    if (cur()) { const i = order[at]; order = on ? shuffled(queue.length, i) : [...queue.keys()]; at = order.indexOf(i); }
+    draw(); save();
+  };
+  const close = () => {
+    audio.pause(); audio.removeAttribute("src"); audio.load();
+    queue = []; order = []; at = -1;
+    localStorage.removeItem("ark.player");
+    draw();
+  };
+  bar.addEventListener("click", e => {
+    const b = e.target.closest("[data-pl]");
+    if (!b) return;
+    ({ prev, next, toggle, close, shuffle: () => setShuffle(!shuffle) })[b.dataset.pl]();
+  });
+  seek.addEventListener("input", () => { dragging = true; $(".pl-t", bar).textContent = clock(seek.value / 1000 * audio.duration); });
+  seek.addEventListener("change", () => { dragging = false; if (audio.duration) audio.currentTime = seek.value / 1000 * audio.duration; });
+  audio.addEventListener("timeupdate", () => { drawTime(); if (Date.now() - savedAt > 5000) save(); });
+  audio.addEventListener("loadedmetadata", drawTime);
+  audio.addEventListener("playing", () => { errors = 0; });
+  audio.addEventListener("play", drawPlaying);
+  audio.addEventListener("pause", () => { drawPlaying(); save(); });
+  audio.addEventListener("ended", next);
+  audio.addEventListener("error", () => {
+    if (!cur() || !audio.getAttribute("src")) return;
+    toast(`Couldn't play “${cur().title}”.`);
+    if (++errors < 3) next(); else { errors = 0; audio.pause(); drawPlaying(); }
+  });
+  if ("mediaSession" in navigator) {
+    const on = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch {} };
+    on("play", toggle); on("pause", toggle); on("previoustrack", prev); on("nexttrack", next);
+    on("seekto", d => { if (d.seekTime != null) audio.currentTime = d.seekTime; });
+  }
+  try { // pick up where the last visit stopped, paused
+    const s = JSON.parse(localStorage.getItem("ark.player") || "null");
+    if (s?.queue?.length && s.order?.[s.at] != null) { queue = s.queue; order = s.order; at = s.at; load(false, s.t); }
+  } catch {}
+  return {
+    play(tracks, start = 0, opts = {}) {
+      if (opts.shuffle != null) { shuffle = opts.shuffle; localStorage.setItem("ark.shuffle", shuffle ? "1" : "0"); }
+      queue = tracks.slice(); order = shuffle ? shuffled(queue.length, start) : [...queue.keys()]; at = shuffle ? 0 : start;
+      load();
+    },
+    current: cur,
+    toggle,
+  };
+})();
+function markTracks() {
+  const link = player.current()?.link;
+  $$(".track").forEach(b => b.classList.toggle("on", b.dataset.link === link));
+}
+document.addEventListener("ark-track", markTracks);
+
+async function music(params) {
+  const alive = onScreen();
+  const lib = await api("/api/library");
+  if (!alive()) return;
+  const albums = musicAlbums(lib.docs), n = albums.reduce((s, a) => s + a.tracks.length, 0);
+  if (!albums.length) {
+    main.innerHTML = `<h1>Music</h1><div class="notice">No music yet. ${state.status?.local ? `<a href="#/manage?cat=music">Choose recordings to download →</a>` : ""}</div>`;
+    return;
+  }
+  main.innerHTML = `<h1>Music</h1><p class="muted">${n.toLocaleString()} recordings in ${albums.length} ${albums.length === 1 ? "collection" : "collections"}. Music keeps playing while you use the rest of Ark.</p>
+    <div class="lib-tools"><input type="search" id="musq" placeholder="Find a recording, artist or year…" autocomplete="off" aria-label="Find a recording"></div>
+    <p class="muted small" id="musnone" hidden>No recordings match that.</p>
+    ${albums.map((a, ai) => `<section class="album" data-album="${esc(a.id)}"><div class="music-head"><h2>${esc(a.title)}</h2><span class="muted small">${a.tracks.length} recordings · ${fmtBytes(a.size)}</span>
+      <button class="btn small" data-playall="${ai}">${ic("play", "sm")}Play</button><button class="btn small" data-shuffle="${ai}">${ic("shuffle", "sm")}Shuffle</button></div>
+      <div class="tracks">${a.tracks.map((t, i) => `<button class="track" data-a="${ai}" data-t="${i}" data-link="${esc(t.link)}" data-find="${esc(`${t.title} ${t.artist} ${t.year}`.toLowerCase())}">
+        <span class="tn">${i + 1}</span><span class="tt"><b>${esc(t.title)}</b>${t.artist ? `<span>${esc(t.artist)}</span>` : ""}</span><span class="ty">${esc(t.year)}</span></button>`).join("")}</div></section>`).join("")}`;
+  markTracks();
+  main.onclick = e => {
+    const t = e.target.closest(".track"), all = e.target.closest("[data-playall]"), sh = e.target.closest("[data-shuffle]");
+    if (t) {
+      if (player.current()?.link === t.dataset.link) return player.toggle();
+      const a = albums[+t.dataset.a];
+      return player.play(a.tracks, +t.dataset.t);
+    }
+    if (all) player.play(albums[+all.dataset.playall].tracks, 0, { shuffle: false });
+    if (sh) { const a = albums[+sh.dataset.shuffle]; player.play(a.tracks, Math.floor(Math.random() * a.tracks.length), { shuffle: true }); }
+  };
+  const q = $("#musq");
+  q.oninput = () => {
+    const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let any = false;
+    for (const s of $$(".album")) {
+      const whole = words.length && words.every(w => $("h2", s).textContent.toLowerCase().includes(w));
+      let shown = 0;
+      for (const t of $$(".track", s)) { const on = !words.length || whole || words.every(w => t.dataset.find.includes(w)); t.hidden = !on; shown += on; }
+      s.hidden = !shown; any ||= !!shown;
+    }
+    $("#musnone").hidden = any;
+  };
+  const want = params.get("play");
+  if (want) {
+    for (const a of albums) {
+      const i = a.tracks.findIndex(t => t.link === want);
+      if (i >= 0) { if (player.current()?.link !== want) player.play(a.tracks, i); break; }
+    }
+  }
+  const focus = params.get("c") || (want && albums.find(a => a.tracks.some(t => t.link === want))?.id);
+  if (focus) $$(".album").find(s => s.dataset.album === focus)?.scrollIntoView({ block: "start" });
 }
 
 // ---------- Maps ----------

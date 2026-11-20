@@ -89,6 +89,10 @@ type Source struct {
 	// built into one file when the source is added (internal/terrain).
 	Terrain string `json:"terrain,omitempty"`
 
+	// Shelf names a set of Project Gutenberg books in shelves.json that are
+	// downloaded one by one and built into one archive (internal/shelf).
+	Shelf string `json:"shelf,omitempty"`
+
 	GitHub  string `json:"github,omitempty"`  // owner/repo whose latest release holds the asset
 	DirList string `json:"dirlist,omitempty"` // HTTP directory listing to search
 	Asset   string `json:"asset,omitempty"`   // regexp for asset/file name (GitHub, DirList)
