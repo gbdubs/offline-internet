@@ -17,10 +17,17 @@ func WriteGPX(w io.Writer, items []MapItem) error {
 	var b strings.Builder
 	b.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n" + `<gpx version="1.1" creator="Ark" xmlns="http://www.topografix.com/GPX/1/1">` + "\n")
 	for _, it := range items {
-		if it.Kind == "marker" && len(it.Points) == 1 {
+		if (it.Kind == "marker" || it.Kind == "closed") && len(it.Points) == 1 {
 			fmt.Fprintf(&b, ` <wpt lat="%.7f" lon="%.7f"><name>%s</name>`, it.Points[0][0], it.Points[0][1], esc(it.Title))
-			if it.Note != "" {
-				fmt.Fprintf(&b, `<desc>%s</desc>`, esc(it.Note))
+			desc := it.Note
+			if it.Kind == "closed" { // other apps don't know closures, so say what it is
+				desc = strings.TrimSpace(fmt.Sprintf("Closed within %.0f m. %s", it.Meters, it.Note))
+			}
+			if desc != "" {
+				fmt.Fprintf(&b, `<desc>%s</desc>`, esc(desc))
+			}
+			if it.Kind == "closed" {
+				b.WriteString("<type>Closed</type>")
 			}
 			b.WriteString("</wpt>\n")
 		}

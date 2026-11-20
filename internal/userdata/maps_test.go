@@ -52,3 +52,25 @@ func TestMapItemsAndGPX(t *testing.T) {
 		t.Fatal("a non-GPX file was read")
 	}
 }
+
+func TestClosures(t *testing.T) {
+	s := Open(t.TempDir())
+	road, err := s.SaveMapItem(MapItem{Kind: "closed", Points: [][2]float64{{34.1, -118.3}}, Meters: 3})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if road.Title != "Closed road" || road.Meters != minClosedM {
+		t.Fatalf("a closure reaches at least across a road: %+v", road)
+	}
+	area, err := s.SaveMapItem(MapItem{Kind: "closed", Title: " Fire ", Points: [][2]float64{{34.2, -118.4}}, Meters: 1e9})
+	if err != nil || area.Title != "Fire" || area.Meters != maxClosedM {
+		t.Fatalf("an area has a limit: %+v %v", area, err)
+	}
+	if _, err := s.SaveMapItem(MapItem{Kind: "closed", Points: [][2]float64{{34.1, -118.3}, {34.2, -118.3}}}); err == nil {
+		t.Fatal("a closure has one middle")
+	}
+	var b bytes.Buffer
+	if err := WriteGPX(&b, []MapItem{road}); err != nil || !bytes.Contains(b.Bytes(), []byte("<type>Closed</type>")) || !bytes.Contains(b.Bytes(), []byte("Closed within 15 m")) {
+		t.Fatalf("closures export as waypoints that say what they are: %s %v", b.String(), err)
+	}
+}
