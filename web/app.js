@@ -1030,7 +1030,7 @@ async function read(params, returning) {
   // The article's controls live in the header, beside its title.
   const shellLink = (link, title) => `/#/read?${new URLSearchParams({ u: link, t: title || "" })}`;
   pageBar(`<span class="tb-title" id="rt">${esc(params.get("t") || "")}</span><button class="btn small tb-pill" id="resume" hidden>Continue where you left off</button><span class="grow"></span>
-    ${isDoc ? "" : `<a class="tb-icon" id="rel" data-tip="Related pages" aria-label="Related pages">${ic("link")}</a><a class="tb-icon" id="srcb" data-tip="Browse this source" aria-label="Browse this source">${ic("list")}</a>`}
+    ${isDoc ? "" : `<a class="tb-icon" id="rel" data-tip="Related pages" aria-label="Related pages">${ic("graph")}</a><a class="tb-icon" id="srcb" data-tip="Browse this source" aria-label="Browse this source">${ic("list")}</a>`}
     ${local ? `<button class="tb-icon" id="mark" data-tip="Bookmark" aria-label="Bookmark">${ic("bookmark")}</button>` : ""}
     ${state.status?.llm?.models?.length && !isDoc ? `<button class="tb-icon" id="askthis" data-tip="Ask about this page" aria-label="Ask about this page">${ic("message")}</button>` : ""}
     <a class="tb-icon" id="newtab" href="${esc(shellLink(u, params.get("t")))}" target="_blank" data-tip="Open in new window" aria-label="Open in new window">${ic("window")}</a>`);
@@ -1117,33 +1117,90 @@ async function read(params, returning) {
 
 // ---------- Related articles and browsing ----------
 const preferredLang = () => localStorage.getItem("ark.lang") || "";
-function listRow(r, current) {
-  const [kind, icon] = KIND_INFO[r.kind] || KIND_INFO.article;
-  return `<div class="list-row ${current ? "on" : ""}">${ic(icon, "sm")}<div class="grow"><a href="${esc(resultHref(r))}">${esc(r.title)}</a>${r.snippet ? `<div class="small muted clip">${esc(r.snippet)}</div>` : ""}</div>${r.source && r.showSource ? `<span class="small muted nowrap">${esc(r.source)}</span>` : ""}${r.link.startsWith("/kiwix/") && !r.lat ? `<a class="list-rel" href="#/related?u=${encodeURIComponent(r.link)}&t=${encodeURIComponent(r.title)}" title="See what's connected to this">${ic("link", "xs")}</a>` : ""}</div>`;
+// The icon of the source a result comes from: the collection's own icon, or its category's.
+function sourceIcon(r, icons) {
+  const tip = esc(r.source || "Ark");
+  if (icons[r.book]) return `<img class="src-ic" src="${esc(icons[r.book])}" alt="" title="${tip}" loading="lazy" onerror="this.style.visibility='hidden'">`;
+  const name = r.category && r.category !== "ark" ? catInfo(r.category).icon : (KIND_INFO[r.kind] || KIND_INFO.article)[1];
+  return `<span class="src-ic" title="${tip}">${ic(name, "sm")}</span>`;
 }
+function listRow(r, current, icons) {
+  const [kind, icon] = KIND_INFO[r.kind] || KIND_INFO.article;
+  return `<div class="list-row ${current ? "on" : ""}">${icons ? sourceIcon(r, icons) : ic(icon, "sm")}<div class="grow"><a href="${esc(resultHref(r))}">${esc(r.title)}</a>${r.snippet ? `<div class="small muted clip">${esc(r.snippet)}</div>` : ""}</div>${r.source && r.showSource ? `<span class="small muted nowrap">${esc(r.source)}</span>` : ""}${r.link.startsWith("/kiwix/") && !r.lat ? `<a class="list-rel" href="#/related?u=${encodeURIComponent(r.link)}&t=${encodeURIComponent(r.title)}" title="See what's connected to this">${ic("graph", "xs")}</a>` : ""}</div>`;
+}
+const REL_SORTS = [["", "Most connected first"], ["az", "Title A to Z"], ["za", "Title Z to A"], ["source", "Source"]];
 async function related(params) {
   const live = onScreen(); // see render()
   await currentStatus();
   if (!live()) return;
   const u = params.get("u") || "", t = params.get("t") || "", lang = preferredLang();
   const q = new URLSearchParams({ link: u, title: t, lang });
-  main.innerHTML = `<a class="backlink" href="#/read?u=${encodeURIComponent(u)}&t=${encodeURIComponent(t)}">${ic("arrow-left", "sm")}Back to the article</a><h1 style="margin-top:8px">${esc(t || "Related")}</h1><div id="relsrc" class="muted"></div><div id="rel"><p class="muted">Looking for connections…</p></div><div id="relm"></div>`;
-  const r = await api("/api/related?" + q), l = r.links, box = $("#rel");
+  main.innerHTML = `<a class="backlink" href="#/read?u=${encodeURIComponent(u)}&t=${encodeURIComponent(t)}">${ic("arrow-left", "sm")}Back to the article</a><h1 style="margin-top:8px">${esc(t || "Related")}</h1><div id="relsrc" class="muted"></div>
+    <div class="lib-tools rel-tools" hidden><input type="search" id="relq" placeholder="Filter by keyword…" autocomplete="off" aria-label="Filter related pages"><select id="relfrom" aria-label="Source"></select><select id="relsort" aria-label="Sort">${REL_SORTS.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</select><button class="btn small" id="reltoggle"></button></div>
+    <p class="muted small" id="relnone" hidden>Nothing here matches that.</p><div id="rel"><p class="muted">Looking for connections…</p></div><div id="relm"></div>`;
+  const [r, lib] = await Promise.all([api("/api/related?" + q), api("/api/library").catch(() => ({ books: [] })), loadCatalog().catch(() => {})]);
+  const l = r.links, box = $("#rel");
   if (!live()) return;
   if (!box) return;
+  const icons = Object.fromEntries(lib.books.filter(b => b.icon).map(b => [b.name, b.icon]));
   const title = r.title || t;
   $("h1", main).textContent = title;
-  if (l.book) $("#relsrc").innerHTML = `From <a href="#/browse?book=${encodeURIComponent(l.book)}&at=${encodeURIComponent(title)}">${esc(l.source)}</a>`;
-  const section = (head, sub, items) => items.length ? `<h2>${esc(head)}</h2>${sub ? `<p class="muted small">${sub}</p>` : ""}<div class="card list-card">${items.map(x => listRow(x)).join("")}</div>` : "";
-  const more = l.linkedFromTotal > l.linkedFrom.length ? `${l.linkedFromTotal.toLocaleString()} pages link here. These are the most prominent.` : "";
-  box.innerHTML = section("Pages that link here", more, l.linkedFrom) + section("Linked from this page", "", l.linksTo) +
-    section("Same topic elsewhere", "", r.sameTopic.map(x => ({ ...x, showSource: true }))) +
-    (l.nearby.length ? `<h2>Next to it in ${esc(l.source)}</h2><div class="card list-card">${l.nearby.map(x => listRow(x)).join("")}</div><a class="btn small" style="margin-top:8px" href="#/browse?book=${encodeURIComponent(l.book)}&at=${encodeURIComponent(title)}">${ic("list", "sm")}Browse all of ${esc(l.source)}</a>` : "") +
-    (l.found && !l.linksKnown ? `<div class="notice" style="margin-top:12px">Links between pages are still being indexed for this collection.</div>` : "");
+  if (l.book) $("#relsrc").innerHTML = `From ${sourceIcon({ book: l.book, source: l.source }, icons)} <a href="#/browse?book=${encodeURIComponent(l.book)}&at=${encodeURIComponent(title)}">${esc(l.source)}</a>`;
+  const secs = [
+    { id: "from", head: "Pages that link here", sub: l.linkedFromTotal > l.linkedFrom.length ? `${l.linkedFromTotal.toLocaleString()} pages link here. These are the most prominent.` : "", items: l.linkedFrom },
+    { id: "to", head: "Linked from this page", items: l.linksTo },
+    { id: "same", head: "Same topic elsewhere", items: r.sameTopic, showSource: true },
+    { id: "near", head: `Next to it in ${l.source}`, items: l.nearby, after: `<a class="btn small" style="margin-top:8px" href="#/browse?book=${encodeURIComponent(l.book)}&at=${encodeURIComponent(title)}">${ic("list", "sm")}Browse all of ${esc(l.source)}</a>` },
+  ];
+  const notice = l.found && !l.linksKnown ? `<div class="notice" style="margin-top:12px">Links between pages are still being indexed for this collection.</div>` : "";
+  const closed = new Set(JSON.parse(localStorage.getItem("ark.relClosed") || "[]"));
+  const saveClosed = () => localStorage.setItem("ark.relClosed", JSON.stringify([...closed]));
+  const kw = $("#relq"), from = $("#relfrom"), sort = $("#relsort"), toggle = $("#reltoggle"), tools = $(".rel-tools");
+  // One name per collection: mentions come from the full-text search, which names collections differently.
+  const keyOf = x => x.book || x.source || "Ark", names = {};
+  const srcOf = x => names[keyOf(x)] ||= x.source || "Ark";
+  if (l.book) names[l.book] = l.source;
+  const order = { az: (a, b) => a.title.localeCompare(b.title), za: (a, b) => b.title.localeCompare(a.title), source: (a, b) => srcOf(a).localeCompare(srcOf(b)) || a.title.localeCompare(b.title) };
+  const words = () => kw.value.toLowerCase().split(/\s+/).filter(Boolean);
+  const paintSources = () => {
+    const all = [...new Set(secs.flatMap(s => s.items.map(keyOf)))].map(k => [k, srcOf(secs.flatMap(s => s.items).find(x => keyOf(x) === k))]).sort((a, b) => a[1].localeCompare(b[1])), was = from.value;
+    from.innerHTML = `<option value="">All sources</option>` + all.map(([k, n]) => `<option value="${esc(k)}" ${k === was ? "selected" : ""}>${esc(n)}</option>`).join("");
+    tools.hidden = !all.length;
+  };
+  const paintToggle = () => { const d = $$(".rel-sec", box); toggle.textContent = d.length && d.every(x => x.open) ? "Collapse all" : "Expand all"; };
+  const paint = () => {
+    const w = words(), src = from.value, by = order[sort.value];
+    let shown = 0;
+    box.innerHTML = secs.map(s => {
+      let items = s.items.filter(x => (!src || keyOf(x) === src) && w.every(k => `${x.title} ${x.snippet || ""} ${srcOf(x)}`.toLowerCase().includes(k)));
+      if (!items.length) return "";
+      if (by) items = [...items].sort(by);
+      shown += items.length;
+      const n = items.length === s.items.length ? items.length : `${items.length} of ${s.items.length}`;
+      return `<details class="lib-sec rel-sec" data-sec="${s.id}" ${w.length || !closed.has(s.id) ? "open" : ""}><summary><span class="chev">${ic("chevron", "sm")}</span><span class="lib-t">${esc(s.head)}</span><span class="muted small lib-n">${n}</span></summary>
+        ${s.sub ? `<p class="muted small">${esc(s.sub)}</p>` : ""}<div class="card list-card">${items.map(x => listRow({ ...x, source: srcOf(x), showSource: s.showSource }, false, icons)).join("")}</div>${s.after || ""}</details>`;
+    }).join("") + notice;
+    $("#relnone").hidden = !!shown || !secs.some(s => s.items.length);
+    $$(".rel-sec", box).forEach(d => d.addEventListener("toggle", () => {
+      if (words().length) return; // opened only to show matches
+      d.open ? closed.delete(d.dataset.sec) : closed.add(d.dataset.sec);
+      saveClosed(); paintToggle();
+    }));
+    paintToggle();
+  };
+  kw.oninput = from.onchange = sort.onchange = paint;
+  toggle.onclick = () => {
+    const d = $$(".rel-sec", box), open = !d.every(x => x.open);
+    for (const x of d) { x.open = open; open ? closed.delete(x.dataset.sec) : closed.add(x.dataset.sec); }
+    saveClosed(); paintToggle();
+  };
+  paintSources(); paint();
   const m = $("#relm"); m.innerHTML = `<p class="muted small">Searching the full text for mentions…</p>`;
   const x = await api("/api/related/mentions?" + q).catch(() => ({ results: [] }));
-  if (!live()) return;
-  if ($("#relm") === m) m.innerHTML = section("Mentioned in", x.total > x.results.length ? `About ${x.total.toLocaleString()} pages mention this.` : "", x.results.map(y => ({ ...y, showSource: true })));
+  if (!live() || $("#relm") !== m) return;
+  m.innerHTML = "";
+  secs.push({ id: "ment", head: "Mentioned in", sub: x.total > x.results.length ? `About ${x.total.toLocaleString()} pages mention this.` : "", items: x.results, showSource: true });
+  paintSources(); paint();
 }
 async function browse(params) {
   const live = onScreen(); // see render()
