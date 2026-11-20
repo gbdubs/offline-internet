@@ -212,6 +212,18 @@
    ]
   },
   {
+   "id": "related",
+   "title": "Related pages",
+   "summary": "See what connects to an article: pages that link to it, pages it links to, the same topic elsewhere and pages that mention it.",
+   "keywords": "related pages connected connections links link here backlinks graph mentions mentioned same topic nearby next to browse filter sort source icon collapse expand",
+   "link": "#/library",
+   "linkLabel": "Open the Library",
+   "text": [
+    "While you read a page, the graph button in the top bar, Related pages, opens this screen. It lists pages that link to the article, pages it links to, the same topic in other collections, its neighbors in the collection's alphabetical list, and pages whose text mentions it. The small graph button beside a result in a list opens that result's related pages.",
+    "Each section folds away: click its heading, or use Collapse all. Ark remembers which sections you closed. Type in the filter box to keep only pages whose name, snippet or source contains your words, choose one source from the menu beside it, and sort by title or by source. Each page shows the icon of the collection it comes from; hover over the icon for the collection's name."
+   ]
+  },
+  {
    "id": "assistant",
    "title": "The AI assistant",
    "summary": "Ask runs a private model on this Mac and cites what it reads.",

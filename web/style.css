@@ -720,6 +720,10 @@ table.simple td, table.simple th { text-align: left; padding: 6px 8px; border-bo
 .list-row > .icon { color: var(--muted); flex: none; }
 .list-row .grow { min-width: 0; flex: 1; }
 .list-rel { color: var(--muted); padding: 3px; opacity: .65; }
+.src-ic { width: 18px; height: 18px; flex: none; display: inline-flex; align-items: center; justify-content: center; vertical-align: -4px; border-radius: 3px; object-fit: contain; color: var(--muted); }
+.rel-tools[hidden] { display: none; }
+.rel-tools select { width: auto; max-width: 220px; flex: none; }
+.rel-sec > .card, .rel-sec > p { margin-top: 8px; }
 .list-rel:hover { opacity: 1; }
 .clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .az { display: flex; flex-wrap: wrap; gap: 2px; margin: 4px 0 10px; }

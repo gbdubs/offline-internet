@@ -75,4 +75,5 @@
 <symbol id="i-prev" viewBox="0 0 24 24"><path d="M17.5 6v12L9 12z"/><path d="M6.5 6v12"/></symbol>
 <symbol id="i-next" viewBox="0 0 24 24"><path d="M6.5 6v12L15 12z"/><path d="M17.5 6v12"/></symbol>
 <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M4 7h3c4.5 0 5.5 10 10 10h2.5"/><path d="M4 17h3c1.7 0 2.8-1.4 3.7-3.2"/><path d="M13.3 10.2C14.2 8.4 15.3 7 17 7h2.5"/><path d="M17.5 4.5 20 7l-2.5 2.5"/><path d="M17.5 14.5 20 17l-2.5 2.5"/></symbol>
+<symbol id="i-graph" viewBox="0 0 24 24"><circle cx="6" cy="6.5" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="9.5" cy="18" r="2.5"/><path d="M8.5 6.8l7 .9"/><path d="M6.7 8.9l2.1 6.7"/><path d="M16.4 9.9l-5.3 6.2"/></symbol>
 </svg>
