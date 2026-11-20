@@ -8,8 +8,8 @@
    "link": "#/library",
    "linkLabel": "Open the Library",
    "text": [
-    "Ark is an offline library for Macs. It keeps useful parts of the internet on a drive or on the Mac itself, so they still work with no connection: Wikipedia, medical references, survival and repair guides, books, maps, programming documentation and a private AI assistant.",
-    "The bar across the top has Back and Forward, a search box, and icons for Search, Ask (the assistant), Learn (guided study paths), Library, Saved and Maps. Point at an icon to see its name. More, the ⋯ button, holds Get Content, Downloads, Copy to Drive, Phone, Workshop, Care & Updates, Help and About, along with light and dark appearance. When you read a page, its own buttons, such as Bookmark and Open in new window, appear in the top bar too. Press / or Command-K to jump to search.",
+    "Ark is an offline library for Macs. It keeps useful parts of the internet on a drive or on the Mac itself, so they still work with no connection: Wikipedia, medical references, survival and repair guides, books, poetry and novels, public-domain music, maps, programming documentation and a private AI assistant.",
+    "The bar across the top has Back and Forward, a search box, and icons for Search, Ask (the assistant), Learn (guided study paths), Library, Saved and Maps, and Music once music has been added. Point at an icon to see its name. More, the ⋯ button, holds Get Content, Downloads, Copy to Drive, Phone, Workshop, Care & Updates, Help and About, along with light and dark appearance. When you read a page, its own buttons, such as Bookmark and Open in new window, appear in the top bar too. Press / or Command-K to jump to search.",
     "Ark belongs to whoever has the copy. There is no account, administrator or online service behind it."
    ]
   },
@@ -121,6 +121,32 @@
     "Without power: how-to articles is a small collection of about 120 short articles written for Ark. Each answers one common question about getting by when the power is out, such as opening a garage door, keeping a house warm or cool, getting water from a well, deciding what food to keep, getting news, charging a phone, running a generator safely, or keeping insulin cold. It starts with a first-hour checklist.",
     "It comes with Ark, so adding it in Get Content needs no internet and takes about 100 KB. Once added, its articles open in the reader, are found by search, and the assistant can cite them.",
     "Each article lists the public sources it draws on, mostly Ready.gov, CDC, FDA, USDA, EPA, the Consumer Product Safety Commission, the National Weather Service, the FCC and the Red Cross. The articles were drafted with AI help from those sources, so they can contain mistakes: in an emergency, follow official instructions and call 911 when someone is in danger."
+   ]
+  },
+  {
+   "id": "classics",
+   "title": "Classic poetry and novels",
+   "summary": "Two small, text-only collections of classic poetry and novels from Project Gutenberg, built on this Mac when added.",
+   "keywords": "poetry poems poem poet verse novel novels fiction literature classic classics books reading read shakespeare austen dickens keats wordsworth dickinson whitman gutenberg anthology",
+   "link": "#/manage?cat=books",
+   "linkLabel": "Find them in Get Content",
+   "text": [
+    "Classic poetry in English has 108 books of poetry, from Chaucer, Spenser, Shakespeare and Milton through Wordsworth, Keats, Tennyson, the Brownings, Dickinson and Whitman to Hardy, Yeats, Frost and the poets of the First World War, plus anthologies such as The Oxford Book of English Verse and Palgrave's Golden Treasury. Classic novels has 167 novels, from Defoe and Austen to Joyce, Woolf and Fitzgerald, with adventure, mystery, children's classics and some famous translations such as War and Peace and Les Misérables.",
+    "They are text only, so they are small: about 18 MB for the poetry and 47 MB for the novels. When you add one, Ark downloads each book's public-domain edition from a Project Gutenberg mirror, removes the pictures and builds one collection, which takes a few minutes. Each opens on a page listing the books by period, with an index by author. Search finds books by title and author.",
+    "The complete Project Gutenberg library in Get Content already includes these books, with pictures, so they aren't needed alongside it."
+   ]
+  },
+  {
+   "id": "music",
+   "title": "Music",
+   "summary": "Public-domain recordings, and a player that keeps playing while you use the rest of Ark.",
+   "keywords": "music song songs audio listen listening play player playing recordings records album jazz blues ragtime classical symphony public domain mp3 shuffle pause skip",
+   "link": "#/music",
+   "linkLabel": "Open Music",
+   "text": [
+    "Get Content has three music collections, under Music. Popular songs, 1903–1925 (55 records, about 200 MB) has early hits from Sousa's Band, Billy Murray, Al Jolson, Caruso, Paul Whiteman and early country musicians. Early jazz and blues, 1917–1925 (58 records, about 300 MB) has the Original Dixieland Jazz Band, Mamie Smith, Bessie Smith, Ma Rainey, King Oliver, Jelly Roll Morton, Bix Beiderbecke, Fletcher Henderson and Gershwin's Rhapsody in Blue. These are transfers of 78s from the Internet Archive, and records published before 1926 are in the public domain in the United States. Classical favourites (67 tracks, about 660 MB) are modern recordings that Musopen released into the public domain, including Bach's Goldberg Variations, Mozart's Symphony No. 40, Beethoven's Eroica, Chopin, Grieg, Smetana, Dvořák and Tchaikovsky.",
+    "Once music is added, a Music icon appears in the top bar. Music lists each collection with its recordings. Click a recording to play it, or choose Play or Shuffle for a whole collection. A bar at the bottom of the window has previous, play or pause, next, a position slider and shuffle, and it stays while you search, read or use maps. Close it with its × button. Search also finds recordings by title and artist.",
+    "Ark remembers where you stopped and shows the player, paused, the next time you open it. Music plays on a phone connected to Ark as well."
    ]
   },
   {

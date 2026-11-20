@@ -23,6 +23,7 @@
       <a href="#/library" data-route="library" data-tip="Library" aria-label="Library"><span class="ni"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-library"/></svg></span><span class="nl">Library</span></a>
       <a href="#/saved" data-route="saved" data-tip="Saved" aria-label="Saved"><span class="ni"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-bookmark"/></svg></span><span class="nl">Saved</span></a>
       <a href="#/maps" data-route="maps" data-tip="Maps" aria-label="Maps"><span class="ni"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-map"/></svg></span><span class="nl">Maps</span></a>
+      <a href="#/music" data-route="music" data-tip="Music" aria-label="Music" id="nav-music" hidden><span class="ni"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-music"/></svg></span><span class="nl">Music</span></a>
     </nav>
     <div class="tb-act local-only" id="tb-act" hidden><button id="act-btn" data-tip="Working…" aria-label="Background work" aria-haspopup="dialog" aria-expanded="false"><svg class="icon act-spin" aria-hidden="true"><use href="/icons.svg#i-refresh"/></svg><span class="act-n" id="act-n"></span></button>
       <div class="act-panel" id="act-panel" role="dialog" aria-label="Background work" hidden></div></div>
@@ -44,6 +45,7 @@
     </div>
   </header>
   <main id="main"></main>
+  <div id="player" role="region" aria-label="Music player" hidden></div>
   <div id="drive-lost" hidden>The drive holding this Ark was disconnected. Plug it back in and Ark will continue.</div>
 </div>
 <div id="modal-root"></div>
