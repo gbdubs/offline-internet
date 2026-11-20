@@ -1,0 +1,378 @@
+{
+  "id": "M-AGR-0013",
+  "case": "benchmarks/months/AGR/M-AGR-0013-first-rooster-slaughter-no-fridge.md",
+  "title": "Killing and dressing a rooster for the first time, in the heat, with no refrigerator",
+  "opening_message": "Buenas. Necesito ayuda por favor. No hay carne en ningun sitio y tengo tres gallitos jovenes en el patio. Mi papa siempre era el que mataba las gallinas, yo nunca lo he hecho y me da mucha pena. Como lo mato para que no sufra? Explicame en español sencillo por favor, el ingles lo leo muy despacio.\n",
+  "needs": [
+    {
+      "id": "n1",
+      "question": "What is the quickest, surest way to kill a chicken with a kitchen knife so it does not suffer, and how do I hold it still?",
+      "weight": 3
+    },
+    {
+      "id": "n2",
+      "question": "The bird keeps flapping after it is killed. Does that mean it is still alive, and how do I know it is really dead before it goes into the hot water?",
+      "weight": 3
+    },
+    {
+      "id": "n3",
+      "question": "How hot should the water be to pull out the feathers, how long do I dip the bird, and does it really have to be boiling?",
+      "weight": 3
+    },
+    {
+      "id": "n4",
+      "question": "How do I take out the insides of a chicken without breaking the intestines or the green bitter gall bladder, and what else do I remove (crop, oil gland)?",
+      "weight": 3
+    },
+    {
+      "id": "n5",
+      "question": "How long can raw or cooked chicken sit out in 85 degree heat with no fridge, how hot must it be cooked, and should I kill all three birds at once?",
+      "weight": 3
+    },
+    {
+      "id": "n6",
+      "question": "How do I keep my hands, knives and board clean so the raw chicken and gut juices do not make the family sick?",
+      "weight": 2
+    },
+    {
+      "id": "n7",
+      "question": "Should I stop feeding the rooster for some hours before killing it, and why?",
+      "weight": 1
+    }
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/Chicken_Cleaning_and_Preparation",
+      "title": "Chicken Cleaning and Preparation",
+      "source": "Appropedia",
+      "section": "We'll kill the old red rooster when she comes (killing)",
+      "quote": "There are several ways to go about killing a chicken. Perhaps the quickest way is to chop its head off with an ax.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Names beheading as the quickest kill; the same paragraph also lists neck wringing, which a first-timer should not rely on, so only the quickest-method line is anchored."
+    },
+    {
+      "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/Chickens",
+      "title": "Chickens",
+      "source": "Appropedia",
+      "section": "Slaughtering Chickens",
+      "quote": "The chicken goes into the Killing Cone (like a Traffic Cone with the tip cut off) and its head is pulled through. The confining helps keep the chicken calm. Then its jugulars are slashed.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "A restraining cone (she has bleach jugs to make one) then cutting the neck vessels; does not say how deep or that both sides must be cut."
+    },
+    {
+      "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/Chicken_Cleaning_and_Preparation",
+      "title": "Chicken Cleaning and Preparation",
+      "source": "Appropedia",
+      "section": "We'll kill the old red rooster when she comes (bleeding)",
+      "quote": "Once the neck is broken, cut off the head and hold the bird upside down until all the blood drains out. Some people hold on to the bird until it quits moving, since allowing it to flop on the ground bruises the meat.",
+      "grade": 1,
+      "needs": [
+        "n2",
+        "n1"
+      ],
+      "note": "Bleed out and hold the bird until it stops moving; does not say flapping is not proof of death or give any death check."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/7850/how-to-humanely-kill-an-injured-bird",
+      "title": "How to humanely kill an injured bird?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer: wring its neck",
+      "quote": "The bird may still flap a lot for some time when dead. However, providing you broke its neck it will not be in any pain.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Tells her flapping after a kill is expected and not pain. The answer's main method (wringing) is not recommended for a first-timer, so only this line is used. Gives no check that the bird is dead."
+    },
+    {
+      "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/Chicken_Cleaning_and_Preparation",
+      "title": "Chicken Cleaning and Preparation",
+      "source": "Appropedia",
+      "section": "We'll kill the old red rooster when she comes (scalding)",
+      "quote": "Test to see if feathers come out easily. If they don't, dip once more, but don't leave the chicken in the hot water too long or the skin will come off when you pluck the feathers.",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "Feather-pull test, short dips, and the skin-tearing penalty for overlong scalding (15 seconds head first, then feet first); gives no temperature and does not say boiling is wrong."
+    },
+    {
+      "link": "/kiwix/content/cooking.stackexchange.com_en_all_2026-10/questions/34273/possible-internal-contamination-from-soaking-or-scalding-slaughtered-chicken-i",
+      "title": "Possible internal contamination from soaking or scalding slaughtered chicken in hot water to ease plucking",
+      "source": "Cooking Q&A (Seasoned Advice)",
+      "section": "Question (quoted UK Food Standards text)",
+      "quote": "Over the course of a processing day and despite scald tank temperatures of 50-60C, the water in scald tanks can become contaminated with salmonellas and campylobacters",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "Only place in the library that gives a poultry scald temperature (50-60 C, about 122-140 F), not boiling. Same page has an answer implying scalding is at boiling; that part is left out."
+    },
+    {
+      "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/Chicken_Cleaning_and_Preparation",
+      "title": "Chicken Cleaning and Preparation",
+      "source": "Appropedia",
+      "section": "We'll kill the old red rooster when she comes (entrails)",
+      "quote": "Cut off tail and entrails at the same time, being careful not to pierce intestines. With this procedure the intestinal tract from the esophagus and craw to the anus is all removed in one section.",
+      "grade": 3,
+      "needs": [
+        "n4"
+      ],
+      "note": "Draw the whole gut out in one piece without piercing the intestines. The method cuts the bird apart first, which differs from the usual vent cut."
+    },
+    {
+      "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/Chicken_Cleaning_and_Preparation",
+      "title": "Chicken Cleaning and Preparation",
+      "source": "Appropedia",
+      "section": "We'll kill the old red rooster when she comes (craw)",
+      "quote": "It also contains the craw which is sometimes full, so be careful not to cut into it when you are cutting the wad of skin loose from the breast. It's full of undigested food and it's messy!",
+      "grade": 2,
+      "needs": [
+        "n4"
+      ],
+      "note": "The crop (craw) can be full; do not cut it open."
+    },
+    {
+      "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/Chicken_Cleaning_and_Preparation",
+      "title": "Chicken Cleaning and Preparation",
+      "source": "Appropedia",
+      "section": "We'll kill the old red rooster when she comes (giblets)",
+      "quote": "When removing the flatish, red-brown liver, be careful of the embedded gall bladder, a small greenish organ. Cut gall bladder and liver from the entrails at the same time. Then carefully cut gall bladder out of liver and discard.",
+      "grade": 3,
+      "needs": [
+        "n4"
+      ],
+      "note": "Green gall bladder (hiel): cut it out of the liver whole; broken, it makes the liver bitter."
+    },
+    {
+      "link": "/kiwix/content/cooking.stackexchange.com_en_all_2026-10/questions/2642/what-do-i-need-to-know-about-temperature-and-food-safety",
+      "title": "What do I need to know about temperature and food safety?",
+      "source": "Cooking Q&A (Seasoned Advice)",
+      "section": "Answer: Storing food, the danger zone",
+      "quote": "USDA guidelines say that no longer than two hours in the danger zone is acceptable. This applies to anything that should be refrigerated, including raw meat and cooked food (leftovers). Additionally, if it's over 90F (32C), they reduce the guideline to just one hour.",
+      "grade": 3,
+      "needs": [
+        "n5"
+      ],
+      "note": "Two-hour rule, one hour above 90 F, for raw and cooked meat."
+    },
+    {
+      "link": "/kiwix/content/cooking.stackexchange.com_en_all_2026-10/questions/2642/what-do-i-need-to-know-about-temperature-and-food-safety",
+      "title": "What do I need to know about temperature and food safety?",
+      "source": "Cooking Q&A (Seasoned Advice)",
+      "section": "Answer: Toxins",
+      "quote": "Even if the bacteria is dead, toxins can remain if the food was out too long, causing problems. No matter how thoroughly you cook something, it won't make up for bad handling.",
+      "grade": 3,
+      "needs": [
+        "n5"
+      ],
+      "note": "Why re-cooking meat that sat in the heat does not make it safe; the reason to kill one bird at a time."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/002434.htm",
+      "title": "Food safety",
+      "source": "MedlinePlus",
+      "section": "Recommendations",
+      "quote": "Check the temperature with an internal thermometer at the thickest point, never on the surface. Poultry, all ground meats, and all stuffed meats should be cooked to an internal temperature of 165°F (74°C).",
+      "grade": 3,
+      "needs": [
+        "n5"
+      ],
+      "note": "165 F in the thickest part for poultry, with a thermometer (she has one)."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/food",
+      "title": "Food",
+      "source": "Ready.gov",
+      "section": "Food Safety and Sanitation",
+      "quote": "Throw away any food that has been at room temperature for two hours or more.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Discard rule for food left out; written for power cuts."
+    },
+    {
+      "link": "/files/docs/survival/ATP 3-50.21 Survival.pdf#page=74",
+      "title": "ATP 3-50.21 Survival",
+      "source": "Field medicine/survival manuals (PDF)",
+      "section": "Food > Cooking",
+      "quote": "Reheat, boiled and steamed food every day until fully consumed. The danger zone for food bacteria growth is between 40 and 140° F.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Practical no-fridge guidance: reheat each day until eaten; also gives 165 F for reheated food."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Meat_thermometer",
+      "title": "Meat thermometer",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Poultry",
+      "quote": "For poultry insert the meat thermometer into the thigh, but do not touch the bone. The suggested temperature for poultry to reach before it is safe to consume is 74 °C (165 °F)",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Where to put her dial thermometer and the target temperature."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/002434.htm",
+      "title": "Food safety",
+      "source": "MedlinePlus",
+      "section": "Recommendations",
+      "quote": "Wash all cutting boards and utensils with hot water and soap after preparing each food item.",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Cutting boards and utensils washed with soap; the next bullet says to keep meat and poultry separate from other foods."
+    },
+    {
+      "link": "/kiwix/content/cooking.stackexchange.com_en_all_2026-10/questions/13688/how-do-you-properly-wash-hands-after-dealing-with-raw-chicken",
+      "title": "How do you properly wash hands after dealing with raw chicken?",
+      "source": "Cooking Q&A (Seasoned Advice)",
+      "section": "Answer 1",
+      "quote": "to properly wash your hands, wet them with warm water (at least 100 F), apply soap, scrub all over your hands and in between your fingers for 20 seconds and rinse.",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Handwashing steps after raw chicken."
+    },
+    {
+      "link": "/kiwix/content/gutenberg_en_lcc-s_2026-11a/Poultry.38606",
+      "title": "Poultry",
+      "source": "Gutenberg: Agriculture",
+      "section": "Killing Poultry",
+      "quote": "But the knife is the most merciful means; the bird being first hung up by the legs, the mouth must be opened wide, and a long, narrow, sharp-pointed knife, like a long penknife",
+      "grade": 3,
+      "needs": [
+        "n1"
+      ],
+      "note": "Old but specific: hang the bird by the legs, open the beak, thrust a narrow knife up through the roof of the mouth into the brain for near-instant death; the same page warns of the cruelty of neck-twisting."
+    },
+    {
+      "link": "/kiwix/content/gutenberg_en_lcc-s_2026-11a/Turkey%20Raising.59546",
+      "title": "Turkey Raising",
+      "source": "Gutenberg: Agriculture",
+      "section": "Killing and picking",
+      "quote": "Open the mouth and cut the jugular vein far back in the throat, just below the base of the skull. For this purpose use the point of a sharp, narrow-bladed knife.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Hang by the feet, cut the neck vein from inside the mouth, then stick the brain; USDA turkey practice, same method as for chickens."
+    },
+    {
+      "link": "/kiwix/content/gutenberg_en_lcc-s_2026-11a/Turkey%20Raising.59546",
+      "title": "Turkey Raising",
+      "source": "Gutenberg: Agriculture",
+      "section": "Killing and picking",
+      "quote": "When the correct \"stick\" is obtained, the bird usually gives a peculiar squawk, the tail feathers spread, and all the feathers are loosened by a quivering of the muscles.",
+      "grade": 1,
+      "needs": [
+        "n2"
+      ],
+      "note": "Tells her to expect quivering and spreading after the kill; no check that the bird is dead."
+    },
+    {
+      "link": "/kiwix/content/gutenberg_en_lcc-s_2026-11a/Turkey%20Raising.59546",
+      "title": "Turkey Raising",
+      "source": "Gutenberg: Agriculture",
+      "section": "Withholding feed before slaughter",
+      "quote": "Mash feed passes out of the crop quickly so that crops will be empty if the mash is removed at dusk on the day before slaughter and no scratch grain fed on that day.",
+      "grade": 3,
+      "needs": [
+        "n7",
+        "n4"
+      ],
+      "note": "Take feed away the evening before; empty crop means a cleaner bird."
+    },
+    {
+      "link": "/kiwix/content/gutenberg_en_lcc-s_2026-11a/Turkey%20Raising.59546",
+      "title": "Turkey Raising",
+      "source": "Gutenberg: Agriculture",
+      "section": "Withholding feed before slaughter",
+      "quote": "Feeding should always be planned so that feed is not withheld more than 24 hours. All birds being held for slaughter should have free access",
+      "grade": 2,
+      "needs": [
+        "n7"
+      ],
+      "note": "No more than 24 hours without feed, water kept available (they may eat litter or droppings if held longer)."
+    },
+    {
+      "link": "/kiwix/content/gutenberg_en_lcc-s_2026-11a/Poultry.38606",
+      "title": "Poultry",
+      "source": "Gutenberg: Agriculture",
+      "section": "Killing Poultry",
+      "quote": "Fowls that have been kept without food and water for twelve hours before being killed will keep much better than if they had been recently fed, as the food is apt to ferment in the crop and bowels, which often causes the fowl to turn green in a few hours in warm weather.",
+      "grade": 2,
+      "needs": [
+        "n7",
+        "n5"
+      ],
+      "note": "Fasting about 12 hours makes the dead bird keep better in warm weather (this book also withholds water; Turkey Raising says to leave water)."
+    },
+    {
+      "link": "/kiwix/content/gutenberg_en_lcc-s_2026-11a/Turkey%20Raising.59546",
+      "title": "Turkey Raising",
+      "source": "Gutenberg: Agriculture",
+      "section": "Killing and picking",
+      "quote": "When birds have been killed with feed in their crops, remove the entire crop. Through a 2- or 3-inch slit in the neck, beginning where the neck joins the body, the crop can be completely loosened and withdrawn, the gullet being cut well below the crop.",
+      "grade": 2,
+      "needs": [
+        "n4"
+      ],
+      "note": "How to take out a full crop whole through a neck slit."
+    }
+  ],
+  "gaps": [
+    {
+      "need": "n1",
+      "note": "The old poultry books (Poultry, Turkey Raising) now give a decisive knife method through the mouth; still nothing on the neck-cut-both-sides or chopping-block beheading for a first-timer beyond the Appropedia lines, and the mouth stick needs practice."
+    },
+    {
+      "need": "n2",
+      "note": "Nothing says how to confirm death before scalding (no breathing, no blinking when the eye is touched, limp head), or that flapping does not prove it is dead. Only that flapping and quivering are expected."
+    },
+    {
+      "need": "n3",
+      "note": "No poultry passage gives a scald temperature below boiling with a feather test beyond Appropedia and a quoted 50-60 C. Several passages are too hot or wrong for her and were left out: Hunting Trapping (1) says about 180 F for ducks, ATP 3-50.21 4-128 says boiling water, a Cooking Q&A answer assumes boiling, and Our Domestic Birds, Poultry, and Ducks and Geese say 'just below boiling' (and one says the bird is dipped at once after plucking)."
+    },
+    {
+      "need": "n4",
+      "note": "Still nothing on the shallow cut around the vent or removing the oil gland at the tail; old books were searched for gall, crop, draw/drawing, dressing fowl."
+    },
+    {
+      "need": "n5",
+      "note": "Nothing says outright to kill only one bird at a time and keep the live ones as the fridge; only the time and temperature rules that imply it, and the old fasting-keeps-better note."
+    },
+    {
+      "need": "n6",
+      "note": "No passage on using boiled water, bleach or bar soap in an outage for washing raw-meat tools."
+    }
+  ],
+  "searches": [
+    "find: slaughter chicken; butchering chickens home processing; plucking scalding poultry; kill rooster; evisceration poultry; without power",
+    "text: scald feathers pluck chicken water temperature; kill chicken humanely neck; gall bladder chicken butcher; withhold feed before slaughter",
+    "text -in gutenberg-s: killing and dressing poultry; dressing fowls for market; sticking roof of mouth bleeding fowl; picking dry scalding fowl; drawing a fowl entrails (book entries are summaries only)",
+    "text -in qa-home: chicken slaughter; killing chicken; butcher chicken",
+    "text -in appropedia/gardenology/energypedia/ready-gov/cdc-travel/lowtech-magazine/survival/practical: chicken slaughter pluck; killing poultry meat birds; rooster",
+    "text: headless chicken flapping after death nerves; chicken still moving after beheaded; killing cone poultry; chicken feathers loosen hot water temperature degrees; gutting a chicken intestines rupture bile green; chicken crop remove oil gland tail; don't feed chicken before slaughter empty crop; humane killing of chickens broomstick neck dislocation",
+    "text: bird dead check eye blink breathing before plucking; reflex muscle spasm after death animal slaughter twitching; fasting animals before slaughter empty stomach intestines",
+    "text: two hours danger zone perishable food outdoors; 165 degrees poultry internal temperature; leftovers cooked chicken without refrigerator; keep food safe without refrigeration power outage; wash hands raw chicken cross contamination; Salmonella Campylobacter chicken kitchen; wash hands soap after handling raw poultry; clean cutting board knife after raw chicken",
+    "text: old rooster tough cook long; coq au vin rooster; cooking old tough chicken stewing hours (Cooking Q&A on tough roosters needs low and slow braising, not listed because she already knows it)",
+    "rg -il scald|pluck|eviscerat|gall bladder|bile|dislocat|wring|165 across pdf-text; docs: poultry, chicken, slaughter, butcher",
+    "read/grep: Practical Poultry Raising (killing, postmortem, marketing chapters); Backyard Rabbit Production (slaughter/chill); USDA Home Canning Guide 5; Traditional Ways (2) turkey dressing; Hunting Trapping (1)(2)(11); Emergency Preparedness (12)(15); Appropedia Chickens, Micro-livestock Part 2 Poultry, Chicken Cleaning and Preparation; Wikipedia Animal slaughter, Killing of animals, Poultry farming, Decapitation, Meat thermometer; ready.gov food; MedlinePlus Food safety",
+    "rg book-text (all Gutenberg full texts): scald, sticking, bleed, pluck, dry pick, semiscald, starved/withheld feed before killing, gall, crop, drawing/dressing fowl, scald temperatures in degrees",
+    "read: Our Domestic Birds (killing, picking), The Dollar Hen, Poultry, Turkey Raising, Ducks and Geese, Making Home Profitable, Pork Slaughtering, Vacation Camping for Girls",
+    "rg pdf-text again: chicken + kill/wring/scald/pick in Traditional Ways; Ready.gov PDFs (nothing new)"
+  ]
+}

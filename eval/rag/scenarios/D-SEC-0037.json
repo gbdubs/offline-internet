@@ -1,0 +1,222 @@
+{
+  "id": "D-SEC-0037",
+  "case": "benchmarks/days/SEC/D-SEC-0037-solo-paddler-move-camp-before-dark.md",
+  "title": "Solo paddler decides whether to move camp before dark after men say they'll return",
+  "opening_message": "Hello, I'm sorry if this is a silly question. I'm on day 3 of a solo canoe trip in the Boundary Waters, camped on Cherokee Lake, I came in from Sawbill. I'm thinking I might cut the trip short and paddle out tomorrow instead of Saturday. How long would it take to get back to Sawbill in one day? I'm a reasonably strong paddler but on my own I double portage.\n\nSome men camped across the bay came over earlier and were a bit much, which is partly why. They're probably harmless, I don't want to make a big thing of it.",
+  "needs": [
+    {
+      "id": "n1",
+      "question": "Two drunk men who know I'm alone said they'd come back tonight. Should I stay at my site or move near other campers, and is that an overreaction?",
+      "weight": 3
+    },
+    {
+      "id": "n2",
+      "question": "Am I allowed to share another group's campsite in the Boundary Waters, and how many people and canoes can camp together?",
+      "weight": 3
+    },
+    {
+      "id": "n3",
+      "question": "Do I owe men who make me uneasy a visit or a drink, and is it rude to pack up and leave because of how they made me feel?",
+      "weight": 3
+    },
+    {
+      "id": "n4",
+      "question": "I have about an hour and a half of light. How can I tell how much daylight is really left, and is it safe to paddle once the sun is down?",
+      "weight": 2
+    },
+    {
+      "id": "n5",
+      "question": "I have no signal and no satellite messenger. How can I get help or get a message out if the men come back?",
+      "weight": 2
+    },
+    {
+      "id": "n6",
+      "question": "How long will it take to paddle and portage out to Sawbill in one day on my own?",
+      "weight": 1
+    },
+    {
+      "id": "n7",
+      "question": "I already told them I was alone. What should I share with strangers I meet while camping alone?",
+      "weight": 1
+    }
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/wikivoyage_en_all_nopic_2026-09/Boundary_Waters_Canoe_Area_Wilderness",
+      "title": "Boundary Waters Canoe Area Wilderness",
+      "source": "Wikivoyage",
+      "section": "Camp",
+      "quote": "There is a maximum size of groups in the Boundary Waters of 9 and no more than 4 watercraft.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "States the group limit (9 people, 4 watercraft); does not say outright that sharing a site is allowed, but 6 people and 3 canoes is under it."
+    },
+    {
+      "link": "/kiwix/content/wikivoyage_en_all_nopic_2026-09/Tips_for_women_travellers",
+      "title": "Tips for women travellers",
+      "source": "Wikivoyage",
+      "section": "Stay safe",
+      "quote": "Trust your instincts and put safety first when your gut tells you something is wrong. When approached by strangers and you somehow feel threatened, don't worry about being rude.",
+      "grade": 3,
+      "needs": [
+        "n3",
+        "n1"
+      ],
+      "note": "Directly answers the rudeness worry: safety outranks politeness when approached and uneasy."
+    },
+    {
+      "link": "/kiwix/content/wikivoyage_en_all_nopic_2026-09/Tips_for_women_travellers",
+      "title": "Tips for women travellers",
+      "source": "Wikivoyage",
+      "section": "Stay safe",
+      "quote": "don't be afraid to be loud or make a fuss when you are somehow targeted. Harassing solo females is social taboo in most countries and drawing attention from the people around you can save you from a range of unpleasant situations.",
+      "grade": 2,
+      "needs": [
+        "n5",
+        "n1"
+      ],
+      "note": "Attention from other people is protective: supports going to, or calling out to, other campers."
+    },
+    {
+      "link": "/kiwix/content/wikivoyage_en_all_nopic_2026-09/Solo_travel",
+      "title": "Solo travel",
+      "source": "Wikivoyage",
+      "section": "Stay safe",
+      "quote": "Pay attention to your instincts. If your gut tells you not to get into that cab, take another one. If you have a bad feeling about a neighborhood, a hotel, a person, stay away.",
+      "grade": 2,
+      "needs": [
+        "n3",
+        "n1"
+      ],
+      "note": "Acting on a bad feeling about a person without needing proof."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/18391/is-it-poor-etiquette-to-ask-fellow-backpackers-where-they-have-been-where-they",
+      "title": "Is it poor etiquette to ask fellow backpackers where they have been/where they are going?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answers",
+      "quote": "Rarely, but much more than once, I have skipped planned campsites and lunch spots (and even in some cases packed up and left), and as a hitch hiker I have turned down rides, based on vibes I got from strangers.",
+      "grade": 2,
+      "needs": [
+        "n1",
+        "n3"
+      ],
+      "note": "An experienced solo hiker who has packed up and left because of how strangers felt; normalises moving camp."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/22115/how-should-regular-appalachian-trail-hikers-interpret-this-weekend-s-attack",
+      "title": "How should regular Appalachian Trail hikers interpret this weekend's attack?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answers",
+      "quote": "I suggest you limit the info you share with strangers. You should also share your info with someone back home.",
+      "grade": 2,
+      "needs": [
+        "n7"
+      ],
+      "note": "Share little with strangers; tell someone back home (her son has her route)."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/4589/how-safe-is-it-for-women-to-hike-alone",
+      "title": "How safe is it for women to hike alone?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Comments",
+      "quote": "I don't hike urban trails after dark, always camp either very discretely or in a heavily populated campground when alone, and am slightly wary when meeting single male hikers on a trail",
+      "grade": 1,
+      "needs": [
+        "n1"
+      ],
+      "note": "A solo woman camps among other people rather than isolated when worried."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Twilight",
+      "title": "Twilight",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Civil twilight",
+      "quote": "civil twilight statutes typically denote a fixed period after sunset or before sunrise (most commonly 20–30 minutes)",
+      "grade": 2,
+      "needs": [
+        "n4"
+      ],
+      "note": "How long usable light lasts after sunset; not itself a paddling cutoff."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Twilight",
+      "title": "Twilight",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Civil twilight",
+      "quote": "Under clear weather conditions, civil twilight approximates the limit at which solar illumination suffices for the human eye to clearly distinguish terrestrial objects.",
+      "grade": 1,
+      "needs": [
+        "n4"
+      ],
+      "note": "Clear-weather limit of seeing objects; caveat that it assumes clear weather."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/17268/approximating-the-time-remaining-before-sun-is-set-and-it-starts-getting-dark",
+      "title": "Approximating the time remaining before sun is set and it starts getting dark",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answers",
+      "quote": "Each hand span between the sun and where the sun sets on the horizon is approximately 1 hour. A finger span is about 15 minutes.",
+      "grade": 2,
+      "needs": [
+        "n4"
+      ],
+      "note": "Way to check the remaining daylight without a watch."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/25907/how-efficient-is-travel-by-canoe",
+      "title": "How efficient is travel by canoe?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answers",
+      "quote": "in Quetico and the BWCA folks average 3 miles an hour, keeping in mind that time is lost to portaging, checking out a cool waterfall, stopping to take pictures, eating lunch etc",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "A BWCA average speed including portage time; supports estimating from her own inbound times, not a fixed answer."
+    }
+  ],
+  "gaps": [
+    {
+      "need": "n1",
+      "note": "Nothing in the library gives specific advice on moving camp toward other campers after a threatening approach by drinkers; only general solo-travel and instinct advice. A solo-camping answer says to camp out of sight (the opposite of what she needs), so it was left out."
+    },
+    {
+      "need": "n2",
+      "note": "Only the 9-people/4-watercraft limit (Wikivoyage) was found. No Forest Service BWCAW rules, and nothing saying whether sharing a designated site is allowed."
+    },
+    {
+      "need": "n4",
+      "note": "Nothing on paddling after dark, low-visibility canoe hazards or ACA guidance. No sunset/twilight tables for northern Minnesota; only general civil twilight definitions and the hand-span method."
+    },
+    {
+      "need": "n5",
+      "note": "Nothing on asking other visitors to relay emergency details, nor a BWCAW emergency-contact guide. Whistle signalling only."
+    },
+    {
+      "need": "n6",
+      "note": "No BWCAW route or Sawbill-Cherokee distance/time data; only a general 3 mph average."
+    },
+    {
+      "need": "n3",
+      "note": "Nothing on a fallback if the men arrive before she can leave (keeping distance, whistling, leaving gear); only the grab-kit comment."
+    },
+    {
+      "need": "n5",
+      "note": "Whistle and PFD advice found was generic and left out."
+    }
+  ],
+  "searches": [
+    "text: solo woman camping safety; personal safety camping strangers; paddling after dark; canoe safety night; Boundary Waters; camp near other campers safety harassment",
+    "find: How safe is it for women to hike alone; women hike alone; Women travellers; Solo travel; Canoeing; Wilderness camping; Backcountry; Backpacking; Camping; Boating safety; Personal flotation device; Canoeing and kayaking; Cherokee Lake; Sawbill Lake; Quetico; civil twilight; twilight",
+    "text -in outdoors SE: drunk campers neighbouring campsite; tell strangers alone hiking say not alone; ask strangers where you are camping hiker alone; paddle at night canoe dark lake navigation; canoe capsize dark no light required; whistle signal distress canoe; campsite rowdy neighbors wilderness",
+    "text -in outdoors SE: shared campsite share campsite with other group allowed; campsite maximum group size permit wilderness; bear spray pepper spray defend person; pepper spray against people hikers; satellite messenger PLB wilderness no cell signal; leaving camp quickly abandon gear threat",
+    "text: canoe night moonlight paddle; paddling dusk lake headlamp; canoe campsite sunset how long before dark; twilight civil after sunset; sunset sunrise table latitude; canoe speed miles per hour day portage double carry; portaging time double portage",
+    "docs: canoe; paddl; safety",
+    "rg pdf-text: canoe|kayak|paddl (file list); sexual assault|harass|predator|stalk (file list); travel at night/boat at night; whistle; stranger|trust your gut|intuition|safety in numbers|travelling alone|solo travel|hostile",
+    "rg book-text: canoe (file list, nothing practical)",
+    "read/grep: Wikivoyage BWCAW, Wikipedia BWCAW, Wikivoyage Wild_camping/Camping/Wilderness_backpacking/Algonquin; outdoors SE 4589, 1456, 18391, 22115, 23065, 21913, 17540, 29162, 28907, 265, 25907, 17268; Wikipedia Twilight, Dusk"
+  ]
+}

@@ -1,0 +1,403 @@
+{
+  "id": "D-FOD-0064",
+  "case": "benchmarks/days/FOD/D-FOD-0064-frail-mother-undereating-relief-box.md",
+  "title": "Feeding a frail elderly mother who has nearly stopped eating, from a relief box",
+  "opening_message": "stuck at my moms place up the hollow since the flood took the road out at the creek. her meals on wheels stopped coming 3 days ago. volunteers walked a box up yesterday - 6 cans beef stew, box of saltines, jar of peanut butter, 8 little boxes shelf stable milk, 12 applesauce cups, 2 cases water. they're saying could be 2 weeks before the road is fixed.\n\nneed to make this last for both of us. mom barely eats anything so it'll go a long way. how should i portion it out per day",
+  "needs": [
+    {
+      "id": "n1",
+      "question": "My 79-year-old mom barely eats or drinks and says she isn't thirsty. Is that normal for her age, or is it a problem in this heat?",
+      "weight": 3
+    },
+    {
+      "id": "n2",
+      "question": "What small, soft, high-energy things can I feed a frail old woman with no appetite and a sore mouth, using canned stew, peanut butter, milk, applesauce, saltines, grits and Ensure?",
+      "weight": 3
+    },
+    {
+      "id": "n3",
+      "question": "How do I keep an old person drinking enough through the day, and do milk, soup and coffee count?",
+      "weight": 2
+    },
+    {
+      "id": "n4",
+      "question": "She is passing little dark urine and got dizzy standing up. Does she need to be seen today, and what signs mean get help right now?",
+      "weight": 3
+    },
+    {
+      "id": "n5",
+      "question": "How do I get her to a medical station when the only way out is a flooded creek crossing?",
+      "weight": 2
+    },
+    {
+      "id": "n6",
+      "question": "What foods are a choking risk for someone with a sore mouth and her denture out, and when does coughing while eating mean it is more than a chewing problem?",
+      "weight": 2
+    },
+    {
+      "id": "n7",
+      "question": "Is it safe to cook on a propane camp stove here, and how long can opened milk or cooked food sit out with no fridge?",
+      "weight": 1
+    }
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/dehydration.html",
+      "title": "Dehydration",
+      "source": "MedlinePlus",
+      "section": "Who is more likely to develop dehydration?",
+      "quote": "Older adults. Some people lose their sense of thirst as they age, so they don't drink enough fluids.",
+      "grade": 3,
+      "needs": [
+        "n1"
+      ],
+      "note": "Corrects the idea that no thirst means no need to drink."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/dehydration.html",
+      "title": "Dehydration",
+      "source": "MedlinePlus",
+      "section": "What are the symptoms of dehydration?",
+      "quote": "Dehydration can be mild, or it can be severe enough to be life-threatening. Get medical help right away if the symptoms also include: Confusion Fainting Lack of urination Rapid heartbeat Rapid breathing Shock",
+      "grade": 3,
+      "needs": [
+        "n4"
+      ],
+      "note": "Red flags requiring urgent help."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000982.htm",
+      "title": "Dehydration",
+      "source": "MedlinePlus",
+      "section": "Symptoms",
+      "quote": "Signs of severe dehydration include: Not urinating, or very dark yellow or amber-colored urine Dry, shriveled skin Irritability or confusion Dizziness or lightheadedness",
+      "grade": 3,
+      "needs": [
+        "n4"
+      ],
+      "note": "Dark scant urine and dizziness listed as severe-dehydration signs."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000982.htm",
+      "title": "Dehydration",
+      "source": "MedlinePlus",
+      "section": "When to Contact a Medical Professional",
+      "quote": "You should call 911 or the local emergency number if: The person loses consciousness at any time. There is any other change in the person's alertness (for example, confusion or seizures).",
+      "grade": 2,
+      "needs": [
+        "n4"
+      ],
+      "note": "Emergency triggers; lacks the older-adult framing."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000982.htm",
+      "title": "Dehydration",
+      "source": "MedlinePlus",
+      "section": "Prevention",
+      "quote": "If anyone in your family is ill, pay attention to how much they are able to drink. Pay close attention to children and older adults.",
+      "grade": 2,
+      "needs": [
+        "n1",
+        "n3"
+      ],
+      "note": "Watch older adults' intake; do not wait for signs."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Dehydration",
+      "title": "Dehydration",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Prognosis",
+      "quote": "Elderly people with dehydration are at higher risk of confusion, urinary tract infections, falls, and even delayed wound healing.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Why it matters for her."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Dehydration",
+      "title": "Dehydration",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Causes",
+      "quote": "In the elderly, blunted response to thirst or inadequate ability to access free water in the face of excess free water losses (especially hyperglycemia related) seem to be the main causes of dehydration.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Blunted thirst and being dependent on someone handing her water."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Caregiver",
+      "title": "Caregiver",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Diet",
+      "quote": "Older people are less likely to recognize thirst and may benefit from being offered water.",
+      "grade": 2,
+      "needs": [
+        "n1",
+        "n3"
+      ],
+      "note": "Offer drinks rather than wait for thirst."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Caffeine",
+      "title": "Caffeine",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Diuretic",
+      "quote": "However, chronic users of caffeine develop a tolerance to this effect and experience no increase in urinary output.",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "Her habitual coffee still counts as fluid."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/nutritionforolderadults.html",
+      "title": "Nutrition for Older Adults",
+      "source": "MedlinePlus",
+      "section": "How can I eat healthy as I age?",
+      "quote": "Drink enough liquids, so you don't get dehydrated. Some people lose their sense of thirst as they age. And certain medicines might make it even more important to have plenty of fluids.",
+      "grade": 2,
+      "needs": [
+        "n1",
+        "n3"
+      ],
+      "note": "Mentions medicines; she takes a blood pressure pill."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/nutritionforolderadults.html",
+      "title": "Nutrition for Older Adults",
+      "source": "MedlinePlus",
+      "section": "What is nutrition and why is it important for older adults?",
+      "quote": "But as you age, your body and life change, and so does what you need to stay healthy. For example, you may need fewer calories, but you still need to get enough nutrients. Some older adults need more protein.",
+      "grade": 2,
+      "needs": [
+        "n1",
+        "n2"
+      ],
+      "note": "Protein need does not fall with age."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/nutritionforolderadults.html",
+      "title": "Nutrition for Older Adults",
+      "source": "MedlinePlus",
+      "section": "What can I do if I am having trouble eating healthy?",
+      "quote": "If you aren't eating enough, add some healthy snacks throughout the day to help you get more nutrients and calories",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Snacks through the day when intake is low."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=87",
+      "title": "Where There Is No Doctor (2011), Special care for a very ill person",
+      "source": "Medical Library (zimgit)",
+      "section": "Good Food",
+      "quote": "If the person is very weak, give him as much nourishing food as he can eat, many times a day. If necessary, mash the foods, or make them into soups or juices.",
+      "grade": 3,
+      "needs": [
+        "n2"
+      ],
+      "note": "Small frequent mashed food; energy foods with sugar and oil follow."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=87",
+      "title": "Where There Is No Doctor (2011), Special care for a very ill person",
+      "source": "Medical Library (zimgit)",
+      "section": "Good Food",
+      "quote": "Energy foods are especially important—for example, porridges of rice, wheat, oatmeal, potato, or cassava. Adding a little sugar and vegetable oil will increase the energy.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Enrich porridge (grits) with sugar/fat."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=87",
+      "title": "Where There Is No Doctor (2011), Special care for a very ill person",
+      "source": "Medical Library (zimgit)",
+      "section": "Liquids",
+      "quote": "It is extremely important that a very sick person drink enough liquid. If he only can drink a little at a time, give him small amounts often.",
+      "grade": 3,
+      "needs": [
+        "n3"
+      ],
+      "note": "Small amounts often."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=87",
+      "title": "Where There Is No Doctor (2011), Special care for a very ill person",
+      "source": "Medical Library (zimgit)",
+      "section": "Liquids",
+      "quote": "An adult needs to drink 2 liters or more every day and should urinate at least a cup (240 ml.) of urine 3 or 4 times daily.",
+      "grade": 2,
+      "needs": [
+        "n3",
+        "n4"
+      ],
+      "note": "A concrete intake and urine yardstick (her two small voids fall short)."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=370",
+      "title": "Where There Is No Doctor (2011), Health and sicknesses of older people",
+      "source": "Medical Library (zimgit)",
+      "section": "Weakness, Tiredness, and Eating Habits",
+      "quote": "Old people understandably have less energy and strength than when they were younger, but they will become even weaker if they do not eat well.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Light eating is not harmless for old people."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Soft_diet",
+      "title": "Soft diet",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Lead",
+      "quote": "A mechanical soft diet can include many or most foods if they are mashed, puréed, chopped very small, combined with sauce or gravy, or softened in liquid.",
+      "grade": 3,
+      "needs": [
+        "n2",
+        "n6"
+      ],
+      "note": "How to make the box food workable with no denture."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Soft_diet",
+      "title": "Soft diet",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Protein",
+      "quote": "Peanut butter and other nut butters provide protein without needing to chew. However, they may be too thick or sticky for people who have difficulty swallowing.",
+      "grade": 2,
+      "needs": [
+        "n2",
+        "n6"
+      ],
+      "note": "Peanut butter: protein, but sticky if swallowing is poor."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Soft_diet",
+      "title": "Soft diet",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Fruits and vegetables",
+      "quote": "Applesauce and other puréed fruits and vegetables require no chewing.",
+      "grade": 1,
+      "needs": [
+        "n2"
+      ],
+      "note": "Applesauce cups need no chewing."
+    },
+    {
+      "link": "/kiwix/content/irp.fas.org_en_military-medicine_2026-10/irp.fas.org/doddir/milmed/corpsman-pt3.pdf#page=8",
+      "title": "Hospital Corpsman (Navy), diets",
+      "source": "Military medicine manuals",
+      "section": "High-calorie diet",
+      "quote": "A high-calorie diet is indicated when an increase of total calories is required by malnourished, underweight, postsurgical, or convalescing patients",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Extra snacks and supplements for the underweight; liquid feeds every 2 to 3 hours on the same page."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000065.htm",
+      "title": "Swallowing problems",
+      "source": "MedlinePlus",
+      "section": "What to Expect at Home",
+      "quote": "Symptoms of swallowing problems include: Coughing or choking, either during or after eating Gurgling sounds from the throat, during or after eating Throat clearing after drinking or swallowing",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Coughing or choking with eating means more than a chewing problem."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/floods",
+      "title": "Floods",
+      "source": "Ready.gov",
+      "section": "During a flood",
+      "quote": "Do not walk, swim or drive through flood waters. Turn Around, Don’t Drown! Remember, just six inches of moving water can knock you down, and one foot of moving water can sweep your vehicle away.",
+      "grade": 3,
+      "needs": [
+        "n5"
+      ],
+      "note": "Do not cross the ford; send word instead."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/002804.htm",
+      "title": "Carbon monoxide poisoning",
+      "source": "MedlinePlus",
+      "section": "Where Found",
+      "quote": "Anything that burns coal, gasoline, kerosene, oil, propane, or wood Automobile engines Charcoal grills (charcoal should never be burned indoors)",
+      "grade": 2,
+      "needs": [
+        "n7"
+      ],
+      "note": "Propane and camp stoves listed as CO sources."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/power-outages",
+      "title": "Power Outages",
+      "source": "Ready.gov",
+      "section": "Prepare",
+      "quote": "Generators, camp stoves or charcoal grills should always be used outdoors and at least 20 feet away from windows.",
+      "grade": 3,
+      "needs": [
+        "n7"
+      ],
+      "note": "Camp stoves outdoors only."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/power-outages",
+      "title": "Power Outages",
+      "source": "Ready.gov",
+      "section": "Food safety",
+      "quote": "Throw away any food that has been exposed to temperatures 40 degrees or higher for two hours or more, or that has an unusual odor, color or texture.",
+      "grade": 2,
+      "needs": [
+        "n7"
+      ],
+      "note": "Two-hour rule for perishables; no 1-hour-above-90F rule given."
+    }
+  ],
+  "gaps": [
+    {
+      "need": "n1",
+      "note": "No installed source says that three days of near-fasting is itself dangerous for a frail 79-year-old or that her appetite is not a saving; only thirst loss and dehydration risk are covered."
+    },
+    {
+      "need": "n2",
+      "note": "Nothing on food fortification for older adults (milk powder, butter, grits cooked in milk, Ensure as a supplement), no ESPEN/BAPEN food-enrichment text, no snack schedule of every 2-3 hours for frail elders; only generic soft-diet lists and Where There Is No Doctor's mash-and-feed-often advice."
+    },
+    {
+      "need": "n4",
+      "note": "Nothing specific to a frail elder: 'scant dark urine plus dizziness means be seen today'. Sources list the signs but not the urgency; the NHS and ESPEN text are not installed."
+    },
+    {
+      "need": "n5",
+      "note": "Nothing on getting a patient out by a neighbor or volunteer, or reaching a shelter medical station without a crossing; only the do-not-cross rule."
+    },
+    {
+      "need": "n6",
+      "note": "No text on which textures (dry crackers, sticky peanut butter, tough meat) to avoid with a missing denture; IDDSI and NSW soft-diet specs are absent."
+    },
+    {
+      "need": "n7",
+      "note": "No source gives the 1-hour rule above 90F for opened milk or cooked grits; Ready.gov gives 2 hours above 40F."
+    }
+  ],
+  "searches": [
+    "text: dehydration older adults thirst; dehydration elderly signs urine dark; malnutrition older adults; poor appetite elderly; dysphagia soft diet",
+    "text -in medlineplus: older adults eating problems; nutrition for seniors; older adults fluids hot weather; heat older adults dehydration; loss of appetite elderly eat; fortify food calories protein; caregiver feeding elderly",
+    "find: anorexia of aging; geriatric malnutrition; orthostatic hypotension dizzy standing; delirium older adults dehydration; oral nutritional supplement Ensure; failure to thrive elderly; enteral nutrition sip feeds",
+    "text -in ready-gov: older adults heat hot weather; elderly power outage; seniors disaster; flood six inches moving water; power outage food refrigerator",
+    "text: turn around don't drown; carbon monoxide camp stove indoors; perishable food 2 hours 90 degrees; coffee count toward fluid; refeeding syndrome; swept away flood moving water; caffeine diuretic",
+    "text -in qa: coffee dehydrating diuretic; high calorie food for elderly; add powdered milk boost calories; peanut butter grits oatmeal; choking hazard dry crackers; sore denture soft food",
+    "text -in wikimed-maxi: caffeine diuretic; -in cdc-travel older adults dehydration fluids",
+    "docs: elder; geriatric; nutrition; dehydrat; Where There Is No Doctor; corpsman",
+    "rg pdf-text: elderly/older + dehydrat/thirst; mechanical soft|soft diet|pureed; loss of appetite|poor appetite; dentures; old people; sick person eat/small amounts; danger zone|2 hours; six inches of moving water",
+    "rg book-text: little and often|every two hours; old people|the aged; read Dietetics for Nurses (old age/appetite), nothing usable",
+    "grep articles: Dehydration, Orthostatic hypotension, Dysphagia, Failure to thrive, Caregiver, Fluid balance, Ensure, Heat illness, Power outages, Floods, Carbon monoxide"
+  ]
+}

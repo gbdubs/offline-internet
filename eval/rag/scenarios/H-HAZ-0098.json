@@ -1,0 +1,322 @@
+{
+ "id": "H-HAZ-0098",
+ "case": "benchmarks/hours/HAZ/H-HAZ-0098-crushed-density-gauge-source-out.md",
+ "title": "Making a run-over nuclear density gauge safe when its source rod is stuck out",
+ "opening_message": "Dump truck backed over my nuclear density gauge about 20 min ago. Troxler 3440. Rod was down in the hole taking a reading and now its bent and wont go back up into the gauge. The emergency card from the case is somewhere in the mud. No signal out here, its 40 min to get bars. Foreman wants it in a truck so we can keep going.\n1. What are the steps. I know theres a procedure I just cant remember it\n2. Can I get it back in the case",
+ "needs": [
+  {
+   "id": "n1",
+   "question": "A road-crew gauge with a radioactive source in its rod got run over and the rod is stuck out. What are the emergency steps?",
+   "weight": 3
+  },
+  {
+   "id": "n2",
+   "question": "Can I push the rod back, pull it out, put the gauge in its case, or have a machine move it into a truck?",
+   "weight": 3
+  },
+  {
+   "id": "n3",
+   "question": "How far back should everyone stand, and how do I mark off and keep people and passing traffic away from it?",
+   "weight": 3
+  },
+  {
+   "id": "n4",
+   "question": "Should the truck, its driver and the people who touched or stood near the gauge stay put until it is checked, and what should they avoid doing?",
+   "weight": 2
+  },
+  {
+   "id": "n5",
+   "question": "Who do I tell, in what order, who handles telling the state, and can somebody else go make the call while the scene is guarded?",
+   "weight": 2
+  },
+  {
+   "id": "n6",
+   "question": "How dangerous is it to have been close to the source for a short time, and what lowers the dose?",
+   "weight": 2
+  }
+ ],
+ "relevant": [
+  {
+   "link": "/kiwix/content/irp.fas.org_en_military-medicine_2026-10/irp.fas.org/doddir/milmed/duequip.pdf#page=9",
+   "title": "DA PAM 700-48 Radiologically contaminated equipment",
+   "source": "Military Medicine field manuals (irp.fas.org)",
+   "section": "2-3 Non-Combat Situations",
+   "quote": "Steps to isolate RCE, contain any release, and protect personnel from further radioactive contamination should be the first priority when an incident occurs. Request help if needed.",
+   "grade": 2,
+   "needs": [
+    "n1",
+    "n3"
+   ],
+   "note": "Army pamphlet on damaged radioactive items: isolate and contain first, then get help. Army wording, not gauge-specific."
+  },
+  {
+   "link": "/kiwix/content/irp.fas.org_en_military-medicine_2026-10/irp.fas.org/doddir/milmed/duequip.pdf#page=9",
+   "title": "DA PAM 700-48 Radiologically contaminated equipment",
+   "source": "Military Medicine field manuals (irp.fas.org)",
+   "section": "2-3 Unit immediate action",
+   "quote": "Contact the Unit RPO or the Unit NBC personnel about the incident and document all actions.",
+   "grade": 2,
+   "needs": [
+    "n1",
+    "n5"
+   ],
+   "note": "Tell the radiation officer and write down what happened."
+  },
+  {
+   "link": "/kiwix/content/irp.fas.org_en_military-medicine_2026-10/irp.fas.org/doddir/milmed/duequip.pdf#page=8",
+   "title": "DA PAM 700-48 Radiologically contaminated equipment",
+   "source": "Military Medicine field manuals (irp.fas.org)",
+   "section": "2-1 Risk Management",
+   "quote": "If there is no immediate need to operate or otherwise tamper with RCE, do not do so.",
+   "grade": 2,
+   "needs": [
+    "n2"
+   ],
+   "note": "Do not tamper with damaged radioactive equipment; delay action until responders arrive."
+  },
+  {
+   "link": "/kiwix/content/irp.fas.org_en_military-medicine_2026-10/irp.fas.org/doddir/milmed/duequip.pdf#page=14",
+   "title": "DA PAM 700-48 Radiologically contaminated equipment",
+   "source": "Military Medicine field manuals (irp.fas.org)",
+   "section": "3-3 Non-Combat Situations",
+   "quote": "Leave the vehicle. Remain within sight, or, if there is a fire, move upwind at least 100M for non-uploaded vehicles",
+   "grade": 2,
+   "needs": [
+    "n4"
+   ],
+   "note": "Involved people stay nearby (in sight) and do nothing until the radiation officer arrives. Written for vehicles."
+  },
+  {
+   "link": "/kiwix/content/irp.fas.org_en_military-medicine_2026-10/irp.fas.org/doddir/milmed/duequip.pdf#page=14",
+   "title": "DA PAM 700-48 Radiologically contaminated equipment",
+   "source": "Military Medicine field manuals (irp.fas.org)",
+   "section": "3-3 Non-Combat Situations",
+   "quote": "After the incident has been resolved, personnel involved should be monitored for exposure to radiation. (5) Document the incident as thoroughly as possible for future reference. b. The RPO will ensure that the appropriate authorities are notified (NRC licensee, state, or host nation).",
+   "grade": 2,
+   "needs": [
+    "n4",
+    "n5"
+   ],
+   "note": "Involved people get checked afterwards; the radiation officer notifies the state/licensee."
+  },
+  {
+   "link": "/kiwix/content/irp.fas.org_en_military-medicine_2026-10/irp.fas.org/doddir/milmed/duequip.pdf#page=14",
+   "title": "DA PAM 700-48 Radiologically contaminated equipment",
+   "source": "Military Medicine field manuals (irp.fas.org)",
+   "section": "4-1 General",
+   "quote": "This chapter provides guidance for immediate action if confronted with Army radioactive commodities that are damaged or destroyed. If there is no immediate need to operate or otherwise tamper with RCE, do not do so.",
+   "grade": 2,
+   "needs": [
+    "n2",
+    "n1"
+   ],
+   "note": "Same principle for damaged radioactive items other than vehicles."
+  },
+  {
+   "link": "/kiwix/content/irp.fas.org_en_military-medicine_2026-10/irp.fas.org/doddir/milmed/duequip.pdf#page=15",
+   "title": "DA PAM 700-48 Radiologically contaminated equipment",
+   "source": "Military Medicine field manuals (irp.fas.org)",
+   "section": "4-5 MC-1 Soil Moisture Density Tester",
+   "quote": "The MC-1 Soil Moisture Tester contains two radioactive sources, an americium-241 and a cesium-137 source, that could emit hazardous radiation levels if damaged with the source area in the open position.",
+   "grade": 2,
+   "needs": [
+    "n1",
+    "n6"
+   ],
+   "note": "Closest thing in the library to the gauge in this case: a military soil moisture-density gauge, damaged with its source open, is hazardous."
+  },
+  {
+   "link": "/kiwix/content/irp.fas.org_en_military-medicine_2026-10/irp.fas.org/doddir/milmed/duequip.pdf#page=16",
+   "title": "DA PAM 700-48 Radiologically contaminated equipment",
+   "source": "Military Medicine field manuals (irp.fas.org)",
+   "section": "4-5 MC-1 Soil Moisture Density Tester",
+   "quote": "If the radiation levels are above background 2 meters from the source, assume the source is open and do not go further. Evacuate the area and call the RSO for help.",
+   "grade": 2,
+   "needs": [
+    "n3",
+    "n5"
+   ],
+   "note": "Assume open source, back away, call the RSO. Relies on a survey meter, which this crew lacks; the 50 m radius in the preceding text is also meter-based."
+  },
+  {
+   "link": "/kiwix/content/irp.fas.org_en_military-medicine_2026-10/irp.fas.org/doddir/milmed/duequip.pdf#page=23",
+   "title": "DA PAM 700-48 Radiologically contaminated equipment",
+   "source": "Military Medicine field manuals (irp.fas.org)",
+   "section": "App C-4",
+   "quote": "Do NOT eat, drink, smoke, chew tobacco, or apply cosmetics when around potentially contaminated equipment. Through hand or glove contact, radioactive contamination may attach itself to substances ingested and cause internal contamination.",
+   "grade": 2,
+   "needs": [
+    "n4"
+   ],
+   "note": "No eating, drinking or smoking near the damaged source."
+  },
+  {
+   "link": "/kiwix/content/irp.fas.org_en_military-medicine_2026-10/irp.fas.org/doddir/milmed/duequip.pdf#page=23",
+   "title": "DA PAM 700-48 Radiologically contaminated equipment",
+   "source": "Military Medicine field manuals (irp.fas.org)",
+   "section": "App C-3",
+   "quote": "Separate contaminated items from non-contaminated items. Establish a “hot line” around the equipment work area or vehicle.",
+   "grade": 1,
+   "needs": [
+    "n3",
+    "n4"
+   ],
+   "note": "Marking off a boundary around potentially contaminated equipment; do not leave it without a check."
+  },
+  {
+   "link": "/kiwix/content/irp.fas.org_en_military-medicine_2026-10/irp.fas.org/doddir/milmed/rhpm.pdf#page=22",
+   "title": "Radiation Health Protection Manual (Navy)",
+   "source": "Military Medicine field manuals (irp.fas.org)",
+   "section": "4-8 Protection Guidance for External Exposure",
+   "quote": "(b) Distance. Radiation intensity varies inversely as the square of the distance from a point source (i.e., a source concentrated in a small volume). Therefore, if a worker doubles the distance between himself and the source, his exposure is reduced to one-fourth;",
+   "grade": 2,
+   "needs": [
+    "n3",
+    "n6"
+   ],
+   "note": "Why distance matters: doubling distance quarters exposure."
+  },
+  {
+   "link": "/kiwix/content/irp.fas.org_en_military-medicine_2026-10/irp.fas.org/doddir/milmed/rhpm.pdf#page=22",
+   "title": "Radiation Health Protection Manual (Navy)",
+   "source": "Military Medicine field manuals (irp.fas.org)",
+   "section": "4-8 Protection Guidance for External Exposure",
+   "quote": "Reducing an individual's working time in a radiation field is the simplest way to limit his exposure.",
+   "grade": 2,
+   "needs": [
+    "n6"
+   ],
+   "note": "Time, distance, shielding: shorter time near the source means less dose."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Radioactive_source",
+   "title": "Radioactive source",
+   "source": "Wikipedia (top 1 million articles, text only)",
+   "section": "Sealed sources",
+   "quote": "The use of sealed sources removes almost all risk of dispersion of radioactive material into the environment due to mishandling, but the container is not intended to attenuate radiation, so further shielding is required for radiation protection.",
+   "grade": 2,
+   "needs": [
+    "n2",
+    "n6"
+   ],
+   "note": "A source capsule is not a shield; a case that is not a proper shielded position does not make it safe."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Goi%C3%A2nia_accident",
+   "title": "Goiânia accident",
+   "source": "Wikipedia (top 1 million articles, text only)",
+   "section": "Aftermath",
+   "quote": "In the recovery of lost sources, the IAEA recommends careful planning and using a crane or other device to place shielding (such as a pallet of bricks or a concrete block) near the source to protect recovery workers.",
+   "grade": 1,
+   "needs": [
+    "n2"
+   ],
+   "note": "Recovery of a source is planned, with shielding, not improvised."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Goi%C3%A2nia_accident",
+   "title": "Goiânia accident",
+   "source": "Wikipedia (top 1 million articles, text only)",
+   "section": "Lead",
+   "quote": "It was subsequently handled by many people, resulting in four deaths. About 112,000 people were examined for radioactive contamination and 249 of them were found to have been contaminated.",
+   "grade": 1,
+   "needs": [
+    "n2",
+    "n4"
+   ],
+   "note": "What happens when a damaged source is handled by many people; context for foreman. A far larger, opened source."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Radioactive_contamination",
+   "title": "Radioactive contamination",
+   "source": "Wikipedia (top 1 million articles, text only)",
+   "section": "Types and causes",
+   "quote": "if a radionuclide used in nuclear medicine is spilled (accidentally or, as in the case of the Goiânia accident, through ignorance), the material could be spread by people as they walk around.",
+   "grade": 1,
+   "needs": [
+    "n4"
+   ],
+   "note": "Why people and vehicles that may be contaminated should be held."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Industrial_radiography",
+   "title": "Industrial radiography",
+   "source": "Wikipedia (top 1 million articles, text only)",
+   "section": "Safety",
+   "quote": "verifying the boundary that radiographers are required to maintain around the exposed source during radiographic operations.",
+   "grade": 1,
+   "needs": [
+    "n3"
+   ],
+   "note": "Industry practice keeps a boundary around an exposed source; no distances given."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Industrial_radiography",
+   "title": "Industrial radiography",
+   "source": "Wikipedia (top 1 million articles, text only)",
+   "section": "Safety",
+   "quote": "The further a person is from a radioactive source the lower the level of radiation they receive, this is largely due to the inverse square law.",
+   "grade": 1,
+   "needs": [
+    "n3",
+    "n6"
+   ],
+   "note": "Distance principle, plain statement."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Caesium-137",
+   "title": "Caesium-137",
+   "source": "Wikipedia (top 1 million articles, text only)",
+   "section": "Uses",
+   "quote": "moisture-density gauges (for density readings, with americium-241/beryllium providing the moisture reading)",
+   "grade": 1,
+   "needs": [
+    "n1"
+   ],
+   "note": "Confirms the Cs-137 plus Am-241/Be makeup of moisture-density gauges."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Radiation_protection",
+   "title": "Radiation protection",
+   "source": "WikiMed medical encyclopedia (with images)",
+   "section": "Principles",
+   "quote": "Distance: Increasing distance reduces dose due to the inverse square law.",
+   "grade": 1,
+   "needs": [
+    "n6"
+   ],
+   "note": "Short statement of the distance principle."
+  }
+ ],
+ "gaps": [
+  {
+   "need": "n1",
+   "note": "No Troxler or NRC portable-gauge emergency procedure (15 ft cordon, hold the gauge user, guard the area) found in text, PDFs or books; only an Army pamphlet on damaged radioactive items with a military soil gauge."
+  },
+  {
+   "need": "n3",
+   "note": "No 15-foot figure anywhere. The only distance (50 m for the MC-1 gauge) depends on a survey meter reading. Nothing on controlling road approaches or guard duty."
+  },
+  {
+   "need": "n5",
+   "note": "Nothing on sending an uninvolved person to call while the scene stays guarded, nor on state reporting deadlines (WAC/10 CFR 30.50)."
+  },
+  {
+   "need": "n2",
+   "note": "Library material that says to package/shield a faulty gauge for turn-in (DA PAM 700-48 4-5d) was deliberately left out: it is meter-based and would mislead this user toward boxing the gauge."
+  },
+  {
+   "need": "n6",
+   "note": "No dose-rate figures for an unshielded 8 mCi Cs-137 source or reassurance about brief exposure at a distance."
+  }
+ ],
+ "searches": [
+  "find: nuclear density gauge; portable gauge radiation; sealed source damaged; radiation source lost stolen; radiological dispersal contamination isolate; cesium-137; orphan source; Goiania accident; Cs-137 capsule rupture; industrial gauge source stuck exposed; radiography source disconnected; radiation emergency; radioactive spill what to do",
+  "text: radioactive source damaged cordon; nuclear gauge; sealed radioactive source accident; radiation exposure distance shielding time",
+  "text -in medical/survival/practical/qa/reference: radioactive source lost damaged; -in medlineplus radiation emergencies; -in ready-gov radiological dispersal; -in qa-repair radioactive source",
+  "rg pdf-text: density gauge|nuclear gauge|moisture.density|sealed source|radiation safety officer|radiological dispersal; soil gauge|portable gauge; cesium|caesium; damaged|isolate|cordon|inverse (duequip, rhpm); radiation safety officer|barricade (Nuclear Threats, survival)",
+  "rg book-text: soil gauge, density gauge (only unrelated hits)",
+  "docs: radiat; nuclear; duequip; milmed",
+  "read: Radioactive_source, Radiation_gauge (empty), Goiania, Radioactive_contamination, Dirty_bomb, Caesium-137, Industrial_radiography, Radiation_protection, ready.gov/radiation, medlineplus radiationemergencies"
+ ]
+}

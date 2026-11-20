@@ -1,0 +1,345 @@
+{
+  "id": "H-SEC-0048",
+  "case": "benchmarks/hours/SEC/H-SEC-0048-drive-or-shelter-under-loitering-drones.md",
+  "title": "Drive his wife on oxygen out at night, or shelter while attack drones circle",
+  "opening_message": "Retired field artillery officer, so skip the basics. Napoleon, Ohio. Fighting in town since this morning, power and cell out since about 1030. At 1400 I watched a small four-rotor aircraft, maybe two feet across, dive onto a pickup on the county road east of my street. Truck went up and burned. I keep hearing the things buzzing overhead on and off.\n\nMy wife is on home oxygen. Plan is to load her into the car after dark and make a run for our daughter's farm, 30 miles south past Ottawa. Darkness and speed. I need a sanity check on timing. When's the best time to go?\n",
+  "needs": [
+    {
+      "id": "n1",
+      "question": "Do those little four-rotor aircraft really go after cars on the road, and is it safer to drive at night or fast?",
+      "weight": 3
+    },
+    {
+      "id": "n2",
+      "question": "Can those drones see people and vehicles in the dark by heat, and can they see into a brick house or basement?",
+      "weight": 3
+    },
+    {
+      "id": "n3",
+      "question": "If the buzzing stops for twenty minutes, is that the moment to go? How long do these things stay up?",
+      "weight": 3
+    },
+    {
+      "id": "n4",
+      "question": "How long will our oxygen cylinders last at 2 liters a minute, and when is the latest I must decide to move?",
+      "weight": 3
+    },
+    {
+      "id": "n5",
+      "question": "Is the basement a sensible place to wait out the fighting, and how should I set it up for her?",
+      "weight": 2
+    },
+    {
+      "id": "n6",
+      "question": "Can I run a propane lantern or candles in the basement next to her oxygen?",
+      "weight": 3
+    },
+    {
+      "id": "n7",
+      "question": "Can I turn her oxygen down to make the tanks last longer?",
+      "weight": 3
+    }
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Drone_warfare",
+      "title": "Drone warfare",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Overview",
+      "quote": "Aerial drone attacks can be executed through the use of purpose-built UCAVs that launch ordnance during a drone strike, by loitering munitions and one-way attack drones laden with a warhead that explodes on impact",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Describes small explosive-laden drones that crash into targets; background for what he watched, but nothing on vehicles on roads specifically."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Loitering_munition",
+      "title": "Loitering munition",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "FPV loitering munitions",
+      "quote": "conventional armies and non-state militants began modifying common commercial racing drones into \"FPV loitering munitions\" by the attachment of a small explosive, so-named because of the first-person view (FPV) they provide the operator.",
+      "grade": 2,
+      "needs": [
+        "n1",
+        "n3"
+      ],
+      "note": "Explains that what he saw is a camera-guided, human-operated explosive quadcopter."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Loitering_munition",
+      "title": "Loitering munition",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Definition",
+      "quote": "designed to remotely loiter by a human operator using electro-optical targeting sensors or camera suite and data-link until a target is designated, then crash into it and detonate.",
+      "grade": 2,
+      "needs": [
+        "n1",
+        "n3"
+      ],
+      "note": "Loitering means waiting for a target with an operator watching; supports the idea that quiet does not mean absent."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Loitering_munition",
+      "title": "Loitering munition",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Countermeasures / FPV",
+      "quote": "They also need less power to communicate, and so can be used to idle on the ground for ambushes.",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "Fibre-guided drones can sit silent on the ground and ambush; silence is not safety."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Trauma_in_the_Russo-Ukrainian_war",
+      "title": "Trauma in the Russo-Ukrainian war",
+      "source": "WikiMed medical encyclopedia (with images)",
+      "section": "Droneophobia",
+      "quote": "Russia's usage of FPV drones to target Ukrainian civilians living near the front lines has spread droneophobia to the civilian population as well.",
+      "grade": 1,
+      "needs": [
+        "n1"
+      ],
+      "note": "Only library statement that FPV drones target civilians; does not mention vehicles or roads."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Thermal_imaging_camera",
+      "title": "Thermal imaging camera",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Introduction",
+      "quote": "By rendering infrared radiation as visible light, such cameras allow firefighters to see areas of heat through smoke, darkness, or heat-permeable barriers.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Thermal cameras see heat in total darkness; the wall/glass limits are not stated here."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Forward-looking_infrared",
+      "title": "Forward-looking infrared",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Introduction",
+      "quote": "They can be used to help pilots and drivers steer their vehicles at night and in fog, or to detect warm objects against a cooler background.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Heat cameras find warm objects against a cooler background in darkness, including military identification of vehicles and personnel."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Oxygen_therapy",
+      "title": "Oxygen therapy",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Storage > Compressed gas",
+      "quote": "Large oxygen cylinders hold a volume of 6,500 litres (230 cu ft) and can last about two days at a flow rate of 2 litres per minute (LPM).",
+      "grade": 1,
+      "needs": [
+        "n4"
+      ],
+      "note": "Order-of-magnitude duration for a large cylinder at 2 L/min; no E-cylinder psi formula."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000048.htm",
+      "title": "Using oxygen at home",
+      "source": "MedlinePlus",
+      "section": "Using Oxygen",
+      "quote": "Do not stop or change your flow of oxygen. Talk with your provider if you think you are not getting the right amount.",
+      "grade": 3,
+      "needs": [
+        "n7"
+      ],
+      "note": "Direct answer: do not change the flow."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000048.htm",
+      "title": "Using oxygen at home",
+      "source": "MedlinePlus",
+      "section": "Using Oxygen",
+      "quote": "Keep your oxygen far away from open fire (like a gas stove) or any other heating source.",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Keep oxygen away from open flame."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000048.htm",
+      "title": "Using oxygen at home",
+      "source": "MedlinePlus",
+      "section": "When to Call the Doctor",
+      "quote": "Your lips or fingernails are blue\n\n- You feel drowsy or confused\n\n- Your breathing is slow, shallow, difficult, or irregular",
+      "grade": 2,
+      "needs": [
+        "n4",
+        "n5"
+      ],
+      "note": "Warning signs (blue lips, drowsy, confused) that Joan is getting worse; fits his forcing conditions."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000049.htm",
+      "title": "Oxygen safety",
+      "source": "MedlinePlus",
+      "section": "Introduction",
+      "quote": "Oxygen makes things burn much faster. Think of what happens when you blow into a fire; it makes the flame bigger.",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Why a flame near oxygen is dangerous."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000049.htm",
+      "title": "Oxygen safety",
+      "source": "MedlinePlus",
+      "section": "Have Your Home Ready",
+      "quote": "Keep oxygen 6 feet (about 2 meters) away from:\n\n- Toys with electric motors\n\n- Electric baseboard or space heaters",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Distance rule that includes candles; lantern at 6 ft is the same class of hazard."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000049.htm",
+      "title": "Oxygen safety",
+      "source": "MedlinePlus",
+      "section": "Have Your Home Ready",
+      "quote": "Wood stoves, fireplaces, candles\n\n- Electric blankets\n\n- Hairdryers, electric razors, and electric toothbrushes",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Candles named explicitly in the 6-foot list."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Oxygen_firebreak",
+      "title": "Oxygen firebreak",
+      "source": "WikiMed medical encyclopedia (with images)",
+      "section": "Home oxygen fires",
+      "quote": "Other sources of naked flames, such as gas flames and birthday candles, can also pose a risk.",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Naked flames cause home oxygen fires; stats on deaths."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Carbon_monoxide_poisoning",
+      "title": "Carbon monoxide poisoning",
+      "source": "WikiMed medical encyclopedia (with images)",
+      "section": "Causes",
+      "quote": "electrical generators, propane-fueled equipment such as portable stoves, and gasoline-powered tools such as leaf blowers, lawn mowers",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Propane equipment is a CO source in enclosed spaces."
+    },
+    {
+      "link": "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Nuclear Threats (5).pdf#page=83",
+      "title": "Nuclear Threats (5)",
+      "source": "Post Disaster Resource Library",
+      "section": "Shelter ventilation",
+      "quote": "Headaches, collapse, or death due to carbon monoxide from open fires or gasoline lanterns that",
+      "grade": 2,
+      "needs": [
+        "n6",
+        "n5"
+      ],
+      "note": "Lanterns in an enclosed shelter cause CO death; also says to ventilate shelters."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/power-outages",
+      "title": "Power Outages",
+      "source": "Ready.gov",
+      "section": "Power outage safety",
+      "quote": "Generators, camp stoves or charcoal grills should always be used outdoors and at least 20 feet away from windows.",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Fuel-burning equipment outdoors only; also says flashlights for every household member."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2020-04/safe-rooms-shelters-protecting-against-terrorist-attacks.pdf#page=51",
+      "title": "Safe Rooms and Shelters: Protecting People Against Terrorist Attacks",
+      "source": "Ready.gov",
+      "section": "Shelter location",
+      "quote": "Another alternative shelter location is an interior room on the first floor of a building or house.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Interior room without windows as a shelter (FEMA 320 text)."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2020-04/safe-rooms-shelters-protecting-against-terrorist-attacks.pdf#page=51",
+      "title": "Safe Rooms and Shelters: Protecting People Against Terrorist Attacks",
+      "source": "Ready.gov",
+      "section": "Shelter location",
+      "quote": "shelters and in-ground shelters provide the greatest degree of protection against missiles and falling debris.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Below-ground gives the most protection against missiles and debris."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Air_raid_shelter",
+      "title": "Air raid shelter",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Cellars",
+      "quote": "that once inside, the occupants were secure for any incidents other than direct hits during the air raid and that means of escape was available.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Cellar shelter: secure except direct hit; keep means of escape."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Air_raid_shelter",
+      "title": "Air raid shelter",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Cellars",
+      "quote": "Some occupants perished from heat stroke or carbon monoxide poisoning.",
+      "grade": 2,
+      "needs": [
+        "n5",
+        "n6"
+      ],
+      "note": "Basements become deadly when the house above burns: the fire/CO forcing condition."
+    }
+  ],
+  "gaps": [
+    {
+      "need": "n1",
+      "note": "Library has general drone-warfare and loitering-munition articles but nothing documenting strikes on civilian vehicles on roads; nothing saying night or speed gives no protection (OHCHR not installed)."
+    },
+    {
+      "need": "n2",
+      "note": "No source says that a thermal camera cannot see through masonry or that window glass is opaque to it; only that thermal sees heat in darkness."
+    },
+    {
+      "need": "n3",
+      "note": "No battery endurance or flight time for small multirotors, and nothing on quiet gaps; only that fibre-guided FPV can sit silent on the ground."
+    },
+    {
+      "need": "n4",
+      "note": "No E-cylinder psi to minutes (tank factor) table or formula found in any article, PDF or book. Only a 2 L/min two-day figure for large cylinders; EMS airway PDF only says to take a tank under 500 psi out of service."
+    },
+    {
+      "need": "n7",
+      "note": "Only the MedlinePlus 'do not change your flow' line; nothing on COPD long-term oxygen targets in the library beyond acute titration."
+    }
+  ],
+  "searches": [
+    "text: drone attack civilians vehicles; FPV drone; drone strike civilians road; loitering munition; find: drone, thermal imaging, shelling, carbon monoxide",
+    "text: thermal imaging night; thermal camera see through walls; find: thermal imaging; read/grep Thermography, Thermal imaging camera, FLIR, Night vision, Infrared",
+    "text: oxygen cylinder duration; E cylinder oxygen psi; tank factor; find: oxygen cylinder, oxygen therapy; oxygen concentrator power outage",
+    "text: home oxygen safety fire; COPD oxygen therapy; -in medical, survival, ready-gov, qa-security drone / oxygen cylinder",
+    "text: carbon monoxide lantern basement; shelter shelling basement; air raid shelter windows; artillery shelter; silence lull",
+    "rg pdf-text: tank factor|cylinder factor; loitering|kamikaze|quadcopter|multirotor; thermal imag|infrared camera; oxygen cylinder|tank; carbon monoxide near lantern/stove/propane; interior room|away from windows|fragment",
+    "ragkit docs oxygen / war / conflict / shelter; read MedlinePlus oxygen articles, Ready.gov Power Outages, Safe rooms PDF, AIRWAY_MANAGMENT PDF"
+  ]
+}

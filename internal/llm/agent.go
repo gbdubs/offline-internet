@@ -26,6 +26,9 @@ type Library interface {
 
 type Hit struct {
 	Title, Link, Snippet, Source string
+	// Passage is the text of the passage found, when search finds passages
+	// rather than articles. The assistant can answer from it directly.
+	Passage string
 }
 
 // ArkHelp is what the assistant needs to answer a question about Ark itself.
@@ -171,10 +174,12 @@ func systemPrompt(lib Library) string {
 	for cat, names := range lib.Collections() {
 		sb.WriteString("- " + cat + ": " + strings.Join(names, ", ") + "\n")
 	}
-	sb.WriteString(`
-How to work:
-- For any factual, practical, medical or technical question, call search_library first, then read_article on the 1-3 most promising results before answering. Try a different query if results look irrelevant.
-- Base your answer on what you read. Cite sources inline with their numbers right after the facts they support, like [1] or [2][3]. Every answer that uses the library must contain citations. Only cite numbers you were given.
+	how := "call search_library first, then read_article on the 1-3 most promising results before answering. Try a different query if results look irrelevant."
+	if p, ok := lib.(interface{ FindsPassages() bool }); ok && p.FindsPassages() {
+		how = "call search_library first, asking a full question in plain words. It returns the passages of the library that best answer it. Answer from those passages when they hold the answer; call read_article only when you need more of an article than the passage shown. Search again, with a different question, for each separate thing you need to know."
+	}
+	sb.WriteString("\nHow to work:\n- For any factual, practical, medical or technical question, " + how + "\n")
+	sb.WriteString(`- Base your answer on what you read. Cite sources inline with their numbers right after the facts they support, like [1] or [2][3]. Every answer that uses the library must contain citations. Only cite numbers you were given.
 - Prefer what the sources say over your own memory when they differ.
 - If the library doesn't cover it, say so plainly, then give your best general knowledge, clearly labelled as not from the library.
 - For questions about Ark itself, search for them: Ark's handbook is part of the library. Never guess how Ark works.
@@ -198,7 +203,7 @@ func tools(collections []string) []map[string]any {
 			"name":        "search_library",
 			"description": "Full-text search across the offline library (encyclopedias, medical references, survival guides, books, Q&A). Returns numbered results with snippets.",
 			"parameters": map[string]any{"type": "object", "required": []string{"query"}, "properties": map[string]any{
-				"query":      map[string]any{"type": "string", "description": "Keywords, e.g. 'treat second degree burn'"},
+				"query":      map[string]any{"type": "string", "description": "A question or keywords, e.g. 'how do I treat a second degree burn'"},
 				"collection": collProp,
 			}},
 		}},
@@ -279,6 +284,10 @@ func (s *session) runTool(ctx context.Context, name, args string) string {
 		}
 		for _, h := range hits {
 			n := s.addSource(h)
+			if h.Passage != "" {
+				fmt.Fprintf(&sb, "[%d] %s (%s)\n%s\n\n", n, h.Title, h.Source, truncate(h.Passage, 1400))
+				continue
+			}
 			fmt.Fprintf(&sb, "[%d] %s (%s)\n    %s\n", n, h.Title, h.Source, truncate(h.Snippet, 300))
 		}
 		s.emit(Event{Type: "sources", Sources: s.sources})

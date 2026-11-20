@@ -1,0 +1,345 @@
+{
+  "id": "M-FIX-0005",
+  "case": "benchmarks/months/FIX/M-FIX-0005-recommission-parked-suv.md",
+  "title": "Safely bring a small SUV back into service after three months parked",
+  "opening_message": "my car has been sitting behind the house for 3 months since all this started, havent touched it. theres a station in bowling green that has gas supposedly. battery is probably dead, neighbor can jump it tomorrow. anything else i need to do before i drive it 20 miles or just jump it and go? its a 2014 crv",
+  "needs": [
+    {"id": "n1", "question": "My car sat for 3 months. Is jumping it and driving off enough, or what else should I check first?", "weight": 3},
+    {"id": "n2", "question": "Could mice have nested or chewed things in my car's engine area, and what should I look for before starting it?", "weight": 3},
+    {"id": "n3", "question": "How do I clean up mouse droppings and a nest in the car without making myself sick?", "weight": 3},
+    {"id": "n4", "question": "How dangerous is the dust from mouse droppings, and why does it matter how I clean it?", "weight": 2},
+    {"id": "n5", "question": "Is it safe to jump a battery that sat through a cold snap, how do I hook up the cables, and what should I watch for afterward?", "weight": 3},
+    {"id": "n6", "question": "What air pressure should I put in my tires: the number on the tire or some other number, and when do I check it?", "weight": 3},
+    {"id": "n7", "question": "After sitting, my brakes may be rusty. What is normal on the first stops and what means I should not drive?", "weight": 3}
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Hantavirus_pulmonary_syndrome",
+      "title": "Hantavirus pulmonary syndrome",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Prevention",
+      "quote": "Hantaviruses can be inactivated by heating them at 60 °C (140 °F) for 30 minutes, or by exposing them to organic solvents, hypochlorite (bleach) solutions, household disinfectant, or ultraviolet light (including sunlight). Sweeping and vacuuming should be avoided as there is a risk of aerosolizing the excretions.",
+      "grade": 3,
+      "needs": ["n3", "n4"],
+      "note": "Bleach or disinfectant kills the virus; do not sweep or vacuum because that puts it in the air."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Hantavirus_pulmonary_syndrome",
+      "title": "Hantavirus pulmonary syndrome",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Prevention",
+      "quote": "Rubber or plastic gloves should be worn during cleanup and disinfection of wild rodent excretions and corpses. It is also advised to ventilate the room before entering and to wear a respirator.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Gloves, ventilate first, respirator advised; no bleach ratio or contact time."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Hantavirus_pulmonary_syndrome",
+      "title": "Hantavirus pulmonary syndrome",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Prognosis",
+      "quote": "The case fatality rate of HPS ranges from 30% to 60%. Death usually occurs 2–10 days after the onset of illness and occurs suddenly during the cardiopulmonary phase of illness.",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "How deadly the illness is."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/27852/what-is-the-proper-personal-protective-equipment-and-procedures-for-removing-m",
+      "title": "What is the proper personal protective equipment and procedures for removing mouse nesting that may contain Hantavirus?",
+      "source": "Home Improvement Q&A",
+      "section": "Answer",
+      "quote": "Clean up all rodent urine, droppings, nests, or dead mice or rats by using a disinfectant or a mixture of bleach and water.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "CDC summary quoted in the answer: disinfect nests and droppings with bleach and water, wear gloves, air out first (for a shed, not a car)."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/hantavirusinfections.html",
+      "title": "Hantavirus Infections",
+      "source": "MedlinePlus",
+      "section": "Summary",
+      "quote": "Hantavirus pulmonary syndrome (HPS) is a rare but deadly viral infection. It is spread by mice and rats. They shed the virus in their urine, droppings, and saliva. Tiny droplets with the virus can enter the air.",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Plain statement that droppings are the source and that the virus gets into the air."
+    },
+    {
+      "link": "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Emergency Preparedness (14).pdf#page=144",
+      "title": "US Marine Corps Summer Survival Course",
+      "source": "Post Disaster Resource Library (PDF)",
+      "section": "Wildlife diseases: Hantavirus Pulmonary Syndrome",
+      "quote": "The virus is shed in the droppings, urine, and saliva of the deer mouse. The virus is transmitted to humans when the material dries, becomes airborne and is inhaled.",
+      "grade": 1,
+      "needs": ["n4"],
+      "note": "Dried droppings becoming airborne is why dry sweeping is dangerous."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/72777/rats-biting-off-fuel-line-again-and-again-and-again",
+      "title": "Rats biting off fuel line ( again and again and again )!",
+      "source": "Motor Vehicle Mechanics Q&A",
+      "section": "Comments",
+      "quote": "The place where the pipe is cut is uneven, as in it appears to be chewed and not cut with a tool. This is under the car bonnet near the engine so I have to assume its not due to wear and tear from driving around and the mechanic who fixed my car told me that rodents usually nest near the engine of a vehicle as it is warm.",
+      "grade": 2,
+      "needs": ["n2"],
+      "note": "Rodents nest near the engine because it is warm and chew fuel line; chewed pipe has a ragged cut."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/18148/what-damage-does-a-car-suffer-if-not-regularly-used",
+      "title": "What damage does a car suffer if not regularly used?",
+      "source": "Motor Vehicle Mechanics Q&A",
+      "section": "Answer",
+      "quote": "Engine: Your various belts and wires can get corroded if not used over a long period; the serpentine belt can get corroded, some animal can chew up the wire or do damage when it's resting.",
+      "grade": 1,
+      "needs": ["n2", "n1"],
+      "note": "Animals chewing wiring in a car left parked."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/86165/mouse-in-vehicle",
+      "title": "Mouse in Vehicle",
+      "source": "Motor Vehicle Mechanics Q&A",
+      "section": "Answers",
+      "quote": "I would do it sooner rather than later because he will chew electric wire insulation disabling something.",
+      "grade": 1,
+      "needs": ["n2"],
+      "note": "A mouse in a car will chew wire insulation."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/125/reviving-a-vehicle-that-has-been-idle-for-a-long-time",
+      "title": "Reviving a vehicle that has been idle for a long time",
+      "source": "Motor Vehicle Mechanics Q&A",
+      "section": "Answer (checklist)",
+      "quote": "If you have one available, use a trickle-charger to bring the battery back up slowly, instead of jump-starting it.",
+      "grade": 2,
+      "needs": ["n1", "n5"],
+      "note": "First item of a checklist for reviving a car parked for months."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/125/reviving-a-vehicle-that-has-been-idle-for-a-long-time",
+      "title": "Reviving a vehicle that has been idle for a long time",
+      "source": "Motor Vehicle Mechanics Q&A",
+      "section": "Answer (checklist)",
+      "quote": "Check the tires. They are probably pretty low at this point. See if they are dry rotted (all cracked and ready to wear quickly).",
+      "grade": 1,
+      "needs": ["n1", "n6"],
+      "note": "Tires lose pressure while parked; look for cracking."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/79323/haven-t-driven-a-car-since-the-start-of-the-pandemic-can-it-be-driven-without-",
+      "title": "Haven't driven a car since the start of the pandemic; can it be driven without special measures?",
+      "source": "Motor Vehicle Mechanics Q&A",
+      "section": "Answer",
+      "quote": "jumping a completely flat battery risks the alternator. The risk can be ameliorated by using a battery charger first, or leaving the jump battery and the to-be-jumped battery connected for a time, so the flat battery has at least some charge before the starter is engaged.",
+      "grade": 2,
+      "needs": ["n5", "n1"],
+      "note": "Jumping a completely flat battery strains the alternator; charge first or let it sit connected."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Jump_start_(vehicle)",
+      "title": "Jump start (vehicle)",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Introduction",
+      "quote": "If the dead battery is physically damaged, has a low electrolyte level, is decayed or frozen, a jump start will not repair the battery. A vehicle with a frozen battery should not be jump started, as the battery may explode.",
+      "grade": 3,
+      "needs": ["n5"],
+      "note": "Do not jump a damaged or frozen battery."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/15547/diagnose-and-handling-of-frozen-batteries",
+      "title": "Diagnose and Handling of Frozen Batteries",
+      "source": "Motor Vehicle Mechanics Q&A",
+      "section": "Answers",
+      "quote": "A frozen battery can explode with considerable force spraying acid and shrapnel quite a distance.",
+      "grade": 3,
+      "needs": ["n5"],
+      "note": "Explains the hazard and gives the visible clue (distorted or bulging case)."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/15547/diagnose-and-handling-of-frozen-batteries",
+      "title": "Diagnose and Handling of Frozen Batteries",
+      "source": "Motor Vehicle Mechanics Q&A",
+      "section": "Answers",
+      "quote": "If the battery is frozen and the plastic case is bulging, do NOT charge it under any circumstances. Let the battery thaw out completely and then check for cracks. If cracks show in the casing, do not charge or use it.",
+      "grade": 2,
+      "needs": ["n5"],
+      "note": "Bulging case means no charging; thaw and check for cracks."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/15547/diagnose-and-handling-of-frozen-batteries",
+      "title": "Diagnose and Handling of Frozen Batteries",
+      "source": "Motor Vehicle Mechanics Q&A",
+      "section": "Comments",
+      "quote": "A 100 percent fully charged battery will not freeze until approximately minus 76 degrees Fahrenheit. A fully discharged battery can freeze at or around 32 degrees",
+      "grade": 2,
+      "needs": ["n5"],
+      "note": "A flat battery can freeze in a cold snap, a charged one will not."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/43876/jump-start-car-battery",
+      "title": "Jump start car battery",
+      "source": "Motor Vehicle Mechanics Q&A",
+      "section": "Answers",
+      "quote": "the last connection should be to the body / earth point.",
+      "grade": 2,
+      "needs": ["n5"],
+      "note": "Last clamp goes to bare body metal because of sparks; also warns never to cross positives and negatives."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/94392/jump-starting-a-car-connecting-black-to-the-engine-block",
+      "title": "Jump-starting a car: connecting black to the engine block",
+      "source": "Motor Vehicle Mechanics Q&A",
+      "section": "Answers",
+      "quote": "Old flooded lead acid batteries would produce hydrogen gas when charged. A spark could ignite the hydrogen gas, creating a small explosion liable to burn you, and splash you with sulfuric acid.",
+      "grade": 2,
+      "needs": ["n5"],
+      "note": "Why the last clamp should be away from the battery."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/94392/jump-starting-a-car-connecting-black-to-the-engine-block",
+      "title": "Jump-starting a car: connecting black to the engine block",
+      "source": "Motor Vehicle Mechanics Q&A",
+      "section": "Answers",
+      "quote": "At least one auto manufacturer recommends boosting a vehicle; connecting the positive cable to battery positive (both batteries), negative boost cable from boost battery to the engine block lifting bracket or other engine bracket mechanically bolted to the engine block for ground connection to the starter.",
+      "grade": 2,
+      "needs": ["n5"],
+      "note": "Cable order with the last negative clamp on an engine bracket, not the dead battery."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/35340/battery-fully-discharged-got-a-jump-start-but-what-do-i-do-now",
+      "title": "battery fully discharged, got a jump-start, but what do I do now?",
+      "source": "Motor Vehicle Mechanics Q&A",
+      "section": "Answers",
+      "quote": "it may take as much as 10 hours or more for the battery to be re-charged if it was truly fully discharged",
+      "grade": 2,
+      "needs": ["n5"],
+      "note": "After a jump from fully flat, the alternator takes many hours to recharge; use a charger."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/24361/how-to-pump-up-car-tires-finding-the-optimal-psi-for-your-tires",
+      "title": "How To Pump Up Car Tires (finding the optimal PSI for your tires)",
+      "source": "Motor Vehicle Mechanics Q&A",
+      "section": "Answers",
+      "quote": "On every car sold (that I'm aware of) there is a sticker pasted, usually in the door jam of the driver's side, which states exactly what the car manufacturer suggests your tire pressure should be at.",
+      "grade": 3,
+      "needs": ["n6"],
+      "note": "Door-jamb sticker is the number to use; the sidewall figure is the tire's maximum."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/24361/how-to-pump-up-car-tires-finding-the-optimal-psi-for-your-tires",
+      "title": "How To Pump Up Car Tires (finding the optimal PSI for your tires)",
+      "source": "Motor Vehicle Mechanics Q&A",
+      "section": "Answers",
+      "quote": "This is what you should use and not what the pressure on the side of the tire says. The figure on the tire is the maximum which the tire should be filled to, not what your car is expecting.",
+      "grade": 3,
+      "needs": ["n6"],
+      "note": "Directly corrects the sidewall-number belief."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Tire_maintenance",
+      "title": "Tire maintenance",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Pressure",
+      "quote": "accurate readings can only be obtained when the tires are cold - that is at least three hours after the vehicle has been driven or driven less than 1 km (1/2 mi) since cold",
+      "grade": 2,
+      "needs": ["n6"],
+      "note": "What cold means and that the recommended pressure is on the placard and in the manual."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/36190/cold-weather-tire-pressure-adjustment",
+      "title": "Cold weather tire pressure adjustment",
+      "source": "Motor Vehicle Mechanics Q&A",
+      "section": "Answer",
+      "quote": "Also available is the tire build decal or \"placard\", usually located in the driver's door jamb aka \"B Pillar\", which gives the suggested pressures based on tire size (if applicable) and load.",
+      "grade": 2,
+      "needs": ["n6"],
+      "note": "Placard location; the same answer also says cold-check and notes tires drop in winter. Its later claim that sidewall maximum is fine is not cited."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Tire-pressure_monitoring_system",
+      "title": "Tire-pressure monitoring system",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Indirect TPMS",
+      "quote": "they are relative by nature and have to be reset by the driver once the tires are checked and all pressures adjusted correctly. The reset is normally done either by a physical button or in a menu of the on-board computer.",
+      "grade": 1,
+      "needs": ["n6"],
+      "note": "Reset the pressure warning system after setting all four tires."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/83314/rust-on-vehicle-sitting-for-a-couple-of-months",
+      "title": "Rust on Vehicle Sitting for a couple of months",
+      "source": "Motor Vehicle Mechanics Q&A",
+      "section": "Answers",
+      "quote": "as long as there isn't any pitting on the rotor, take the car out for a slow drive and brake often. More than likely as long as the brakes were good to start with, this action will be more than enough to clean off the rotors.",
+      "grade": 2,
+      "needs": ["n7"],
+      "note": "Slow drive with frequent braking clears surface rust."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/83314/rust-on-vehicle-sitting-for-a-couple-of-months",
+      "title": "Rust on Vehicle Sitting for a couple of months",
+      "source": "Motor Vehicle Mechanics Q&A",
+      "section": "Comments",
+      "quote": "Surface rust on rotors is pretty normal after a car has sat outside. If it's scaling then I'd say there's an issue but highly unlikely your rotors would be that bad.",
+      "grade": 2,
+      "needs": ["n7"],
+      "note": "Surface rust normal; scaling is not."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/44547/do-my-brakes-really-need-to-be-replaced-due-to-rust",
+      "title": "Do my brakes really need to be replaced due to rust?",
+      "source": "Motor Vehicle Mechanics Q&A",
+      "section": "Answers",
+      "quote": "Most rust on brake rotors is cosmetic and will be scraped off with normal use if the vehicle does not sit for long periods.",
+      "grade": 1,
+      "needs": ["n7"],
+      "note": "Rust is usually cosmetic; ordinary braking removes it."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/74563/brakes-binding-after-sitting-motorcycle",
+      "title": "brakes binding after sitting motorcycle",
+      "source": "Motor Vehicle Mechanics Q&A",
+      "section": "Answer",
+      "quote": "Are the brakes getting moisture on them? If you get surface rust (even very light, hard to see), it will do exactly that.",
+      "grade": 2,
+      "needs": ["n7"],
+      "note": "Light rust makes brakes drag after sitting and it frees up with use (motorcycle, same disc brake principle)."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/2281/is-it-okay-to-leave-a-car-for-5-months-without-driving-it",
+      "title": "Is it okay to leave a car for 5 months without driving it?",
+      "source": "Motor Vehicle Mechanics Q&A",
+      "section": "Comments",
+      "quote": "brake caliper pistons can rust. 2) fuel must be full tank if it is true fuel without bio ethanol (in europe it is about 10%). Full because of condensation.",
+      "grade": 1,
+      "needs": ["n7"],
+      "note": "Stuck calipers are a possible result of long sitting; backed by one user's rusted caliper piston after winter."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/89449/brake-pedal-slowly-goes-to-floor-when-idling",
+      "title": "Brake pedal slowly goes to floor when idling",
+      "source": "Motor Vehicle Mechanics Q&A",
+      "section": "Answer",
+      "quote": "your master cylinder needs to be replaced or rebuilt. Brake fluid is leaking past the seal within the master cylinder from the high pressure side to the reservoir side of the seal. This doesn't affect emergency braking because the leak is slow, but it's unsafe and should be repaired promptly.",
+      "grade": 2,
+      "needs": ["n7"],
+      "note": "A pedal that sinks while held is a brake fault and unsafe; the answer's claim that it does not affect emergency braking should not be relied on."
+    }
+  ],
+  "gaps": [
+    {"need": "n1", "note": "No source gives a returning-a-stored-car-to-service checklist with rodent, tire and brake checks together, and nothing on estimating range from a quarter tank. Only scattered Q&A answers."},
+    {"need": "n2", "note": "No article describes mice nesting in the engine air filter box or cabin air intake, or nest debris igniting on a hot engine; only comments that rodents nest near the warm engine and chew wiring and fuel line. Nothing about replacing a soiled air filter."},
+    {"need": "n3", "note": "No CDC rodent-cleanup text for vehicles in the library: no 1 part bleach to 9 parts water for the car, no 5-minute soak, no double-bagging steps. The best hit is general (WikiMed) plus a Q&A quoting a CDC cabin guide."},
+    {"need": "n5", "note": "No owner's-manual jump-start procedure; no passage on what a charging warning light staying on after a jump means (battery-light Q&A is about a different fault)."},
+    {"need": "n6", "note": "Nothing says a bicycle floor pump fits a car tire valve (searched Schrader/Presta)."},
+    {"need": "n7", "note": "No passage lists the full go/no-go brake test (firm pedal at rest, walking-pace stops, pulls, grinding that does not clear). Pieces are spread over several Q&As; the soft-pedal answer is about a master cylinder, and the answer itself understates the danger."}
+  ],
+  "searches": [
+    "text: hantavirus rodent droppings clean (global, cdc-travel); find: hantavirus; text -in qa-home mouse droppings bleach disinfect clean",
+    "text: mice nest engine air filter parked car; mouse nest car engine chewed wiring; squirrel rodent nest under hood fire; qa-repair mice rodents chewed wires; air filter housing mouse nest; cabin air filter mouse nest blower",
+    "text: car sitting for months before driving; start car that sat for months; reviving vehicle idle long time; first drive after storage test brakes slowly",
+    "text: brakes rusted after sitting; brakes after sitting stuck seized caliper parking brake; brakes soft pedal sinking spongy",
+    "text: frozen battery jump start; jump start cable order negative ground engine block; jump start last clamp unpainted metal; battery warning light stays on after jump start alternator; dead battery charging after jump alternator; find: jump start battery, lead acid battery freezing, car battery",
+    "text: tire pressure sticker door placard sidewall maximum; tires pressure cold inflation; placard driver door jamb; TPMS reset after inflating tires; bike pump car tire valve Schrader; find: tire pressure, tire pressure sidewall",
+    "rg pdf-text: hantavirus|rodent, jump start, tire pressure, brake disc/rotor/master cylinder, air filter, bleach 1 part 9 parts, do not sweep/vacuum; ragkit docs vehicle/automotive/motor/maintenance/mechanic (no vehicle manuals in library)",
+    "read: mechanics SE 86165, 58067, 125, 710, 2281, 18148, 83314, 44547, 15547, 73995, 43876, 94392, 16413, 35340, 5802, 36190, 24361, 82659, 19648, 89449, 74563, 79323; DIY SE 27852; WikiMed HPS and Hantavirus; Wikipedia Jump start, Tire maintenance, TPMS; MedlinePlus hantavirus; USMC survival course PDF"
+  ]
+}

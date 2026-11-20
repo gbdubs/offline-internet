@@ -1,0 +1,264 @@
+{
+  "id": "Y-FOR-0028",
+  "case": "benchmarks/years/FOR/Y-FOR-0028-possum-traps-catching-weka.md",
+  "title": "Stopping ground-set possum traps from catching native birds",
+  "opening_message": "Hey, trapping question. I run about 14 leg-hold traps for possums on our block, set on the ground at the base of trees with flour on the trunk, kind of like you'd do for raccoons back in Colorado. Problem is half of them are sprung every morning, flour gone, and there's feathers. These bush chickens are cleaning me out. How do I keep them off the traps? Stiffer pan? Different bait?",
+  "needs": [
+    {
+      "id": "n1",
+      "question": "What are these brown, hen-sized, flightless 'bush chickens' that walk up to the house and steal things, here on the West Coast of New Zealand?",
+      "weight": 3
+    },
+    {
+      "id": "n2",
+      "question": "Are these birds protected or fair game, and can I trap them or eat one that died in a trap?",
+      "weight": 3
+    },
+    {
+      "id": "n3",
+      "question": "How do I set my leg-hold traps so possums get caught but ground birds can't reach them?",
+      "weight": 3
+    },
+    {
+      "id": "n4",
+      "question": "Could kiwi live in the bush around here, and can ground-set possum traps hurt them?",
+      "weight": 2
+    },
+    {
+      "id": "n5",
+      "question": "Is it okay to trap possums here, and is it safe to eat the possum meat?",
+      "weight": 2
+    },
+    {
+      "id": "n6",
+      "question": "What do I do if I find a bird alive in a trap: how do I free it safely?",
+      "weight": 1
+    },
+    {
+      "id": "n7",
+      "question": "What flour or sugar lure mix works for possums, and where do I put it?",
+      "weight": 1
+    }
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Weka",
+      "title": "Weka",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Description",
+      "quote": "Weka are large rails. They are predominantly rich brown mottled with black and grey; the brown shade varies from pale to dark depending on subspecies.",
+      "grade": 3,
+      "needs": [
+        "n1"
+      ],
+      "note": "Brown mottled large rail; with the chicken-size lead it identifies the bird."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Weka",
+      "title": "Weka",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Lead",
+      "quote": "The weka are sturdy brown birds about the size of a chicken. As omnivores, they feed mainly on invertebrates and fruit.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Size and flightless native rail."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Weka",
+      "title": "Weka",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Description",
+      "quote": "The relatively large, reddish-brown beak is about 5 cm (2.0 in) long, stout and tapered, and used as a weapon.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Matches the strong pointed beak."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Weka",
+      "title": "Weka",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Behaviour > Habitat and diet",
+      "quote": "Where the weka is relatively common, their furtive curiosity leads them to search around houses and camps for food scraps, or anything unfamiliar and transportable. They have been known to take shiny objects in particular.",
+      "grade": 3,
+      "needs": [
+        "n1"
+      ],
+      "note": "Matches the house-poking and teaspoon theft."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Weka",
+      "title": "Weka",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Taxonomy and distribution",
+      "quote": "The nominate subspecies, the western weka (G. a. australis), is found mainly in the northern and western regions of the South Island from Nelson to Fiordland.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Western weka lives on the West Coast."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Weka",
+      "title": "Weka",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Human interaction",
+      "quote": "Early European explorers and settlers frequently encountered and utilised weka; they were called \"bush hens\".",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Links his 'bush chickens' to weka by name."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Weka",
+      "title": "Weka",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Incidents",
+      "quote": "were disqualified after one killed and ate a weka in what he claimed was an act of desperation and hunger, despite knowing it was a protected species. They were also issued with a letter of reprimand from the Department of Conservation.",
+      "grade": 3,
+      "needs": [
+        "n2"
+      ],
+      "note": "States weka are protected and that killing and eating one drew a DOC reprimand."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Weka",
+      "title": "Weka",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Conservation status > Threats",
+      "quote": "Pest control operations sometimes kill weka, as they have ground foraging habits vulnerable to poison baits, and traps are laid in a way that weka can reach.",
+      "grade": 2,
+      "needs": [
+        "n3",
+        "n2"
+      ],
+      "note": "Says outright that ground-reachable traps catch weka; weka are vulnerable and DOC-managed. No raised-set instruction."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Weka",
+      "title": "Weka",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Conservation status",
+      "quote": "Weka are classed as a vulnerable species. The Department of Conservation's weka recovery plan, approved in 1999, aims to improve the conservation status of threatened weka",
+      "grade": 1,
+      "needs": [
+        "n2"
+      ],
+      "note": "Vulnerable species with a DOC recovery plan; supports telling him not to take them."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Kiwi_(bird)",
+      "title": "Kiwi (bird)",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Threats",
+      "quote": "Motor vehicle strike is a threat to all kiwi where roads cross through their habitat. Badly set possum traps often kill or maim kiwi.",
+      "grade": 3,
+      "needs": [
+        "n4"
+      ],
+      "note": "Possum traps kill or maim kiwi."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Kiwi_(bird)",
+      "title": "Kiwi (bird)",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "1080 poison",
+      "quote": "He had used a kiwi that had been caught in a possum trap.",
+      "grade": 1,
+      "needs": [
+        "n4"
+      ],
+      "note": "Kiwi do get caught in possum traps."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Kiwi_(bird)",
+      "title": "Kiwi (bird)",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Species",
+      "quote": "distributed through the more mountainous parts of northwest Nelson, the northern West Coast, and the Southern Alps of the South Island.",
+      "grade": 2,
+      "needs": [
+        "n4"
+      ],
+      "note": "Great spotted kiwi on the northern West Coast."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Great_spotted_kiwi",
+      "title": "Great spotted kiwi",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Distribution",
+      "quote": "Populations are present from northwestern Nelson to the Buller River, the northwest coast (Hurunui River to Arthur's Pass), and the Paparoa Range",
+      "grade": 2,
+      "needs": [
+        "n4"
+      ],
+      "note": "Paparoa Range and northwest coast are near the Grey Valley."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Common_brushtail_possum",
+      "title": "Common brushtail possum",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "New Zealand",
+      "quote": "Hunting is not restricted, but the population seems to be stable despite the annual killing of thousands of the animals.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Possum hunting unrestricted in NZ."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Common_brushtail_possum",
+      "title": "Common brushtail possum",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Uses",
+      "quote": "However, due to tuberculosis being prevalent in many possums across most of New Zealand, possums are generally only eaten in Northland, where the disease does not exist in possums.",
+      "grade": 3,
+      "needs": [
+        "n5"
+      ],
+      "note": "Safety point: the couple eat possum on the West Coast, where TB in possums is prevalent."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Common_brushtail_possum_in_New_Zealand",
+      "title": "Common brushtail possum in New Zealand",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Control",
+      "quote": "Trapping and cyanide are generally used by individual hunters as pest control or fur harvesting",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Individual trapping for fur is an established practice."
+    }
+  ],
+  "gaps": [
+    {
+      "need": "n3",
+      "note": "No passage in the library describes raised or tree-mounted leg-hold sets for possums, set heights, or NPCA/DOC guidance. The Weka article only says traps laid where weka can reach them kill weka. Searched text, rg over all PDFs and Gutenberg; old US trapping books (Hunting Trapping PDFs) cover only ground sets and deadfalls."
+    },
+    {
+      "need": "n6",
+      "note": "Nothing on releasing a live-caught bird (sack over it, open the jaws, check the leg). Wikipedia Trapping says only that non-target animals can be released unharmed."
+    },
+    {
+      "need": "n7",
+      "note": "No NZ possum lure (flour, icing sugar, cinnamon, blaze on the trunk) found in any source; the US trapping books use musk scents."
+    },
+    {
+      "need": "n2",
+      "note": "No text of the NZ Wildlife Act or Animal Welfare Act; protection is only evidenced by the Weka article's incident paragraph. Daily-check rule for leg-holds not found (Wikipedia Trapping mentions only US 36-hour rules)."
+    }
+  ],
+  "searches": [
+    "find: weka; possum trap; leg-hold trap; raised set possum; kiwi bird trap; Wildlife Act protected birds",
+    "text: weka; possum leg-hold trap raised; weka trap bait; kiwi leg-hold trap; possum trapping New Zealand fur; brushtail possum New Zealand pest; trap non-target bycatch birds; raised trap tree trunk; Wildlife Act 1953; weka protected New Zealand; Animal Welfare Act traps inspect; pukeko; weka cyanide; possum bounty trapper; kiwi killed possum trap",
+    "text -in outdoors.stackexchange, qa-home, appropedia, gutenberg-s, survival: possum trap",
+    "rg pdf-text: weka|possum (Hunting Trapping PDFs, only US opossum); weka|kiwi|woodhen|bush hen over pdf-text and book-text; flour; above the ground|elevated|slanting",
+    "ragkit docs possum; ragkit docs trap",
+    "grep Weka, Kiwi_(bird), Great_spotted_kiwi, Common_brushtail_possum, Common_brushtail_possum_in_New_Zealand, Trapping, Kea for trap|protect|bait|West Coast"
+  ]
+}

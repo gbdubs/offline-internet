@@ -1,0 +1,370 @@
+{
+  "id": "M-SEC-0031",
+  "case": "benchmarks/months/SEC/M-SEC-0031-white-van-rumor-teen-walk-plan.md",
+  "title": "Should a 14-year-old walk to youth night after a white-van rumor in the park?",
+  "opening_message": "Rumor going around the trailer park that a white van is trying to grab girls. My daughter is 14, she wants to walk to youth night thursday, across the park and half mile up the highway to her friends place. Is this van thing real? Should I tell her no",
+  "needs": [
+    {
+      "id": "n1",
+      "question": "Is a story going around that a white van is grabbing girls likely to be true, and why do these stories spread when nobody has actually seen anything?",
+      "weight": 3
+    },
+    {
+      "id": "n2",
+      "question": "How often are children actually grabbed by strangers, compared with being taken or harmed by someone they know?",
+      "weight": 3
+    },
+    {
+      "id": "n3",
+      "question": "If we are walking on a road with no sidewalk, which side should we walk on and how far from the cars?",
+      "weight": 3
+    },
+    {
+      "id": "n4",
+      "question": "How dangerous is it to walk on a dark road at night, and how well can drivers see a person in dark clothes?",
+      "weight": 3
+    },
+    {
+      "id": "n5",
+      "question": "What can a teenager wear or carry so drivers see her at night, and does reflective tape on her arms and legs work better than a vest?",
+      "weight": 2
+    },
+    {
+      "id": "n6",
+      "question": "What safety rules should I teach my teen (what to do if a car stops or someone bothers her) without just scaring her about strangers?",
+      "weight": 2
+    },
+    {
+      "id": "n7",
+      "question": "How do we arrange a pickup and check-in plan when phones only work half the time?",
+      "weight": 1
+    }
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Urban_legend",
+      "title": "Urban legend",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Characteristics",
+      "quote": "The narrator of an urban legend may claim it happened to a friend (or to a friend of a friend), which serves to personalize, authenticate and enhance the power of the narrative while distancing the teller from the tall tale.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Explains the 'my sister saw it on Facebook' pattern, and why a story told by three people is not three confirmations."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Urban_legend",
+      "title": "Urban legend",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Characteristics",
+      "quote": "Many urban legends depict horrific crimes, contaminated foods, or other situations that would potentially affect many people. Anyone believing such stories might feel compelled to warn loved ones.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Why parents pass on and believe such warnings, and how police and officials have been taken in by them."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Romani_people_in_France",
+      "title": "Romani people in France",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Violence and rumours",
+      "quote": "Rumors and fake news stories of a white van occupied by Romani attempting to abduct children or young women have spread across the French internet on multiple occasions.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "A recurring white-van abduction rumor spread on social media, and the violence against innocent people in vans that followed (the reason nobody should chase or confront vans)."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Romani_people_in_France",
+      "title": "Romani people in France",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Violence and rumours",
+      "quote": "Two people in a white van were attacked by 20 youths in Colombes on 16 March.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Concrete harm from acting on a van rumor: innocent drivers attacked."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Missing_person",
+      "title": "Missing person",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Emphasis on stranger kidnappings",
+      "quote": "Some of the most widely covered missing person cases have been kidnappings of children by strangers; however these instances are rare. In most parts of the world, criminal abductions make up only a small percentage of missing person cases",
+      "grade": 3,
+      "needs": [
+        "n2"
+      ],
+      "note": "Stranger kidnappings are rare and most abductions are by someone the child knows."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Missing_person",
+      "title": "Missing person",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "NISMART-2",
+      "quote": "The 1,300,000 number is further broken down into approximately 33,000 nonfamily abductions, 117,000 family abductions, 629,000 runaway/thrownaway cases, 198,000 lost/injured, and 375,000 \"benign explanations\".",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "NISMART-2 breakdown; the following sentences give only 115 stereotypical kidnappings."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Missing_person",
+      "title": "Missing person",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "NISMART-2",
+      "quote": "only 115 are considered stereotypical kidnappings, in which the child is detained overnight, transported at least 50 miles, held for ransom, abducted with intent to keep the child permanently, or killed.",
+      "grade": 3,
+      "needs": [
+        "n2"
+      ],
+      "note": "The roughly 115-per-year figure for classic stranger kidnapping, with its definition."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Kidnapping_in_the_United_States",
+      "title": "Kidnapping in the United States",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Children",
+      "quote": "Fewer than 350 people under the age of 21 have been abducted by strangers in the United States per year, on average, between 2010–2017. According to another source, only about 100 cases per year can be classified as abductions by strangers.",
+      "grade": 3,
+      "needs": [
+        "n2"
+      ],
+      "note": "Recent national counts of stranger abductions."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Child_abduction",
+      "title": "Child abduction",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Types",
+      "quote": "Abduction or kidnapping by strangers (by people unknown to the child and outside the child's family) is rare.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "States that stranger abduction is rare."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Stranger_danger",
+      "title": "Stranger danger",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Degree of risk",
+      "quote": "Media stories have often exaggerated the risk of \"stranger danger\" by emphasizing rare and isolated incidents. Especially regarding child sexual abuse, the greatest risk comes from members of the child's family.",
+      "grade": 3,
+      "needs": [
+        "n2",
+        "n6"
+      ],
+      "note": "Stranger risk is exaggerated; the greater danger is from people the child knows, so rules should not be about strangers only."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Stranger_danger",
+      "title": "Stranger danger",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Degree of risk",
+      "quote": "A 2002 study looked at the nearly 800,000 minors who had been reported missing over a one-year period. Many were runaways. About 25 percent were family abductions, about 7 percent were nonfamily abductions, and only 115",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Proportions: family abductions far outnumber nonfamily, and only 115 are classic stranger kidnappings."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Stranger_danger",
+      "title": "Stranger danger",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Proposition",
+      "quote": "Although there are other dangers such as kidnapping for ransom, the main threat with which stranger danger campaigns are concerned is sexual abuse. In the early 2000s, the emphasis of such campaigns shifted somewhat, to reflect the risk of abuse by persons known to the child.",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Safety teaching shifted from strangers to people known to the child."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Stranger_danger",
+      "title": "Stranger danger",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Proposition",
+      "quote": "If a stranger approaches you, tell a trusted adult. There are other things you can do like ignoring them and consulting a trusted adult.",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Basic rule: tell a trusted adult if approached."
+    },
+    {
+      "link": "/kiwix/content/wwwnc.cdc.gov_en_all_2024-11/wwwnc.cdc.gov/travel/page/road-safety",
+      "title": "Traffic and Road Safety",
+      "source": "CDC Travelers' Health",
+      "section": "Pedestrian Safety",
+      "quote": "Walk on a sidewalk or path instead of the road. If a path or sidewalk in not available, walk on the shoulder or side that lets you face oncoming traffic, so you are more likely to see a dangerous situation and react before an accident occurs",
+      "grade": 3,
+      "needs": [
+        "n3"
+      ],
+      "note": "Where there is no sidewalk, walk on the shoulder facing oncoming traffic."
+    },
+    {
+      "link": "/kiwix/content/wwwnc.cdc.gov_en_all_2024-11/wwwnc.cdc.gov/travel/page/road-safety",
+      "title": "Traffic and Road Safety",
+      "source": "CDC Travelers' Health",
+      "section": "Pedestrian Safety",
+      "quote": "At night, carry a flashlight and wear reflective clothing. Avoid using electronic devices or wearing earbuds when walking.",
+      "grade": 3,
+      "needs": [
+        "n5",
+        "n4"
+      ],
+      "note": "At night: carry a light, wear reflective clothing, no earbuds or screens."
+    },
+    {
+      "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/Street_light",
+      "title": "Street light",
+      "source": "Appropedia",
+      "section": "Advantages",
+      "quote": "pedestrian fatalities are 3 to 6.75 times more likely in the dark than in daylight.",
+      "grade": 3,
+      "needs": [
+        "n4"
+      ],
+      "note": "Darkness multiplies the chance a pedestrian crash is fatal; an unlit highway shoulder has no street lighting."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Road_safety",
+      "title": "Road safety",
+      "source": "WikiMed medical encyclopedia (with images)",
+      "section": "Safe System",
+      "quote": "the chances of survival for an unprotected pedestrian hit by a vehicle diminish rapidly at speeds greater than 30 km/h",
+      "grade": 2,
+      "needs": [
+        "n4"
+      ],
+      "note": "A pedestrian hit at 55 mph (about 90 km/h) is very unlikely to survive."
+    },
+    {
+      "link": "/kiwix/content/bicycles.stackexchange.com_en_all_2026-10/questions/35124/winter-cycling-clothes-in-full-black",
+      "title": "Winter cycling clothes in full black",
+      "source": "Bicycles Q&A",
+      "section": "Answers",
+      "quote": "Reflectors are really nice for cars and cyclists who have lights. For pedestrians, black is close to invisible if you don't also have lights.",
+      "grade": 2,
+      "needs": [
+        "n4",
+        "n5"
+      ],
+      "note": "Dark clothing on a pedestrian is nearly invisible without a light (relevant to the black hoodie and dark jeans)."
+    },
+    {
+      "link": "/kiwix/content/bicycles.stackexchange.com_en_all_2026-10/questions/2488/is-fluorescent-clothing-effective",
+      "title": "Is fluorescent clothing effective?",
+      "source": "Bicycles Q&A",
+      "section": "Answers",
+      "quote": "Drivers recognised more cyclists wearing the reflective vest plus reflectors (90%) than the reflective vest alone (50%), fluorescent vest (15%) or black clothing (2%).",
+      "grade": 3,
+      "needs": [
+        "n4",
+        "n5"
+      ],
+      "note": "Night recognition by drivers: black 2%, fluorescent 15%, reflective vest 50%, vest plus reflectors 90%. Study is of cyclists, but applies to night visibility of a person."
+    },
+    {
+      "link": "/kiwix/content/bicycles.stackexchange.com_en_all_2026-10/questions/2488/is-fluorescent-clothing-effective",
+      "title": "Is fluorescent clothing effective?",
+      "source": "Bicycles Q&A",
+      "section": "Answers",
+      "quote": "The findings suggest that reflective ankle and knee markings are particularly valuable at night, while fluorescent clothing is not.",
+      "grade": 3,
+      "needs": [
+        "n5"
+      ],
+      "note": "Reflective bands on ankles and knees (moving limbs) beat fluorescent clothing at night; an option a teen might accept instead of a vest."
+    },
+    {
+      "link": "/kiwix/content/bicycles.stackexchange.com_en_all_2026-10/questions/2488/is-fluorescent-clothing-effective",
+      "title": "Is fluorescent clothing effective?",
+      "source": "Bicycles Q&A",
+      "section": "Answers",
+      "quote": "Thus in terms of visibility, you don't just need flourescent material at night because there isn't enough light in the usable spectrum, so a yellow jacket isn't going to be any more useful than a white t-shirt.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "At night what works is retroreflective material that returns headlight beams; an orange vest alone is not the answer."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/High-visibility_clothing",
+      "title": "High-visibility clothing",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Effectiveness",
+      "quote": "retro-reflective strips were more effective when attached to knees and ankles than on a more or less static jacket.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Retroreflective strips on knees and ankles outperform a jacket at night."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Poisoned_candy_myths",
+      "title": "Poisoned candy myths",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Lead",
+      "quote": "The primary risk to children's health and safety on Halloween is being killed by a car.",
+      "grade": 1,
+      "needs": [
+        "n4"
+      ],
+      "note": "Parallel case: the real child risk around a feared stranger story is being hit by a car, which supports putting the road ahead of the rumor."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-03/ready.gov_wildfire_hazard-info-sheet.pdf#page=2",
+      "title": "Wildfire hazard info sheet",
+      "source": "Ready.gov",
+      "section": "After a wildfire",
+      "quote": "Send text messages or use social media to reach out to family and friends. Phone systems are often busy following a disaster. Make calls only in emergencies.",
+      "grade": 1,
+      "needs": [
+        "n7"
+      ],
+      "note": "Short texts get through weak or busy networks better than calls."
+    }
+  ],
+  "gaps": [
+    {
+      "need": "n1",
+      "note": "Nothing in the library covers this specific rumor type's police findings (e.g. Wilmington, Eugene) or how to report a sighting to a sheriff; only general rumor/urban-legend articles and a French white-van rumor."
+    },
+    {
+      "need": "n3",
+      "note": "Only the CDC travel page gives walk-facing-traffic advice; no NHTSA pedestrian guidance or Montana pedestrian law, and nothing says 'as far from the lane as possible'."
+    },
+    {
+      "need": "n4",
+      "note": "No NHTSA share-of-deaths-in-dark figure; the 3 to 6.75 times figure is from an Appropedia street-light article. Wood/Tyrrell pedestrian-detection studies are not installed; visibility evidence is from cyclist studies."
+    },
+    {
+      "need": "n6",
+      "note": "No library passage on what to do if a vehicle stops, yelling/moving toward people, or leaving any situation; only stranger-danger rule lists and the shift toward known persons."
+    },
+    {
+      "need": "n7",
+      "note": "No teen pickup/check-in planning, fallback driver, or parental monitoring and teen-disclosure research; only a general disaster 'text rather than call' tip."
+    }
+  ],
+  "searches": [
+    "text: white van abduction rumor; stranger abduction child kidnapping rare; urban legend white van; parental monitoring adolescents; teen parents know where you are disclosure; teenager curfew check in text parents",
+    "text: pedestrian walking facing traffic no sidewalk; walk facing oncoming traffic shoulder; pedestrians walk on left side facing traffic; walking on road shoulder at night wear reflective; retroreflective markings drivers detect pedestrians night; pedestrian deaths dark night; pedestrian fatalities dark",
+    "text -in qa: reflective tape clothing visible night; reflective ankle bands moving legs visibility; hi-vis clothing walking road night",
+    "text: text message instead of call when network congested; family communication plan meeting place out of town contact",
+    "text -in qa-security: child kidnapping parents; -in qa-home: teenager walking home night safety; -in wikivoyage-nopic: walking road shoulder night; -in medlineplus: teen independence parents",
+    "find: kidnapping; pedestrian safety; child abduction; moral panic; walking at night; reflective clothing; Slender Man stabbing; Rumor; Legend (folklore) contemporary; Clown sightings",
+    "docs: pedestrian; child; safety",
+    "rg pdf-text: abduct|kidnap; pedestrian; reflective|retroreflect; facing traffic|against traffic|walk on the left|walking along the road; meeting place|text message|communication plan; stranger|buddy system|walk home",
+    "grep articles: Stranger_danger, Child_abduction, Kidnapping_in_the_United_States, Missing_person, Moral_panic, Think_of_the_children, Rumor, Urban_legend, Romani_people_in_France, 2016_clown_sightings, Poisoned_candy_myths, High-visibility_clothing, Road_safety, Epidemiology_of_motor_vehicle_collisions, Transportation_safety_in_the_United_States, Street_light, CDC road-safety, bicycles SE visibility threads, MedlinePlus teendevelopment"
+  ]
+}

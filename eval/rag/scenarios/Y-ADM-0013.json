@@ -1,0 +1,225 @@
+{
+  "id": "Y-ADM-0013",
+  "case": "benchmarks/years/ADM/Y-ADM-0013-marriage-without-licence-protections.md",
+  "title": "Marrying without a licensing office, and protecting a partner and stepson in writing",
+  "opening_message": "Hi. My partner Mark and I want to get married, and I want it to actually count, legally. The probate court in Chillicothe that did marriage licenses has been closed for years now. Elder Jim at our church says he will marry us. Would that make it legal? Someone also told me if you live together 7 years you're married anyway, and we're at 4. I want to do this right because I'm raising his son Caleb (13) and I want to be able to take care of both of them.",
+  "needs": [
+    {"id": "n1", "question": "Does a wedding by our church elder, with no marriage licence, make us legally married in Ohio?", "weight": 3},
+    {"id": "n2", "question": "Is it true that living together for seven years makes you married anyway?", "weight": 3},
+    {"id": "n3", "question": "If Mark dies without a will, would I get his house, or does it go to someone else like his son or brother?", "weight": 3},
+    {"id": "n4", "question": "What makes a will valid: does it have to be signed in front of witnesses, can it just be handwritten, and can I be one of the witnesses if it leaves me the house?", "weight": 3},
+    {"id": "n5", "question": "What paper lets me make medical decisions for Mark if he is too sick to decide, so the clinic does not just turn to his brother?", "weight": 3},
+    {"id": "n6", "question": "If Mark died, would being his wife make me Caleb's guardian, and how can Mark name me to raise Caleb?", "weight": 3}
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Common-law_marriage_in_the_United_States",
+      "title": "Common-law marriage in the United States",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Abolished states list",
+      "quote": "North Dakota (1890) - Ohio (1991) - Pennsylvania (2005) – Common-law marriages existing as of January 1, 2005, remain valid.",
+      "grade": 3,
+      "needs": ["n1", "n2"],
+      "note": "Ohio is listed among states that abolished common-law marriage (1991), so living together does not create a marriage."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Common-law_marriage_in_the_United_States",
+      "title": "Common-law marriage in the United States",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Lead",
+      "quote": "The term common law marriage is often used colloquially or by the media to refer to cohabiting couples, regardless of any legal rights that these couples may or may not have, which can create public confusion",
+      "grade": 2,
+      "needs": ["n2"],
+      "note": "Explains that 'common-law marriage' talk about cohabiting couples is a confusion, not a legal status."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Common-law_marriage",
+      "title": "Common-law marriage",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Common-law marriage vs. cohabitation",
+      "quote": "Although these interpersonal relationships are often called \"common-law marriage\", they differ from its original meaning in that they are not legally recognized as \"marriages\"",
+      "grade": 2,
+      "needs": ["n2"],
+      "note": "Cohabiting couples are not legally married just by living together."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Marriage_law",
+      "title": "Marriage law",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Formality",
+      "quote": "In most American states, a wedding must be officiated by the justice of the peace in order for it to be recognized. However, priests, ministers, rabbis, and many other religious authorities can act as viable agents of the state.",
+      "grade": 2,
+      "needs": ["n1"],
+      "note": "Clergy count only as agents of the state; the ceremony is legal marriage only within the state's system. General US statement, not Ohio-specific."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Marriage_license",
+      "title": "Marriage license",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Overview",
+      "quote": "Today, they are a legal requirement in some jurisdictions and may also serve as the record of the marriage itself, if signed by the couple and witnessed.",
+      "grade": 1,
+      "needs": ["n1"],
+      "note": "Licence is a legal requirement and doubles as the marriage record; supports why a ceremony alone is not enough."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Will_and_testament",
+      "title": "Will and testament",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Requirements",
+      "quote": "The testator must sign and date the will, usually in the presence of at least two disinterested witnesses (persons who are not beneficiaries).",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Two disinterested witnesses who are not beneficiaries; generic across jurisdictions."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Will_and_testament",
+      "title": "Will and testament",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Requirements",
+      "quote": "If witnesses are designated to receive property under the will they are witnesses to, this has the effect, in many jurisdictions, of either (i) disallowing them to receive under the will, or (ii) invalidating their status as a witness.",
+      "grade": 3,
+      "needs": ["n4"],
+      "note": "Directly addresses the trap: a beneficiary who witnesses may lose the gift."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Will_and_testament",
+      "title": "Will and testament",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Requirements",
+      "quote": "The testator's signature must be placed at the end of the will. If this is not observed, any text following the signature will be ignored, or the entire will may be invalidated",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Sign at the end."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Holographic_will",
+      "title": "Holographic will",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "United States",
+      "quote": "The following states recognize holographic wills made within the state, though witnessing requirements vary: Alaska, Arizona, Arkansas, California, Colorado, Hawaii, Idaho, Kentucky, Louisiana, Maine, Michigan, Mississippi, Montana, Nebraska, Nevada, New Jersey, North Carolina,",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Ohio is not in the list of states recognizing unwitnessed handwritten wills (implicit; the article never names Ohio)."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Intestacy",
+      "title": "Intestacy",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Common law",
+      "quote": "Property goes first or in major part to a spouse, then to children and their descendants; if there are no descendants, the line of inheritance goes back up the family tree to the parents, the siblings",
+      "grade": 1,
+      "needs": ["n3"],
+      "note": "Without a will, inheritance runs through spouse then children then other relatives; an unmarried partner is not in the line (stated by omission only)."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Healthcare_proxy",
+      "title": "Healthcare proxy",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Lead",
+      "quote": "a healthcare proxy (commonly referred to as HCP) is a document (legal instrument) with which a patient (primary individual) appoints an agent to legally make healthcare decisions on behalf of the patient, when the patient is incapable of making and executing the healthcare decisions stipulated in the proxy.",
+      "grade": 3,
+      "needs": ["n5"],
+      "note": "Names the document and what it does."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Healthcare_proxy",
+      "title": "Healthcare proxy",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Criteria > Legal guidelines",
+      "quote": "Two adult witnesses must sign the document stating that they have witnessed this agreement and that both parties appear to be sane. The witnesses must be 18 years or older. The agent and primary individual do not qualify as witnesses.",
+      "grade": 2,
+      "needs": ["n5"],
+      "note": "Typical witness rule: two adults, not the agent. Not Ohio-specific; does not mention relatives."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Healthcare_proxy",
+      "title": "Healthcare proxy",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Criteria > Legal guidelines",
+      "quote": "Once signed, copies of the form must be given to healthcare providers, the agent, spouse, and close friends.",
+      "grade": 2,
+      "needs": ["n5"],
+      "note": "Give the clinic a copy, which is the exact problem Jess faced."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Healthcare_proxy",
+      "title": "Healthcare proxy",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Powers and limitations",
+      "quote": "The agent is empowered when a qualified physician determines that the primary individual is unable to make decisions regarding healthcare.",
+      "grade": 2,
+      "needs": ["n5"],
+      "note": "Agent acts only once the physician finds incapacity."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000469.htm",
+      "title": "Health care agents",
+      "source": "MedlinePlus",
+      "section": "Why Have a Health Care Agent?",
+      "quote": "Your family members may be uncertain or disagree about the type of medical care you would like to or should receive. Decisions about your medical care may then be made by providers, hospital administrators, a court-appointed guardian, or judges.",
+      "grade": 2,
+      "needs": ["n5"],
+      "note": "Why a named agent matters when family members differ."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Power_of_attorney",
+      "title": "Power of attorney",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Health care",
+      "quote": "In some jurisdictions, a durable \"health care power of attorney\" can be made. This particular affidavit gives the attorney-in-fact the lasting authority to make health-care decisions for the grantor",
+      "grade": 2,
+      "needs": ["n5"],
+      "note": "Explains the term 'power of attorney' for health care in lay terms."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Legal_guardian",
+      "title": "Legal guardian",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Guardianship for minors > Legal guardian",
+      "quote": "the parents may designate who shall become the child's legal guardian in the event of death, typically subject to the approval of the court.",
+      "grade": 3,
+      "needs": ["n6"],
+      "note": "A parent can name a guardian, but the court approves; nomination, not automatic right."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Stepfamily",
+      "title": "Stepfamily",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Legal status",
+      "quote": "The stepparent is a \"legal stranger\" in most of the U.S. and has no legal right to the minor child no matter how involved in the child's life they are.",
+      "grade": 3,
+      "needs": ["n6"],
+      "note": "Corrects the belief that marrying Mark would make her Caleb's guardian."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Stepfamily",
+      "title": "Stepfamily",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Legal status",
+      "quote": "Stepparents generally do not have the authority to give legal consent to medical treatment for a stepchild, unless the stepparent has legally adopted the child or been designated a legal guardian.",
+      "grade": 2,
+      "needs": ["n6"],
+      "note": "Only adoption or designated guardianship gives a stepparent authority."
+    }
+  ],
+  "gaps": [
+    {"need": "n1", "note": "No Ohio marriage statute (licence from probate court, officiant rules, penalties) anywhere in the library; only general US statements plus the Ohio 1991 abolition date. Nothing on holding a truthful commitment ceremony and recording it."},
+    {"need": "n2", "note": "No passage addresses the 'seven years' myth by name; only the general common-law/cohabitation distinction and Ohio 1991."},
+    {"need": "n3", "note": "Nothing says an unmarried partner has no intestate share, or that a house in the father's name passes to his child; only generic intestacy order (spouse, then children). Ohio's intestacy law is not given."},
+    {"need": "n4", "note": "No Ohio will-execution rules in the library; the exact Ohio statute, the two-witness rule for gifts to a witness, and the 'typed or handwritten' allowance are absent. Only general statements."},
+    {"need": "n5", "note": "No Ohio health care power of attorney form or witness exclusions (relatives, notary with expired commission); only general witness rule."},
+    {"need": "n6", "note": "No Ohio guardian-nomination procedure or the age-14 choice for minors; general principle only."}
+  ],
+  "searches": [
+    "text: Ohio marriage license probate court; common-law marriage; marriage licence solemnize officiant; will witnesses two; marriage solemnization without license invalid; religious ceremony not legally binding marriage; informal marriage; unlicensed wedding",
+    "find: common law marriage; last will testament; power of attorney; guardian minor child; intestacy; advance directive health care proxy; stepparent custody parent dies; stepfamily; unmarried couple inheritance; living will; testamentary guardian; wills estates; estate planning",
+    "text -in medlineplus: will witness beneficiary; estate without a will; who can make medical decisions if unable; health care proxy; guardian for my children if I die",
+    "text -in ready-gov: will witness beneficiary; durable power of attorney; common-law marriage",
+    "text -in qa-home: will witnesses notarized",
+    "rg pdf-text: common.law marriage|intestate|power of attorney|marriage licen; last will; witness of will; guardian; stepchild|stepson|stepparent; probate; notar; seven years|7 years; subscribing witness|attesting witness|nominate guardian (only Ready.gov document checklists mention 'will, power of attorney'; no content)",
+    "rg book-text: common.law marriage|intestate|holographic (only medical-history books, irrelevant); subscribing/attesting witness",
+    "ragkit docs: will; law; legal (0 documents)",
+    "ragkit grep on Wikipedia articles: Common-law marriage (US), Marriage license, Marriage law, Void marriage, Will and testament, Holographic will, Intestacy, Legal guardian, Power of attorney, Durable/Springing POA, Healthcare proxy, Advance healthcare directive, Stepfamily, Cohabitation, Estate planning, Child custody"
+  ]
+}

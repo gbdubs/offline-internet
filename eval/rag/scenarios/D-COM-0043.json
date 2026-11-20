@@ -1,0 +1,366 @@
+{
+  "id": "D-COM-0043",
+  "case": "benchmarks/days/COM/D-COM-0043-dead-cordless-phone-power-outage.md",
+  "title": "Finding out whether a dead home phone is broken or just needs house power",
+  "opening_message": "Good afternoon. I hope this is the right way to use this program.\n\nOur power has been out for two days because the transformer on our road gave out, and the man from the electric company says it could be several more days. Since that evening my cordless telephone has not worked at all. The screen is blank and there is no sound when I press the button. I think it may have been damaged when the transformer went.\n\nMy neighbour has offered to drive me to Littleton tomorrow to buy a new telephone. Could you tell me what kind I should buy so I am not stuck like this again? I do not own a cellular phone and I would rather not start now.\n\nThank you,\nMargaret Doucette",
+  "needs": [
+    {
+      "id": "n1",
+      "question": "My cordless phone went blank and silent when the power went out. Is it broken, or does it just need house electricity?",
+      "weight": 3
+    },
+    {
+      "id": "n2",
+      "question": "Would a brand new cordless phone work any better while the power is still out?",
+      "weight": 2
+    },
+    {
+      "id": "n3",
+      "question": "Will an old phone with a cord and no electrical plug work when the house has no power, and why?",
+      "weight": 3
+    },
+    {
+      "id": "n4",
+      "question": "How do I check whether my phone line still works? What do I plug in, and what should I hear?",
+      "weight": 3
+    },
+    {
+      "id": "n5",
+      "question": "If I plug in a plain phone and hear nothing, what does that mean and who has to fix it?",
+      "weight": 2
+    },
+    {
+      "id": "n6",
+      "question": "Does a home phone from the cable, fibre or internet company keep working in a power cut?",
+      "weight": 2
+    },
+    {
+      "id": "n7",
+      "question": "If the old phone works, can I use it to call 911, and will they know where I am?",
+      "weight": 2
+    },
+    {
+      "id": "n8",
+      "question": "How can I arrange for my daughter or neighbour to check on me while I'm alone in a power cut?",
+      "weight": 1
+    }
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Cordless_telephone",
+      "title": "Cordless telephone",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Health and safety",
+      "quote": "Unlike wired telephones that are powered from the telephone company's central station batteries, a cordless phone base station required electrical power to operate. During a power interruption, the cordless base station will not be operable, while wired sets may continue to operate.",
+      "grade": 3,
+      "needs": [
+        "n1",
+        "n2",
+        "n3"
+      ],
+      "note": "States directly that the cordless base is dead in a power cut while wired phones may keep working."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Cordless_telephone",
+      "title": "Cordless telephone",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Introduction",
+      "quote": "Unlike a corded telephone, a cordless telephone needs mains electricity (to power the base station). The cordless handset contains a rechargeable battery, which the base station re-charges when the handset rests in its cradle.",
+      "grade": 2,
+      "needs": [
+        "n1",
+        "n2"
+      ],
+      "note": "Why the cordless set needs wall power: the base station, which also charges the handset."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Telephone",
+      "title": "Telephone",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Cordless telephones > Base station",
+      "quote": "A cordless telephone typically requires a constant electricity supply to power the base station and charger units by means of a DC transformer which plugs into a wall AC power outlet.",
+      "grade": 2,
+      "needs": [
+        "n1",
+        "n2"
+      ],
+      "note": "Second confirmation that the base and charger depend on the wall outlet."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Plain_old_telephone_service",
+      "title": "Plain old telephone service",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Subscriber loop",
+      "quote": "It carries a direct current (DC) voltage at a nominal voltage of −48V when the receiver is on-hook, supplied by a power conversion system in the central office. This power conversion system is backed up with a bank of batteries, resulting in continuation of service during interruption of power to the customer supplied by their electrical utility.",
+      "grade": 3,
+      "needs": [
+        "n3"
+      ],
+      "note": "Explains that the phone company powers the line and has battery backup, so service continues when house power fails."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Landline",
+      "title": "Landline",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Introduction",
+      "quote": "Subscriber's telephone sets connected to a landline may have a hard-wired handset, or it may be a cordless telephone, in either case it typically refers to the operation in relatively-fixed locations, such as a residence or office. Wired handset landline telephones do not require mains electricity to work.",
+      "grade": 3,
+      "needs": [
+        "n3"
+      ],
+      "note": "Short plain statement that a wired-handset phone needs no mains power."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Telephone_exchange",
+      "title": "Telephone exchange",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Common battery",
+      "quote": "In common-battery systems, the pair of wires from a subscriber's telephone to the exchange carry 48V (nominal) DC potential from the telephone company end across the conductors.",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "Same fact, more technical: the wires from the exchange carry the power for the phone."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Voice_over_IP",
+      "title": "Voice over IP",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Power requirements",
+      "quote": "Telephones for traditional residential analog service are usually connected directly to telephone company phone lines, which provide direct current to power most basic analog handsets independently of locally available electrical power.",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "Also says plain analog handsets run on line power; contrasts with VoIP."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Voice_over_IP",
+      "title": "Voice over IP",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Power requirements",
+      "quote": "VoIP phones and VoIP telephone adapters connect to routers or cable modems, which typically depend on the availability of mains electricity or locally generated power. Some VoIP service providers use customer premises equipment (e.g., cable modems) with battery-backed power supplies to assure uninterrupted service for up to several hours in case of local power failures.",
+      "grade": 3,
+      "needs": [
+        "n6"
+      ],
+      "note": "Internet or cable phone service needs powered equipment; backup battery lasts only hours."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Fiber_to_the_x",
+      "title": "Fiber to the x",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Passive optical network",
+      "quote": "These units require electrical power for their operation, so some providers connect them to backup batteries in case of power outages to ensure emergency access to telecommunications.",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Fibre box in the home needs power; backup battery is optional."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Telephone",
+      "title": "Telephone",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Digital telephones and voice over IP",
+      "quote": "While traditional analog telephones are typically powered from the central office through the telephone line, digital telephones require a local power supply.",
+      "grade": 2,
+      "needs": [
+        "n3",
+        "n6"
+      ],
+      "note": "One sentence separating traditional line-powered phones from digital ones needing local power."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/191069/no-dial-tone-on-phone-jacks",
+      "title": "No dial tone on phone jacks",
+      "source": "Home Improvement Q&A",
+      "section": "Answer by Ecnerwal",
+      "quote": "if you plug a phone into those jacks, dial tone indicates that you have service. If you don't have dial tone inside, you have a problem with \"customer owned wire\" and fixing it is on you. If you don't have dial tone at the interface, and you are paying for a landline, that's on the phone company.",
+      "grade": 3,
+      "needs": [
+        "n4",
+        "n5"
+      ],
+      "note": "Plug a phone into a jack and listen for dial tone; says where the fault lies if there is none (inside wiring vs phone company)."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/191069/no-dial-tone-on-phone-jacks",
+      "title": "No dial tone on phone jacks",
+      "source": "Home Improvement Q&A",
+      "section": "Answer by Ecnerwal",
+      "quote": "which obviates asking such pesky questions as \"did it work when power was out\" (a real landline will, unless the phone line is out.)",
+      "grade": 2,
+      "needs": [
+        "n3",
+        "n5"
+      ],
+      "note": "A real landline works when power is out unless the line itself is out; the conditional fits her situation."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/239213/how-to-detect-power-cut-remotely",
+      "title": "How to detect power cut remotely?",
+      "source": "Home Improvement Q&A",
+      "section": "Comment",
+      "quote": "Not cordless ones of course; the base station/charger needs more power than the phone line can provide.",
+      "grade": 2,
+      "needs": [
+        "n1",
+        "n2",
+        "n3"
+      ],
+      "note": "Lay explanation: landlines work with no home power but cordless ones do not, because the base needs more power than the line gives."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/239213/how-to-detect-power-cut-remotely",
+      "title": "How to detect power cut remotely?",
+      "source": "Home Improvement Q&A",
+      "section": "Answer",
+      "quote": "A landline phone will ring (from the callers perspective) regardless of if it's even connected to the building, and will work if it is connected to the building but power is out (landline phones have their own power.)",
+      "grade": 1,
+      "needs": [
+        "n3"
+      ],
+      "note": "Brief plain-language confirmation."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/239213/how-to-detect-power-cut-remotely",
+      "title": "How to detect power cut remotely?",
+      "source": "Home Improvement Q&A",
+      "section": "Comment",
+      "quote": "Check that assumption about the land line having its own power. They used to. The only light in a blackout was from the phone button pad. But I found out that my landline no longer did - this about 10 years ago.",
+      "grade": 2,
+      "needs": [
+        "n6",
+        "n5"
+      ],
+      "note": "Caution that some landlines no longer have their own power; supports testing rather than assuming."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Dial_tone",
+      "title": "Dial tone",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Introduction",
+      "quote": "It indicates that the exchange is working and is ready to initiate a telephone call. The tone stops when the first dialed digit is recognized.",
+      "grade": 1,
+      "needs": [
+        "n4"
+      ],
+      "note": "What dial tone means: the exchange is working and ready for a call."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/power-outages",
+      "title": "Power Outages",
+      "source": "Ready.gov",
+      "section": "Preparing for a Power Outage",
+      "quote": "Determine whether your home phone will work in a power outage and how long battery backup will last.",
+      "grade": 2,
+      "needs": [
+        "n6",
+        "n4"
+      ],
+      "note": "Official advice to check in advance whether the home phone works in an outage and how long any backup lasts."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-08/ready.gov_power-outage_info-sheet.pdf#page=2",
+      "title": "Power outage info sheet",
+      "source": "Ready.gov",
+      "section": "Prepare",
+      "quote": "Determine whether your phone will work in a power outage and how long your battery backup (if applicable) will last. Remember that landline phones will not work if the lines are damaged.",
+      "grade": 1,
+      "needs": [
+        "n6",
+        "n5"
+      ],
+      "note": "Says landlines fail if the lines are damaged. Correct but could mislead into assuming a landline is down; useful only with a test."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Enhanced_911",
+      "title": "Enhanced 911",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Introduction",
+      "quote": "The dispatcher's computer receives information from the telephone company about the physical address (for landlines) or geographic coordinates (for wireless) of the caller.",
+      "grade": 2,
+      "needs": [
+        "n7"
+      ],
+      "note": "A 911 call from a landline gives the dispatcher the address automatically."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/911_%28emergency_telephone_number%29",
+      "title": "911 (emergency telephone number)",
+      "source": "WikiMed medical encyclopedia (with images)",
+      "section": "Phone company requirements",
+      "quote": "Some U.S. states required that all landline telephones connected to the network be able to reach 911, even if normal service has been disconnected (as for nonpayment).",
+      "grade": 1,
+      "needs": [
+        "n7"
+      ],
+      "note": "Landlines can reach 911; marginal support for using the old phone for emergencies."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2023-09/ready-gov_disaster-preparedness-guide-for-older-adults.pdf#page=12",
+      "title": "Disaster preparedness guide for older adults",
+      "source": "Ready.gov",
+      "section": "Build your support network",
+      "quote": "Arrange for a family member, caregiver, or neighbor to check on you by phone or in person at the time of a disaster.",
+      "grade": 2,
+      "needs": [
+        "n8"
+      ],
+      "note": "Plan check-ins by phone or in person; fits Gary and Carol."
+    }
+  ],
+  "gaps": [
+    {
+      "need": "n5",
+      "note": "Nothing in the library tells a rural customer how to report a dead line (phone company repair number, using a neighbour's cell). Only the Q&A on who owns the fault when there is no dial tone."
+    },
+    {
+      "need": "n6",
+      "note": "No FCC backup-power rules (8 or 24 hours) or consumer guide on backup power for home phone service; only general Wikipedia statements on VoIP and fibre equipment needing power."
+    },
+    {
+      "need": "n4",
+      "note": "No step-by-step page for plugging a corded phone into the wall jack in plain words; the Q&A and Wikipedia give the principle only. The library has no mention of roadside battery cabinets keeping rural copper lines alive (digital loop carrier article absent)."
+    },
+    {
+      "need": "n7",
+      "note": "No consumer page confirming that 911 works on a line-powered corded phone during an outage; only the address-delivery fact and an indirect statement."
+    },
+    {
+      "need": "n6",
+      "note": "Top-up pass over the newly extracted Ready.gov and Post Disaster PDFs found only 'landline phones will not work if the lines are damaged' sheets (repeats of the info sheet) and the business power-outage toolkit saying to install a landline; nothing on cordless or corded phones or testing dial tone."
+    }
+  ],
+  "searches": [
+    "text: cordless phone power outage",
+    "text: dial tone corded phone power",
+    "text: landline power outage",
+    "text: landline works during power outage",
+    "text: telephone line powered by phone company",
+    "text: phone line 48 volts",
+    "text: old phone works without electricity",
+    "text: VoIP battery backup outage",
+    "text: digital loop carrier",
+    "text: cordless phone base needs power",
+    "text: no dial tone",
+    "text: 911 from landline address",
+    "text: fiber phone service power outage battery backup ONT",
+    "text: cable phone service power outage",
+    "text: network interface device test jack dial tone",
+    "text: telephone line works when power is out",
+    "text: phone company report line out of service",
+    "text: surge damage phone",
+    "text: elderly living alone check in power outage phone",
+    "text: cordless phone dead blackout",
+    "text -in ready.gov: phone landline outage; corded phone; cordless; older adults check on neighbors; emergency contact phone call text outage",
+    "text -in qa-home / qa-repair / qa-security / survival / wikivoyage-nopic: landline power outage variants",
+    "find: cordless telephone; plain old telephone service; power outage; digital loop carrier; voice over IP; Enhanced 911; dial tone; older adults",
+    "rg whole pdf-text tree: cordless; corded|dial tone|landline (word-bounded); land line|telephone line|phone line|POTS",
+    "ragkit docs: power outage; phone; telecom; ready; info sheet",
+    "ragkit grep on Cordless telephone, POTS, Landline, Telephone exchange, Dial tone, Local loop, Voice over IP, Telephone, Fiber to the x, DSL, Enhanced 911, Ready.gov power-outages and get-tech-ready, DIY phone Q&As",
+    "read: Ready.gov power-outage info sheets (2024-03 and 2024-08 PDFs)",
+    "top-up rg whole pdf-text tree: land-?line, corded, dial tone, phone/telephone line, backup battery, 911 (Ready.gov and Post Disaster PDFs); read older-adults guide, business power-outage toolkit, hurricane guide"
+  ]
+}

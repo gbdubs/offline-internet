@@ -1,0 +1,299 @@
+{
+  "id": "Y-COM-0013",
+  "case": "benchmarks/years/COM/Y-COM-0013-faded-10m-schedule.md",
+  "title": "Keep a weekly 1,000-mile HF schedule working after the 10-metre link fades",
+  "opening_message": "My uncle set up a weekly HF schedule between our seed cooperative outside Tifton, Georgia and a cooperative near Middlebury, Vermont. Wednesdays at 1700 UTC on 28.450 (10 meters). For his last couple of years and my first year running it, it connected nearly every week. Over the past year it has gotten worse and worse and now it almost never connects. As far as I know nothing on the station has changed. We trade seed lots and blight sightings on that call and the co-op depends on it. I keep logs. What is going wrong, and what should I change so this keeps working for the next several years?\n",
+  "needs": [
+    {"id": "n1", "question": "Why would a radio link that worked every week on 10 meters for years slowly stop working when nothing on my station changed?", "weight": 3},
+    {"id": "n2", "question": "Will more power, a bigger antenna or a new beam bring the 10 meter band back, or is the station fine?", "weight": 3},
+    {"id": "n3", "question": "Which band should I use in the daytime, and which in the evening, to reach a station about 1,000 miles away when the sun is quiet?", "weight": 3},
+    {"id": "n4", "question": "Will 10 meters ever work again for this path, and when? Does it ever open in summer?", "weight": 2},
+    {"id": "n5", "question": "How do I choose times and frequencies for a scheduled contact and plan a backup if the first try fails?", "weight": 2},
+    {"id": "n6", "question": "How can I tell whether a band is open right now, for example by listening for other stations?", "weight": 1}
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/10-meter_band",
+      "title": "10-meter band",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Propagation characteristics",
+      "quote": "At peak times of the solar cycle when many sunspots appear on the Sun's surface, 10 meters can be alive with extremely long-distance signals, refracting from the F2 layer in the ionosphere.",
+      "grade": 3,
+      "needs": ["n1"],
+      "note": "Ties 10 m long-distance work to the sunspot peak."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/10-meter_band",
+      "title": "10-meter band",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Propagation characteristics",
+      "quote": "Even in times of solar minimum, when F2 is rarely available, 10 meters still has some long distance possibilities. Sporadic E propagation can bring in signals from a hundred to many thousands of miles away.",
+      "grade": 3,
+      "needs": ["n1", "n4"],
+      "note": "F2 rarely available at minimum; sporadic E gives occasional openings."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/10-meter_band",
+      "title": "10-meter band",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Propagation characteristics",
+      "quote": "Sporadic E on 10 meters is mainly a seasonal event, with late spring and early summer being prime time for the mode.",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Late spring and early summer openings on 10 m."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Maximum_usable_frequency",
+      "title": "Maximum usable frequency",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "lead",
+      "quote": "Above this frequency the radio waves are not reflected by the ionosphere but are transmitted through it into space.",
+      "grade": 3,
+      "needs": ["n2"],
+      "note": "A frequency above the limit passes through; power does not change that."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Maximum_usable_frequency",
+      "title": "Maximum usable frequency",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "lead",
+      "quote": "the highest radio frequency that can be used for transmission between two points on Earth by reflection from the ionosphere (skywave or skip) at a specified time, independent of transmitter power.",
+      "grade": 3,
+      "needs": ["n2"],
+      "note": "MUF is independent of transmitter power."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Maximum_usable_frequency",
+      "title": "Maximum usable frequency",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "lead",
+      "quote": "The ionization of the atmosphere varies with time of day and season as well as with solar conditions, so the upper frequency limit for skywave communication varies throughout the day.",
+      "grade": 2,
+      "needs": ["n1"],
+      "note": "Upper limit moves with solar conditions."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Solar_cycle",
+      "title": "Solar cycle",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Radio communication",
+      "quote": "Changes in solar output affect the maximum usable frequency, a limit on the highest frequency usable for communications.",
+      "grade": 2,
+      "needs": ["n1"],
+      "note": "Links the solar cycle to the highest usable frequency."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Solar_cycle",
+      "title": "Solar cycle",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "lead",
+      "quote": "Solar cycles have an average duration of about 11 years. Solar maximum and solar minimum refer to periods of maximum and minimum sunspot counts. Cycles span from one minimum to the next.",
+      "grade": 2,
+      "needs": ["n1", "n4"],
+      "note": "About 11-year cycle, so a return takes years."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Solar_cycle_25",
+      "title": "Solar cycle 25",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Current status",
+      "quote": "Solar Cycle 25 peaked in October 2024, with a Smoothed Sunspot Number of 161.",
+      "grade": 2,
+      "needs": ["n1", "n4"],
+      "note": "The peak is past; decline since. Infobox also gives end date about 2030."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Skywave",
+      "title": "Skywave",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "lead",
+      "quote": "Frequencies above 10 MHz (wavelengths shorter than 30 meters) typically propagate most efficiently during the day.",
+      "grade": 2,
+      "needs": ["n1", "n3"],
+      "note": "High frequencies by day, lower by night, MUF tied to sunspots."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/20-meter_band",
+      "title": "20-meter band",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "lead",
+      "quote": "The 20-meter band is widely considered among the best for long-distance communication (DXing), and is one of the most popular—and crowded—during contests.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Also says good daytime potential even in unfavorable propagation."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/40-meter_band",
+      "title": "40-meter band",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Usage",
+      "quote": "The band is most useful for long distance (DX) communications and intercontinental communication (ranges greater than 1,500 km or 1,000 miles) for one or two hours before sunset, during the night and for one or two hours after sunrise.",
+      "grade": 3,
+      "needs": ["n3"],
+      "note": "40 m is the evening and night band; day range is shorter."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/40-meter_band",
+      "title": "40-meter band",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Usage",
+      "quote": "It is extremely useful for local-to-medium distance communications out to a range of 600–1,500 km (370–930 mi) or more, depending on conditions, during the day.",
+      "grade": 1,
+      "needs": ["n3"],
+      "note": "Shows 40 m also carries a path near her distance by day, so the Sunday net works."
+    },
+    {
+      "link": "/kiwix/content/ham.stackexchange.com_en_all_2026-10/questions/5902/what-is-propagation-like-when-there-are-no-sunspots",
+      "title": "What is propagation like when there are no sunspots?",
+      "source": "Amateur Radio Q&A",
+      "section": "Answers",
+      "quote": "10m was open only when there was e-skip, which wasn't very often. 15m had openings from time to time, but when it was open typically you'd only hear stations in one direction",
+      "grade": 3,
+      "needs": ["n1", "n4"],
+      "note": "Describes sunspot minimum: 10 m only by E-skip, 15 m patchy."
+    },
+    {
+      "link": "/kiwix/content/ham.stackexchange.com_en_all_2026-10/questions/5902/what-is-propagation-like-when-there-are-no-sunspots",
+      "title": "What is propagation like when there are no sunspots?",
+      "source": "Amateur Radio Q&A",
+      "section": "Answers",
+      "quote": "On the other hand, 20m was open during the daytime, and 40m, 80m, and 160m were open at night.",
+      "grade": 3,
+      "needs": ["n3"],
+      "note": "Day on 20 m, night on 40/80/160 at minimum."
+    },
+    {
+      "link": "/kiwix/content/ham.stackexchange.com_en_all_2026-10/questions/5902/what-is-propagation-like-when-there-are-no-sunspots",
+      "title": "What is propagation like when there are no sunspots?",
+      "source": "Amateur Radio Q&A",
+      "section": "Answers",
+      "quote": "Still, you can routinely work lots of stateside stations on 80, 40, and 20 meters with a simple entry level station --say 100 watts and a dipole.",
+      "grade": 2,
+      "needs": ["n2", "n3"],
+      "note": "100 W and a dipole is enough at solar minimum on lower bands; 15 and 10 m pretty dead."
+    },
+    {
+      "link": "/kiwix/content/ham.stackexchange.com_en_all_2026-10/questions/5902/what-is-propagation-like-when-there-are-no-sunspots",
+      "title": "What is propagation like when there are no sunspots?",
+      "source": "Amateur Radio Q&A",
+      "section": "Answers",
+      "quote": "10m and 12m are for all intents and purposes dead at all times, unless there is some E-layer magic going on.",
+      "grade": 2,
+      "needs": ["n1", "n4"],
+      "note": "Hiss on 10 m is normal at minimum."
+    },
+    {
+      "link": "/kiwix/content/ham.stackexchange.com_en_all_2026-10/questions/6378/where-year-2016-falls-in-the-sun-spot-cycle-for-hf-propagation",
+      "title": "Where year 2016 falls in the sun spot cycle for HF propagation?",
+      "source": "Amateur Radio Q&A",
+      "section": "Answers",
+      "quote": "the mid bands like 20m and 30m will no longer stay open all night, though they will generally continue to produce good DX during the day even at solar minimum. During the minimum of cycle 23, 20 meters rarely failed to open in the afternoon.",
+      "grade": 3,
+      "needs": ["n3"],
+      "note": "20 m reliable by day at minimum."
+    },
+    {
+      "link": "/kiwix/content/ham.stackexchange.com_en_all_2026-10/questions/6378/where-year-2016-falls-in-the-sun-spot-cycle-for-hf-propagation",
+      "title": "Where year 2016 falls in the sun spot cycle for HF propagation?",
+      "source": "Amateur Radio Q&A",
+      "section": "Answers",
+      "quote": "frequencies above 15MHz will only open sporadically and usually thanks to Sporadic E or Trans-equitorial low angle F layer propagation for a couple weeks on either side of the Equinoxes.",
+      "grade": 2,
+      "needs": ["n1", "n4"],
+      "note": "High bands only sporadic near minimum."
+    },
+    {
+      "link": "/kiwix/content/ham.stackexchange.com_en_all_2026-10/questions/6378/where-year-2016-falls-in-the-sun-spot-cycle-for-hf-propagation",
+      "title": "Where year 2016 falls in the sun spot cycle for HF propagation?",
+      "source": "Amateur Radio Q&A",
+      "section": "Answers",
+      "quote": "The lower solar activity actually improves conditions on 160m, 80m, and to some extent 40m, as there will be less D layer absorption, so those bands will open earlier in the evening and stay open later in to the morning",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Lower bands open earlier in the evening at minimum, supporting 40 m backup."
+    },
+    {
+      "link": "/kiwix/content/ham.stackexchange.com_en_all_2026-10/questions/16071/how-to-determine-frequency-and-launch-angle-given-a-target-skip-distance",
+      "title": "How to determine frequency and launch angle given a target skip distance?",
+      "source": "Amateur Radio Q&A",
+      "section": "Answers",
+      "quote": "So for a 1500km path, if you have a map of foF2, then your MUF should be around 2.4 times the foF2 at the midpoint of the path.",
+      "grade": 2,
+      "needs": ["n1", "n3"],
+      "note": "Path MUF rule of thumb at about her distance."
+    },
+    {
+      "link": "/kiwix/content/ham.stackexchange.com_en_all_2026-10/questions/16071/how-to-determine-frequency-and-launch-angle-given-a-target-skip-distance",
+      "title": "How to determine frequency and launch angle given a target skip distance?",
+      "source": "Amateur Radio Q&A",
+      "section": "Answers",
+      "quote": "This is good enough that you could probably work 20 meters in mid-afternoon even under solar minimum conditions.",
+      "grade": 3,
+      "needs": ["n3"],
+      "note": "For a roughly 1000-mile path, 20 m works in the afternoon at solar minimum."
+    },
+    {
+      "link": "/kiwix/content/ham.stackexchange.com_en_all_2026-10/questions/1755/which-hf-bands-are-best-during-the-day-and-which-are-better-at-night",
+      "title": "Which HF bands are best during the day and which are better at night?",
+      "source": "Amateur Radio Q&A",
+      "section": "Answers",
+      "quote": "20m, being in the middle, works to some extent day or night. - Lower frequency bands work best at night. - Higher frequency bands work best during the day.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "General day/night rule."
+    },
+    {
+      "link": "/kiwix/content/ham.stackexchange.com_en_all_2026-10/questions/1755/which-hf-bands-are-best-during-the-day-and-which-are-better-at-night",
+      "title": "Which HF bands are best during the day and which are better at night?",
+      "source": "Amateur Radio Q&A",
+      "section": "Answers",
+      "quote": "10m- This is more consistently opened, especially in times of higher solar activity.",
+      "grade": 2,
+      "needs": ["n1"],
+      "note": "10 m depends on solar activity; the same answer gives 20 m as the most reliable DX band and 40 m local by day, worldwide at night."
+    },
+    {
+      "link": "/kiwix/content/ham.stackexchange.com_en_all_2026-10/questions/3568/setting-up-an-hf-schedule",
+      "title": "Setting up an HF Schedule",
+      "source": "Amateur Radio Q&A",
+      "section": "Answers",
+      "quote": "Select a band appropriate for the time of day and seasonal sunspot activity. It's pretty easy to scout which bands might be good: if you can hear other stations in similar areas at similar times, it's good.",
+      "grade": 3,
+      "needs": ["n5", "n6"],
+      "note": "Choose band for time of day and sunspot activity; scout by listening."
+    },
+    {
+      "link": "/kiwix/content/ham.stackexchange.com_en_all_2026-10/questions/3568/setting-up-an-hf-schedule",
+      "title": "Setting up an HF Schedule",
+      "source": "Amateur Radio Q&A",
+      "section": "Answers",
+      "quote": "(optional) Make alternate plans in case your primary plans don't work out, involving different bands, at different times.",
+      "grade": 2,
+      "needs": ["n5"],
+      "note": "Agree alternates on other bands and times."
+    },
+    {
+      "link": "/kiwix/content/ham.stackexchange.com_en_all_2026-10/questions/9948/when-will-propagation-on-hf-improve",
+      "title": "When will propagation on HF improve?",
+      "source": "Amateur Radio Q&A",
+      "section": "Answers",
+      "quote": "We are approaching a sunspot minimum, so higher frequency HF bands will not work well. I assume you know this, and your QRZ page says you are mostly active on 40 meters which wouldn't be affected as much by sunspot activity.",
+      "grade": 2,
+      "needs": ["n1", "n3"],
+      "note": "Sunspot minimum hurts high bands, 40 m less affected."
+    }
+  ],
+  "gaps": [
+    {"need": "n4", "note": "No source gives a date for the next solar maximum (mid-2030s); Solar cycle 25 says the cycle runs to about 2030 and that the peak was October 2024. The return of 10 m is inferred from the 11-year length only."},
+    {"need": "n5", "note": "Nothing in the library on how to re-contact a partner over a dead link without a pre-agreed fallback (call-and-listen at fixed times, relay through a third station), nor on schedule etiquette on a quiet calling frequency. Only the generic 'make alternate plans' answer."},
+    {"need": "n2", "note": "No passage says directly that a beam antenna or more power does not help a closed band; only MUF-independent-of-power and the statement that 100 W and a dipole suffice on open bands. No ARRL Handbook or Operating Manual in the library."},
+    {"need": "n6", "note": "Only the generic advice to scout by listening; no passage on a station using beacons for this."}
+  ],
+  "searches": [
+    "find: solar cycle, maximum usable frequency, sporadic E propagation, 20-meter band, 40-meter band, 10-meter band, skywave, ionospheric propagation, shortwave radio propagation, amateur radio HF, Ionosphere, Radio propagation, Which HF bands best during the day",
+    "text -in ham.stackexchange: 10 meters band closed sunspot minimum; which band best 1000 miles daytime; HF propagation solar minimum best band; sporadic E 10 meters summer; schedule HF fallback frequency contact; solar flux index band conditions; more power won't help band closed above MUF; contact on a schedule agree frequency time sked; calling frequency 20 meters net; 15 meters open sunspot; tune around listen for stations check band open beacon; relay message through another station both can hear; propagation prediction forecast VOACAP; solar minimum 2030 next solar maximum; grayline; which HF bands day night; why is my 10 meter band dead; does a beam antenna help when band is closed; 10m band dead listening beacons; NCDXF beacon",
+    "rg pdf-text: sunspot|sporadic.e|skywave|ionosph (only OpenStax physics and unrelated hits); amateur radio|ham radio|shortwave|HF radio (no propagation or scheduling content); ragkit docs radio/ham/propagation/communicat (only Ready.gov family communication plans)",
+    "rg book-text: sunspot|ionosphere|wireless telegraph (nothing relevant)",
+    "ragkit grep on Solar_cycle_25, Solar_cycle, Skywave, Shortwave_radio; full reads of 10/20/40-meter band, MUF, Sporadic E, ham SE 5902, 6378, 9948, 8940, 2095, 1755, 3568, 16071, 16425, 2, 6463"
+  ]
+}

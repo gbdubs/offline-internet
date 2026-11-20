@@ -1,0 +1,338 @@
+{
+ "note": "Groups of PDF links whose extracted text is identical (same document in two or more archives). A retrieved passage from any member of a group matches a gold passage on another member at the same #page.",
+ "groups": [
+  [
+   "/files/docs/practical/USDA Complete Guide to Home Canning - Guide 6 - Preparing and Canning Fermented Foods and Pickled Vegetables.pdf",
+   "/kiwix/content/zimgit-food-preparation_en_2025-04/files/Food Preparation (12).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Food Preparation (12).pdf"
+  ],
+  [
+   "/kiwix/content/appropedia_en_all_maxi_2026-02/_assets_/372a65b15168a7b6f124cb32a44743c6.pdf",
+   "/kiwix/content/appropedia_en_all_maxi_2026-02/_assets_/aaa15621175daed65f443f324d059833/2012_case_for_OSAT.pdf"
+  ],
+  [
+   "/kiwix/content/irp.fas.org_en_military-medicine_2026-10/irp.fas.org/doddir/milmed/first.pdf",
+   "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (3).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/First Aid and Medicine (3).pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2019-06/campus_cert_starter_guide_final.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2020-08/campus_cert_starter_guide.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2019-06/family_communications_plan_parents.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2020-03/ready_family-communications-plan_kids.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2022-05/family_communications_plan_parents.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2019-06/fema_youth_preparedness_program_implementation_checklist.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2022-05/fema_youth_preparedness_program_implementation_checklist.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2019-06/post_disaster_reunification_of_children.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2022-05/post_disaster_reunification_of_children.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2019-06/teen_cert_launch_maintaintraining_508.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2020-08/teen_cert_launch_maintaintraining_111315.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2019-06/youth_preparedness_catalog_508.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2022-05/youth_preparedness_catalog_508.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2019-06/youth_preparedness_guide_to_risk_management.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2022-05/youth_preparedness_guide_to_risk_management.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2019-06/youth_preparedness_implementing_a_community_based_program.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2022-05/youth_preparedness_implementing_a_community_based_program.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2019-06/youth_preparedness_program_implementation_workbook.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2022-05/youth_preparedness_program_implementation_workbook.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2020-03/fema_safeguard-critical-documents-and-valuables.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2020-03/fema_safeguard-critical-documents-and-valuables_0.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2020-03/taking-shelter-building-a-safe-room.pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Shelters (2).pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2020-04/fema_step-curriculum.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2022-05/step_instructor_guide_508.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2020-04/ready_business_hurricane-toolkit_spanish_0.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2020-11/ready-business_hurricane-toolkit_spanish.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2020-05/hurricane-fact-sheet_spanish.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2021-08/ready_hurricane_spanish.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2020-08/CERT_TTT_Teen_CERT_Annex_IG.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2025-02/fema_cert_ttt-teen-cert-annex-instructor-guide.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2020-08/prepare_with_pedro_activity_book_es.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2023-01/ready-gov_prepare-with-pedro_spanish.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2020-08/ttt_ig_combined_070716.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2022-05/cert_train_the_trainer_full_instructor_guide_508.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2022-05/youth_preparedness_fact_sheet.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2022-05/youth_resources_one_pager_20160706_508.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2022-06/ready_safeguard-critical-documents-valuables_chinese-sim.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2022-06/ready_safeguard-critical-documents-valuables_chinese-tra.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2023-10/ready-gov_pedro_expansion-pack.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2023-10/ready-gov_pedro_expansion-pack_1.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2023-10/ready-gov_pedro_game_adventure-in-emergency-preparedness.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2023-10/ready-gov_pedro_game_adventure-in-emergency-preparedness_1.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-03/ready.gov_active-shooter_hazard-info-sheet.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-07/ready.gov_active-shooter-info-sheet.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-03/ready.gov_avalanche_hazard-info-sheet.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-07/ready.gov_avalanche_hazard-info-sheet.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-03/ready.gov_cyberattack_hazard-info-sheet.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-07/ready.gov_cyberattack_info-sheet.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-03/ready.gov_earthquake_hazard-info-sheet.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-07/ready.gov_earthquake_info-sheet.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-03/ready.gov_extreme-heat_hazard-info-sheet.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-07/ready.gov_extreme-heat_info-sheet.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-03/ready.gov_hurricane_hazard-info-sheet.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-07/ready.gov_hurricane_info-sheet.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-03/ready.gov_landslide_hazard-info-sheet.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-07/ready.gov_landslide_info-sheet.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-03/ready.gov_novel-pandemic_hazard-info-sheet.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-07/ready.gov_pandemic_info-sheet.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-03/ready.gov_power-outage_hazard-info-sheet.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-08/ready.gov_power-outage_info-sheet.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-03/ready.gov_thunderstorm_hazard-info-sheet.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-08/ready-gov_thunderstorm_info-sheet.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-03/ready.gov_tornado_hazard-info-sheet.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-08/ready-gov_tornado_info-sheet.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-03/ready.gov_tsunami_hazard-info-sheet.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-08/ready-gov_tsunami_info-sheet.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-03/ready.gov_volcano_hazard-info-sheet.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-08/ready-gov_volcano_info-sheet.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-03/ready.gov_wildfire_hazard-info-sheet.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-08/ready-gov_wildfire_info-sheet.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-03/ready.gov_winter-storm_hazard-info-sheet.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-08/ready-gov_winter-storm_info-sheet.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-11/fema_flood-hazard-info-sheet.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2025-01/fema_flood-hazard-info-sheet.pdf"
+  ],
+  [
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2025-01/fema_hurricane-hazard-info-sheet_spanish.pdf",
+   "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2025-01/fema_hurricane-hazard-info-sheet_spanish_0.pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-food-preparation_en_2025-04/files/Food Preparation (1).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Food Preparation (1).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-food-preparation_en_2025-04/files/Food Preparation (10).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Food Preparation (10).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-food-preparation_en_2025-04/files/Food Preparation (11).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Food Preparation (11).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-food-preparation_en_2025-04/files/Food Preparation (14).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Food Preparation (14).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-food-preparation_en_2025-04/files/Food Preparation (15).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Food Preparation (15).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-food-preparation_en_2025-04/files/Food Preparation (16).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Food Preparation (16).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-food-preparation_en_2025-04/files/Food Preparation (17).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Food Preparation (17).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-food-preparation_en_2025-04/files/Food Preparation (2).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Food Preparation (2).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-food-preparation_en_2025-04/files/Food Preparation (21).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Food Preparation (21).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-food-preparation_en_2025-04/files/Food Preparation (3).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Food Preparation (3).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-food-preparation_en_2025-04/files/Food Preparation (4).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Food Preparation (4).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-food-preparation_en_2025-04/files/Food Preparation (5).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Food Preparation (5).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-food-preparation_en_2025-04/files/Food Preparation (6).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Food Preparation (6).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-food-preparation_en_2025-04/files/Food Preparation (7).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Food Preparation (7).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-food-preparation_en_2025-04/files/Food Preparation (8).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Food Preparation (8).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-knots_en_2024-08/files/Knots (1).pdf",
+   "/kiwix/content/zimgit-medicine_en_2024-08/files/Knots (1).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Knots (1).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-knots_en_2024-08/files/Knots (10).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Knots (10).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-knots_en_2024-08/files/Knots (2).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Knots (2).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-knots_en_2024-08/files/Knots (3).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Knots (3).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-knots_en_2024-08/files/Knots (4).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Knots (4).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-knots_en_2024-08/files/Knots (5).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Knots (5).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-knots_en_2024-08/files/Knots (6).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Knots (6).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-knots_en_2024-08/files/Knots (8).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Knots (8).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-knots_en_2024-08/files/Knots (9).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Knots (9).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (1).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/First Aid and Medicine (1).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (10).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/First Aid and Medicine (10).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/First Aid and Medicine (11).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (12).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/First Aid and Medicine (12).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (2).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/First Aid and Medicine (2).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (4).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/First Aid and Medicine (4).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (5).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/First Aid and Medicine (5).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (7).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/First Aid and Medicine (7).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (8).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Emergency Preparedness (9).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/First Aid and Medicine (8).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (9).pdf",
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/First Aid and Medicine (9).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Water (1).pdf",
+   "/kiwix/content/zimgit-water_en_2024-08/files/Water (1).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Water (2).pdf",
+   "/kiwix/content/zimgit-water_en_2024-08/files/Water (2).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Water (3).pdf",
+   "/kiwix/content/zimgit-water_en_2024-08/files/Water (3).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Water (4).pdf",
+   "/kiwix/content/zimgit-water_en_2024-08/files/Water (4).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Water (5).pdf",
+   "/kiwix/content/zimgit-water_en_2024-08/files/Water (5).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Water (6).pdf",
+   "/kiwix/content/zimgit-water_en_2024-08/files/Water (6).pdf"
+  ],
+  [
+   "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Water (7).pdf",
+   "/kiwix/content/zimgit-water_en_2024-08/files/Water (7).pdf"
+  ]
+ ]
+}

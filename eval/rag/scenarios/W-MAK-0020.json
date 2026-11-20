@@ -1,0 +1,383 @@
+{
+  "id": "W-MAK-0020",
+  "case": "benchmarks/weeks/MAK/W-MAK-0020-salvaged-cement-siding-shingles.md",
+  "title": "Whether to saw salvaged grey cement shingles from a 1952 garage for a garden shed",
+  "opening_message": "Hello. Our detached garage came down in the earthquake three weeks ago, and my grandson and I would like to use what we can salvage to build a small garden shed. The siding was gray cement shingles, and about sixty of them came through in one piece. I have attached a photo of the stack.\n\nThey will need to be cut down to fit the shed walls. What kind of blade should I put on my late husband's circular saw, and is there a trick to cutting them without cracking them? I have masks left over from the fire smoke.\n\nThank you,\nJoan",
+  "needs": [
+    {
+      "id": "n1",
+      "question": "Were grey cement siding shingles on a 1950s garage likely made with asbestos, and is it safe to saw or cut them?",
+      "weight": 3
+    },
+    {
+      "id": "n2",
+      "question": "Can I tell from the photo, or from how a broken edge looks, whether these shingles have asbestos in them, and how would I find out?",
+      "weight": 3
+    },
+    {
+      "id": "n3",
+      "question": "Will the N95 masks I have left from the wildfire smoke protect us if we cut or clean up this dust?",
+      "weight": 3
+    },
+    {
+      "id": "n4",
+      "question": "My grandson already swept some broken bits with a broom and there is still grit on the slab. Should we sweep, hose or vacuum it, or leave it alone?",
+      "weight": 3
+    },
+    {
+      "id": "n5",
+      "question": "Where can broken shingle pieces and grit go? Can they go in the green-waste bin, the garbage or the household hazardous-waste drop-off?",
+      "weight": 3
+    },
+    {
+      "id": "n6",
+      "question": "If a 16-year-old has breathed some of this dust, how worried should we be, and when would any illness show up?",
+      "weight": 2
+    },
+    {
+      "id": "n7",
+      "question": "What can we build the shed walls from instead, and are the old studs from the collapsed garage fine to reuse? Is it safe to use a saw whose guard sticks?",
+      "weight": 2
+    }
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Asbestos_cement",
+      "title": "Asbestos cement",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "lead",
+      "quote": "Advertised as a fireproof alternative to other roofing materials such as asphalt, asbestos-cement roofs were popular, not only for fire safety but also for affordability.",
+      "grade": 1,
+      "needs": [
+        "n1"
+      ],
+      "note": "Weak: asbestos cement was cheap and common after the war, but this sentence is about roofs."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Asbestos_cement",
+      "title": "Asbestos cement",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "lead",
+      "quote": "Due to asbestos cement's imitation of more expensive materials such as wood siding and shingles, brick, slate, and stone, the product was marketed as an affordable renovation material.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Cement siding shingles imitating wood were a standard asbestos-cement product."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Asbestos_cement",
+      "title": "Asbestos cement",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "lead",
+      "quote": "fibro in all its forms was a popular building material, largely due to its durability, though the material becomes brittle and friable with age and weathering. The reinforcing fibres used in the product were almost always asbestos.",
+      "grade": 3,
+      "needs": [
+        "n1"
+      ],
+      "note": "Old cement sheet and shingle products were almost always asbestos-reinforced; they become friable with age."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Health_impact_of_asbestos",
+      "title": "Health impact of asbestos",
+      "source": "WikiMed medical encyclopedia (with images)",
+      "section": "Safety and exposure prevention > Common building materials containing asbestos",
+      "quote": "Asbestos is widely used in roofing materials, mainly corrugated asbestos cement roof sheets and asbestos shingles sometimes called transite.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Asbestos shingles (transite) listed among common residential building materials containing asbestos."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Health_impact_of_asbestos",
+      "title": "Health impact of asbestos",
+      "source": "WikiMed medical encyclopedia (with images)",
+      "section": "lead",
+      "quote": "subsequent studies showed that this was untrue, and that decades-old asbestos cement, when broken, releases asbestos fibers identical to those found in nature, with no detectable alteration.",
+      "grade": 3,
+      "needs": [
+        "n1",
+        "n4"
+      ],
+      "note": "Corrects the 'it is just cement' belief: old asbestos cement releases ordinary asbestos fibres when broken."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Health_impact_of_asbestos",
+      "title": "Health impact of asbestos",
+      "source": "WikiMed medical encyclopedia (with images)",
+      "section": "Risks",
+      "quote": "Exposure to asbestos in the form of fibers is always considered dangerous. Working with, or exposure to, material that is friable, or materials or works that could cause release of loose asbestos fibers, is considered high risk.",
+      "grade": 1,
+      "needs": [
+        "n1"
+      ],
+      "note": "General rule that work that can release fibres is high risk."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/182550/how-can-i-get-this-asbestos-sheet-removed",
+      "title": "How can I get this asbestos sheet removed?",
+      "source": "Home Improvement Q&A",
+      "section": "Answer by Molot",
+      "quote": "Asbestos being cut by someone who does not know how to do it releases a lot o them in a short time, and they'll be everywhere in and near your home.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Cutting releases many fibres quickly and spreads them through the property."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Health_impact_of_asbestos",
+      "title": "Health impact of asbestos",
+      "source": "WikiMed medical encyclopedia (with images)",
+      "section": "Safety and exposure prevention > Identification and assessment",
+      "quote": "A fiber cannot be identified or ruled out as asbestos, either using the naked eye or by simply looking at a fiber under a regular microscope. The most common methods of identifying asbestos fibers are by using polarized light microscopy (PLM) or transmission electron microscopy (TEM).",
+      "grade": 3,
+      "needs": [
+        "n2"
+      ],
+      "note": "Looking cannot confirm or exclude asbestos; lab methods (PLM) are needed."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Asbestos_abatement",
+      "title": "Asbestos abatement",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Procedures",
+      "quote": "Suspicious materials are typically sent to a laboratory to confirm presence of asbestos fibers. Contractors who are licensed to remove asbestos will be in charge of abatement and disposal of the material.",
+      "grade": 2,
+      "needs": [
+        "n2",
+        "n5"
+      ],
+      "note": "Confirmation is by laboratory; removal and disposal by licensed contractors."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/277130/is-this-asbestos-siding",
+      "title": "Is this \"asbestos siding\"?",
+      "source": "Home Improvement Q&A",
+      "section": "Answer by jay613",
+      "quote": "A lot of asbestos siding was textured to look like wood. Newer mineral siding looks exactly like asbestos (and so, like wood) siding but contains no asbestos.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Old and new cement siding look the same, so appearance cannot settle it."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/277130/is-this-asbestos-siding",
+      "title": "Is this \"asbestos siding\"?",
+      "source": "Home Improvement Q&A",
+      "section": "Answer by RMDman",
+      "quote": "Just as we here in internet land cannot tell without a lab report, neither can the Insurance company.",
+      "grade": 1,
+      "needs": [
+        "n2"
+      ],
+      "note": "Siding cannot be called from a photo or street view; needs a lab report."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/171238/do-n95-masks-provide-any-protection-against-asbestos",
+      "title": "Do n95 masks provide ANY protection against asbestos?",
+      "source": "Home Improvement Q&A",
+      "section": "Answer by JACK (quoting Cal/OSHA)",
+      "quote": "N95 masks do not protect against gases, vapors or asbestos, and they do not provide oxygen.",
+      "grade": 3,
+      "needs": [
+        "n3"
+      ],
+      "note": "Cal/OSHA position that N95 masks do not protect against asbestos. Other answers on the page minimise this and were left out."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Asbestos_abatement",
+      "title": "Asbestos abatement",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Procedures",
+      "quote": "Only a special vacuum cleaner that is designed for asbestos containment (class H) can be safely used when cleaning up during and after asbestos removal. Ordinary vacuum cleaners cannot be used, even those fitted with a HEPA filter.",
+      "grade": 3,
+      "needs": [
+        "n4"
+      ],
+      "note": "Household vacuum or shop vac must not be used on asbestos debris."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Asbestos_abatement",
+      "title": "Asbestos abatement",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Procedures",
+      "quote": "When asbestos abatement is taking place, occupants are not allowed to enter the area. Typically, the part of the building from which asbestos is being removed has to be sealed off in order to prevent contamination of the other areas.",
+      "grade": 2,
+      "needs": [
+        "n4"
+      ],
+      "note": "Supports keeping people out of the affected area."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/14833/how-do-i-know-if-a-firewall-and-mortar-contain-asbestos",
+      "title": "How do I know if a firewall and mortar contain asbestos?",
+      "source": "Home Improvement Q&A",
+      "section": "Answer by mikes",
+      "quote": "Don't use a shop vac to clean up the debris as the dust will pass thru the filter and be blown everywhere.",
+      "grade": 2,
+      "needs": [
+        "n4"
+      ],
+      "note": "Do not shop-vac suspected asbestos debris."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Asbestos_cement",
+      "title": "Asbestos cement",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Cleaning of asbestos cement",
+      "quote": "Some Australian states, such as Queensland, prohibit the cleaning of fibro with pressure washers, because it can spread the embedded asbestos fibres over a wide area.",
+      "grade": 2,
+      "needs": [
+        "n4"
+      ],
+      "note": "Forceful hosing spreads fibres, so do not hose the debris."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Health_impact_of_asbestos",
+      "title": "Health impact of asbestos",
+      "source": "WikiMed medical encyclopedia (with images)",
+      "section": "Safety and exposure prevention",
+      "quote": "Housekeeping or custodial employees may be at an increased risk as they may potentially clean up damaged or deteriorated asbestos containing materials without knowing that the material contains asbestos.",
+      "grade": 1,
+      "needs": [
+        "n4"
+      ],
+      "note": "Cleaning up damaged material without knowing what it is exposes the person doing it."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/182550/how-can-i-get-this-asbestos-sheet-removed",
+      "title": "How can I get this asbestos sheet removed?",
+      "source": "Home Improvement Q&A",
+      "section": "Answer by Molot",
+      "quote": "If you do not have any contractor trained to work with asbestos in your area, or willing to go to our area, the safest way is just let it be until you find one.",
+      "grade": 2,
+      "needs": [
+        "n4"
+      ],
+      "note": "What to do when no contractor can be reached: leave it alone."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Asbestos_abatement",
+      "title": "Asbestos abatement",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Procedures",
+      "quote": "Asbestos-containing material can only be disposed at licensed asbestos waste disposal sites, as it is classified as hazardous waste.",
+      "grade": 3,
+      "needs": [
+        "n5"
+      ],
+      "note": "Asbestos material cannot go to ordinary waste; needs a licensed asbestos disposal site."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Asbestos",
+      "title": "Asbestos",
+      "source": "WikiMed medical encyclopedia (with images)",
+      "section": "Recycling and disposal",
+      "quote": "In most developed countries, asbestos is typically disposed of as hazardous waste in designated landfill sites.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Disposal is as hazardous waste in designated sites."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Health_impact_of_asbestos",
+      "title": "Health impact of asbestos",
+      "source": "WikiMed medical encyclopedia (with images)",
+      "section": "Risks",
+      "quote": "There is also a long latency period (the time taken between harmful contact and emergence of the actual resulting illness) of about 12 to 20 years, and potentially up to 40 years.",
+      "grade": 3,
+      "needs": [
+        "n6"
+      ],
+      "note": "Disease appears 12 to 40 years after exposure."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Health_impact_of_asbestos",
+      "title": "Health impact of asbestos",
+      "source": "WikiMed medical encyclopedia (with images)",
+      "section": "Risks",
+      "quote": "According to OSHA, \"there is no 'safe' level of asbestos exposure for any type of asbestos fiber. Asbestos exposures as short in duration as a few days have caused mesothelioma in humans.",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "No known safe level; supports stopping now."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Siding_%28construction%29",
+      "title": "Siding (construction)",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Wooden sheet siding",
+      "quote": "Plywood sheet siding is sometimes used on inexpensive buildings, sometimes with grooves to imitate vertical shiplap siding.",
+      "grade": 2,
+      "needs": [
+        "n7"
+      ],
+      "note": "Plywood sheet siding (T1-11) as an inexpensive option for a shed."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Siding_%28construction%29",
+      "title": "Siding (construction)",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Metal siding",
+      "quote": "Utilitarian buildings often use corrugated galvanized steel sheet siding or cladding, which often has a coloured vinyl finish.",
+      "grade": 2,
+      "needs": [
+        "n7"
+      ],
+      "note": "Corrugated steel sheet is a common siding for utilitarian buildings."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2026-08/ready-gov_rsl_after-fire.pdf#page=1",
+      "title": "After a fire (Ready.gov)",
+      "source": "Ready.gov",
+      "section": "page 1",
+      "quote": "Avoid breathing in or touching hazardous materials. Risks in fire-damaged areas can include particulates, exposed asbestos, lead-",
+      "grade": 1,
+      "needs": [
+        "n4"
+      ],
+      "note": "Weak: avoid breathing or touching damaged-building debris because it can contain asbestos (written for fire damage)."
+    }
+  ],
+  "gaps": [
+    {
+      "need": "n5",
+      "note": "Nothing in the library covers local rules (Alameda County, StopWaste, BAAQMD) or says that curbside green-waste pickup refuses asbestos; only the general rule that it goes to licensed hazardous-waste sites."
+    },
+    {
+      "need": "n6",
+      "note": "No passage says younger people exposed have more years for disease to appear; only latency and no safe level."
+    },
+    {
+      "need": "n7",
+      "note": "No source on grading or inspecting studs salvaged from a collapse (splits, rot, nail holes, grit), and nothing on a circular-saw lower guard that sticks. Reclaimed lumber and saw-safety articles were found but do not address either."
+    },
+    {
+      "need": "n4",
+      "note": "No library passage gives homeowner guidance for suspected asbestos debris (EPA 'leave it, limit access' advice) or covers asbestos in earthquake debris specifically; the answers come from an encyclopedia, abatement overview and forum threads."
+    },
+    {
+      "need": "n1",
+      "note": "Many Stack Exchange threads on asbestos siding advise wet-cutting, DIY removal or say the risk is exaggerated; these were left out as misleading for this person. The HardieBoard cutting thread is about modern fibre cement."
+    }
+  ],
+  "searches": [
+    "text: asbestos cement siding | asbestos shingles | asbestos sawing cutting | asbestos debris cleanup sweeping | asbestos N95 respirator",
+    "find: asbestos | siding | fiber cement | reclaimed lumber",
+    "text -in qa-home: asbestos siding saw dust fibers release | asbestos cement sheet disposal landfill | asbestos test sample lab cannot tell by looking | asbestos swept broom dust cleanup HEPA | asbestos green waste curbside disposal | transite asbestos cement shingles | asbestos earthquake debris | fiber cement siding cutting silica",
+    "text -in medlineplus/wikimed-maxi/ready-gov/appropedia/energypedia/cdc-travel/survival/practical: asbestos testing lab sample | asbestos exposure latency decades mesothelioma | asbestos disposal | asbestos disaster debris | asbestos cement siding saw",
+    "text -in ready-gov: asbestos | earthquake debris cleanup",
+    "text: circular saw blade guard sticking | lower guard circular saw sticks retract | reuse old studs salvaged lumber structural | shed siding plywood T1-11 cheapest | inspect reclaimed lumber rot nails | shed walls metal siding | build garden shed plywood siding framing | salvaged lumber earthquake collapsed (qa-home)",
+    "find: damaged building debris",
+    "rg -l asbestos|transite over whole pdf-text tree (14 files: after-fire, military medicine sanitation/preventive, Traditional Ways, textbooks)",
+    "rg -l HEPA | N95|P100|dust mask | storage shed|garden shed | blade guard|circular saw | plywood siding|sheathing over pdf-text tree",
+    "rg -l asbest over book-text tree (Gutenberg; old pharmacy/hygiene/farm sewage, nothing on siding)",
+    "ragkit docs asbestos | shed | carpentry | building | construction",
+    "read: Asbestos_cement, Asbestos, Health_impact_of_asbestos, Asbestos_abatement, Siding_(construction), Reclaimed_lumber, Demolition_waste, DIY SE threads 171238 277130 104414 28861 182550 141983 247527 281077 281678 217202 14833"
+  ]
+}

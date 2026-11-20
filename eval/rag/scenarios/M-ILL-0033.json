@@ -1,0 +1,334 @@
+{
+  "id": "M-ILL-0033",
+  "case": "benchmarks/months/ILL/M-ILL-0033-nephew-belly-pain-castor-oil.md",
+  "title": "Teen's lower-right belly pain and fever: no laxative, decide on the trip to a surgeon",
+  "opening_message": "my nephew tyler is 16 and hes had a bad bellyache since yesterday afternoon. its down low on the right side now and hes running hot and wont eat nothing. i think hes stopped up from all the canned stuff we been eating. i got castor oil, how much do i give a kid his size to clean him out. hes about 150 lbs",
+  "needs": [
+    {"id": "n1", "question": "Is it safe to give castor oil or another laxative or enema to a boy with a bad bellyache and fever who hasn't gone to the bathroom?", "weight": 3},
+    {"id": "n2", "question": "Does belly pain that started around the belly button and moved low on the right, with fever and no appetite, mean something worse than being stopped up?", "weight": 3},
+    {"id": "n3", "question": "Can this kind of belly pain turn dangerous fast, and should we leave now for a surgeon or hospital instead of waiting to see how he is?", "weight": 3},
+    {"id": "n4", "question": "What signs mean the belly problem is getting worse or has burst, and does less pain mean he is getting better?", "weight": 3},
+    {"id": "n5", "question": "What do we do for him on the way: food, water, how he lies, and can the pills from the cabinet take the place of going?", "weight": 2},
+    {"id": "n6", "question": "How can we tell at home whether it is the appendix, for instance by coughing or pressing on his belly?", "weight": 1},
+    {"id": "n7", "question": "If help is far away and nobody knows if the surgeon is there, should someone go ahead to find out while we bring him?", "weight": 2}
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=62",
+      "title": "Where There Is No Doctor (Enemas, laxatives and purges)",
+      "source": "Medical Library (zimgit-medicine)",
+      "section": "Enemas, laxatives, and purges: when to use them and when not to",
+      "quote": "Never use an enema or laxative if a person has a severe stomach-ache or any other sign of appendicitis or ‘acute abdomen’ (see p. 93), even if he passes days without a bowel movement.",
+      "grade": 3,
+      "needs": ["n1"],
+      "note": "Directly says no laxative or enema with severe stomach-ache or appendicitis signs, even with no bowel movement for days; answers the uncle's constipation belief."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=62",
+      "title": "Where There Is No Doctor (Enemas, laxatives and purges)",
+      "source": "Medical Library (zimgit-medicine)",
+      "section": "Enemas, laxatives, and purges: when to use them and when not to",
+      "quote": "Never give a laxative or purge to a child with high fever, vomiting, diarrhea or signs of dehydration (see p. 151). It can increase dehydration and kill the child.",
+      "grade": 2,
+      "needs": ["n1"],
+      "note": "Second reason against purging: fever and vomiting make dehydration worse."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=142",
+      "title": "Where There Is No Doctor (Appendicitis, Peritonitis)",
+      "source": "Medical Library (zimgit-medicine)",
+      "section": "Signs of appendicitis",
+      "quote": "The main sign is a steady pain in the belly that gets worse and worse. The pain often begins around the navel (‘bellybutton’) but it soon moves to the lower right side. There may be loss of appetite, vomiting, constipation, or a mild fever.",
+      "grade": 3,
+      "needs": ["n2"],
+      "note": "Lay-language description of exactly Tyler's pattern; notes constipation can be part of appendicitis."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=142",
+      "title": "Where There Is No Doctor (Appendicitis, Peritonitis)",
+      "source": "Medical Library (zimgit-medicine)",
+      "section": "If it seems that a person has appendicitis or peritonitis",
+      "quote": "Seek medical help immediately. If possible, take the person where he can have surgery. Do not give anything by mouth and do not give an enema.",
+      "grade": 3,
+      "needs": ["n1", "n3", "n5"],
+      "note": "Go now, to surgery if possible; no enema; nothing by mouth."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=142",
+      "title": "Where There Is No Doctor (Appendicitis, Peritonitis)",
+      "source": "Medical Library (zimgit-medicine)",
+      "section": "If it seems that a person has appendicitis or peritonitis",
+      "quote": "Only if the person begins to show signs of dehydration, give sips of water or Rehydration Drink (p. 152) made with sugar and salt—but nothing more. The person should rest very quietly in a half-sitting position.",
+      "grade": 2,
+      "needs": ["n5"],
+      "note": "What to give and how he should rest while travelling: sips only if dehydrated, half-sitting."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=142",
+      "title": "Where There Is No Doctor (Appendicitis, Peritonitis)",
+      "source": "Medical Library (zimgit-medicine)",
+      "section": "Note on advanced peritonitis",
+      "quote": "When peritonitis is advanced, the belly becomes hard like a board, and the person feels great pain when his belly is touched even lightly. His life is in danger.",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Board-hard belly and pain at the lightest touch as signs it has gone bad."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=142",
+      "title": "Where There Is No Doctor (Appendicitis, Peritonitis)",
+      "source": "Medical Library (zimgit-medicine)",
+      "section": "Tests for appendicitis or peritonitis",
+      "quote": "Have the person cough and see if this causes sharp pain in the belly. Or, slowly but forcefully, press on the abdomen a little above the left groin until it hurts a little. Then quickly remove the hand.",
+      "grade": 2,
+      "needs": ["n6"],
+      "note": "Cough test and rebound test described just below; usable by a layperson, though the answer is still to go."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=140",
+      "title": "Where There Is No Doctor (Acute abdomen)",
+      "source": "Medical Library (zimgit-medicine)",
+      "section": "Emergency problems of the gut (acute abdomen)",
+      "quote": "Acute abdomen is a name given to a number of sudden, severe conditions of the gut for which prompt surgery is often needed to prevent death. Appendicitis, peritonitis, and gut obstruction are examples",
+      "grade": 3,
+      "needs": ["n3"],
+      "note": "Prompt surgery is often needed to prevent death."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=140",
+      "title": "Where There Is No Doctor (Acute abdomen)",
+      "source": "Medical Library (zimgit-medicine)",
+      "section": "Acute abdomen: take to a hospital",
+      "quote": "continuous severe pain that keeps getting worse • constipation and vomiting • belly swollen, hard, person protects it • severely ill If a person has continuous severe gut pain with vomiting, but does not have diarrhea, suspect an acute abdomen.",
+      "grade": 2,
+      "needs": ["n4", "n3"],
+      "note": "Take-to-hospital signs: worsening continuous pain, swollen hard belly, guarding, looking severely ill."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=140",
+      "title": "Where There Is No Doctor (Acute abdomen)",
+      "source": "Medical Library (zimgit-medicine)",
+      "section": "Acute abdomen: take to a hospital",
+      "quote": "If a person shows signs of acute abdomen, get him to a hospital as fast as you can.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Urgency without a wait-and-see option."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=90",
+      "title": "Where There Is No Doctor (When and how to look for medical help)",
+      "source": "Medical Library (zimgit-medicine)",
+      "section": "When and how to look for medical help",
+      "quote": "in an emergency when very special attention or an operation may be needed (for example, appendicitis), do not wait for the health worker. Take the person to the health center or the hospital at once.",
+      "grade": 3,
+      "needs": ["n3", "n7"],
+      "note": "Appendicitis named as the case where you take the patient at once rather than wait."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=90",
+      "title": "Where There Is No Doctor (When and how to look for medical help)",
+      "source": "Medical Library (zimgit-medicine)",
+      "section": "What to tell the health worker",
+      "quote": "If the sick person cannot be moved, have the health worker come to him. If this is not possible, send a responsible person who knows the details of the illness.",
+      "grade": 1,
+      "needs": ["n7"],
+      "note": "Supports sending a messenger (Rosa) with the details, though the page prefers taking the patient for appendicitis."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=90",
+      "title": "Where There Is No Doctor (When and how to look for medical help)",
+      "source": "Medical Library (zimgit-medicine)",
+      "section": "When and how to look for medical help",
+      "quote": "When you need to carry a person on a stretcher, make sure he is as comfortable as possible and cannot fall out.",
+      "grade": 1,
+      "needs": ["n5"],
+      "note": "Comfort and security when moving the patient by cart or litter."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=140",
+      "title": "Where There Is No Doctor (Medicine for a wound that goes into the gut)",
+      "source": "Medical Library (zimgit-medicine)",
+      "section": "Medicine for a wound that goes into the gut (also for appendicitis or peritonitis)",
+      "quote": "Until you can get medical help, do the following: Inject ampicillin (p. 352), 1 g. (four 250 mg. ampules) every 6 hours. Also give metronidazole (p. 369), 1 g. every 12 hours.",
+      "grade": 2,
+      "needs": ["n5"],
+      "note": "Antibiotics are a stopgap until medical help, and the regimen needs anaerobic cover (metronidazole) that plain amoxicillin or doxycycline lack. Framed as 'until you can get medical help', not as a replacement."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=140",
+      "title": "Where There Is No Doctor (Medicine for a wound that goes into the gut)",
+      "source": "Medical Library (zimgit-medicine)",
+      "section": "Medicine for a wound that goes into the gut (also for appendicitis or peritonitis)",
+      "quote": "If you do not have these antibiotics in injectable form, give ampicillin or penicillin by mouth, together with metronidazole and ciprofloxacin and very little water.",
+      "grade": 1,
+      "needs": ["n5"],
+      "note": "Oral fallback uses a combination of drugs; shows a single oral antibiotic is not what the book gives."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=82",
+      "title": "Where There Is No Doctor (The belly)",
+      "source": "Medical Library (zimgit-medicine)",
+      "section": "The belly (abdomen)",
+      "quote": "See if the belly is soft or hard and whether the person can relax his stomach muscles. A very hard belly could mean an acute abdomen—perhaps appendicitis or peritonitis (see p. 94).",
+      "grade": 1,
+      "needs": ["n4", "n6"],
+      "note": "How to check whether the belly is soft or hard; a very hard belly is a danger sign."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Appendicitis",
+      "title": "Appendicitis",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Signs and symptoms",
+      "quote": "Pain from appendicitis may begin as dull pain around the navel. After several hours, the pain usually migrates towards the right lower quadrant, where it becomes localized.",
+      "grade": 2,
+      "needs": ["n2"],
+      "note": "Classic migration; also says the pattern is absent in about 40 percent, so lack of it does not rule out."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Appendicitis",
+      "title": "Appendicitis",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Diagnosis",
+      "quote": "The combination of migrated umbilical pain to the right lower quadrant, loss of appetite for food, nausea, unsustained vomiting, and mild fever is classic.",
+      "grade": 2,
+      "needs": ["n2"],
+      "note": "Matches Tyler's full picture including loss of appetite, a single vomit and mild fever."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Appendicitis",
+      "title": "Appendicitis",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Pathophysiology",
+      "quote": "At this point, spontaneous recovery rarely occurs. As the occlusion of blood vessels progresses, the appendix becomes ischemic and then necrotic.",
+      "grade": 2,
+      "needs": ["n3", "n4"],
+      "note": "Explains why it will not simply settle and ends in rupture and peritonitis."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Appendicitis",
+      "title": "Appendicitis",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Surgery",
+      "quote": "if the appendix has not ruptured, the complication rate is only about 3%, but if the appendix has ruptured, the complication rate rises to almost 59%.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Why speed matters: complications jump from about 3 to 59 percent after rupture."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000256.htm",
+      "title": "Appendicitis (MedlinePlus)",
+      "source": "MedlinePlus",
+      "section": "Symptoms",
+      "quote": "The first symptom is often pain around the belly button or mid upper abdomen. Pain may be minor at first, but becomes more sharp and severe.",
+      "grade": 2,
+      "needs": ["n2"],
+      "note": "Plain-language symptom description, continues to loss of appetite, nausea, low-grade fever and move to lower right 12 to 24 hours in."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000256.htm",
+      "title": "Appendicitis (MedlinePlus)",
+      "source": "MedlinePlus",
+      "section": "Symptoms",
+      "quote": "Your pain may be worse when you walk, cough, or make sudden movements.",
+      "grade": 1,
+      "needs": ["n2", "n6"],
+      "note": "Matches Tyler walking bent over and hurting on bumps and coughing."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000256.htm",
+      "title": "Appendicitis (MedlinePlus)",
+      "source": "MedlinePlus",
+      "section": "Exams and Tests",
+      "quote": "If your appendix has ruptured, touching the belly area may cause a lot of pain and lead you to tighten your muscles.",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Sign of rupture a lay caregiver can check: much pain at a light touch and a tightened belly."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000256.htm",
+      "title": "Appendicitis (MedlinePlus)",
+      "source": "MedlinePlus",
+      "section": "Treatment and Outlook",
+      "quote": "Most of the time, a surgeon will remove your appendix as soon as you are diagnosed.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Standard care is removal by a surgeon without delay."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000256.htm",
+      "title": "Appendicitis (MedlinePlus)",
+      "source": "MedlinePlus",
+      "section": "Outlook (Prognosis)",
+      "quote": "Most people recover quickly after surgery if the appendix is removed before it ruptures. If your appendix ruptures before surgery, recovery may take longer.",
+      "grade": 1,
+      "needs": ["n3"],
+      "note": "Stakes of timing; lists abscess, bowel blockage and peritonitis as consequences."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Peritonitis",
+      "title": "Peritonitis",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Signs and symptoms",
+      "quote": "Diffuse abdominal rigidity (abdominal guarding) is often present, especially in generalized peritonitis Fever Sinus tachycardia",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Spread rigidity, fever and fast heart rate as signs of generalized peritonitis."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Peritonitis",
+      "title": "Peritonitis",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Signs and symptoms",
+      "quote": "Rigidity is highly specific for diagnosing peritonitis (specificity: 76–100%).",
+      "grade": 1,
+      "needs": ["n4"],
+      "note": "A rigid belly is the most telling sign that it has become peritonitis."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Peritonitis",
+      "title": "Peritonitis",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Introduction",
+      "quote": "Without treatment death may occur within a few days.",
+      "grade": 1,
+      "needs": ["n3"],
+      "note": "Untreated peritonitis is fatal within days."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/007504.htm",
+      "title": "Abdominal pain - children under age 12 (MedlinePlus)",
+      "source": "MedlinePlus",
+      "section": "When to contact a medical professional",
+      "quote": "Is unable to pass stool, especially if your child is also vomiting Is vomiting blood or has blood in the stool (especially if the blood is maroon or a dark, tarry black color) Has sudden, sharp abdominal pain Has a rigid, hard belly",
+      "grade": 1,
+      "needs": ["n4"],
+      "note": "Red flags that need help right away, including a rigid hard belly and sudden sharp pain."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Acute_abdomen",
+      "title": "Acute abdomen",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Management",
+      "quote": "However, the scientific literature has shown that early administration of pain medications, including opiates, in those with acute abdomen does not lead to delayed diagnosis, delayed treatment or errors in management",
+      "grade": 1,
+      "needs": ["n5"],
+      "note": "Pain medicine will not hide the diagnosis, so acetaminophen on the trip is not a reason to hesitate."
+    }
+  ],
+  "gaps": [
+    {"need": "n3", "note": "No passage in the library gives hours-to-perforation timing (e.g. most rupture after 36 to 48 hours); only that rupture happens and complications jump. Gutenberg medical books on appendicitis are quack or antiquated (fasting and diet cures, laxative and castor oil remedies) and were left out."},
+    {"need": "n4", "note": "Nothing found saying plainly that pain can ease briefly after rupture and that easing is not recovery; the library supports the worsening signs but not this specific warning."},
+    {"need": "n5", "note": "Nothing says whether amoxicillin-clavulanate, plain amoxicillin or doxycycline would be adequate for a possible burst appendix; Where There Is No Doctor lists ampicillin plus metronidazole (and ciprofloxacin) and frames antibiotics as a bridge, not a replacement for the trip. No passage says to bring the labelled bottles for the assessor. Wikipedia's note that antibiotics alone work in some uncomplicated cases was left out as misleading for a boy with no scan."},
+    {"need": "n7", "note": "No source advises on how to find out whether a rumoured surgeon exists or on pace and travel time by cart; only the generic 'send a responsible person' advice was found."}
+  ],
+  "searches": [
+    "text: appendicitis; castor oil laxative abdominal pain; acute abdomen; peritonitis; right lower abdomen pain fever",
+    "text -in wikimed-maxi / medlineplus: laxative appendicitis; laxative contraindicated abdominal pain; appendicitis pain eases after rupture",
+    "find: laxative; abdominal pain children; ASAP appendicitis",
+    "docs: First Aid and Medicine (identified Where There Is No Doctor, Survival and Austere Medicine)",
+    "rg over whole pdf-text tree: appendic (-l and -c), laxative|purgative|enema|castor, rebound|peritonitis|acute abdomen|abdominal pain|stomach ?ache",
+    "rg over book-text: appendic; (purgative|cathartic|laxative|castor oil) near (appendic|peritonitis|colic); perforation of the appendix",
+    "ragkit grep on Where There Is No Doctor: appendic, laxative, stretcher, do not wait, acute abdomen, ampicillin",
+    "ragkit grep on Wikipedia Appendicitis, Peritonitis, Acute abdomen, Abdominal pain, Laxative, Appropedia ASAP Differential Diagnosis for burst, rupture, perforat, rigid, antibiotic, laxative",
+    "read: MedlinePlus Appendicitis, Abdominal pain children under 12, Castor oil overdose (not used: about overdose), Ship's Medicine Chest, corpsman manuals, Survival and Austere Medicine (appendicitis passages; not used)"
+  ]
+}

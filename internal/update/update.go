@@ -54,14 +54,35 @@ type Manifest struct {
 	Catalog   Artifact `json:"catalog"`
 }
 
-func Verify(manifest, signature []byte, publicKey string) (*Manifest, error) {
+// VerifySignature checks that data was signed with the release key.
+func VerifySignature(data, signature []byte, publicKey string) error {
 	key, err := base64.StdEncoding.DecodeString(strings.TrimSpace(publicKey))
 	if err != nil || len(key) != ed25519.PublicKeySize {
-		return nil, errors.New("invalid release key")
+		return errors.New("invalid release key")
 	}
 	sig, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(signature)))
-	if err != nil || !ed25519.Verify(key, manifest, sig) {
-		return nil, errors.New("the release signature is not valid")
+	if err != nil || !ed25519.Verify(key, data, sig) {
+		return errors.New("the release signature is not valid")
+	}
+	return nil
+}
+
+// Sign signs data with the private key in keyPath, as Keygen wrote it.
+func Sign(keyPath string, data []byte) (string, error) {
+	raw, err := os.ReadFile(keyPath)
+	if err != nil {
+		return "", err
+	}
+	key, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(raw)))
+	if err != nil || len(key) != ed25519.PrivateKeySize {
+		return "", errors.New("invalid signing key")
+	}
+	return base64.StdEncoding.EncodeToString(ed25519.Sign(ed25519.PrivateKey(key), data)) + "\n", nil
+}
+
+func Verify(manifest, signature []byte, publicKey string) (*Manifest, error) {
+	if err := VerifySignature(manifest, signature, publicKey); err != nil {
+		return nil, err
 	}
 	var m Manifest
 	if err := json.Unmarshal(manifest, &m); err != nil {

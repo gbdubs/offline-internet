@@ -17,7 +17,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gbdubs/offline-internet/catalog"
 	"github.com/gbdubs/offline-internet/internal/library"
 	"github.com/gbdubs/offline-internet/internal/sysinfo"
 )
@@ -115,7 +114,7 @@ func (e *Engine) Models() []Model {
 	ram := ramGB()
 	out := []Model{}
 	for _, in := range e.Lib.List() {
-		if in.Item == nil || in.Item.Kind != catalog.KindModel || in.Item.Model == nil {
+		if !in.Item.IsAssistant() {
 			continue
 		}
 		m := Model{ID: in.ID, Title: in.Item.Title, Params: in.Item.Model.Params, MinRAMGB: in.Item.Model.MinRAMGB,

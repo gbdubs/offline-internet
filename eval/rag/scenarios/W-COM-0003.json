@@ -1,0 +1,458 @@
+{
+  "id": "W-COM-0003",
+  "case": "benchmarks/weeks/COM/W-COM-0003-night-alarm-and-headcount-forest-camp.md",
+  "title": "Designing a night alarm, headcount and all-clear for a forty-person tent camp",
+  "opening_message": "I run a camp of about forty people from Charleston, out in the Francis Marion. We stopped using radios after the towers were hit, since no one knows what they can pick up. Our night watch has twice seen lights moving low over the trees, and I want a proper alarm so the watch can wake every tent and send everyone down to the oaks in the creek bottom, which is our rally point.\n\nMy plan is whistles. We have a dozen. I am thinking the watch blows three long blasts, repeated, and everyone goes. Is three the right number, or should it be something longer so it can't be missed? I want this settled and drilled this week.",
+  "needs": [
+    {
+      "id": "n1",
+      "question": "What sound should I use for a night alarm so nobody mistakes it for the kids' whistles, meal call or everyday noise?",
+      "weight": 3
+    },
+    {
+      "id": "n2",
+      "question": "Does three blasts on a whistle mean everyone should assemble, or does it mean something else?",
+      "weight": 3
+    },
+    {
+      "id": "n3",
+      "question": "How do I know within minutes that every person in a forty-person camp got out and reached the meeting spot, not just a rough count?",
+      "weight": 3
+    },
+    {
+      "id": "n4",
+      "question": "If someone is missing at the meeting spot, who tells whom, and should people go back and look for them in the dark?",
+      "weight": 3
+    },
+    {
+      "id": "n5",
+      "question": "Will small children and a very deaf old man who takes his hearing aids out actually wake up to an alarm, and how do I make sure they do?",
+      "weight": 3
+    },
+    {
+      "id": "n6",
+      "question": "How far does a signal carry through forest at night with frogs and a creek making noise, and will tents out of sight hear it?",
+      "weight": 2
+    },
+    {
+      "id": "n7",
+      "question": "If something out there may detect transmissions, is it safe to bring the walkie-talkies back for the night watch, and does a loud alarm give us away?",
+      "weight": 2
+    },
+    {
+      "id": "n8",
+      "question": "How should we run and time a night drill, and who gives the all-clear or moves everyone to a second meeting place?",
+      "weight": 1
+    }
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/15665/are-there-standard-whistle-signals-for-communicating-with-separated-party-memb",
+      "title": "Are there standard whistle signals for communicating with separated party members?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Question",
+      "quote": "Repeating sets of 3 blasts is standard for distress. Freedom of the Hills mentions pre-arranging a communication system with your party",
+      "grade": 3,
+      "needs": [
+        "n2"
+      ],
+      "note": "Three blasts is the standard distress call, not an assemble call; a party must pre-arrange other meanings."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/15665/are-there-standard-whistle-signals-for-communicating-with-separated-party-memb",
+      "title": "Are there standard whistle signals for communicating with separated party members?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer (Ken Graham)",
+      "quote": "A universally-recognized distress code is three equal blasts on the whistle, to be repeated until others hear it and respond with two blasts of recognition.",
+      "grade": 3,
+      "needs": [
+        "n2"
+      ],
+      "note": "Three blasts means someone needs help and expects an answer, which is the wrong message for a camp alarm."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/15665/are-there-standard-whistle-signals-for-communicating-with-separated-party-memb",
+      "title": "Are there standard whistle signals for communicating with separated party members?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer (Ken Graham)",
+      "quote": "Children and immature adults must keep their lips off until an actual emergency. The whistle is a survival tool, not a toy.",
+      "grade": 2,
+      "needs": [
+        "n1",
+        "n2"
+      ],
+      "note": "Whistles worn and blown by children all day lose any alarm meaning."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/15665/are-there-standard-whistle-signals-for-communicating-with-separated-party-memb",
+      "title": "Are there standard whistle signals for communicating with separated party members?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer (Charlie Brumbaugh)",
+      "quote": "Personally, I would avoid using whistle signals in the absence of a genuine emergency because other people might assume that you are having one.",
+      "grade": 2,
+      "needs": [
+        "n1",
+        "n2"
+      ],
+      "note": "Everyday whistle use makes a real whistle signal doubted or misread."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/15665/are-there-standard-whistle-signals-for-communicating-with-separated-party-memb",
+      "title": "Are there standard whistle signals for communicating with separated party members?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer (Charlie Brumbaugh)",
+      "quote": "A succession of short, sharp blasts means \"Rally,\" \"Close in,\" \"Come together,\" \"Fall in,\" \"Danger,\" \"Alarm.\"",
+      "grade": 1,
+      "needs": [
+        "n1"
+      ],
+      "note": "Old Scout convention for an alarm/rally whistle pattern, different from distress."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/15665/are-there-standard-whistle-signals-for-communicating-with-separated-party-memb",
+      "title": "Are there standard whistle signals for communicating with separated party members?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer (Ken Graham)",
+      "quote": "If anyone has hiked in the woods knows that noise may not travel very far, especially in dense forested areas.",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Dense forest cuts how far a whistle carries."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/15677/are-there-sound-based-alternatives-to-whistle-signals-for-group-communication",
+      "title": "Are there sound-based alternatives to whistle signals for group communication?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer (ShemSeger)",
+      "quote": "Drums have been used historically to communicate over long distances in forested areas, so you could send messages simply by knocking on wood.",
+      "grade": 1,
+      "needs": [
+        "n1",
+        "n6"
+      ],
+      "note": "Percussion as a forest signal that is not a whistle."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/21012/under-optimal-conditions-how-far-could-an-emergency-whistle-be-heard",
+      "title": "Under optimal conditions, how far could an emergency whistle be heard?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer (StrongBad)",
+      "quote": "The simplest, as opposed to the optimal, approximation is to assume the inverse square law holds such that there is a 6 dB drop in the pressure for every doubling of distance.",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Sound level falls about 6 dB per doubling of distance."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/21012/under-optimal-conditions-how-far-could-an-emergency-whistle-be-heard",
+      "title": "Under optimal conditions, how far could an emergency whistle be heard?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer (StrongBad)",
+      "quote": "Less acute listeners may need a whistle to be louder than 35 dB, especially if there is any background noise.",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Background noise raises the level a signal needs to be heard."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/21012/under-optimal-conditions-how-far-could-an-emergency-whistle-be-heard",
+      "title": "Under optimal conditions, how far could an emergency whistle be heard?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Comment",
+      "quote": "He and the guy below him never heard my Fox40 whistle even though I called for over 5 minutes.",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "A whistle unheard in dense forest at under 500 m, while a deep voice was heard: the far tents may not hear."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/16521/how-far-from-a-road-do-i-need-to-be-to-not-hear-the-traffic",
+      "title": "How far from a road do I need to be to not hear the traffic?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Comment",
+      "quote": "However, i was also camping near a stream of water, a mere 100m away from a busy street, no trees: i heard no cars due to the sound of flowing water.",
+      "grade": 1,
+      "needs": [
+        "n6"
+      ],
+      "note": "Flowing water masks other sound, as the creek and frogs will mask the alarm."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Fire_alarm_notification_appliance",
+      "title": "Fire alarm notification appliance",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Audible appliances",
+      "quote": "To ensure that audible public mode signals are clearly heard, unless otherwise permitted by 7.4.2.2 through 7.4.2.5, they shall have a sound level at least 15 dBs above the average ambient sound level",
+      "grade": 2,
+      "needs": [
+        "n6",
+        "n1"
+      ],
+      "note": "An alarm should be at least 15 dB above ambient noise to be reliably heard."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Fire_alarm_notification_appliance",
+      "title": "Fire alarm notification appliance",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Effectiveness of mid frequency (520 Hz) sound",
+      "quote": "Under the testing conditions, a 520 Hz square wave T-3 sound woke up 92% of hard-of-hearing participants, making it the most effective. The 3100 Hz pure tone T-3 sound woke up 56% of participants.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Lower-pitched alarm tones wake hard-of-hearing sleepers far better than a shrill whistle-like tone."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Fire_alarm_notification_appliance",
+      "title": "Fire alarm notification appliance",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Effectiveness of alerting methods",
+      "quote": "More recent research suggests that strobe lights are not effective at waking sleeping adults with hearing loss and suggest that a different alarm tone is much more effective.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Light alone will not wake a hard-of-hearing sleeper."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Smoke_detector",
+      "title": "Smoke detector",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Alerting the hearing impaired",
+      "quote": "Wireless smoke and carbon monoxide detectors linked to alert mechanisms such as vibrating pillow pads for the hearing impaired, strobes, and remote warning handsets are more effective at waking people with serious hearing loss than other alarms.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Touch or vibration is the effective wake for serious hearing loss, supporting a person-to-person wake."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Smoke_detector",
+      "title": "Smoke detector",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Locating smoke detectors",
+      "quote": "the sound of the alarm will be reduced and may not wake some people.",
+      "grade": 1,
+      "needs": [
+        "n5",
+        "n6"
+      ],
+      "note": "An alarm heard from outside the room is weaker and may not wake some sleepers."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Fire_drill",
+      "title": "Fire drill",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Purpose",
+      "quote": "The purpose of fire drills in buildings is to ensure that everyone knows how to exit safely as quickly as possible if a fire, smoke, carbon monoxide, or other emergency occurs, and to familiarize building occupants with the sound of the fire alarm.",
+      "grade": 1,
+      "needs": [
+        "n8",
+        "n1"
+      ],
+      "note": "Drills teach people the alarm sound and measure how fast everyone gets out."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/home-fire-escape-plan",
+      "title": "Practice Your Home Fire Escape Plan",
+      "source": "Ready.gov",
+      "section": "Children and Fire Safety",
+      "quote": "Have a plan for young children under six who cannot get outside by themselves. In your plan, talk about who will help each child get out safely.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Each small child gets a named adult to get them out."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/home-fire-escape-plan",
+      "title": "Practice Your Home Fire Escape Plan",
+      "source": "Ready.gov",
+      "section": "Conduct a Home Fire Drill",
+      "quote": "Assign adults to help young children. Put one adult in charge of sounding the smoke alarm and running the drill. Next, sound the smoke alarm, start the timer and have everyone book it to the safety spot.",
+      "grade": 2,
+      "needs": [
+        "n8",
+        "n5"
+      ],
+      "note": "How to run and time a drill: assigned helpers, one person sounds the alarm, timer until all are at the meeting place."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/home-fire-escape-plan",
+      "title": "Practice Your Home Fire Escape Plan",
+      "source": "Ready.gov",
+      "section": "Conduct a Home Fire Drill",
+      "quote": "Fires can start anywhere in the home and at any time, so run through the plan at different times of the day or night and practice different ways out.",
+      "grade": 1,
+      "needs": [
+        "n8"
+      ],
+      "note": "Drill at night and by more than one route."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2020-04/design-considerations-chapter-1.pdf#page=50",
+      "title": "Ready.gov: Design considerations, chapter 1 (FEMA shelter design guidance)",
+      "source": "Ready.gov",
+      "section": "1.9 Evacuation",
+      "quote": "A head count should be taken after the evacuation. The names and last known locations of personnel not accounted for should be determined and given to the Emergency Operations Coordinator (EOC).",
+      "grade": 3,
+      "needs": [
+        "n3",
+        "n4"
+      ],
+      "note": "Head count at the assembly area, then names and last-known locations of anyone unaccounted for go to one coordinator."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2020-04/design-considerations-chapter-1.pdf#page=50",
+      "title": "Ready.gov: Design considerations, chapter 1 (FEMA shelter design guidance)",
+      "source": "Ready.gov",
+      "section": "1.9 Evacuation",
+      "quote": "(Confusion in the assembly areas can lead to unnecessary and dangerous search and rescue operations.)",
+      "grade": 2,
+      "needs": [
+        "n4"
+      ],
+      "note": "Without a clean count, people go searching needlessly and dangerously."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2020-09/business_emergency-response-plans.pdf#page=2",
+      "title": "Ready.gov Business: Emergency Response Plan template",
+      "source": "Ready.gov",
+      "section": "Evacuation Plan",
+      "quote": "Person who will bring the employee roster and visitor log to the evacuation assembly area to account for all evacuees. The evacuation team leader will be informed if anyone is missing or injured.",
+      "grade": 3,
+      "needs": [
+        "n3",
+        "n4"
+      ],
+      "note": "A roster carried to the assembly area, a named person who accounts for everyone, and missing people reported to the team leader."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2020-09/business_emergency-response-plans.pdf#page=2",
+      "title": "Ready.gov Business: Emergency Response Plan template",
+      "source": "Ready.gov",
+      "section": "Evacuation Plan",
+      "quote": "Assembly Area Monitors (account for evacuees at the assembly area and inform incident commander if anyone is missing or injured)",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "One role at the assembly point accounts for evacuees and reports missing people."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2025-09/school-districts-role-in-emergency-operations.pdf#page=74",
+      "title": "Ready.gov: School districts' role in emergency operations plans",
+      "source": "Ready.gov",
+      "section": "Accounting for All Persons Annex",
+      "quote": "How staff will determine who is located in the assembly area What to do when a student, staff member, or visitor cannot be located How staff will report to the assembly supervisor",
+      "grade": 2,
+      "needs": [
+        "n3",
+        "n4"
+      ],
+      "note": "Planning checklist: how to tell who is at the assembly area, what to do when someone cannot be found, report to one supervisor."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Radio_silence",
+      "title": "Radio silence",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Overview",
+      "quote": "An order for Radio silence is generally issued by the military where any radio transmission may reveal troop positions, either audibly from the sound of talking, or by radio direction finding.",
+      "grade": 3,
+      "needs": [
+        "n7"
+      ],
+      "note": "Why a camp that fears being located stays off radio, and that sound is also a giveaway."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Radio_silence",
+      "title": "Radio silence",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Overview",
+      "quote": "Electronic emissions can be used to plot a line of bearing to an intercepted signal, and if more than one receiver detects it, triangulation can estimate its location.",
+      "grade": 2,
+      "needs": [
+        "n7"
+      ],
+      "note": "Transmissions can be located by direction finding; short talk still emits."
+    },
+    {
+      "link": "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Emergency Preparedness (16).pdf#page=199",
+      "title": "Wilderness Survival FM 21-76",
+      "source": "Post Disaster Resource Library",
+      "section": "Audio signals",
+      "quote": "In hostile territory, keep transmissions short to avoid enemy radio direction finding.",
+      "grade": 2,
+      "needs": [
+        "n7"
+      ],
+      "note": "Even brief transmissions are what direction finders use; the safe rule is minimal or none."
+    },
+    {
+      "link": "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Emergency Preparedness (16).pdf#page=212",
+      "title": "Wilderness Survival FM 21-76",
+      "source": "Post Disaster Resource Library",
+      "section": "Noise",
+      "quote": "Noise attracts attention, especially if there is a sequence of loud noises such as several snapping twigs. If possible, avoid making any noise.",
+      "grade": 2,
+      "needs": [
+        "n7"
+      ],
+      "note": "Loud noise also draws attention, so the alarm should be loud only when it must be."
+    },
+    {
+      "link": "/files/docs/survival/ATP 3-50.21 Survival.pdf#page=179",
+      "title": "ATP 3-50.21 Survival",
+      "source": "Survival manuals (PDF)",
+      "section": "Night movement",
+      "quote": "Noise tends to carry at night and movement through a highly vegetated area may produce more noise than during",
+      "grade": 2,
+      "needs": [
+        "n7",
+        "n6"
+      ],
+      "note": "Sound carries at night, which cuts both ways: easier to hear the alarm, easier for others to hear it."
+    }
+  ],
+  "gaps": [
+    {
+      "need": "n1",
+      "note": "No passage recommends a specific reserved alarm (bell, rotor, air horn); only whistle conventions and the 'do not use everyday sounds' principle were found. Meal triangle/bell conflicts not addressed."
+    },
+    {
+      "need": "n5",
+      "note": "Nothing in the library says children often sleep through loud alarms (the Pediatrics studies are absent), nothing on a named person waking someone by hand; the hearing-loss evidence is about smoke alarms."
+    },
+    {
+      "need": "n6",
+      "note": "No source gives attenuation by vegetation or frog/creek masking directly; only inverse-distance, background-noise, dense-forest and flowing-water statements."
+    },
+    {
+      "need": "n8",
+      "note": "No source on who may give the all-clear in a camp or on an alternate, higher assembly point with a fresh roll call; the Ready.gov drill page covers timing and night drills only. 'Alternate assembly area' appears only in flood-volunteer and school plans, not usable."
+    }
+  ],
+  "searches": [
+    "text: emergency action plan accountability headcount assembly",
+    "text: evacuation headcount roll call missing person",
+    "text: alarm signal distinct sound evacuation",
+    "text: three blasts whistle distress signal",
+    "text -in qa: whistle signals separated party; fire drill evacuation account for everyone; smoke alarm children sleep through; deaf hard of hearing smoke alarm; sound travel distance attenuation vegetation; camp counselor headcount missing camper; buddy system roll call; air horn loud signal",
+    "text -in wikipedia-top1m: children sleep through smoke alarm; alarm waking children asleep; sound attenuation distance foliage; inverse square law sound pressure level",
+    "text -in ready-gov: evacuation account for everyone assembly; people with hearing loss alert",
+    "text -in appropedia: camp evacuation alarm",
+    "text -in outdoors SE: group headcount night camp; sound carry forest distance",
+    "text -in survival: alarm signal camp night watch",
+    "text -in practical: emergency alarm signal bell",
+    "text -in wikivoyage-nopic: whistle bear camp",
+    "find: radio silence; smoke detector; emergency evacuation plan; deaf fire safety; sound attenuation; fire drill; assembly point; emergency evacuation; muster point; headcount; home fire escape plan; ready hearing deaf",
+    "docs: alarm, headcount, camp, whistle, signal, evacuat, deaf, Emergency Preparedness, Child Care, Wilderness, design-considerations",
+    "rg pdf-text: accountab|headcount|head count|roll call|muster; assembly (point|area)|rally point|rendezvous; sleep through|hard of hearing|deaf; account for all; hearing.?impair|strobe|tactile; radio silence|emcon|direction.find|noise discipline; one blast|three blasts|whistle; all.clear; re-?enter",
+    "rg book-text (Gutenberg): roll.?call|fire.?drill|night.?watch|alarm bell; whistle signal|blasts (nothing usable)",
+    "read: outdoors SE whistle Q&As 15665, 15677, 21012, 20979, 16521, 1611; Wikipedia Fire alarm notification appliance, Smoke detector, Fire drill, Emergency evacuation, Radio silence, Our Lady of the Angels fire; Ready.gov home-fire-escape-plan, evacuation, individuals-access-functional-needs, home-fires; GSA Child Care Toolbox (Emergency Preparedness 8); Emergency Preparedness (7),(15),(16)"
+  ]
+}

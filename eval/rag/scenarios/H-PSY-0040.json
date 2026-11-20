@@ -1,0 +1,329 @@
+{
+  "id": "H-PSY-0040",
+  "case": "benchmarks/hours/PSY/H-PSY-0040-concentrated-morphine-dose-volume.md",
+  "title": "Husband must measure a 5 mg dose of concentrated morphine for his dying wife",
+  "opening_message": "My wife Judy is on hospice at home, pancreatic cancer. The phones have been dead since this afternoon and I can't get the hospice. She can't get pills down anymore and she is hurting, moaning when I move her. They left a comfort kit. The bottle says MORPHINE SULFATE ORAL SOLUTION 100 mg per 5 mL (20 mg/mL). The order sheet says \"Morphine conc 20mg/mL 5 mg SL q1h PRN pain/SOB\". There is a little plastic syringe with it. I don't know what SL or q1h or PRN mean. How do I give her this?",
+  "needs": [
+    {
+      "id": "n1",
+      "question": "The order says 5 mg and the bottle says 20 mg per mL. How many mL do I actually draw up in the little syringe?",
+      "weight": 3
+    },
+    {
+      "id": "n2",
+      "question": "Is the 5 on the order the same as the 5 mL on the bottle? What happens if I give her 5 mL, or fill the syringe five times?",
+      "weight": 3
+    },
+    {
+      "id": "n3",
+      "question": "She can't swallow pills and coughs on drinks. How do I give her liquid morphine, and does it need water?",
+      "weight": 3
+    },
+    {
+      "id": "n4",
+      "question": "How long until the morphine works, and how can I tell whether it is helping her?",
+      "weight": 2
+    },
+    {
+      "id": "n5",
+      "question": "What do SL, q1h, PRN and SOB mean, and how soon can I give another dose?",
+      "weight": 2
+    },
+    {
+      "id": "n6",
+      "question": "What signs mean I must not give any more: too sleepy, hard to wake, slow or shallow breathing?",
+      "weight": 3
+    },
+    {
+      "id": "n7",
+      "question": "The label says this strength is only for people used to opioids. She only takes a little oxycodone. Is a small dose from this bottle still reasonable?",
+      "weight": 2
+    }
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/002209.htm",
+      "title": "Liquid medication administration",
+      "source": "MedlinePlus",
+      "section": "Liquid medication administration",
+      "quote": "Always check to make sure the units such as teaspoon, tablespoon, mL, or cubic centimeters (cc) on the cup or syringe match the units of the dose you want to give.",
+      "grade": 2,
+      "needs": [
+        "n2",
+        "n1"
+      ],
+      "note": "Warns about dosing errors from mismatched units on the syringe; does not do the mg-to-mL arithmetic."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/druginfo/meds/a682133.html",
+      "title": "Morphine",
+      "source": "MedlinePlus",
+      "section": "Important warning",
+      "quote": "Morphine oral solution (liquid) comes in three different concentrations (amount of medication contained in a given amount of solution). The solution with the highest concentration (100 mg/5 mL) should only be taken by people who are tolerant",
+      "grade": 2,
+      "needs": [
+        "n2",
+        "n7"
+      ],
+      "note": "States that concentration differs between bottles and that 100 mg/5 mL is the strongest, for opioid-tolerant people; tells the reader to know how much and how to measure."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/druginfo/meds/a682133.html",
+      "title": "Morphine",
+      "source": "MedlinePlus",
+      "section": "How should this medicine be used?",
+      "quote": "If you are taking morphine solution, use the dosing cup or syringe that comes with the medication to measure your dose. Be sure that you know how many milliliters of the liquid you should take.",
+      "grade": 2,
+      "needs": [
+        "n1",
+        "n2"
+      ],
+      "note": "Dose is expressed in milliliters of the liquid and measured with the supplied syringe."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/druginfo/meds/a682133.html",
+      "title": "Morphine",
+      "source": "MedlinePlus",
+      "section": "Important warning",
+      "quote": "Morphine may cause serious or life-threatening breathing problems, especially during the first 24 to 72 hours of your treatment and any time your dose is increased.",
+      "grade": 2,
+      "needs": [
+        "n6",
+        "n7"
+      ],
+      "note": "Breathing risk is greatest at the start and with dose increases; she has not had morphine yet."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/druginfo/meds/a682133.html",
+      "title": "Morphine",
+      "source": "MedlinePlus",
+      "section": "Important warning",
+      "quote": "The risk that you will develop breathing problems may be higher if you are an older adult or are weakened or malnourished due to disease. If you experience any of the following symptoms, call your doctor immediately or get emergency medical treatment: slowed breathing, long pauses between breaths, or shortness of breath.",
+      "grade": 2,
+      "needs": [
+        "n6",
+        "n7"
+      ],
+      "note": "Frail older people are at higher risk; names slowed breathing and long pauses as warning signs."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/druginfo/meds/a682133.html",
+      "title": "Morphine",
+      "source": "MedlinePlus",
+      "section": "In case of emergency/overdose",
+      "quote": "Symptoms of overdose may include the following: - slow, shallow, or irregular breathing - difficulty breathing - excessive sleepiness - unable to respond or wake up - limp or weak muscles",
+      "grade": 3,
+      "needs": [
+        "n6"
+      ],
+      "note": "Plain list of overdose signs, including too sleepy, cannot wake, slow and shallow breathing."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Palliative_care",
+      "title": "Palliative care",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Medications",
+      "quote": "Routes of administration may differ from acute or chronic care, as many people in palliative care lose the ability to swallow.",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "Explains why other routes (sublingual, under the skin) are used when swallowing fails; home family care is mentioned."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/End-of-life_care",
+      "title": "End-of-life care",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Medication delivery",
+      "quote": "In some settings, such as the home or hospice, sublingual routes of administration may be used for most prescriptions and medications.",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "Confirms sublingual giving at home or in hospice when swallowing is hard."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Cancer_pain",
+      "title": "Cancer pain",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Medication",
+      "quote": "Other delivery routes such as sublingual, topical, transdermal, parenteral, rectal or spinal should be considered if the need is urgent, or in case of vomiting, impaired swallow",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "Supports using sublingual delivery for impaired swallowing in cancer pain."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Morphine",
+      "title": "Morphine",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Absorption and metabolism",
+      "quote": "After IM or SC injections, morphine plasma levels peak in approximately 20 min, and, after oral administration, levels peak in approximately 30 min.",
+      "grade": 2,
+      "needs": [
+        "n4",
+        "n5"
+      ],
+      "note": "Oral morphine peaks around 30 minutes, which tells him not to expect or demand effect in 10 minutes."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Morphine",
+      "title": "Morphine",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Medical uses",
+      "quote": "Morphine is used primarily to treat both acute and chronic severe pain. Its duration of analgesia is about three to seven hours.",
+      "grade": 1,
+      "needs": [
+        "n4",
+        "n5"
+      ],
+      "note": "Each dose lasts hours, supporting not repeating early."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Equianalgesic",
+      "title": "Equianalgesic",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Comparison to oral morphine",
+      "quote": "Morphine (oral) | 1 | 10 mg | ~25% | 2–4 | 3:1 | 30 min (PO) | 3–6 hours | Oxycodone (oral) | 1.5 | 6.67 mg",
+      "grade": 2,
+      "needs": [
+        "n4",
+        "n7"
+      ],
+      "note": "Table row: oral morphine onset about 30 minutes, lasts 3-6 hours; next row gives oxycodone 6.67 mg as equal to 10 mg oral morphine."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Oxycodone",
+      "title": "Oxycodone",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Pharmacology",
+      "quote": "Taken orally, 20 mg of immediate-release oxycodone is considered to be equivalent in analgesic effect to 30 mg of morphine",
+      "grade": 2,
+      "needs": [
+        "n7"
+      ],
+      "note": "Lets one compare her 5-10 mg oxycodone a day with a 5 mg morphine dose; the library gives no hospice tolerance threshold."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/List_of_abbreviations_used_in_medical_prescriptions",
+      "title": "List of abbreviations used in medical prescriptions",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Table",
+      "quote": "sing. | singulorum | of each | SL, s.l. | sub lingua | sublingually, under the tongue | SOB | shortness of breath",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Defines SL (under the tongue) and SOB (shortness of breath)."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/List_of_abbreviations_used_in_medical_prescriptions",
+      "title": "List of abbreviations used in medical prescriptions",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Table",
+      "quote": "p.r., PR | per rectum | rectally | p.r.n., PRN | pro re nata | as needed",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Defines PRN."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/List_of_abbreviations_used_in_medical_prescriptions",
+      "title": "List of abbreviations used in medical prescriptions",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Table",
+      "quote": "q.p.m. | quaque die post meridiem | every evening (every day after noon) | q.h. | quaque hora | every hour",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Defines q.h. as every hour (q1h is not listed but is the same idea); also SOB is shortness of breath in the same table."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Opioid_overdose",
+      "title": "Opioid overdose",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Signs and symptoms",
+      "quote": "Opiate overdose symptoms and signs can be referred to as the \"opioid toxidrome triad\": decreased level of consciousness, pinpoint pupils, and respiratory depression.",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Decreased consciousness and slowed breathing as the danger signs."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Opioid_overdose",
+      "title": "Opioid overdose",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Signs and symptoms",
+      "quote": "opioids can cause very slow or stopped breathing during overdoses, leading to hypoxia or death if left untreated.",
+      "grade": 2,
+      "needs": [
+        "n2",
+        "n6"
+      ],
+      "note": "Too much opioid can stop breathing."
+    },
+    {
+      "link": "/files/docs/medical/The Ship's Medicine Chest and Medical Aid at Sea.pdf#page=113",
+      "title": "The Ship's Medicine Chest and Medical Aid at Sea",
+      "source": "Field medicine manuals (PDF)",
+      "section": "Treatment of opioid intoxication",
+      "quote": "overdose produces similar clinical states. Respiratory depression is the most dangerous and can be fatal. Depressed respiration requires close observation",
+      "grade": 2,
+      "needs": [
+        "n6",
+        "n2"
+      ],
+      "note": "Respiratory depression is the dangerous effect of any opioid overdose; the manual's response relies on naloxone, which he does not have."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Richmond_Agitation-Sedation_Scale",
+      "title": "Richmond Agitation-Sedation Scale",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Scale",
+      "quote": "Light sedation | Briefly (less than 10 seconds) awakens with eye contact to voice",
+      "grade": 1,
+      "needs": [
+        "n6"
+      ],
+      "note": "Plain levels of sleepiness by response to voice; an ICU scale, usable as a rough guide only."
+    }
+  ],
+  "gaps": [
+    {
+      "need": "n1",
+      "note": "No library passage works out a dose volume from a concentration (5 mg at 20 mg/mL = 0.25 mL), and none shows how to read a quarter mL on an oral syringe. The assistant must compute it. Only the generic 'know how many milliliters' and 'check units' warnings were found."
+    },
+    {
+      "need": "n3",
+      "note": "Library says sublingual or other routes are used when swallowing fails, but nothing describes dripping a small volume into the cheek pouch or under the tongue, upright positioning, no water chaser, or stopping if she coughs. Searched cheek/buccal/sublingual/dysphagia across Kiwix and all PDFs."
+    },
+    {
+      "need": "n5",
+      "note": "Abbreviations are defined (SL, PRN, q.h., SOB) but nothing says how often a hospice patient may safely repeat a small sublingual morphine dose, or when to wait; the only guidance is every 3-6 hours (cancer pain article) and every 4 hours (MedlinePlus), which conflict with the hourly order and must not be read as permission to repeat early."
+    },
+    {
+      "need": "n4",
+      "note": "Onset (about 30 minutes oral) is found; no source gives a practical bedside check for relief versus sedation in a patient who can still answer (the PAINAD and POSS scales are only named or absent)."
+    },
+    {
+      "need": "n7",
+      "note": "Only the MedlinePlus warning that the 100 mg/5 mL strength is for opioid-tolerant people and the oxycodone-to-morphine equivalence (20 to 30 mg) were found. Nothing states the tolerance threshold or that a 5 mg dose is smaller than her usual oxycodone, nor that hospices use this concentrate in small volumes."
+    }
+  ],
+  "searches": [
+    "text: morphine concentrate dose; morphine sublingual; oral morphine solution 20 mg/mL; comfort kit hospice; opioid overdose respiratory depression; morphine dosing error mg mL",
+    "text: hospice care at home; end of life care dying person comfort; pain medicine terminal cancer; giving liquid medicine oral syringe; medication errors milligram milliliter; how to give medicine to someone who cannot swallow; signs of opioid overdose; naloxone; oral syringe dosing liquid medicine; caregiver giving morphine dying",
+    "text -in medical/medlineplus/wikimed-maxi: morphine palliative care; opioid dying patient dose; terminal illness pain control; mg mL confusion dose; titrate opioid pain; breakthrough pain",
+    "text -in medlineplus/wikimed-maxi/qa-home: pain scale faces nonverbal grimace; arousable drowsy sedation scale; swallowing problems dysphagia aspiration; liquid morphine cheek; unresponsive hard to wake opioid; opioid tolerance 30 mg oxycodone; morphine equivalent daily; write down time each dose; caring for dying person at home",
+    "text -in qa-home/qa-repair/survival/ready-gov/appropedia/gutenberg-r: morphine opioid dose (no hits)",
+    "docs: palliat, hospice, opioid (none); docs where there is no doctor; docs ship corpsman",
+    "rg pdf-text: morphine (whole tree, per-file counts); hospice; palliat; dying; terminal ill; respiratory depress; sublingual; under the tongue; oral syringe; dropper; opioid tolerant; death rattle; last hours; mg/mL; dose calculat",
+    "rg book-text: morphine (Gutenberg medicine; 1850-1930 sources, not used as unsafe or outdated)",
+    "grep: MedlinePlus morphine a682133; Wikipedia Morphine, Opioid_overdose, Oxycodone, Equianalgesic, Sublingual_administration, Buccal_administration, Cancer_pain, Palliative_care, End-of-life_care, Palliative_sedation, Hospice, Dysphagia, Naloxone, Pain_assessment, Richmond Agitation-Sedation Scale, List_of_abbreviations_used_in_medical_prescriptions",
+    "read: corpsman-pt2.pdf morphine use for pain relief; ships.pdf opioid-related drugs; Where There Is No Doctor Accepting Death (not cited); First Aid and Medicine (8) sublingual morphine footnote (not cited, says no products exist)"
+  ]
+}

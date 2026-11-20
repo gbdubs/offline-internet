@@ -1,0 +1,638 @@
+{
+  "id": "Y-TRM-0007",
+  "case": "benchmarks/years/TRM/Y-TRM-0007-toddler-blue-spells-breath-holding-iron.md",
+  "title": "Telling whether a toddler's blue, limp spells while crying are breath-holding or seizures",
+  "opening_message": "My grandbaby Eli is 18 months old. Three times this month he has had a spell where he is crying real hard and then he just stops, no sound comes out, his lips go blue and he goes limp like a rag doll. One time his arms jerked a few times. Then he comes back and is sleepy. I am scared to death he has fits like epilepsy. What is this and what am I supposed to do when it happens. We have no doctor out here, just a nurse in town on Saturdays.",
+  "needs": [
+    {
+      "id": "n1",
+      "question": "My toddler cries hard, goes quiet, turns blue and limp, sometimes jerks, then wakes up sleepy. Is this epilepsy or something else, and will he grow out of it?",
+      "weight": 3
+    },
+    {
+      "id": "n2",
+      "question": "What should I do, and not do, while he is having one of these spells? Should I throw water on him or put something in his mouth?",
+      "weight": 3
+    },
+    {
+      "id": "n3",
+      "question": "How do I know when a blue, limp spell is an emergency, when do I start CPR on a small child, and what if he is choking on food?",
+      "weight": 3
+    },
+    {
+      "id": "n4",
+      "question": "What would tell me it is not just a crying spell (no crying first, happens asleep or running, long jerking, slow to wake), and what should I tell the nurse, such as that he looks pale and tires easily?",
+      "weight": 2
+    },
+    {
+      "id": "n5",
+      "question": "Can too little iron, or too much milk, make a toddler have these spells more often? Is a quart of goat or cow milk a day too much for an 18 month old?",
+      "weight": 3
+    },
+    {
+      "id": "n6",
+      "question": "What foods that a farm has (beans, eggs, greens, tomatoes, meat, cast iron cooking) can give him more iron?",
+      "weight": 2
+    },
+    {
+      "id": "n7",
+      "question": "Can I give him iron pills for this, and is iron dangerous for a small child?",
+      "weight": 2
+    }
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Breath-holding_spell",
+      "title": "Breath-holding spell",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Diagnosis > Classification > Cyanotic breath-holding spells",
+      "quote": "The child cries and has forced expiration, sometimes leading to cyanosis (blueness in color), loss of muscle tone, and loss of consciousness. The child usually recovers within minutes, but some fall asleep for an hour or so.",
+      "grade": 3,
+      "needs": [
+        "n1"
+      ],
+      "note": "Describes exactly Eli's pattern: cry, blue, limp, then sleepy."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Breath-holding_spell",
+      "title": "Breath-holding spell",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Diagnosis > Classification > Cyanotic breath-holding spells",
+      "quote": "There is no postictal phase (as is seen with seizures), no incontinence, and the child is fine in between spells. EEGs are normal in these children. There is no relationship to the subsequent development of seizures or cerebral injury.",
+      "grade": 3,
+      "needs": [
+        "n1",
+        "n4"
+      ],
+      "note": "Not epilepsy, no later seizures or brain injury; features that separate it from seizures."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Breath-holding_spell",
+      "title": "Breath-holding spell",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Introduction",
+      "quote": "They are most common in children between 6 and 18 months and usually not present after 5 years of age. They are unusual before 6 months of age. A positive family history can be elicited in 25% of cases. They may be confused with a seizure disorder.",
+      "grade": 2,
+      "needs": [
+        "n1",
+        "n4"
+      ],
+      "note": "Age, outgrown by 5, family history (her daughter did the same), confusion with seizures."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Breath-holding_spell",
+      "title": "Breath-holding spell",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Diagnosis",
+      "quote": "A good history including the sequence of events, lack of incontinence and no postictal phase, help to make an accurate diagnosis.",
+      "grade": 2,
+      "needs": [
+        "n1",
+        "n4"
+      ],
+      "note": "Identification rests on what happens before and after, so ask about those."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Breath-holding_spell",
+      "title": "Breath-holding spell",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Diagnosis",
+      "quote": "There is some evidence that children with anemia (especially iron deficiency) may be more prone to breath-holding spells.",
+      "grade": 3,
+      "needs": [
+        "n5"
+      ],
+      "note": "Links low iron to more spells."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Breath-holding_spell",
+      "title": "Breath-holding spell",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Treatment",
+      "quote": "Some trials have demonstrated the efficacy of iron therapy, especially because although BHS can readily occur without anemia, BHS has been found to be aggravated by the presence of anemia.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Iron treatment helped in trials; spells worse with anemia."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Breath-holding_spell",
+      "title": "Breath-holding spell",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Treatment",
+      "quote": "Two articles on breath-holding spells strongly suggest that parents consider having their child be tested by electrocardiogram for the rare, but real possibility that the BHS episodes are actually a symptom of prolonged QT-syndrome, a serious but treatable form of cardiac arrhythmia.",
+      "grade": 2,
+      "needs": [
+        "n4"
+      ],
+      "note": "Why a first assessment is worthwhile: a rare heart rhythm cause can look the same."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000967.htm",
+      "title": "Breath-holding spell",
+      "source": "MedlinePlus",
+      "section": "Symptoms",
+      "quote": "Breath-holding spells are not thought to be a willful act of defiance, even though they often occur with temper tantrums.",
+      "grade": 3,
+      "needs": [
+        "n1"
+      ],
+      "note": "Corrects the belief that he does it on purpose."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000967.htm",
+      "title": "Breath-holding spell",
+      "source": "MedlinePlus",
+      "section": "Symptoms",
+      "quote": "Normal breathing starts again after a brief period of unconsciousness. The child's color improves with the first breath.",
+      "grade": 3,
+      "needs": [
+        "n1",
+        "n4"
+      ],
+      "note": "Quick recovery is the defining feature."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000967.htm",
+      "title": "Breath-holding spell",
+      "source": "MedlinePlus",
+      "section": "Outlook (Prognosis)",
+      "quote": "Most children outgrow breath-holding spells by the time they are 4 to 8 years old.",
+      "grade": 3,
+      "needs": [
+        "n1"
+      ],
+      "note": "Outgrown. Next line says a seizure during a spell does not raise later seizure risk."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000967.htm",
+      "title": "Breath-holding spell",
+      "source": "MedlinePlus",
+      "section": "Outlook (Prognosis)",
+      "quote": "Children who have a seizure during a breath-holding spell are not at higher risk for having seizures otherwise.",
+      "grade": 3,
+      "needs": [
+        "n1"
+      ],
+      "note": "Addresses the few arm jerks and the fear of epilepsy."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000967.htm",
+      "title": "Breath-holding spell",
+      "source": "MedlinePlus",
+      "section": "Causes",
+      "quote": "Breath-holding spells are more common in children with:\n\n- Genetic conditions, such as Riley-Day syndrome or Rett syndrome\n- Iron deficiency anemia",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Followed by the list: iron deficiency anemia and family history. Short anchor, list is the content."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000967.htm",
+      "title": "Breath-holding spell",
+      "source": "MedlinePlus",
+      "section": "Treatment",
+      "quote": "During a spell, make sure your child is in a safe place where they will not fall or be hurt.",
+      "grade": 3,
+      "needs": [
+        "n2"
+      ],
+      "note": "Main during-spell instruction."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000967.htm",
+      "title": "Breath-holding spell",
+      "source": "MedlinePlus",
+      "section": "Treatment",
+      "quote": "No treatment is usually needed. But iron drops or pills may be given if your child has an iron deficiency.",
+      "grade": 2,
+      "needs": [
+        "n5",
+        "n7"
+      ],
+      "note": "Iron only if deficiency is found, implying a clinician decides."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000967.htm",
+      "title": "Breath-holding spell",
+      "source": "MedlinePlus",
+      "section": "When to Contact a Medical Professional",
+      "quote": "Contact your child's provider if:\n\n- You think your child is having breath-holding spells\n- Your child's breath-holding spells are getting worse or happening more often",
+      "grade": 2,
+      "needs": [
+        "n4"
+      ],
+      "note": "Next bullets: call emergency if he stops breathing or has trouble breathing, or seizures for more than 1 minute. Also says contact the provider if you think your child is having spells."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Reflex_asystolic_syncope",
+      "title": "Reflex asystolic syncope",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Introduction",
+      "quote": "Reflex anoxic seizures are not epileptic seizures or epilepsy. This is usually a consequence of a reduction in cerebral perfusion by oxygenated blood.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Related toddler faint with jerks, explicitly not epilepsy. Article centres on bumps to the head, with incontinence more common than in breath-holding."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Reflex_asystolic_syncope",
+      "title": "Reflex asystolic syncope",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Signs and symptoms > Recovery",
+      "quote": "Recovery is often rapid, but usually the child is sleepy after the attack, and there may be persisting pallor.",
+      "grade": 1,
+      "needs": [
+        "n1"
+      ],
+      "note": "Sleepiness afterwards fits a faint, not only a seizure."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/003200.htm",
+      "title": "Seizures",
+      "source": "MedlinePlus",
+      "section": "Home Care",
+      "quote": "DO NOT place anything between the person's teeth during a seizure (including your fingers).",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Nothing in the mouth; general seizure first aid that applies to jerking in a spell."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/003200.htm",
+      "title": "Seizures",
+      "source": "MedlinePlus",
+      "section": "Home Care",
+      "quote": "Try to prevent a fall. Lay the person on the ground in a safe area. Clear the area of furniture or other sharp objects.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Lay down on a safe surface, clear hard objects."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/003200.htm",
+      "title": "Seizures",
+      "source": "MedlinePlus",
+      "section": "Home Care",
+      "quote": "Turn the person on their side. If vomiting occurs, this helps make sure that the vomit is not inhaled into the lungs.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Side-lying."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=225",
+      "title": "Where There Is No Doctor: Seizures (Fits, Convulsions)",
+      "source": "Medical Library (zimgit)",
+      "section": "Epilepsy > When a person is having a seizure",
+      "quote": "Put nothing in the person’s mouth while he is having a seizure—no food, drink, medicine, nor any object to prevent biting the tongue.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Plain-language nothing-in-mouth rule; also move hard or sharp objects away."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000012.htm",
+      "title": "CPR - young child (age 1 year to onset of puberty)",
+      "source": "MedlinePlus",
+      "section": "Considerations",
+      "quote": "Permanent brain damage begins after only 4 minutes without oxygen, and death can occur as soon as 4 to 6 minutes later.",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "Why not to wait when an unresponsive child is not breathing."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000012.htm",
+      "title": "CPR - young child (age 1 year to onset of puberty)",
+      "source": "MedlinePlus",
+      "section": "First Aid",
+      "quote": "Give 30 chest compressions. Each time, let the chest rise completely. These compressions should be fast and hard with no pausing.",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "How to do compressions. Steps 5 to 9 then cover breaths and repeating."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000012.htm",
+      "title": "CPR - young child (age 1 year to onset of puberty)",
+      "source": "MedlinePlus",
+      "section": "DO NOT",
+      "quote": "If the child has signs of normal breathing, coughing, or movement, DO NOT begin chest compressions. Doing so may cause the heart to stop beating.",
+      "grade": 3,
+      "needs": [
+        "n3"
+      ],
+      "note": "When not to do CPR: breathing normally. Pairs with the start-CPR trigger of no normal breathing."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000012.htm",
+      "title": "CPR - young child (age 1 year to onset of puberty)",
+      "source": "MedlinePlus",
+      "section": "DO NOT",
+      "quote": "Unless you are a health professional, DO NOT check for a pulse. Only a health care professional is properly trained to check for a pulse.",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "No pulse check before CPR."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000012.htm",
+      "title": "CPR - young child (age 1 year to onset of puberty)",
+      "source": "MedlinePlus",
+      "section": "First Aid",
+      "quote": "If the child starts breathing again, place them in the recovery position. Keep checking for breathing until help arrives.",
+      "grade": 2,
+      "needs": [
+        "n2",
+        "n3"
+      ],
+      "note": "Stop CPR when breathing returns; side position; keep watching."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000049.htm",
+      "title": "Choking - adult or child over 1 year",
+      "source": "MedlinePlus",
+      "section": "First Aid",
+      "quote": "If the person cannot speak or is having a hard time breathing, you need to act fast to help the person. You can perform abdominal thrusts, back blows, or both.",
+      "grade": 3,
+      "needs": [
+        "n3"
+      ],
+      "note": "Choking first aid for a toddler who cannot cough or breathe."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000051.htm",
+      "title": "Choking - unconscious adult or child over 1 year",
+      "source": "MedlinePlus",
+      "section": "First Aid",
+      "quote": "If you do not see an object, open the person's airway by lifting the chin while tilting the head back.",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "Look in the mouth and remove only a visible loose object (previous bullet), no blind sweeping."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/007618.htm",
+      "title": "Anemia caused by low iron - infants and toddlers",
+      "source": "MedlinePlus",
+      "section": "Causes",
+      "quote": "Children older than 12 months who drink too much cow's milk may also have anemia if they do not eat enough other healthy foods that have iron.",
+      "grade": 3,
+      "needs": [
+        "n5"
+      ],
+      "note": "Too much milk crowds out iron foods; applies equally to goat milk but this source says cow's."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/007618.htm",
+      "title": "Anemia caused by low iron - infants and toddlers",
+      "source": "MedlinePlus",
+      "section": "Causes",
+      "quote": "A diet that does not have enough iron is the most common cause. During periods of rapid growth, even more iron is needed.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Iron deficiency in babies peaks 9 to 24 months, as in the next lines."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/007618.htm",
+      "title": "Anemia caused by low iron - infants and toddlers",
+      "source": "MedlinePlus",
+      "section": "Symptoms",
+      "quote": "Mild anemia may have no symptoms. As the iron level and blood counts become lower, your infant or toddler may:",
+      "grade": 2,
+      "needs": [
+        "n4"
+      ],
+      "note": "Followed by tired or weak all the time, irritable; severe: pale skin. Matches his paleness and tiring; worth telling the nurse."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/007618.htm",
+      "title": "Anemia caused by low iron - infants and toddlers",
+      "source": "MedlinePlus",
+      "section": "Treatment > Diet and iron",
+      "quote": "Eating healthy foods is the most important way to prevent and treat iron deficiency. Good sources of iron include:",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Followed by list: meats, dried beans, eggs, liver, molasses, oatmeal, peanut butter, raisins, spinach, kale and greens."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/007618.htm",
+      "title": "Anemia caused by low iron - infants and toddlers",
+      "source": "MedlinePlus",
+      "section": "Treatment > Iron supplements",
+      "quote": "Do not give your child iron supplements or vitamins with iron without checking with your child's provider. The provider will prescribe the right kind of supplement for your child. If your child takes too much iron, it can cause poisoning.",
+      "grade": 3,
+      "needs": [
+        "n7"
+      ],
+      "note": "No iron pills without a clinician; overdose poisons."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/007134.htm",
+      "title": "Anemia caused by low iron - children",
+      "source": "MedlinePlus",
+      "section": "Causes",
+      "quote": "Toddlers who drink too much cow's milk may also become anemic because too much cow's milk makes it difficult for the body to absorb iron.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Second statement of milk-anemia link."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/007134.htm",
+      "title": "Anemia caused by low iron - children",
+      "source": "MedlinePlus",
+      "section": "Treatment",
+      "quote": "Since children only absorb a small amount of the iron they eat, most children need to have 3 mg/kg to 6 mg/kg of iron per day, in 1 to 2 doses per day.",
+      "grade": 2,
+      "needs": [
+        "n7"
+      ],
+      "note": "Treatment doses are per kilogram of body weight, so need a weight and a clinician."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/002659.htm",
+      "title": "Iron overdose",
+      "source": "MedlinePlus",
+      "section": "Introduction",
+      "quote": "Iron overdose is particularly dangerous for children. A severe overdose can happen if a child eats adult multivitamins, such as prenatal vitamins.",
+      "grade": 3,
+      "needs": [
+        "n7"
+      ],
+      "note": "Adult iron tablets are dangerous to a toddler."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Iron_poisoning",
+      "title": "Iron poisoning",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Toxicity thresholds",
+      "quote": "Iron poisoning can occur when doses of 20 to 60 mg/kg or more of elemental iron is ingested with most cases reporting primarily gastrointestinal symptoms.",
+      "grade": 1,
+      "needs": [
+        "n7"
+      ],
+      "note": "Shows the margin between treatment dose (3-6 mg/kg/day) and poisoning dose is only several-fold."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/002422.htm",
+      "title": "Iron in diet",
+      "source": "MedlinePlus",
+      "section": "Food Sources",
+      "quote": "If you mix some lean meat, fish, or poultry with beans or dark leafy greens at a meal, you can improve absorption of vegetable sources of iron up to three times.",
+      "grade": 3,
+      "needs": [
+        "n6"
+      ],
+      "note": "Continues: vitamin C foods such as tomatoes help; cast-iron skillet adds iron; tea blocks it."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/002422.htm",
+      "title": "Iron in diet",
+      "source": "MedlinePlus",
+      "section": "Food Sources",
+      "quote": "Iron from vegetables, fruits, grains, and supplements is harder for the body to absorb. Plant sources include:",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Lists dried beans, collards, kale, whole grains; and above it eggs, red meat, poultry as best sources."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=171",
+      "title": "Where There Is No Doctor: Anemia",
+      "source": "Medical Library (zimgit)",
+      "section": "Special diets > Anemia > Treatment and prevention",
+      "quote": "Eat foods rich in iron. Meat, fish, and chicken are high in iron. Liver is especially high. Dark green leafy vegetables, beans, peas, and lentils also have some iron. It also helps to cook in iron pots",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Village-level iron foods and iron pots. Same section advises avoiding tea or coffee with meals."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=170",
+      "title": "Where There Is No Doctor: Anemia",
+      "source": "Medical Library (zimgit)",
+      "section": "Special diets > Anemia",
+      "quote": "In children anemia can come from not eating foods rich in iron. It can also come from not starting to give some foods in addition to breast milk, after the baby is 6 months old.",
+      "grade": 1,
+      "needs": [
+        "n5"
+      ],
+      "note": "Children's anemia from iron-poor diets; supports the milk-heavy diet concern."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=77",
+      "title": "Where There Is No Doctor: Signs of illness (skin and eye colour)",
+      "source": "Medical Library (zimgit)",
+      "section": "Look at the skin and eyes",
+      "quote": "Paleness, especially of the lips and inside the eyelids, is a sign of anemia (p. 124).",
+      "grade": 2,
+      "needs": [
+        "n4"
+      ],
+      "note": "Her pale lips and inner eyelids are a sign worth reporting to the nurse."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Iron-deficiency_anemia",
+      "title": "Iron-deficiency anemia",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Risk factors",
+      "quote": "For children, a high intake of cow's milk is associated with an increased risk of iron-deficiency anemia. Other risk factors (at least in toddlers) include low meat intake and low intake of iron-fortified products.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Milk, low meat intake: Eli's diet. Elsewhere in the article, more than 24 ounces (700 mL) of cow milk a day for ages 1 to 5 is listed as a risk."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Toddler_nutrition",
+      "title": "Toddler nutrition",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Milk",
+      "quote": "a toddler should typically transition from either breast feeding or bottle feeding to drinking from a cup at about the first birthday.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Cup rather than bottle at 18 months; also offer milk after the meal begins."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Toddler_nutrition",
+      "title": "Toddler nutrition",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Milk",
+      "quote": "Milk intake for toddlers can be reduced when protein from other sources is added to the diet. Paediatricians can offer advice if caregivers believe that the toddler may be drinking too much milk.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "How to cut back milk: replace with other protein foods."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000713.htm",
+      "title": "Feeding patterns and diet - children 6 months to 2 years",
+      "source": "MedlinePlus",
+      "section": "8 to 12 months",
+      "quote": "By age 1, most children are off the bottle. If your child still uses a bottle, it should contain water only.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Against nap and bedtime milk bottles at 18 months."
+    }
+  ],
+  "gaps": [
+    {
+      "need": "n2",
+      "note": "Nothing explicitly says not to throw cold water on a child's face, not to shake or slap, or what to do about folk remedies. MedlinePlus Breath-holding even suggests a cold cloth on the forehead during a spell (not harmful, not quoted). The nothing-in-mouth and safe-place advice comes from the generic seizure articles."
+    },
+    {
+      "need": "n3",
+      "note": "No toddler-specific lay-rescuer rule such as gasping counts as not breathing normally, or start CPR immediately without waiting. Where There Is No Doctor mouth-to-mouth text is outdated (finger sweeps, breath every 5 seconds) and was left out; the MedlinePlus child CPR article is the best available."
+    },
+    {
+      "need": "n4",
+      "note": "No library passage lists the full set of features pointing away from breath-holding (no trigger, sleep, exercise, long jerking, slow recovery, abnormal between spells, family sudden death). Only pieces: no postictal phase, fine between spells, ECG for long QT. Searched breath-holding, syncope, long QT, pediatric/febrile seizure."
+    },
+    {
+      "need": "n5",
+      "note": "Nothing says goat milk is low in iron or gives its iron content; raw goat milk safety for toddlers and heating it was not found for young children (only generic Raw milk article and brucellosis advice to boil). Exact 16 ounce a day figure not stated; only the 24 ounce threshold and a 1.5 to 2 cups guideline."
+    },
+    {
+      "need": "n6",
+      "note": "No library table of iron content of farm foods; only food lists."
+    }
+  ],
+  "searches": [
+    "text: breath-holding spell; breath holding; cyanotic breath-holding; pallid breath-holding; infant fainting crying",
+    "find: choking child; toddler; rescue breathing; convulsions",
+    "text: seizure first aid child; febrile seizure; child cpr; infant cpr; toddler choking",
+    "text: iron deficiency anemia children; toddler milk iron; iron rich foods; iron overdose children; iron poisoning; goat milk iron; raw milk children; cow's milk iron toddler anemia",
+    "text: cold water face breathing child; long QT syndrome; syncope children; sudden cardiac arrest children",
+    "rg whole pdf-text tree: breath.holding / holds his breath (no hits on toddlers)",
+    "rg whole pdf-text tree: child CPR/choking/rescue breath counts; goat milk / milk iron",
+    "rg Where There Is No Doctor (zimgit-medicine (11)): fits|convuls|faint|unconscious|anemia|pale|choking|goat",
+    "rg book-text for breath.holding: The Nervous Child (1910s, laryngismus stridulus; outdated mechanism, not cited), Handbook of anaesthetics (irrelevant)",
+    "ragkit docs: doctor, child, pediatric, nurs, baby, infant, nutrition, village, disabled, merck, first",
+    "ragkit grep/read: wikimed Breath-holding_spell, Reflex_asystolic_syncope, Toddler_nutrition, Iron-deficiency_anemia, Iron_poisoning, Long_QT_syndrome, Raw_milk; medlineplus 000967, 003200, 000012, 000049, 000051, 007618, 007134, 002659, 002422, 001973, 000713"
+  ]
+}

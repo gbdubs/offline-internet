@@ -1,0 +1,419 @@
+{
+  "id": "W-ADM-0013",
+  "case": "benchmarks/weeks/ADM/W-ADM-0013-kodiak-flood-record-without-adjuster.md",
+  "title": "Stop waiting for an adjuster: record seawater damage himself so the wet walls can come out",
+  "opening_message": "Hello, I am sorry to bother you with this. My house in Kodiak got the tsunami water downstairs three weeks ago, from the comet. My neighbor Ray told me not to touch anything until the insurance adjuster comes or they won't pay, so I have left everything how it was and I am sleeping upstairs. Nobody has come yet. Do you know how much longer they usually take to come out? I am sending a picture of my living room wall so you can see. Thank you very much and sorry for the long message.",
+  "needs": [
+    {"id": "n1", "question": "My neighbour says I must not touch or throw out anything until the insurance adjuster has seen it. Do I really have to keep waiting, and what may I do or throw out?", "weight": 3},
+    {"id": "n2", "question": "How do I tell my flood insurance company about the damage when I have no phone or internet, and how long do I have to send in the paperwork for my claim?", "weight": 3},
+    {"id": "n3", "question": "What should I write down, photograph and measure to prove what the flood damaged, and what do I list for each item?", "weight": 3},
+    {"id": "n4", "question": "The dark spots above the water line on my wall: is that mould, and how quickly do wet carpet and drywall go bad? How far up the wall does the damp reach?", "weight": 2},
+    {"id": "n5", "question": "I have COPD and the house smells musty. Is it safe for me to stay in the house or to do the cleanup and pulling out of wet walls myself?", "weight": 3},
+    {"id": "n6", "question": "I am coughing more and using my inhaler more. What should I do, and what signs mean I need emergency help right away?", "weight": 3},
+    {"id": "n7", "question": "The outlets and wiring downstairs sat in seawater. Is it safe to use them or to turn the power off at the panel myself?", "weight": 2}
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2026-01/ready-gov_flood-insurance-claims-checklist.pdf#page=1",
+      "title": "Flood Insurance Claims Checklist (FEMA NFIP, January 2026)",
+      "source": "Ready.gov",
+      "section": "Preparing Your Claim",
+      "quote": "Do not discard anything before your adjuster sees it, unless the damaged items present a health hazard or local law requires you to discard them.",
+      "grade": 3,
+      "needs": ["n1"],
+      "note": "The actual rule: keep damaged items for inspection unless they are a health hazard. Corrects the all-or-nothing version of Ray's warning."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2026-01/ready-gov_flood-insurance-claims-checklist.pdf#page=1",
+      "title": "Flood Insurance Claims Checklist (FEMA NFIP, January 2026)",
+      "source": "Ready.gov",
+      "section": "Preparing Your Claim > Safely begin cleanup",
+      "quote": "If disposal of flood-damaged items is necessary, keep samples of carpet or flooring, blinds, etc., to show your adjuster.",
+      "grade": 3,
+      "needs": ["n1", "n3"],
+      "note": "What to do for things that must go: keep a sample, so recording before disposal is possible."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2026-01/ready-gov_flood-insurance-claims-checklist.pdf#page=1",
+      "title": "Flood Insurance Claims Checklist (FEMA NFIP, January 2026)",
+      "source": "Ready.gov",
+      "section": "Preparing Your Claim > Safely begin cleanup",
+      "quote": "Separate damaged property from undamaged property, so that the adjuster can thoroughly inspect and evaluate the loss. Make every effort to protect undamaged property.",
+      "grade": 2,
+      "needs": ["n1"],
+      "note": "Cleanup and protecting the rest of the property is expected of the policyholder; he can start without waiting."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2026-01/ready-gov_flood-insurance-claims-checklist.pdf#page=1",
+      "title": "Flood Insurance Claims Checklist (FEMA NFIP, January 2026)",
+      "source": "Ready.gov",
+      "section": "Immediately After a Flood",
+      "quote": "Don't delay reporting your claim. Call your insurance agent or insurance provider as soon as possible. You should have your policy number, if available.",
+      "grade": 2,
+      "needs": ["n2"],
+      "note": "Report promptly and have the policy number. Assumes a phone; he must use mail. The library has nothing on written notice by mail."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2026-01/ready-gov_flood-insurance-claims-checklist.pdf#page=2",
+      "title": "Flood Insurance Claims Checklist (FEMA NFIP, January 2026)",
+      "source": "Ready.gov",
+      "section": "Finalizing the Claim & Receiving Payment",
+      "quote": "Submit all required documentation to support your claim to your insurance provider within 60 days of the flood, or within the timeframe your adjuster or insurance provider provides, to receive payment.",
+      "grade": 3,
+      "needs": ["n2"],
+      "note": "The 60-day deadline for documents."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2026-01/ready-gov_flood-insurance-claims-checklist.pdf#page=1",
+      "title": "Flood Insurance Claims Checklist (FEMA NFIP, January 2026)",
+      "source": "Ready.gov",
+      "section": "Preparing Your Claim",
+      "quote": "If you have building coverage and it is safe to do so, take photos and videos of all damage from multiple angles and distances:",
+      "grade": 3,
+      "needs": ["n3"],
+      "note": "Photo and video plan for the building, including floodwater lines inside, in the bullets that follow."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2026-01/ready-gov_flood-insurance-claims-checklist.pdf#page=1",
+      "title": "Flood Insurance Claims Checklist (FEMA NFIP, January 2026)",
+      "source": "Ready.gov",
+      "section": "Preparing Your Claim",
+      "quote": "Capture the exterior and interior of your flood-damaged structure, including signs of structural damage and floodwater lines inside and outside of your structure.",
+      "grade": 3,
+      "needs": ["n3"],
+      "note": "Says to photograph the floodwater line."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2026-01/ready-gov_flood-insurance-claims-checklist.pdf#page=2",
+      "title": "Flood Insurance Claims Checklist (FEMA NFIP, January 2026)",
+      "source": "Ready.gov",
+      "section": "If you have contents coverage",
+      "quote": "Create a list of damaged items, include descriptions, values, make, model and serial number, quantity, approximate age and replacement cost value.",
+      "grade": 3,
+      "needs": ["n3"],
+      "note": "What the item list contains; he can make it from memory."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2026-01/ready-gov_flood-insurance-claims-checklist.pdf#page=2",
+      "title": "Flood Insurance Claims Checklist (FEMA NFIP, January 2026)",
+      "source": "Ready.gov",
+      "section": "Working With Your Adjuster",
+      "quote": "Give the adjuster your documentation of the loss, including pictures, videos and other supporting information.",
+      "grade": 1,
+      "needs": ["n3"],
+      "note": "Photos and videos are handed to the adjuster as the record of loss."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2021-11/are-you-ready-guide.pdf#page=32",
+      "title": "Are You Ready? An In-depth Guide to Citizen Preparedness",
+      "source": "Ready.gov",
+      "section": "File an Insurance Claim > Document the Damage and Protect Your Property",
+      "quote": "Take photographs of all the damaged property, including discarded objects, structural damage, and standing floodwater levels. In addition, make a list of damaged or lost items and include their date of purchase, value, and receipts, if you have that information.",
+      "grade": 3,
+      "needs": ["n3"],
+      "note": "Photograph discarded objects too; list with purchase date and value."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2021-11/are-you-ready-guide.pdf#page=32",
+      "title": "Are You Ready? An In-depth Guide to Citizen Preparedness",
+      "source": "Ready.gov",
+      "section": "File an Insurance Claim > Work with Your Adjuster and Complete A Proof of Loss",
+      "quote": "Your adjuster will assist you in preparing a Proof of Loss, which is your sworn statement of the amount you are claiming including necessary supporting documentation.",
+      "grade": 2,
+      "needs": ["n2"],
+      "note": "Explains in plain words what a proof of loss is."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2021-11/are-you-ready-guide.pdf#page=32",
+      "title": "Are You Ready? An In-depth Guide to Citizen Preparedness",
+      "source": "Ready.gov",
+      "section": "File an Insurance Claim > Get in Contact with Your Insurance Company",
+      "quote": "After experiencing a flood, contact your agent or insurance company to file a claim. Make sure you have the necessary information handy, including your policy number",
+      "grade": 1,
+      "needs": ["n2"],
+      "note": "Start the claim with the policy number to hand; phone assumed."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2020-03/homeowners-does-not-cover-flooding.pdf#page=1",
+      "title": "Most homeowners insurance does not cover flooding (FEMA flyer)",
+      "source": "Ready.gov",
+      "section": "page 1",
+      "quote": "Most homeowners insurance does not cover flooding.",
+      "grade": 2,
+      "needs": ["n2"],
+      "note": "Explains why the notice must go to the flood (NFIP) insurer, not only the homeowner's insurer."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2020-03/homeowners-does-not-cover-flooding.pdf#page=2",
+      "title": "Most homeowners insurance does not cover flooding (FEMA flyer)",
+      "source": "Ready.gov",
+      "section": "Why You Need Flood Insurance",
+      "quote": "Only flood insurance reimburses you for flood damage, providing the necessary funds for recovery",
+      "grade": 1,
+      "needs": ["n2"],
+      "note": "The flood policy, not the homeowner's, pays for this damage."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/tsunamis",
+      "title": "Tsunamis",
+      "source": "Ready.gov",
+      "section": "After a tsunami",
+      "quote": "Document property damage with photographs. Conduct an inventory and contact your insurance company for assistance.",
+      "grade": 1,
+      "needs": ["n3", "n2"],
+      "note": "Tsunami-specific confirmation of photos, inventory and contacting the insurer."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/164157/time-frame-for-dealing-with-flooded-carpet",
+      "title": "Time Frame For Dealing With Flooded Carpet",
+      "source": "Home Improvement Q&A",
+      "section": "Answer (second answer, timeline)",
+      "quote": "they gave a guideline of 48 to 72 hours (leaning toward the 48) after which the carpet would be assumed to be unrecoverable.",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Wet carpet is past saving after about two to three days; his is three weeks. Also notes water wicks from carpet to baseboards and lower drywall."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/164157/time-frame-for-dealing-with-flooded-carpet",
+      "title": "Time Frame For Dealing With Flooded Carpet",
+      "source": "Home Improvement Q&A",
+      "section": "Answer (second answer, mould dangers)",
+      "quote": "In this situation, with wet wall to wall carpet, the water will eventually wick over the entire surface area of the carpet and make contact with the baseboards. These can also host mold and mildew.",
+      "grade": 1,
+      "needs": ["n4"],
+      "note": "Baseboards, lower drywall and insulation can host mould as damp spreads."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/311912/how-much-drywall-to-remove",
+      "title": "How much drywall to remove?",
+      "source": "Home Improvement Q&A",
+      "section": "Comment on the question",
+      "quote": "Note that water will often creep up the back side (hidden) of drywall more than the front (visible) side.",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Damp reaches above the visible line, so cut above what shows. The same page's answers (cut 2 ft, only as much as clears the damage) are for a shallow clean-water case and are not cited."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Indoor_mold",
+      "title": "Indoor mold",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Conditions for growth",
+      "quote": "mold growth typically begins from 24 hours to 10 days after the provision of growing conditions.",
+      "grade": 1,
+      "needs": ["n4"],
+      "note": "Mould starts within days of wetting."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Indoor_mold",
+      "title": "Indoor mold",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Conditions for growth",
+      "quote": "Common cellulose-based building materials, such as plywood, drywall, furring strips, finish carpentry, cabinetry, wood framing, composite wood flooring, carpets, and carpet padding provide food for mold.",
+      "grade": 1,
+      "needs": ["n4"],
+      "note": "Drywall, carpet and pad are the materials that feed mould."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Indoor_mold",
+      "title": "Indoor mold",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Detection and remediation",
+      "quote": "Killing mold with a biocide is insufficient, since chemical substances and proteins causing reactions in humans remain in dead mold.",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Why wiping or bleaching the spotted wall is not enough; contaminated material has to be removed."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Indoor_mold",
+      "title": "Indoor mold",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Detection",
+      "quote": "Mold is detectable by smell and signs of water damage on walls or ceiling and can grow in places invisible to the human eye, posing a significant health hazard when exposed for a prolonged time. It may be found behind wallpaper or paneling, on the inside of dropped ceilings, the back of drywall",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Musty smell is a sign; growth hides behind and inside the wall."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Mold_and_human_health",
+      "title": "Mold and human health",
+      "source": "WikiMed medical encyclopedia (with images)",
+      "section": "Flooding",
+      "quote": "Following hurricanes, homes with greater flood damage, especially those with more than 3 feet (0.91 m) of indoor flooding, demonstrated far higher levels of mold growth compared with homes with little or no flooding.",
+      "grade": 1,
+      "needs": ["n4"],
+      "note": "His roughly 3 ft of water is in the high-mould range."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/floods",
+      "title": "Floods",
+      "source": "Ready.gov",
+      "section": "After a Flood",
+      "quote": "People with asthma and other lung conditions and/or immune suppression should not enter buildings with indoor water leaks or mold growth that can be seen or smelled. Children should not take part in disaster cleanup work.",
+      "grade": 3,
+      "needs": ["n5"],
+      "note": "Directly answers: lung disease means stay out of the mouldy building; also rules out Tyler (17) doing cleanup."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/floods",
+      "title": "Floods",
+      "source": "Ready.gov",
+      "section": "After a Flood",
+      "quote": "Wear heavy work gloves, protective clothing and boots during cleanup and use appropriate face coverings or masks if cleaning mold or other debris.",
+      "grade": 1,
+      "needs": ["n5"],
+      "note": "Protective gear for the healthy helper; paired with the preceding line that lung patients stay out."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Disaster_restoration",
+      "title": "Disaster restoration",
+      "source": "WikiMed medical encyclopedia (with images)",
+      "section": "Mold remediation",
+      "quote": "those with preexisting respiratory conditions such as asthma or COPD should take extra precautions to avoid mold exposure.",
+      "grade": 2,
+      "needs": ["n5"],
+      "note": "Names COPD; weaker than the Ready.gov wording."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Indoor_mold",
+      "title": "Indoor mold",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Health effects",
+      "quote": "Immunocompromised people and those with chronic lung illnesses, such as obstructive lung disease, are at higher risk for mold allergies and may get serious infections in their lungs when they are exposed to mold.",
+      "grade": 2,
+      "needs": ["n5", "n6"],
+      "note": "Why his cough may be linked to the mould and why he should avoid it."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Mold_and_human_health",
+      "title": "Mold and human health",
+      "source": "WikiMed medical encyclopedia (with images)",
+      "section": "Health effects",
+      "quote": "People at higher risk for mold allergies are people with chronic lung illnesses and weak immune systems, which can often result in more severe reactions when exposed to mold.",
+      "grade": 1,
+      "needs": ["n5"],
+      "note": "Supports staying out of the mouldy rooms."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000698.htm",
+      "title": "COPD flare-ups",
+      "source": "MedlinePlus",
+      "section": "When to Call the Doctor",
+      "quote": "You feel sleepy or confused - You have a fever - You are coughing up dark mucus - Your lips, fingertips, or the skin around your fingernails is blue - You have chest pain or discomfort - You cannot speak in full sentences",
+      "grade": 3,
+      "needs": ["n6"],
+      "note": "Danger signs: confusion, blue lips or fingertips, cannot speak in full sentences. Note the source says contact provider or hospital, not specifically 'emergency'."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000698.htm",
+      "title": "COPD flare-ups",
+      "source": "MedlinePlus",
+      "section": "What to Do at the First Sign of a Flare-up",
+      "quote": "If your symptoms do not get better within 48 hours, or your symptoms keep getting worse, contact your provider or go to the hospital.",
+      "grade": 3,
+      "needs": ["n6"],
+      "note": "His cough has worsened for a week, so this says get seen now."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000698.htm",
+      "title": "COPD flare-ups",
+      "source": "MedlinePlus",
+      "section": "What to Do at the First Sign of a Flare-up",
+      "quote": "Take medicines as directed if your provider prescribes them. These may include quick-relief inhalers, steroids or antibiotics you take by mouth",
+      "grade": 1,
+      "needs": ["n6"],
+      "note": "Use the prescribed inhaler during a flare-up; pursed-lip breathing follows."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000698.htm",
+      "title": "COPD flare-ups",
+      "source": "MedlinePlus",
+      "section": "A COPD flare-up",
+      "quote": "Chronic obstructive pulmonary disease (COPD) symptoms can worsen rapidly. You may find it hard to breathe. You may cough or wheeze more or produce more phlegm.",
+      "grade": 2,
+      "needs": ["n6"],
+      "note": "Tells him that more cough and wheeze with more inhaler use is a flare-up."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/floods",
+      "title": "Floods",
+      "source": "Ready.gov",
+      "section": "After a Flood",
+      "quote": "Be aware of the risk of electrocution. Do not touch electrical equipment if it is wet or if you are standing in water. Turn off the electricity to prevent electric shock if it is safe to do so.",
+      "grade": 2,
+      "needs": ["n7"],
+      "note": "Switch off only if safe; do not touch wet equipment."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2021-11/are-you-ready-guide.pdf#page=31",
+      "title": "Are You Ready? An In-depth Guide to Citizen Preparedness",
+      "source": "Ready.gov",
+      "section": "Sparks, Broken, Or Frayed Wires",
+      "quote": "Do not check the electrical system if you are wet, standing in water, or unsure of your safety. If possible, turn off the electricity at the main fuse box or circuit breaker.",
+      "grade": 3,
+      "needs": ["n7"],
+      "note": "Main breaker only from dry footing; do not go to the panel through water."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2021-11/are-you-ready-guide.pdf#page=31",
+      "title": "Are You Ready? An In-depth Guide to Citizen Preparedness",
+      "source": "Ready.gov",
+      "section": "Appliances",
+      "quote": "Have the electrical system checked by an electrician before turning the power back on.",
+      "grade": 2,
+      "needs": ["n7"],
+      "note": "Wet wiring needs checking before use."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/319929/home-wiring-that-has-been-flooded-with-salt-water",
+      "title": "Home wiring that has been flooded with salt water",
+      "source": "Home Improvement Q&A",
+      "section": "Answer",
+      "quote": "Those minerals/salts can be conductive, so parts that are suppose to be electrically insulated might not be now. Salts can also corrode metal parts causing excess resistance.",
+      "grade": 2,
+      "needs": ["n7"],
+      "note": "Seawater-specific hazard: salt residue, corrosion, fire risk. (Question text says his own seawater-wired outlets worked; only the answer is cited.)"
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/319929/home-wiring-that-has-been-flooded-with-salt-water",
+      "title": "Home wiring that has been flooded with salt water",
+      "source": "Home Improvement Q&A",
+      "section": "Answer",
+      "quote": "For safety, it is usually considered better to replace than testing to make sure everything is still safe.",
+      "grade": 2,
+      "needs": ["n7"],
+      "note": "Replace salt-soaked outlets rather than reuse."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/161227/can-gfci-outlets-be-cleaned-after-flooding",
+      "title": "Can GFCI outlets be cleaned after flooding?",
+      "source": "Home Improvement Q&A",
+      "section": "Comment",
+      "quote": "You should probably replace all the outlets that were underwater, whether or not they are working now.",
+      "grade": 1,
+      "needs": ["n7"],
+      "note": "Outlets that were underwater should be replaced even if they still work."
+    }
+  ],
+  "gaps": [
+    {"need": "n1", "note": "No passage states the policy duty to protect the property from further damage or that avoidable extra mould damage may be excluded; nothing on Ray's cousin's story. Only the Ready.gov claims checklist covers the keep-unless-hazard rule. The FEMA flood hazard info sheet says 'hire a qualified flood adjuster' before cleaning up, which is misleading for this person and was left out."},
+    {"need": "n2", "note": "Nothing says to give written notice by mail or what such a notice contains, nor that a proof of loss is signed and sworn within 60 days of loss (the 60 days appears only as 'submit documentation'). All sources assume a phone. The NFIP Claims Handbook and the policy text are not installed."},
+    {"need": "n3", "note": "No passage on measuring the water mark from the floor with a tape, or on a witness or helper doing the recording; nothing that a healthy helper should do in-house photos because he cannot."},
+    {"need": "n4", "note": "No EPA or FEMA 'Repairing Your Flooded Home' text: nothing saying wet drywall, carpet and insulation should be removed if wet over 48 hours, nor the 'lower four feet' or 'cut above the visible line' rule for flood depth. Whether speckled spots are mould rather than salt or dirt is not covered (Is this mold or not? Q&A not useful for this). Wicking is only in a comment and a carpet answer."},
+    {"need": "n5", "note": "No passage says an N95 does not make cleanup safe for a COPD patient, or that heavy tear-out needs a half- or full-face respirator. CDC mould-cleanup pages are not installed."},
+    {"need": "n6", "note": "MedlinePlus lists danger signs but with 'contact your provider or go to the hospital'; no NHLBI-style explicit emergency list. WikiMed COPD article not mined for this beyond title search."},
+    {"need": "n7", "note": "No source about who may switch off the main or a procedure for a dry panel beyond the Ready.gov lines; nothing on salt water residue from a CDC or ESFI source."}
+  ],
+  "searches": [
+    "text: flood insurance proof of loss; flooded home cleanup; mold cleanup after flood; photograph damage insurance claim; flooded electrical outlets; COPD mold; drywall flood remove; inventory damaged property",
+    "text -in ready-gov: mold after flood cleanup; mold lung disease stay out; flooded home electrical; wet drywall remove flood; tsunami flood insurance; tsunami recovery return home",
+    "text -in qa-home: flood damaged drywall how high cut; drywall flooded water wicks above waterline; flood damaged electrical outlets replace; flood insulation wet wall cavity; mold wall flood remove drywall respirator; saltwater flood damage house cleanup",
+    "text -in wikimed-maxi: COPD exacerbation when to call 911; -in appropedia/wikimed-maxi/medlineplus/survival: mold flooded house; flood recovery return home cleanup; mildew flood wet; N95 does not protect mold",
+    "find: Mold; Flood cleanup; COPD; Flood insurance; Water damage; Mold and human health; Disaster restoration; Respirator",
+    "docs: flood; mold; insur; disaster",
+    "rg pdf-text: proof of loss; adjuster; mold; mould; drywall|wallboard|sheetrock|gypsum; COPD|chronic obstructive; submerged|inundated|water-damaged; wick; flooded home|flood-damaged|flood damage|after a flood|floodwater; insurance claim|insurer|adjuster; tsunami",
+    "rg pdf-text are-you-ready-guide: mold|mildew|electrical|breaker|photograph|inventory|respirator|N95",
+    "grep: ready.gov/floods, ready.gov/tsunamis, MedlinePlus molds.html, 000698.htm, Indoor_mold, National_Flood_Insurance_Program, Mold_and_human_health, Disaster_restoration, Water_damage, COPD (WikiMed), flood info sheet, tsunami info sheet",
+    "read: DIY SE how-much-drywall-to-remove, home-wiring-flooded-with-salt-water, can-gfci-outlets-be-cleaned-after-flooding, time-frame-for-dealing-with-flooded-carpet",
+    "rg book-text: flood (558 hits, judged not relevant to modern insurance, mould or COPD advice; not mined)"
+  ]
+}

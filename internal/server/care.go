@@ -480,6 +480,7 @@ func (s *Server) afterContentChange() {
 	s.quickCheck()
 	s.Kiwix.Sync()
 	s.Find.Kick()
+	s.Passages.Kick()
 }
 
 // --- eject and restart ---

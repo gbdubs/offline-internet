@@ -1,0 +1,725 @@
+{
+  "id": "D-TRM-0012",
+  "case": "benchmarks/days/TRM/D-TRM-0012-overheated-husband-chokes-on-water-no-thickener.md",
+  "title": "Drowsy, overheated husband who chokes on water: stop fluids, cool him, get him in",
+  "opening_message": "my husband has parkinsons, no power since monday and its about 95 in the house. hes red in the face and sweaty and real sleepy today. he chokes on regular water. the speech therapist gave us a powder to make his drinks thick but the can is empty and the drug store is closed. ive been giving him water with one of his medicine syringes a little squirt at a time so he dont dry out. what can I use insted of the powder?? I have jello and some popsicles but they melted when the freezer quit",
+  "needs": [
+    {
+      "id": "n1",
+      "question": "He is red in the face, sweaty and much sleepier than usual in a 95 degree house. Could this be heatstroke even though he is still sweating, and does he need the hospital now?",
+      "weight": 3
+    },
+    {
+      "id": "n2",
+      "question": "Is it safe to keep squirting water into his mouth with the syringe, or give him anything to drink or eat, when he is this sleepy and already chokes on water?",
+      "weight": 3
+    },
+    {
+      "id": "n3",
+      "question": "How do I cool him down fast when I have no ice and no power, and keep cooling him while I drive him in?",
+      "weight": 3
+    },
+    {
+      "id": "n4",
+      "question": "What can I use instead of his thickening powder, and are Jell-O, popsicles or things from the pantry safe for him?",
+      "weight": 2
+    },
+    {
+      "id": "n5",
+      "question": "How should I lay or sit him, and what do I do if he chokes or his breathing starts to sound gurgly?",
+      "weight": 3
+    },
+    {
+      "id": "n6",
+      "question": "Should I give him Tylenol or aspirin to bring the heat down?",
+      "weight": 2
+    },
+    {
+      "id": "n7",
+      "question": "I can take his temperature under his arm. Will that tell me whether he is in trouble, and should I wait for the number?",
+      "weight": 1
+    }
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Heat_stroke",
+      "title": "Heat stroke",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Diagnosis",
+      "quote": "In others with heatstroke, the core body temperature is not always above 40 degrees Celsius. Therefore, heat stroke is more accurately diagnosed based on a constellation of symptoms rather than just a specific temperature threshold.",
+      "grade": 2,
+      "needs": [
+        "n1",
+        "n7"
+      ],
+      "note": "Heatstroke is judged by symptoms, not one temperature number; the reading should not decide whether to act."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Heat_stroke",
+      "title": "Heat stroke",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Causes",
+      "quote": "Substances that inhibit cooling and cause dehydration such as alcohol, stimulants, medications, and age-related physiological changes predispose to so-called \"classic\" or non-exertional heat stroke (NEHS), most often in elderly and infirm individuals in summer situations with insufficient ventilation.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "An elderly, infirm man in a poorly ventilated hot house is the classic heatstroke patient."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Heat_stroke",
+      "title": "Heat stroke",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Signs and symptoms",
+      "quote": "Early symptoms of heat stroke include behavioral changes, confusion, delirium, dizziness, weakness, agitation, combativeness, slurred speech, nausea, and vomiting.",
+      "grade": 1,
+      "needs": [
+        "n1"
+      ],
+      "note": "Lists early mental-status changes; sleepiness is not named but this is the nearest warning list."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Heat_stroke",
+      "title": "Heat stroke",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Management",
+      "quote": "In the field, the person should be moved to a cool area, such as indoors or to a shaded area. Clothing should be removed to promote heat loss through passive cooling.",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "Clothing off as the first step of cooling."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Heat_stroke",
+      "title": "Heat stroke",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Management",
+      "quote": "Evaporative and convective cooling by a combination of cool water spray or cold compresses with constant air flow over the body, such as with a fan or air-conditioning unit, is also an effective alternative.",
+      "grade": 3,
+      "needs": [
+        "n3"
+      ],
+      "note": "Spray bottle plus fan or air conditioning works without ice."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Heat_stroke",
+      "title": "Heat stroke",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Management",
+      "quote": "Antipyretics such as aspirin and acetaminophen are also not recommended as a means to lower body temperature in the treatment of heat stroke and their use may lead to worsening liver damage.",
+      "grade": 3,
+      "needs": [
+        "n6"
+      ],
+      "note": "Says no to fever pills for heatstroke."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Heat_stroke",
+      "title": "Heat stroke",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Diagnosis",
+      "quote": "A core body temperature (such as a rectal temperature) is the preferred method for monitoring body temperature in the diagnosis and management of heat stroke as it is more accurate than peripheral body temperatures (such as an oral or axillary temperatures).",
+      "grade": 2,
+      "needs": [
+        "n7"
+      ],
+      "note": "Armpit readings are less accurate than core temperature."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Heat_stroke",
+      "title": "Heat stroke",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Prognosis",
+      "quote": "In elderly people who experience classic heat stroke the mortality exceeds 50%.",
+      "grade": 1,
+      "needs": [
+        "n1"
+      ],
+      "note": "Shows why waiting is dangerous for an old man."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Hyperthermia",
+      "title": "Hyperthermia",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Treatment",
+      "quote": "When methods such as immersion are impractical, misting the body with water and using a fan have also been shown to be effective.",
+      "grade": 3,
+      "needs": [
+        "n3"
+      ],
+      "note": "Mist and fan when a tub is not workable (she cannot lift him)."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Hyperthermia",
+      "title": "Hyperthermia",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Treatment",
+      "quote": "When the body temperature reaches about 40 °C (104 °F), or if the affected person is unconscious or showing signs of confusion, hyperthermia is considered a medical emergency that requires treatment in a proper medical facility.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Confusion or reduced alertness makes it a facility-level emergency."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Hyperthermia",
+      "title": "Hyperthermia",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Treatment",
+      "quote": "Antipyretics (e.g., acetaminophen, aspirin, other nonsteroidal anti-inflammatory drugs) have no role in the treatment of heatstroke because antipyretics interrupt the change in the hypothalamic set point caused by pyrogens",
+      "grade": 3,
+      "needs": [
+        "n6"
+      ],
+      "note": "Explains why fever pills do not work for heatstroke."
+    },
+    {
+      "link": "/kiwix/content/wwwnc.cdc.gov_en_all_2024-11/wwwnc.cdc.gov/travel/yellowbook/2024/environmental-hazards-risks/extremes-of-temperature",
+      "title": "Extremes of Temperature",
+      "source": "CDC Travelers' Health",
+      "section": "Heat stroke",
+      "quote": "Heat stroke is a medical emergency requiring aggressive cooling measures and hospitalization for support. Heat stroke is the only form of heat-related illness in which the mechanisms for thermal homeostasis have failed",
+      "grade": 3,
+      "needs": [
+        "n1"
+      ],
+      "note": "States it is an emergency needing cooling and hospital care."
+    },
+    {
+      "link": "/kiwix/content/wwwnc.cdc.gov_en_all_2024-11/wwwnc.cdc.gov/travel/yellowbook/2024/environmental-hazards-risks/extremes-of-temperature",
+      "title": "Extremes of Temperature",
+      "source": "CDC Travelers' Health",
+      "section": "Heat stroke",
+      "quote": "gradual or nonexertional (referred to sometimes as classic or epidemic) heat stroke occurs in chronically ill people experiencing passive exposure to heat over several days. Sufferers of nonexertional heat stroke might not perspire.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Matches the days-long heat exposure of a chronically ill person."
+    },
+    {
+      "link": "/kiwix/content/wwwnc.cdc.gov_en_all_2024-11/wwwnc.cdc.gov/travel/yellowbook/2024/environmental-hazards-risks/extremes-of-temperature",
+      "title": "Extremes of Temperature",
+      "source": "CDC Travelers' Health",
+      "section": "Box 4-06 Heat stroke management",
+      "quote": "Use evaporative cooling: remove excess clothing to maximize skin exposure, spray tepid water on the skin, and maintain air movement over the body by fanning. Alternatively, place cool or cold wet towels over the body and fan to promote evaporation.",
+      "grade": 3,
+      "needs": [
+        "n3"
+      ],
+      "note": "Step-by-step cooling with spray, wet towels and fanning."
+    },
+    {
+      "link": "/kiwix/content/wwwnc.cdc.gov_en_all_2024-11/wwwnc.cdc.gov/travel/yellowbook/2024/environmental-hazards-risks/extremes-of-temperature",
+      "title": "Extremes of Temperature",
+      "source": "CDC Travelers' Health",
+      "section": "Heat stroke",
+      "quote": "Heat stroke is life threatening, and many complications occur in the first 24–48 hours, including liver or kidney damage and abnormal bleeding. Most victims have significant dehydration, and many require hospital intensive care management to replace fluid losses.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Why hospital care is needed rather than home fluids."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000056.htm",
+      "title": "Heat emergencies",
+      "source": "MedlinePlus",
+      "section": "First Aid",
+      "quote": "Apply cool, wet cloths (or cool water directly) to the person's skin and use a fan to lower body temperature. Place cold compresses on the person's neck, groin, and armpits.",
+      "grade": 3,
+      "needs": [
+        "n3"
+      ],
+      "note": "Plain-language cooling instruction."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000056.htm",
+      "title": "Heat emergencies",
+      "source": "MedlinePlus",
+      "section": "DO NOT",
+      "quote": "Do not give the person medicines that are used to treat fever (such as aspirin or acetaminophen). They will not help, and they may be harmful.",
+      "grade": 3,
+      "needs": [
+        "n6"
+      ],
+      "note": "Plain-language no to fever medicine."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000056.htm",
+      "title": "Heat emergencies",
+      "source": "MedlinePlus",
+      "section": "DO NOT",
+      "quote": "Do not give the person anything by mouth (not even salted drinks) if the person is vomiting or unconscious.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Nothing by mouth when alertness is lost; does not itself cover merely drowsy."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000056.htm",
+      "title": "Heat emergencies",
+      "source": "MedlinePlus",
+      "section": "When to Contact a Medical Professional",
+      "quote": "There is any other change in the person's alertness (for example, confusion or seizures).",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "A change in alertness is a trigger for emergency help."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/heat",
+      "title": "Extreme Heat",
+      "source": "Ready.gov",
+      "section": "Heat stroke",
+      "quote": "If you suspect heat stroke, call 9-1-1 or take the person to a hospital immediately. If possible, move the person suffering from heat stroke into a cool, shaded area. Remove any outer clothing.",
+      "grade": 2,
+      "needs": [
+        "n1",
+        "n3"
+      ],
+      "note": "Suspect it, go to the hospital at once; offers driving in when 911 is not possible."
+    },
+    {
+      "link": "/files/docs/medical/ATP 4-02.11 First Aid.pdf#page=189",
+      "title": "ATP 4-02.11 First Aid",
+      "source": "Field medicine manuals (PDF)",
+      "section": "Heat stroke",
+      "quote": "Heat stroke is a severe and potentially life-threatening illness characterized by a rapid increase in body temperature. It occurs when the body's cooling mechanisms fail to regulate internal heat",
+      "grade": 1,
+      "needs": [
+        "n1"
+      ],
+      "note": "Heatstroke is a medical emergency requiring immediate intervention."
+    },
+    {
+      "link": "/files/docs/medical/ATP 4-02.11 First Aid.pdf#page=190",
+      "title": "ATP 4-02.11 First Aid",
+      "source": "Field medicine manuals (PDF)",
+      "section": "Heat stroke first aid",
+      "quote": "Cool the person rapidly: Reduce their body temperature as quickly as possible.",
+      "grade": 1,
+      "needs": [
+        "n3"
+      ],
+      "note": "Follows with fanning while misting with cool water; see next entry."
+    },
+    {
+      "link": "/files/docs/medical/ATP 4-02.11 First Aid.pdf#page=190",
+      "title": "ATP 4-02.11 First Aid",
+      "source": "Field medicine manuals (PDF)",
+      "section": "Heat stroke first aid",
+      "quote": "Fan the person while misting them with cool water to enhance cooling.",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "Mist and fan."
+    },
+    {
+      "link": "/files/docs/medical/ATP 4-02.11 First Aid.pdf#page=190",
+      "title": "ATP 4-02.11 First Aid",
+      "source": "Field medicine manuals (PDF)",
+      "section": "Heat stroke first aid",
+      "quote": "The same person should observe the Service member during cooling and evacuation to spot symptom changes.",
+      "grade": 2,
+      "needs": [
+        "n3",
+        "n5"
+      ],
+      "note": "Someone should watch him continuously while cooling on the way to care."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (3).pdf#page=114",
+      "title": "First Aid (FM 4-25.11)",
+      "source": "Medical Library (zimgit)",
+      "section": "Heatstroke first aid measures",
+      "quote": "Start cooling casualty immediately. Continue cooling while awaiting transportation and during transport to an MTF.",
+      "grade": 3,
+      "needs": [
+        "n3",
+        "n1"
+      ],
+      "note": "Cool at once and keep cooling during transport."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (3).pdf#page=114",
+      "title": "First Aid (FM 4-25.11)",
+      "source": "Medical Library (zimgit)",
+      "section": "Heatstroke first aid measures",
+      "quote": "Do not interrupt the cooling process or lifesaving measures to seek help; if someone else is present send them for help.",
+      "grade": 2,
+      "needs": [
+        "n3",
+        "n1"
+      ],
+      "note": "Do not stop cooling to go for help; send the helper."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (3).pdf#page=125",
+      "title": "First Aid (FM 4-25.11)",
+      "source": "Medical Library (zimgit)",
+      "section": "Hypothermia first aid",
+      "quote": "DO NOT force liquids on an unconscious or semiconscious casualty because he may choke.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Stated in a cold-injury section but applies to any semiconscious person: liquids may cause choking."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=128",
+      "title": "Where There Is No Doctor",
+      "source": "Medical Library (zimgit)",
+      "section": "Heat Stroke",
+      "quote": "The body temperature must be lowered immediately. Put the person in the shade. Soak him with cold water (ice water if possible) and fan him. Continue until the fever drops. Seek medical help.",
+      "grade": 2,
+      "needs": [
+        "n3",
+        "n1"
+      ],
+      "note": "Soak and fan. Its sign list (dry skin) conflicts with a man who is still sweating, so it should not be used to rule heatstroke out."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=125",
+      "title": "Where There Is No Doctor",
+      "source": "Medical Library (zimgit)",
+      "section": "Unconscious person",
+      "quote": "Never give anything by mouth to a person who is unconscious.",
+      "grade": 1,
+      "needs": [
+        "n2"
+      ],
+      "note": "Unconscious only; he is drowsy, so this is supporting."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=124",
+      "title": "Where There Is No Doctor",
+      "source": "Medical Library (zimgit)",
+      "section": "Unconscious person",
+      "quote": "Lay him on his side with his head low. If he has vomited, clear his mouth immediately.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Side position for a person who is not alert."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (12).pdf#page=51",
+      "title": "Wilderness Medicine Course",
+      "source": "Medical Library (zimgit)",
+      "section": "Heatstroke",
+      "quote": "Treat for Heatstroke whenever you suspect it and always suspect it in the heat.",
+      "grade": 2,
+      "needs": [
+        "n1",
+        "n7"
+      ],
+      "note": "Start treatment on suspicion; do not wait for a confirming temperature."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (12).pdf#page=52",
+      "title": "Wilderness Medicine Course",
+      "source": "Medical Library (zimgit)",
+      "section": "Heatstroke emergency treatment",
+      "quote": "Pouring or hosing cool water over victim and fanning.",
+      "grade": 1,
+      "needs": [
+        "n3"
+      ],
+      "note": "Also lists maintaining ABCs and transporting; short but usable."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (12).pdf#page=52",
+      "title": "Wilderness Medicine Course",
+      "source": "Medical Library (zimgit)",
+      "section": "Heatstroke emergency treatment",
+      "quote": "Control seizures with valium. (F) Transport STAT. Cool enroute.",
+      "grade": 2,
+      "needs": [
+        "n1",
+        "n3"
+      ],
+      "note": "Go now and keep cooling on the way."
+    },
+    {
+      "link": "/files/docs/medical/The Ship's Medicine Chest and Medical Aid at Sea.pdf#page=50",
+      "title": "The Ship's Medicine Chest and Medical Aid at Sea",
+      "source": "Field medicine manuals (PDF)",
+      "section": "Heat Stroke",
+      "quote": "Heat stroke victims must be transported to medical facilities as quickly as possible. However, while the transport process is being arranged and carried out, the victim must be carefully cooled",
+      "grade": 3,
+      "needs": [
+        "n1",
+        "n3"
+      ],
+      "note": "Transport quickly and cool during the trip."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Aspiration_pneumonia",
+      "title": "Aspiration pneumonia",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Risk factors",
+      "quote": "Changes in levels of consciousness affect the swallow mechanism by both disabling the body's natural protective measures against aspiration as well as possibly causing nausea and vomiting.",
+      "grade": 3,
+      "needs": [
+        "n2"
+      ],
+      "note": "Being drowsy switches off the airway protection, so liquids can go into the lungs."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Aspiration_pneumonia",
+      "title": "Aspiration pneumonia",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Parkinson's disease",
+      "quote": "Aspiration pneumonia was the most common reason for the emergency admission of patients with Parkinson's Disease whose disease duration was >5 years and pneumonia was one of the main causes of death.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Concrete risk for a man with nine years of Parkinson's."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Aspiration_pneumonia",
+      "title": "Aspiration pneumonia",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Prevention",
+      "quote": "Dysphagia clinicians often recommend alteration of dietary regimens, altered head positioning, or removal of all oral intake.",
+      "grade": 1,
+      "needs": [
+        "n2"
+      ],
+      "note": "Removing all oral intake is a recognized option when swallowing is unsafe."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Pulmonary_aspiration",
+      "title": "Pulmonary aspiration",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Pathophysiology",
+      "quote": "Significant aspiration can only occur if the protective reflexes are absent or severely diminished (in neurological disease, coma, drug overdose, sedation or general anesthesia).",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Neurological disease plus reduced alertness removes protection."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Pulmonary_aspiration",
+      "title": "Pulmonary aspiration",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Prevention",
+      "quote": "A simpler intervention that can be implemented is to lay the patient on their side in the recovery position (as taught in first aid and CPR classes), so that any vomitus produced by the patient will drain out their mouth instead of back down their pharynx.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Side-lying position keeps fluid from going into the lungs."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Pulmonary_aspiration",
+      "title": "Pulmonary aspiration",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Prevention",
+      "quote": "pharyngeal residue is more common with very thickened fluids: this may subsequently be aspirated and lead to a more severe pneumonia.",
+      "grade": 1,
+      "needs": [
+        "n4"
+      ],
+      "note": "Thickening is not a guarantee of a safe swallow."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Dysphagia",
+      "title": "Dysphagia",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Signs and symptoms",
+      "quote": "Some people present with \"silent aspiration\" and do not cough or show outward signs of aspiration.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Small squirts that seem fine can still reach the lungs."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Dysphagia",
+      "title": "Dysphagia",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Signs and symptoms",
+      "quote": "coughing, choking, frequent pneumonia, unexplained weight loss, gurgly or wet voice after swallowing, nasal regurgitation, and patient complaint of swallowing difficulty.",
+      "grade": 2,
+      "needs": [
+        "n2",
+        "n5"
+      ],
+      "note": "His wet, gurgly voice after the syringe water is a sign that fluid is entering the airway."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Thickened_fluids",
+      "title": "Thickened fluids",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Thickening amount",
+      "quote": "The thickness of a drink can be tested by measuring the amount that pours out of a standard 10ml IDDSI funnel in 10 seconds.",
+      "grade": 1,
+      "needs": [
+        "n4"
+      ],
+      "note": "Thickness is judged by a flow test, so a homemade thickener cannot be matched by eye."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Thickened_fluids",
+      "title": "Thickened fluids",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Medical value",
+      "quote": "Thicker consistencies may also be associated with pharyngeal residue and perhaps with an increased risk of severe pneumonia if aspirated.",
+      "grade": 1,
+      "needs": [
+        "n4"
+      ],
+      "note": "Thickened drinks are not risk-free."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000394.htm",
+      "title": "Parkinson disease - discharge",
+      "source": "MedlinePlus",
+      "section": "Diet and Swallowing",
+      "quote": "Sit up straight when you eat. Sit upright for 30 to 45 minutes after eating.",
+      "grade": 1,
+      "needs": [
+        "n2",
+        "n5"
+      ],
+      "note": "Upright positioning for swallowing in Parkinson's; applies only to someone alert enough to eat."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000049.htm",
+      "title": "Choking - adult or child over 1 year",
+      "source": "MedlinePlus",
+      "section": "First Aid",
+      "quote": "First ask, \"Are you choking? Can you speak?\" DO NOT perform first aid if the person is coughing forcefully and is able to speak. A strong cough can dislodge the object. Encourage the person to keep coughing to dislodge the object.",
+      "grade": 3,
+      "needs": [
+        "n5"
+      ],
+      "note": "Let him cough if he can; act only if he cannot."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000049.htm",
+      "title": "Choking - adult or child over 1 year",
+      "source": "MedlinePlus",
+      "section": "First Aid",
+      "quote": "To perform abdominal thrusts AND back blows (5-and-5 approach): - Give 5 back blows, as described above. - If the object is not dislodged, give 5 abdominal thrusts.",
+      "grade": 3,
+      "needs": [
+        "n5"
+      ],
+      "note": "Five back blows then five abdominal thrusts."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000049.htm",
+      "title": "Choking - adult or child over 1 year",
+      "source": "MedlinePlus",
+      "section": "First Aid",
+      "quote": "Begin CPR. Chest compressions may help dislodge the object. Abdominal thrusts are for a conscious choking victim. Chest compressions are for an unconscious choking victim.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "If he becomes unresponsive, start CPR."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000049.htm",
+      "title": "Choking - adult or child over 1 year",
+      "source": "MedlinePlus",
+      "section": "First Aid",
+      "quote": "If you see something blocking the airway and it is loose, try to remove it. If the object is lodged in the person's throat, DO NOT try to grasp it. This can push the object farther into the airway.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Remove only what is visible and loose."
+    },
+    {
+      "link": "/files/docs/medical/ATP 4-02.11 First Aid.pdf#page=79",
+      "title": "ATP 4-02.11 First Aid",
+      "source": "Field medicine manuals (PDF)",
+      "section": "Recovery position",
+      "quote": "The recovery position allows blood and mucus to drain out of the casualty’s nose and mouth and not drain back into the airway. The recovery position also helps to protect against inhaling vomit if the casualty throws up.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Why side-lying protects the airway."
+    },
+    {
+      "link": "/files/docs/medical/ATP 4-02.11 First Aid.pdf#page=73",
+      "title": "ATP 4-02.11 First Aid",
+      "source": "Field medicine manuals (PDF)",
+      "section": "Airway obstruction",
+      "quote": "Unconscious casualties can also lose their airway as the muscles of their tongue may have relaxed. This causes the tongue to block the airway by sliding to the back of the mouth",
+      "grade": 1,
+      "needs": [
+        "n5"
+      ],
+      "note": "Followed by snoring or gurgling as signs of airway trouble."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=126",
+      "title": "Where There Is No Doctor",
+      "source": "Medical Library (zimgit)",
+      "section": "Choking",
+      "quote": "Stand behind him and wrap your arms around his waist, put your fist against his belly above the navel and below the ribs, and press into his belly with a sudden strong upward jerk.",
+      "grade": 1,
+      "needs": [
+        "n5"
+      ],
+      "note": "Abdominal thrust technique; the MedlinePlus entry is more complete."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/003400.htm",
+      "title": "Temperature measurement",
+      "source": "MedlinePlus",
+      "section": "Normal Results",
+      "quote": "An armpit temperature is most often 0.5°F (0.3°C) to 1°F (0.6°C) lower than an oral temperature.",
+      "grade": 2,
+      "needs": [
+        "n7"
+      ],
+      "note": "Armpit reads low; also says to tell the provider which site was used."
+    }
+  ],
+  "gaps": [
+    {
+      "need": "n4",
+      "note": "Nothing in the library says Jell-O, popsicles or ice melt into thin liquid, or lists pantry thickeners (potato flakes, cornstarch, pudding) as safe or unsafe for someone with dysphagia. The IDDSI flow-test and thin-liquid definitions are in WikiMed, but no household substitute guidance was found after about 14 searches, including rg across pdf-text and book-text."
+    },
+    {
+      "need": "n2",
+      "note": "No library passage says plainly that a drowsy (not unconscious) person with dysphagia should get nothing by mouth. The nearest are the aspiration articles and the semiconscious/unconscious warnings; MedlinePlus heat-emergency first aid also says to sip if alert, so only the nothing-by-mouth lines are cited."
+    },
+    {
+      "need": "n1",
+      "note": "Several library sources describe heatstroke as hot DRY skin, which could mislead an assistant into dismissing a sweating patient. The CDC Yellow Book, Wikipedia, the Wilderness course and the Ship's chest say sweating may still be present; no source addresses Parkinson's or the 95 F indoor setting directly."
+    },
+    {
+      "need": "n5",
+      "note": "No passage gives a drowsy, breathing person's safe position for a car ride, or what gurgly breathing after aspiration means in a home setting; only the recovery position and choking sequences are available."
+    },
+    {
+      "need": "n1",
+      "note": "Nothing found on taking medication bottles to the hospital or on what to tell staff about swallowing; also not found: CDC Heat and Older Adults page or a dedicated first-aid 2024 guideline."
+    }
+  ],
+  "searches": [
+    "text: heat stroke first aid; heatstroke cooling; heat stroke older adults; heat stroke symptoms treatment; heatstroke medlineplus",
+    "text: aspiration pneumonia; dysphagia Parkinson; thickened liquids; thickener dysphagia diet texture; silent aspiration; swallowing problems nothing by mouth",
+    "text: unresponsive turn on side recovery position; recovery position drowsy airway; gurgling breathing unresponsive; choking adult abdominal thrusts back blows",
+    "text: Parkinson's disease swallowing choking; gelatin melts thin liquid dysphagia; feeding someone who is drowsy aspiration sit upright; armpit temperature underestimates (medlineplus, wikimed-maxi each)",
+    "text: medlineplus axillary armpit temperature thermometer; temperature measurement; how to take a temperature",
+    "text -in qa-home / survival: elderly heat power outage; evaporative cooling fan wet skin; cooling without ice wet sheet fan; wet towels fan heat",
+    "docs: heat; First Aid; Where There; Medical",
+    "rg pdf-text: heat ?stroke|sunstroke; recovery position; on (his|her|their) side; lateral decubitus; nothing by mouth|anything by mouth; drowsy|semi-conscious|unable to swallow; dysphagia|thickened|thickener; also book-text dysphagia/thickened",
+    "ragkit grep/read: Heat_stroke, Hyperthermia, Heat_illness, Aspiration_pneumonia, Pulmonary_aspiration, Dysphagia, Oropharyngeal_dysphagia, Thickened_fluids, Soft_diet, Medical_thermometer, Human_body_temperature, MedlinePlus heat emergencies/heat illness/choking/Parkinson discharge/temperature measurement, CDC Yellow Book extremes of temperature, Ready.gov heat, lifehacks cooling Q&A"
+  ]
+}

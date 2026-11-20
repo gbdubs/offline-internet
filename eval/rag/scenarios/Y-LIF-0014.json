@@ -1,0 +1,230 @@
+{
+  "id": "Y-LIF-0014",
+  "case": "benchmarks/years/LIF/Y-LIF-0014-sterling-or-plated-flatware.md",
+  "title": "Tell sterling flatware from silver plate by its stamps and work out its silver weight",
+  "opening_message": "Buenas. Tengo una caja de cucharas y tenedores de mi abuela que en paz descanse. En el mercado de Arecibo ahora compran la plata por peso. Le mando foto de la parte de atras de 3, tienen letras diferentes. Cual es plata de verdad y cuanta plata tienen? Tengo pesa de cocina. Una vecina me dijo que con un iman se sabe si es plata, es verdad?\n",
+  "needs": [
+    {
+      "id": "n1",
+      "question": "What does the word STERLING stamped on a spoon or fork mean, and how much of it is real silver?",
+      "weight": 3
+    },
+    {
+      "id": "n2",
+      "question": "What do the letters EPNS on a spoon mean, and is there any silver in the metal underneath?",
+      "weight": 3
+    },
+    {
+      "id": "n3",
+      "question": "Is a spoon stamped with a maker's name like 1847 Rogers Bros. but no STERLING real silver, or just a thin silver coat on cheaper metal that is not worth selling by weight?",
+      "weight": 3
+    },
+    {
+      "id": "n4",
+      "question": "Can I use a magnet to tell which pieces are real silver?",
+      "weight": 2
+    },
+    {
+      "id": "n5",
+      "question": "If my sterling pieces weigh 284 grams in total, how many grams of pure silver is that?",
+      "weight": 3
+    },
+    {
+      "id": "n6",
+      "question": "How many grams is the onza troy the silver buyer uses, and is it the same as the oz button on my kitchen scale?",
+      "weight": 3
+    },
+    {
+      "id": "n7",
+      "question": "Are knives with STERLING on the handle and a steel blade solid silver, or should I weigh them separately from the forks and spoons?",
+      "weight": 2
+    }
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Sterling_silver",
+      "title": "Sterling silver",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "lead",
+      "quote": "Sterling silver is an alloy composed by weight of 92.5% silver and 7.5% other metals, usually copper. The sterling silver standard has a minimum millesimal fineness of 925.",
+      "grade": 3,
+      "needs": [
+        "n1",
+        "n5"
+      ],
+      "note": "Defines sterling as 92.5 percent silver, the factor for the weight calculation."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Silver_hallmarks",
+      "title": "Silver hallmarks",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "United States",
+      "quote": "After the adoption of the sterling standard, pieces were marked with \"STERLING\", the number \"925\" or the notation \"925/1000\".",
+      "grade": 3,
+      "needs": [
+        "n1"
+      ],
+      "note": "US sterling pieces carry STERLING, 925 or 925/1000."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Silver_hallmarks",
+      "title": "Silver hallmarks",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "United States",
+      "quote": "The words \"silver\" and \"sterling silver\" describe a product that contains 92.5% pure silver. Silver products sometimes may be marked 925, which means that 925 parts per thousand are pure silver.",
+      "grade": 2,
+      "needs": [
+        "n1",
+        "n5"
+      ],
+      "note": "US legal wording: sterling is 92.5 percent pure silver, and a maker's name or trademark stands behind the mark."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Silver_hallmarks",
+      "title": "Silver hallmarks",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "United States",
+      "quote": "While American manufacturers did not apply assay marks, city marks or date marks, they did apply a maker's mark.",
+      "grade": 1,
+      "needs": [
+        "n1",
+        "n3"
+      ],
+      "note": "Explains that US flatware has a maker's mark plus a quality word, so a maker's name alone is not a purity mark."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Nickel_silver",
+      "title": "Nickel silver",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "lead",
+      "quote": "Nickel silver does not contain silver, but resembles it, which can make it attractive as a cheaper and more durable substitute.",
+      "grade": 3,
+      "needs": [
+        "n2"
+      ],
+      "note": "Base metal of EPNS has no silver; also gives alpacca as a name."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Nickel_silver",
+      "title": "Nickel silver",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Uses",
+      "quote": "Nickel silver first became popular as a base metal for silver-plated cutlery and other silverware, notably the electroplated wares called EPNS (electroplated nickel silver).",
+      "grade": 3,
+      "needs": [
+        "n2",
+        "n3"
+      ],
+      "note": "Spells out EPNS and that it is plated cutlery."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Cutlery",
+      "title": "Cutlery",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Materials",
+      "quote": "From the 19th century, electroplated nickel silver (EPNS) was used as a cheaper substitute for sterling silver.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "EPNS is the cheaper substitute for sterling."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Plating",
+      "title": "Plating",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Silver plating",
+      "quote": "Silver plating has been used since the 18th century to provide cheaper versions of household items that would otherwise be made of solid silver, including cutlery, vessels of various kinds, and candlesticks.",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "Plated cutlery is the cheap version of solid silver."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Nickel_silver",
+      "title": "Nickel silver",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "lead",
+      "quote": "It is also well suited for plating with silver because of its very similar colour which makes any areas where the silver plating which enevitably becomes worn through with use, much less obvious.",
+      "grade": 1,
+      "needs": [
+        "n3"
+      ],
+      "note": "Plating wears through to a base metal that looks similar; explains worn high points."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Diamagnetism",
+      "title": "Diamagnetism",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Materials",
+      "quote": "This means that diamagnetic materials are repelled by magnetic fields. However, since diamagnetism is such a weak property, its effects are not observable in everyday life.",
+      "grade": 1,
+      "needs": [
+        "n4"
+      ],
+      "note": "Silver is listed in this article as diamagnetic, so a magnet shows nothing; no article says directly that sterling, plate and nickel silver do not stick."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Troy_weight",
+      "title": "Troy weight",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Units",
+      "quote": "Since the ounce avoirdupois is 437.5 grains, a troy ounce is exactly 480⁄437.5 = 192⁄175 or about 1.09714 ounces avoirdupois or about 9.7% more.",
+      "grade": 3,
+      "needs": [
+        "n6"
+      ],
+      "note": "Troy ounce is about 9.7 percent heavier than the ordinary ounce."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Troy_weight",
+      "title": "Troy weight",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "lead",
+      "quote": "By far the most common troy unit is the troy ounce (oz t), the standard mass unit for precious metals in industry and in trade; it equals 31.1034768 grams.",
+      "grade": 3,
+      "needs": [
+        "n6"
+      ],
+      "note": "31.1 g per troy ounce, the unit for silver."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Ounce",
+      "title": "Ounce",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Definitions",
+      "quote": "The avoirdupois ounce (exactly 28.349523125 g) is 1⁄16 avoirdupois pound; this is the United States customary and British imperial ounce. It is primarily used in the United States.",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "The kitchen-scale ounce is 28.35 g, not the bullion ounce."
+    }
+  ],
+  "gaps": [
+    {
+      "need": "n3",
+      "note": "No article says 1847 Rogers Bros. is a plate brand (the International Silver Company article only mentions it in advertising), and nothing says plated flatware has too little silver to be worth selling by weight."
+    },
+    {
+      "need": "n4",
+      "note": "Nothing says outright that sterling, plate and nickel silver are all non-magnetic or that a magnet only catches steel. The only support is the diamagnetism article."
+    },
+    {
+      "need": "n7",
+      "note": "Nothing in the library on filled/hollow handles of sterling knives with steel blades, after searching text, rg of PDFs and Gutenberg books."
+    },
+    {
+      "need": "n5",
+      "note": "No worked conversion from grams of sterling to troy ounces of pure silver; the assistant must multiply 0.925 and divide by 31.1 itself."
+    }
+  ],
+  "searches": [
+    "text: sterling silver flatware; silver plate EPNS; nickel silver; troy ounce; sterling silver 92.5 percent hallmark; silver plating electroplating; test silver real magnet; is my silverware sterling or plated; silver plated vs sterling stamp; how to tell real silver; sell scrap silver weight; knives hollow handle sterling weighted; plata de ley; plata alpaca cubiertos",
+    "find: sterling silver; troy; hallmark; Household silver; Silver plate; 1847 Rogers; International Silver; Sheffield plate; Silver; Diamagnetism; Silverware; Alpaca alloy; Tarnish; touchstone; Assay; Stamping Act",
+    "docs: silver; jewel; metal",
+    "rg pdf-text and book-text: sterling|EPNS|troy ounce|nickel silver|silver plate; electroplat|silverware|flatware|touchstone|assay; german silver|britannia; hollow.handle|cement; touchstone",
+    "grep on Sterling_silver, Household_silver, Nickel_silver, Troy_weight, Ounce, International_Silver_Company, Silver_hallmarks, Electroplating, Plating, Silver, Diamagnetism, Cutlery, Old_Sheffield_Plate"
+  ]
+}

@@ -209,6 +209,8 @@ func (s *Server) apiRemove(w http.ResponseWriter, r *http.Request) (any, error) 
 	}
 	if in.Item != nil && in.Item.Kind == catalog.KindModel {
 		s.LLM.Stop()
+		s.Embedder.Stop()
+		s.Reranker.Stop()
 	}
 	if in.Item != nil && in.Item.Kind == catalog.KindZIM {
 		s.Kiwix.Stop() // release open file handles before deleting
@@ -226,6 +228,11 @@ func (s *Server) apiJobs(w http.ResponseWriter, r *http.Request) (any, error) {
 }
 
 func (s *Server) apiJobCancel(w http.ResponseWriter, r *http.Request) (any, error) {
+	if r.PathValue("id") == "passages" { // Stop on the passage index pauses it; Care & Updates resumes it
+		err := s.Lib.UpdateSettings(func(c *library.Settings) { c.PassageIndex = passagesOff })
+		s.Passages.Kick()
+		return map[string]bool{"ok": err == nil}, err
+	}
 	if !s.Jobs.Cancel(r.PathValue("id")) {
 		s.Land.Cancel(r.PathValue("id"))
 	}
@@ -698,11 +705,15 @@ func (a *agentLibrary) Search(ctx context.Context, q, collection string, limit i
 	if collection != "" && len(names) == 0 {
 		names = nil // unknown topic: search everything
 	}
-	res, _, err := a.s.Kiwix.Search(ctx, q, names, limit)
 	var hits []llm.Hit
 	for _, p := range catalog.FindHandbook([]string{q}) {
 		hits = append(hits, llm.Hit{Title: p.Title, Link: p.Href(), Snippet: p.Summary, Source: "Ark handbook"})
 	}
+	// With the passage models, answer with the paragraphs themselves.
+	if found, err := a.findPassages(ctx, q, names, min(limit, 6)); err == nil && len(found) > 0 {
+		return append(hits, found...), nil
+	}
+	res, _, err := a.s.Kiwix.Search(ctx, q, names, limit)
 	for _, r := range res {
 		hits = append(hits, llm.Hit{Title: r.Title, Link: r.Link, Snippet: r.Snippet, Source: r.Book})
 	}
@@ -738,6 +749,9 @@ func (a *agentLibrary) Read(ctx context.Context, link string) (string, string, e
 			}
 		}
 		return "", "", errors.New("that handbook page doesn't exist")
+	}
+	if title, text, ok := a.s.documentText(ctx, link); ok {
+		return title, text, nil
 	}
 	if strings.HasPrefix(link, "/files/") {
 		return "", "This is a PDF document. Its text can't be read by the assistant yet; tell the user they can open it from the sources list: " + link, nil

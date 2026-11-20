@@ -39,6 +39,9 @@ func main() {
 		case "snapshot":
 			snapshot(os.Args[2:])
 			return
+		case "passages": // for whoever publishes Ark's passage indexes
+			passages(os.Args[2:])
+			return
 		case "install":
 			installCmd(os.Args[2:])
 			return

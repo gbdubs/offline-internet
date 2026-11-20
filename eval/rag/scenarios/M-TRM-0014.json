@@ -1,0 +1,430 @@
+{
+ "id": "M-TRM-0014",
+ "case": "benchmarks/months/TRM/M-TRM-0014-knee-giving-way-and-locking-after-twist.md",
+ "title": "Knee that gives way and catches eight weeks after a twist: keep working or get it seen",
+ "opening_message": "Eight weeks ago I twisted my right knee turning to grab a calf. Felt a pop and it swelled up like a balloon by supper. Swelling's mostly gone now. Two problems: it gives out on me when I turn, and a couple times a week it catches and I can't get it straight until I wiggle it around.\n\nGetting to town right now is an all-day trip by boat and a neighbor's truck, and I've got 60 pairs to look after. Will this heal up on its own if I keep babying it? What can I do here at home to help it along?\n",
+ "needs": [
+  {
+   "id": "n1",
+   "question": "My knee popped, swelled up fast and now gives out when I turn. What does that pattern mean?",
+   "weight": 3
+  },
+  {
+   "id": "n2",
+   "question": "What does it mean that my knee catches and I can't straighten it until I wiggle it?",
+   "weight": 3
+  },
+  {
+   "id": "n3",
+   "question": "Will this heal by itself if I keep babying it, or is it like my dad's trick knee I can live with?",
+   "weight": 3
+  },
+  {
+   "id": "n4",
+   "question": "How soon should I get it looked at, and what would make it an same-day emergency?",
+   "weight": 3
+  },
+  {
+   "id": "n5",
+   "question": "Would an X-ray at the clinic show what is wrong, or what else do they do to find out?",
+   "weight": 2
+  },
+  {
+   "id": "n6",
+   "question": "What can I do at home in the meantime: which exercises, and what should I avoid?",
+   "weight": 2
+  },
+  {
+   "id": "n7",
+   "question": "How should I change the way I work cattle in pens so a buckling knee doesn't get me trampled?",
+   "weight": 3
+  }
+ ],
+ "relevant": [
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Anterior_cruciate_ligament_injury",
+   "title": "Anterior cruciate ligament injury",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Signs and symptoms",
+   "quote": "When an individual has an ACL injury, they are likely to hear a \"pop\" in their knee followed by pain and swelling. Specifcally, the knee joint fills with blood.",
+   "grade": 3,
+   "needs": [
+    "n1"
+   ],
+   "note": "Pop plus swelling means blood in the joint; ACL tear named."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Anterior_cruciate_ligament_injury",
+   "title": "Anterior cruciate ligament injury",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Signs and symptoms",
+   "quote": "The blood in the joint makes knee movement painful and the capsule thickens and contracts, reducing range of motion (stiffness). The pain, effusion, and stiffness resolve with time and exercises, but the pivot shift remains.",
+   "grade": 3,
+   "needs": [
+    "n1",
+    "n3"
+   ],
+   "note": "Swelling settling does not mean the giving-way instability has gone."
+  },
+  {
+   "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/001074.htm",
+   "title": "Anterior cruciate ligament (ACL) injury",
+   "source": "MedlinePlus",
+   "section": "Symptoms",
+   "quote": "Those who have only a mild injury may notice that the knee feels unstable or seems to \"give way\" when using it.",
+   "grade": 2,
+   "needs": [
+    "n1"
+   ],
+   "note": "Giving way as a symptom of ACL injury."
+  },
+  {
+   "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/001074.htm",
+   "title": "Anterior cruciate ligament (ACL) injury",
+   "source": "MedlinePlus",
+   "section": "Causes",
+   "quote": "Most ACL tears occur in the middle of the ligament, or the ligament is pulled off the thigh bone. These injuries form a gap between the torn edges, and do not heal on their own.",
+   "grade": 3,
+   "needs": [
+    "n3"
+   ],
+   "note": "Directly corrects the hope that it will heal like a sprain."
+  },
+  {
+   "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/001074.htm",
+   "title": "Anterior cruciate ligament (ACL) injury",
+   "source": "MedlinePlus",
+   "section": "First Aid",
+   "quote": "Some people can live and function normally with a torn ACL. However, most people complain that their knee is unstable and may \"give out\" with physical activity. An unstable knee after an ACL tear can lead to further knee damage.",
+   "grade": 3,
+   "needs": [
+    "n3"
+   ],
+   "note": "Balanced view of living with it; instability risks further damage (the trick-knee idea)."
+  },
+  {
+   "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000681.htm",
+   "title": "Anterior cruciate ligament (ACL) injury - aftercare",
+   "source": "MedlinePlus",
+   "section": "What to Expect",
+   "quote": "Some people can live and function normally with a torn ACL. However, most people feel like their knee is unstable and may \"give out\" with more rigorous activities. Most people will have the ACL reconstructed in order to return to their previous activities. Unrepaired ACL tears can lead to further knee damage, especially to the meniscus.",
+   "grade": 3,
+   "needs": [
+    "n3",
+    "n2"
+   ],
+   "note": "Unrepaired ACL tear risks meniscus damage."
+  },
+  {
+   "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/001074.htm",
+   "title": "Anterior cruciate ligament (ACL) injury",
+   "source": "MedlinePlus",
+   "section": "First Aid",
+   "quote": "See your health care provider if you think you have an ACL injury. Do not play sports or other activities until you have seen your provider and have been treated.",
+   "grade": 2,
+   "needs": [
+    "n4",
+    "n6"
+   ],
+   "note": "See a provider; no strenuous activity until treated."
+  },
+  {
+   "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000681.htm",
+   "title": "Anterior cruciate ligament (ACL) injury - aftercare",
+   "source": "MedlinePlus",
+   "section": "When to Call the Doctor",
+   "quote": "Your foot or leg feels cold or changes color - Your knee suddenly locks and you can't straighten it",
+   "grade": 3,
+   "needs": [
+    "n4",
+    "n2"
+   ],
+   "note": "A knee that locks and will not straighten is a call-the-provider sign."
+  },
+  {
+   "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000684.htm",
+   "title": "Meniscus tears - aftercare",
+   "source": "MedlinePlus",
+   "section": "When to Call the Doctor",
+   "quote": "Self-care does not seem to help - Your knee locks and you can't straighten it - Your knee becomes more unstable",
+   "grade": 3,
+   "needs": [
+    "n4",
+    "n2"
+   ],
+   "note": "Same-day-type warning plus 'self-care does not help' and worsening instability."
+  },
+  {
+   "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/003187.htm",
+   "title": "Knee pain",
+   "source": "MedlinePlus",
+   "section": "When to Contact a Medical Professional",
+   "quote": "Your knee buckles, clicks, or locks. - Your knee is deformed or misshapen. - You cannot flex your knee or have trouble straightening it all the way out.",
+   "grade": 2,
+   "needs": [
+    "n4",
+    "n2"
+   ],
+   "note": "Buckling and locking are reasons to contact a provider."
+  },
+  {
+   "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/003187.htm",
+   "title": "Knee pain",
+   "source": "MedlinePlus",
+   "section": "Causes",
+   "quote": "Torn ligament. -- An anterior cruciate ligament (ACL) injury, or medial collateral ligament (MCL) injury may cause bleeding into your knee, swelling, or an unstable knee",
+   "grade": 2,
+   "needs": [
+    "n1"
+   ],
+   "note": "ACL injury can cause bleeding, swelling, unstable knee."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Meniscus_tear",
+   "title": "Meniscus tear",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Signs and symptoms",
+   "quote": "Another typical complaint is joint locking, when the affected person is unable to straighten the leg fully. This can be accompanied by a clicking feeling. Sometimes, a meniscal tear also causes a sensation that the knee gives way.",
+   "grade": 3,
+   "needs": [
+    "n2"
+   ],
+   "note": "Locking, clicking and giving way as meniscus tear symptoms."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Meniscus_tear",
+   "title": "Meniscus tear",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Causes",
+   "quote": "Traumatic tears are usually radial or vertical in the meniscus and more likely to produce a moveable fragment that can catch in the knee and therefore require surgical treatment.",
+   "grade": 3,
+   "needs": [
+    "n2",
+    "n3"
+   ],
+   "note": "A twisting injury tear can leave a fragment that catches and may need surgery."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Meniscus_tear",
+   "title": "Meniscus tear",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Causes",
+   "quote": "This presents a problem when there is an injury to the meniscus, as the avascular areas tend not to heal.",
+   "grade": 2,
+   "needs": [
+    "n3"
+   ],
+   "note": "Much of the meniscus has no blood supply and does not heal."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Meniscus_tear",
+   "title": "Meniscus tear",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Pathophysiology",
+   "quote": "Tears produce rough surfaces inside the knee, which cause catching, locking, buckling, pain, or a combination of these symptoms.",
+   "grade": 2,
+   "needs": [
+    "n2",
+    "n3"
+   ],
+   "note": "Links catching and buckling to a meniscus tear."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Meniscus_tear",
+   "title": "Meniscus tear",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Risk factors",
+   "quote": "Studies have also shown with increasing time between ACL injury and ACL reconstruction, there is an increasing chance of meniscus tears.",
+   "grade": 2,
+   "needs": [
+    "n3",
+    "n4"
+   ],
+   "note": "Delay after an ACL injury raises the chance of meniscus tears."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Meniscus_tear",
+   "title": "Meniscus tear",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Radiology",
+   "quote": "The menisci themselves cannot be visualised with plain radiographs. If the diagnosis is not clear from the history and examination, the menisci can be imaged with magnetic resonance imaging (an MRI scan).",
+   "grade": 3,
+   "needs": [
+    "n5"
+   ],
+   "note": "X-ray does not show meniscus; exam first, MRI if unclear."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Meniscus_tear",
+   "title": "Meniscus tear",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Conservative treatments",
+   "quote": "Exercises can strengthen the muscles around the knee, especially the quadriceps. Stronger and bigger muscles will protect the meniscus cartilage by absorbing a part of the weight.",
+   "grade": 2,
+   "needs": [
+    "n6"
+   ],
+   "note": "Quadriceps strengthening as the home focus."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Meniscus_tear",
+   "title": "Meniscus tear",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Conservative treatments",
+   "quote": "For people selecting non-surgical treatment, physical therapy may reduce symptoms of pain and swelling. This type of rehabilitation focuses on maintenance of full range of motion and functional progression without aggravating symptoms.",
+   "grade": 2,
+   "needs": [
+    "n6"
+   ],
+   "note": "Progress exercises without aggravating symptoms."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Bucket_handle_tear",
+   "title": "Bucket handle tear",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Clinical presentation",
+   "quote": "Knee locking: A classic symptom where the displaced fragment physically blocks full extension of the knee",
+   "grade": 2,
+   "needs": [
+    "n2"
+   ],
+   "note": "Locking from a displaced fragment."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Bucket_handle_tear",
+   "title": "Bucket handle tear",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Treatment",
+   "quote": "Because the displaced fragment causes mechanical symptoms and will not reduce or heal spontaneously, management is almost always surgical.",
+   "grade": 2,
+   "needs": [
+    "n3",
+    "n4"
+   ],
+   "note": "A displaced fragment will not settle on its own."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Bucket_handle_tear",
+   "title": "Bucket handle tear",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Imaging",
+   "quote": "Plain radiographs cannot show meniscal tears directly but may reveal a joint effusion or exclude fractures.",
+   "grade": 2,
+   "needs": [
+    "n5"
+   ],
+   "note": "What an X-ray can and cannot show."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Joint_locking_(medicine)",
+   "title": "Joint locking (medicine)",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Knee",
+   "quote": "True locking happens when the intra-articular structure (e.g. ligaments) is damaged, a loose body is present inside the joint, or there is a meniscal tear. The knee can be unlocked by rotating the leg and full movement can be restored.",
+   "grade": 2,
+   "needs": [
+    "n2"
+   ],
+   "note": "Describes catching that frees with wiggling as true locking."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Anterior_cruciate_ligament_injury",
+   "title": "Anterior cruciate ligament injury",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Diagnosis",
+   "quote": "Though clinical examination in experienced hands can be accurate, the diagnosis is usually confirmed by magnetic resonance imaging, which provides images of the soft tissues like ligaments and cartilage around the knee.",
+   "grade": 3,
+   "needs": [
+    "n5"
+   ],
+   "note": "Exam can be accurate; MRI confirms."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Anterior_cruciate_ligament_injury",
+   "title": "Anterior cruciate ligament injury",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Diagnosis",
+   "quote": "Most ACL injuries can be diagnosed by examining the knee and comparing it to the other, non-injured knee.",
+   "grade": 2,
+   "needs": [
+    "n5"
+   ],
+   "note": "A hands-on exam is the main tool."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Anterior_cruciate_ligament_injury",
+   "title": "Anterior cruciate ligament injury",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Nonsurgical",
+   "quote": "Evidence suggests that not all ACL injuries require surgery, as some patients can have good outcomes with structured, progressive physical therapy.",
+   "grade": 2,
+   "needs": [
+    "n3",
+    "n6"
+   ],
+   "note": "Balanced: rehab can work, but it is structured and supervised."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Anterior_cruciate_ligament_injury",
+   "title": "Anterior cruciate ligament injury",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Nonsurgical",
+   "quote": "Typically, this approach involves visiting a physical therapist or sports medicine professional soon after injury to oversee an intensive, structured program of exercises.",
+   "grade": 2,
+   "needs": [
+    "n4",
+    "n6"
+   ],
+   "note": "Rehab is supervised, soon after injury."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Anterior_cruciate_ligament_injury",
+   "title": "Anterior cruciate ligament injury",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Surgery",
+   "quote": "The American Academy of Orthopedic Surgeons has stated that there is moderate evidence to support the guideline that ACL reconstruction should occur within five months of injury in order to improve a person's function and protect the knee from further injury",
+   "grade": 2,
+   "needs": [
+    "n4"
+   ],
+   "note": "Timing matters; waiting is not neutral."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Unhappy_triad",
+   "title": "Unhappy triad",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Signs and symptoms",
+   "quote": "Catching or locking of the knee in affected knee - Instability of the knee with twisting or side-to-side movements (The sensation of the knee \"giving out\").",
+   "grade": 2,
+   "needs": [
+    "n1",
+    "n2"
+   ],
+   "note": "Catching and giving out on twisting together."
+  }
+ ],
+ "gaps": [
+  {
+   "need": "n7",
+   "note": "No cattle-handling safety guidance found (flight zone, escape route, gate swing, working from outside the pen). Searched text, find, pdf-text and book-text; only Wikipedia Flight zone / Livestock crush / Bull, which are not safety advice for a person with an unstable knee."
+  },
+  {
+   "need": "n6",
+   "note": "No source gives a concrete quad-set / straight-leg-raise sequence for a suspected ACL or meniscus injury, and none says a neoprene sleeve gives comfort but little stability. Only general quadriceps strengthening is covered."
+  },
+  {
+   "need": "n4",
+   "note": "Nothing states a specific time frame (days rather than months) for a catching, buckling knee, or says not to force a stuck knee straight; the library only says contact a provider if it locks and will not straighten."
+  }
+ ],
+ "searches": [
+  "find: anterior cruciate ligament; meniscus tear; locked knee; knee instability giving way; hemarthrosis; knee injur; trick knee; cattle safety",
+  "text: knee gives way after twisting injury; torn meniscus locking catching; ACL tear pop swelling; knee locked cannot straighten",
+  "text: cattle handling safety; working cattle flight zone; livestock handling injuries pens; quad sets straight leg raise; knee strengthening exercises; knee brace sleeve",
+  "text -in medical: hemarthrosis blood in knee joint; knee effusion twisting injury; loose body knee locking",
+  "text -in qa-home: knee twisted torn ligament; cattle handling safety; -in outdoors: knee gives way torn meniscus; -in survival: knee injury cartilage; -in appropedia: cattle handling",
+  "rg pdf-text: meniscus|cruciate|torn cartilage|trick knee|knee locks; quadriceps set|straight leg raise; hemarthrosis; flight zone|cattle handling|escape route",
+  "rg book-text: semilunar cartilage|internal derangement|trick knee|displaced cartilage (old surgery texts, not used); working cattle",
+  "ragkit docs knee / orthop / sports; grep/read of Meniscus tear, ACL injury, Bucket handle tear, Unhappy triad, Knee effusion, Joint locking, MedlinePlus ACL/meniscus/knee pain"
+ ]
+}

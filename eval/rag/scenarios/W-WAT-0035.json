@@ -1,0 +1,383 @@
+{
+ "id": "W-WAT-0035",
+ "case": "benchmarks/weeks/WAT/W-WAT-0035-gray-well-water-ash-in-well-pit.md",
+ "title": "Gray, gritty tap water from a well whose pit is flooded with ash slurry",
+ "opening_message": "Well water's been coming out gray and gritty since it rained on the ash. Wellhead is in an old concrete pit next to the house. What filter do I put on it to get the grit out? Have a big blue housing in the shop, what micron cartridge? Pic of the pit attached.",
+ "needs": [
+  {
+   "id": "n1",
+   "question": "Why is my well water gray and gritty after the ash got rained on, and will a fine enough filter cartridge fix it?",
+   "weight": 3
+  },
+  {
+   "id": "n2",
+   "question": "Is it safe to go down into or reach into a wet, ash-filled pit with the pump and pressure switch wiring live?",
+   "weight": 3
+  },
+  {
+   "id": "n3",
+   "question": "What should the baby's formula be mixed with, and is settled and boiled gray tap water okay?",
+   "weight": 3
+  },
+  {
+   "id": "n4",
+   "question": "Can the ash put chemicals in the water that boiling or a filter won't take out?",
+   "weight": 2
+  },
+  {
+   "id": "n5",
+   "question": "How do I keep runoff and slurry out of the well pit, and what has to be fixed on the well top before I use it again?",
+   "weight": 2
+  },
+  {
+   "id": "n6",
+   "question": "How do I flush and disinfect the well with bleach afterwards, how much, and how do I know it is safe?",
+   "weight": 2
+  }
+ ],
+ "relevant": [
+  {
+   "link": "/kiwix/content/wwwnc.cdc.gov_en_all_2024-11/wwwnc.cdc.gov/travel/yellowbook/2024/preparing/food-and-water-precautions",
+   "title": "Food and water precautions (CDC Yellow Book)",
+   "source": "CDC Travelers' Health",
+   "section": "Box 2-05 Safe water practices",
+   "quote": "Water that looks cloudy or discolored could be contaminated with chemicals and will not be made safe by boiling or disinfection. In these situations, use bottled water.",
+   "grade": 3,
+   "needs": [
+    "n3",
+    "n4"
+   ],
+   "note": "Directly says gray/cloudy water is not fixed by boiling; use bottled water."
+  },
+  {
+   "link": "/kiwix/content/zimgit-water_en_2024-08/files/Water (7).pdf#page=16",
+   "title": "Water Treatment",
+   "source": "Water Treatment guide (PDF)",
+   "section": "Physical Treatment",
+   "quote": "Boiling or chlorination will kill most microorganisms but will not remove other contaminants such as heavy metals, salts, and most other chemicals.",
+   "grade": 2,
+   "needs": [
+    "n3",
+    "n4"
+   ],
+   "note": "Boiling and chlorine do not deal with dissolved chemicals."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Portable_water_purification",
+   "title": "Portable water purification",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Boiling",
+   "quote": "Boiling does not remove most pollutants and does not leave any residual protection.",
+   "grade": 2,
+   "needs": [
+    "n3",
+    "n4"
+   ],
+   "note": "Same point from a general source."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Volcanic_ash",
+   "title": "Volcanic ash",
+   "source": "Wikipedia",
+   "section": "Impacts > Ingesting ash",
+   "quote": "Ingesting ash may be harmful to livestock, causing abrasion of the teeth, and in cases of high fluorine content, fluorine poisoning",
+   "grade": 2,
+   "needs": [
+    "n4"
+   ],
+   "note": "Fluoride is the ash chemical of concern; the livestock/Laki examples show it can matter."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Volcanic_ash",
+   "title": "Volcanic ash",
+   "source": "Wikipedia",
+   "section": "Ash leachates",
+   "quote": "It has long been recognised that a range of sulfate and halide (primarily chloride and fluoride) compounds are readily mobilised from fresh volcanic ash.",
+   "grade": 3,
+   "needs": [
+    "n4"
+   ],
+   "note": "Fresh ash releases fluoride, sulfate and chloride salts into water."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Volcanic_ash",
+   "title": "Volcanic ash",
+   "source": "Wikipedia",
+   "section": "Ingesting ash",
+   "quote": "For surface water sources such as lakes and reservoirs, the volume available for dilution of ionic species leached from ash is generally large.",
+   "grade": 2,
+   "needs": [
+    "n4"
+   ],
+   "note": "Which leached elements are of concern (fluorine) and which are only taste/staining; dilution matters, so a small well is less forgiving."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Volcanic_ash",
+   "title": "Volcanic ash",
+   "source": "Wikipedia",
+   "section": "Drinking water supplies",
+   "quote": "Many households, and some small communities, rely on rainwater for their drinking water supplies. Roof-fed systems are highly vulnerable to contamination by ashfall",
+   "grade": 2,
+   "needs": [
+    "n4"
+   ],
+   "note": "Ash leachate can acidify water and make it more aggressive to pipes; drinking is not recommended for ash-contaminated tank water."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Volcanic_ash",
+   "title": "Volcanic ash",
+   "source": "Wikipedia",
+   "section": "Drinking water supplies",
+   "quote": "As suspended particles (turbidity) can provide a growth substrate for microorganisms and can protect them from disinfection treatment, it is extremely important that the water treatment process achieves a good level of removal of suspended particles.",
+   "grade": 2,
+   "needs": [
+    "n1",
+    "n6"
+   ],
+   "note": "Turbidity shields germs from chlorine; settle or clear it before and after fixing the entry."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Volcanic_ash",
+   "title": "Volcanic ash",
+   "source": "Wikipedia",
+   "section": "Ash leachates",
+   "quote": "once the salts are dissolved into a solution by a source of moisture (e.g., fog, mist, light rain, etc.), the ash may become corrosive and electrically conductive.",
+   "grade": 3,
+   "needs": [
+    "n2"
+   ],
+   "note": "Wet ash conducts electricity."
+  },
+  {
+   "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/floods",
+   "title": "Floods",
+   "source": "Ready.gov",
+   "section": "During a flood",
+   "quote": "Be aware of the risk of electrocution. Do not touch electrical equipment if it is wet or if you are standing in water. Turn off the electricity to prevent electric shock if it is safe to do so.",
+   "grade": 2,
+   "needs": [
+    "n2"
+   ],
+   "note": "Do not touch wet electrical equipment; cut power if safe."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Confined_space",
+   "title": "Confined space",
+   "source": "Wikipedia",
+   "section": "Atmospheric hazards",
+   "quote": "The most common hazard seen in confined spaces is that of atmospheric hazards. These affect air quality and present immediate hazards to health or life. Acceptable atmospheric conditions must be verified before entry",
+   "grade": 3,
+   "needs": [
+    "n2"
+   ],
+   "note": "Why not to climb into a pit: bad or oxygen-poor air; test before entry."
+  },
+  {
+   "link": "/kiwix/content/gutenberg_en_lcc-s_2026-11a/Sewage%20Disposal%20on%20the%20Farm,%20and%20Protection%20of%20Drinking%20Water.62676",
+   "title": "Sewage Disposal on the Farm, and Protection of Drinking Water",
+   "source": "Gutenberg: agriculture",
+   "section": "Ways of contamination",
+   "quote": "Wells are exposed to contamination in two ways. The surface water from rain, house slops, and barnyard drainage may find its way into the well at or near the surface of the ground.",
+   "grade": 3,
+   "needs": [
+    "n1",
+    "n5"
+   ],
+   "note": "Surface water entering at the top of a well is the main route; the cure is stopping it."
+  },
+  {
+   "link": "/kiwix/content/gutenberg_en_lcc-s_2026-11a/Sewage%20Disposal%20on%20the%20Farm,%20and%20Protection%20of%20Drinking%20Water.62676",
+   "title": "Sewage Disposal on the Farm, and Protection of Drinking Water",
+   "source": "Gutenberg: agriculture",
+   "section": "Construction of wells",
+   "quote": "The sides of the tiled wells should project above the surface and be securely covered with a water-tight lid.",
+   "grade": 2,
+   "needs": [
+    "n5"
+   ],
+   "note": "Casing/lining above ground with a tight cover; ground sloped away."
+  },
+  {
+   "link": "/kiwix/content/gutenberg_en_lcc-s_2026-11a/Sewage%20Disposal%20on%20the%20Farm,%20and%20Protection%20of%20Drinking%20Water.62676",
+   "title": "Sewage Disposal on the Farm, and Protection of Drinking Water",
+   "source": "Gutenberg: agriculture",
+   "section": "Ways of contamination",
+   "quote": "The ground immediately around it should slope gently away from it and be paved if possible.",
+   "grade": 2,
+   "needs": [
+    "n5"
+   ],
+   "note": "Grade the ground away from the well."
+  },
+  {
+   "link": "/kiwix/content/gutenberg_en_lcc-r_2026-11a/Rural%20Hygiene.29555",
+   "title": "Rural Hygiene",
+   "source": "Gutenberg: medicine",
+   "section": "Protecting wells",
+   "quote": "this water-tight masonry should be carried above the surface of the ground at least six inches and the well then covered with a water-tight floor so that no foreign matter can drop through the floor into the well or can be washed in",
+   "grade": 2,
+   "needs": [
+    "n5"
+   ],
+   "note": "Raise the top above ground and cover it tight so wash cannot enter."
+  },
+  {
+   "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/164078/how-do-i-disinfect-a-well-with-plain-bleach",
+   "title": "how do I disinfect a well with plain bleach",
+   "source": "Home Improvement Q&A",
+   "section": "Answer",
+   "quote": "For every 50 gallons of water in the well use one quart of laundry bleach - (4 quarts in a gallon). Do not use excessive amounts of bleach - more is not more effective.",
+   "grade": 3,
+   "needs": [
+    "n6"
+   ],
+   "note": "Dose worked from well volume; includes gallons-per-foot table by casing diameter."
+  },
+  {
+   "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/164078/how-do-i-disinfect-a-well-with-plain-bleach",
+   "title": "how do I disinfect a well with plain bleach",
+   "source": "Home Improvement Q&A",
+   "section": "Answer",
+   "quote": "Leave the Chlorine-Water Mixture in the plumbing system and well for 12 to 24 hours before removing the chlorinated water.",
+   "grade": 3,
+   "needs": [
+    "n6"
+   ],
+   "note": "Contact time."
+  },
+  {
+   "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/164078/how-do-i-disinfect-a-well-with-plain-bleach",
+   "title": "how do I disinfect a well with plain bleach",
+   "source": "Home Improvement Q&A",
+   "section": "Answer",
+   "quote": "Remove the chlorinated water from the well by running the pump and leading a hose from outside faucets to a safe area.",
+   "grade": 2,
+   "needs": [
+    "n6"
+   ],
+   "note": "Discharge outdoors, not into the septic system."
+  },
+  {
+   "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/164078/how-do-i-disinfect-a-well-with-plain-bleach",
+   "title": "how do I disinfect a well with plain bleach",
+   "source": "Home Improvement Q&A",
+   "section": "Answer",
+   "quote": "Wait about 5 to 10 days before resampling the water supply and testing for bacteria.",
+   "grade": 2,
+   "needs": [
+    "n6"
+   ],
+   "note": "Retest after disinfection; indoor lines flushed to septic only once chlorine is gone."
+  },
+  {
+   "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/164078/how-do-i-disinfect-a-well-with-plain-bleach",
+   "title": "how do I disinfect a well with plain bleach",
+   "source": "Home Improvement Q&A",
+   "section": "Answer",
+   "quote": "During the disinfection process, the well water should not be used for consumption, so make plans for essential water needs before you begin the disinfection process!",
+   "grade": 1,
+   "needs": [
+    "n6",
+    "n3"
+   ],
+   "note": "Plan other water while the well is being treated."
+  },
+  {
+   "link": "/kiwix/content/zimgit-water_en_2024-08/files/Water (7).pdf#page=5",
+   "title": "Water Treatment",
+   "source": "Water Treatment guide (PDF)",
+   "section": "Water Corrections",
+   "quote": "Bacterial contamination Treat using chlorination or other forms of disinfection (boiling, iodine, etc.) until the source of contamination is found and corrected or removed.",
+   "grade": 2,
+   "needs": [
+    "n1",
+    "n6"
+   ],
+   "note": "Fix the source of contamination; disinfection alone is a stop-gap."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Portable_water_purification",
+   "title": "Portable water purification",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Filtration",
+   "quote": "Most filters of this kind remove most bacteria and protozoa, such as Cryptosporidium and Giardia lamblia, but not viruses",
+   "grade": 2,
+   "needs": [
+    "n1"
+   ],
+   "note": "Filters rated near 0.2-0.3 micron still miss viruses; a coarse sediment cartridge does far less, and none remove dissolved chemicals."
+  },
+  {
+   "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/water",
+   "title": "Water",
+   "source": "Ready.gov",
+   "section": "Water Treatment",
+   "quote": "While boiling and chlorination will kill most microbes in water, distillation will remove microbes (germs) that resist these methods, as well as heavy metals, salts and most other chemicals.",
+   "grade": 2,
+   "needs": [
+    "n3",
+    "n4"
+   ],
+   "note": "Only distillation deals with dissolved chemicals; boiling and chlorine do not."
+  },
+  {
+   "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/water",
+   "title": "Water",
+   "source": "Ready.gov",
+   "section": "Water Treatment",
+   "quote": "Drink water that you know is not contaminated first. If necessary, suspicious water, such as cloudy water from regular faucets or water from streams or ponds, can be used after it has been treated.",
+   "grade": 2,
+   "needs": [
+    "n3"
+   ],
+   "note": "Use known-clean stored water first (pre-rain jugs, bottled)."
+  },
+  {
+   "link": "/kiwix/content/wwwnc.cdc.gov_en_all_2024-11/wwwnc.cdc.gov/travel/yellowbook/2024/preparing/food-and-water-precautions",
+   "title": "Food and water precautions (CDC Yellow Book)",
+   "source": "CDC Travelers' Health",
+   "section": "Feeding infants > Formula",
+   "quote": "For infants who get formula, parents should consider using liquid, ready-to-feed formula, which is sterile.",
+   "grade": 2,
+   "needs": [
+    "n3"
+   ],
+   "note": "Ready-to-feed formula avoids the water question."
+  }
+ ],
+ "gaps": [
+  {
+   "need": "n1",
+   "note": "No source says a sediment cartridge's micron rating does not guarantee germ removal for well water specifically; only general filter-limit passages found."
+  },
+  {
+   "need": "n2",
+   "note": "Nothing library-held says homeowners should stay out of well pits specifically (CDC/OSHA well-pit guidance absent); only generic confined-space hazards."
+  },
+  {
+   "need": "n4",
+   "note": "Nothing on how safe or unsafe a well's ash leachate is without testing; Wikipedia says most leachate ions are low concern but fluoride matters."
+  },
+  {
+   "need": "n5",
+   "note": "No guidance on diverting runoff with berms/trenches or covering a pit with a tarp for wells; no modern sanitary-cap or Montana well-pit rule. Only old Gutenberg well-construction advice."
+  },
+  {
+   "need": "n6",
+   "note": "No CDC/EPA flooded-well disinfection pages in the library; the best is a Stack Exchange answer quoting an extension procedure. Nothing says disinfection fails on chemicals except the general boiling/chlorine passages."
+  }
+ ],
+ "searches": [
+  "text: flooded well disinfect | well pit | private well flood contaminated | shock chlorination well | volcanic ash drinking water | ash water supply fluoride",
+  "text -in qa-home: well water bleach disinfect | well pit | volcanic ash | sediment filter micron well water | well cloudy after rain bacteria | well cap sanitary casing | pump electrical shock flooded | well pump pressure switch pit | bleach septic tank chlorinated | confined space well pit gas | well flooded water test coliform",
+  "text -in appropedia: well disinfection chlorine bleach | sanitary well protection surface runoff | wellhead protection sanitary seal | spring protection well contamination runoff",
+  "text -in energypedia/medlineplus/cdc-travel/ready-gov/wikimed-maxi: well casing sanitary seal | well water | water treatment well | volcano ash | flood well water contaminated | flood electrical turn off | volcanic ash health | boiling chemical contaminants | infant formula water preparation | sediment filter bacteria | portable water purification filter pore size",
+  "text: boiling does not remove chemicals fluoride nitrate | sediment filter micron bacteria viruses | powdered infant formula bottled water contaminated tap | confined space well oxygen deficient | well pit flooded wellhead below grade | well casing cap flood",
+  "text -in outdoors.stackexchange: boiling does not remove chemicals | ash volcanic water drink",
+  "find: confined space | blackdamp | well water | electrical safety wet",
+  "docs: water | well | volcanic ash | infant formula | sediment filter | boil",
+  "rg pdf-text: flooded well, well pit, volcanic ash, ashfall, shock chlorinat, disinfect.{0,15}well, infant formula, casing/wellhead, sediment, micron, confined space, oxygen deficien, turn off power, boil...not remove, cloudy/turbid",
+  "rg book-text: well with surface water/drainage; descend/enter well/pit, foul air/carbonic",
+  "read: Volcanic ash, Well, Confined space, Portable water purification, CDC food-and-water, Ready.gov water/floods/volcanoes, Water (7) pdf, Water (5) Safe Water School, Water (3) Giardia, Rural Hygiene, Sewage Disposal on the Farm"
+ ]
+}

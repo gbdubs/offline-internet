@@ -24,6 +24,7 @@ import (
 	"github.com/gbdubs/offline-internet/internal/kiwix"
 	"github.com/gbdubs/offline-internet/internal/library"
 	"github.com/gbdubs/offline-internet/internal/llm"
+	"github.com/gbdubs/offline-internet/internal/rag"
 	"github.com/gbdubs/offline-internet/internal/speech"
 	"github.com/gbdubs/offline-internet/internal/update"
 	"github.com/gbdubs/offline-internet/internal/userdata"
@@ -34,18 +35,30 @@ import (
 var Version = "0.1.0"
 
 type Server struct {
-	Lib      *library.Library
-	Kiwix    *kiwix.Server
-	LLM      *llm.Engine
-	Speech   *speech.Engine
-	Jobs     *jobs.Manager
-	Inst     *install.Installer
-	Saved    *userdata.Store
-	Chats    *chatRunner   // the assistant's answers on this Mac; see chats.go
-	GPS      gps.Manager   // a USB GPS receiver, while the map is open
-	Land     *jobs.Manager // landing runs one item at a time: USB drives are slow
-	Find     *findex.Manager
-	Workshop *workshop.Manager
+	Lib    *library.Library
+	Kiwix  *kiwix.Server
+	LLM    *llm.Engine
+	Speech *speech.Engine
+	Jobs   *jobs.Manager
+	Inst   *install.Installer
+	Saved  *userdata.Store
+	Chats  *chatRunner   // the assistant's answers on this Mac; see chats.go
+	GPS    gps.Manager   // a USB GPS receiver, while the map is open
+	Land   *jobs.Manager // landing runs one item at a time: USB drives are slow
+	Find   *findex.Manager
+	// Passage finding for the assistant; see rag.go.
+	Passages *rag.Manager
+	Embedder *rag.Pool
+	Reranker *rag.Helper
+	PDF      *rag.PDFReader
+
+	publishedMu  sync.Mutex
+	published    *rag.Published // ready-made passage indexes that can be downloaded
+	publishedAt  time.Time
+	stopPassages context.CancelFunc
+	docTitlesMu  sync.Mutex
+	docTitles    map[string]map[string]string // titles of the PDFs inside each archive
+	Workshop     *workshop.Manager
 
 	mu       sync.Mutex
 	cat      *catalog.Catalog
@@ -106,6 +119,7 @@ func New(lib *library.Library) (*Server, error) {
 	}, func(link string) func() { return s.track("assistant", "The assistant is answering", link) })
 	s.Land.Prefix = "l"
 	s.Find = s.newFinder()
+	s.newPassages()
 	s.Workshop = s.newWorkshop()
 	s.Inst = &install.Installer{Lib: lib, Snapshot: s.freshSnapshot}
 	s.Jobs.OnFinish = func(j *jobs.Job) {
@@ -269,6 +283,10 @@ func (s *Server) Handler() http.Handler {
 	api("GET /api/search", s.apiSearch)
 	api("GET /api/find", s.apiFind)
 	api("GET /api/find/text", s.apiFindText)
+	api("GET /api/passages", s.apiPassages)
+	api("POST /api/passages/settings", s.apiPassagesSettings)
+	api("GET /api/passages/search", s.apiPassagesSearch)
+	api("POST /api/passages/remove", s.apiPassagesRemove)
 	api("GET /api/find/map", s.apiFindMap)
 	api("GET /api/map/route", s.apiMapRoute)
 	api("GET /api/map/snap", s.apiMapSnap)
@@ -486,6 +504,9 @@ func (s *Server) Listen(port int) (string, error) {
 	srv := &http.Server{Handler: s.Handler(), ReadHeaderTimeout: 30 * time.Second}
 	go srv.Serve(l)
 	go s.startup(unclean)
+	ctx, stop := context.WithCancel(context.Background())
+	s.stopPassages = stop
+	s.Passages.Start(ctx)
 	go s.monitor()
 	go s.sampleRates()
 	go s.autoUpdateLoop()
@@ -506,5 +527,10 @@ func (s *Server) Shutdown() {
 	s.Find.Close()
 	s.Kiwix.Stop()
 	s.LLM.Stop()
+	if s.stopPassages != nil {
+		s.stopPassages()
+	}
+	s.Embedder.Stop()
+	s.Reranker.Stop()
 	s.GPS.Stop()
 }

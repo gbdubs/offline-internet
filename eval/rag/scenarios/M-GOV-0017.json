@@ -1,0 +1,341 @@
+{
+  "id": "M-GOV-0017",
+  "case": "benchmarks/months/GOV/M-GOV-0017-rebuild-town-records-triage.md",
+  "title": "New town clerk decides which records to rebuild first and how to mark them",
+  "opening_message": "Hello. I've just been made town clerk for Fort Jones (Scott Valley, Siskiyou County) now that Dale has left. Everything he kept was on his laptop and it got wiped, so I'm starting from nothing. I have this Mac that was never on the internet so we trust it.\n\nWhat I want to do is set up spreadsheets to rebuild the records the county used to keep for us:\n1. parcels and who owns them\n2. vehicle registrations\n3. business licenses\n4. marriages, going back as far as I can get\n\nWhat columns should each one have and what order should I do them in? I'm good with Excel from my old job. I really want to do this right.",
+  "needs": [
+    {
+      "id": "n1",
+      "question": "When a town's records are lost, which ones should I rebuild first: the ones people use right now, or everything the county used to hold?",
+      "weight": 3
+    },
+    {
+      "id": "n2",
+      "question": "Do the county's old deeds, marriage records and similar files still exist somewhere on paper or microfilm, or do I have to rebuild them from memory?",
+      "weight": 3
+    },
+    {
+      "id": "n3",
+      "question": "Should the town's master record be a bound paper book that people can read and sign, with the computer only as a copy, and should a second copy be kept somewhere else?",
+      "weight": 3
+    },
+    {
+      "id": "n4",
+      "question": "How do I mark an entry I rebuilt from someone's memory or a later account, so it shows who told me, who wrote it, and whether it is confirmed?",
+      "weight": 3
+    },
+    {
+      "id": "n5",
+      "question": "A family says the date of a death in the book is wrong. How do I fix it properly without erasing the old entry?",
+      "weight": 3
+    },
+    {
+      "id": "n6",
+      "question": "Where can I get reliable information about deaths and births since the disaster, and how much should I trust each source (a notebook, families, witnesses, church or cemetery, people's own papers)?",
+      "weight": 2
+    },
+    {
+      "id": "n7",
+      "question": "If I write down which family is living in which empty house with the council's permission, does that list make them the owners?",
+      "weight": 3
+    },
+    {
+      "id": "n8",
+      "question": "What kind of pen, ink and paper should I use so a handwritten town record lasts and cannot be quietly altered?",
+      "weight": 1
+    }
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/irp.fas.org_en_military-medicine_2026-10/irp.fas.org/doddir/milmed/corpsman-pt3.pdf#page=23",
+      "title": "Hospital Corpsman manual (part 3): Report of Medical Examination, SF 88",
+      "source": "Military Medicine field manuals (irp.fas.org)",
+      "section": "Medical records > Report of Medical Examination, SF 88",
+      "quote": "correct the entry by drawing a single line through the erroneous entry, initialing above the error, and making the corrected entry in the same block.",
+      "grade": 3,
+      "needs": [
+        "n5"
+      ],
+      "note": "Concrete correction method for a legal record: single line through the error, initials, corrected entry beside it; the old entry stays readable."
+    },
+    {
+      "link": "/kiwix/content/irp.fas.org_en_military-medicine_2026-10/irp.fas.org/doddir/milmed/corpsman-pt2.pdf#page=120",
+      "title": "Hospital Corpsman manual (part 2): prescriptions",
+      "source": "Military Medicine field manuals (irp.fas.org)",
+      "section": "Prescriptions",
+      "quote": "Erasures on prescriptions are prohibited, and interlineations (information inserted between lines of writing) must be initialed.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Rule for official records: no erasing, and insertions must be initialled."
+    },
+    {
+      "link": "/kiwix/content/irp.fas.org_en_military-medicine_2026-10/irp.fas.org/doddir/milmed/corpsman-pt3.pdf#page=33",
+      "title": "Hospital Corpsman manual (part 3): illegible and lost health records",
+      "source": "Military Medicine field manuals (irp.fas.org)",
+      "section": "Illegible health records",
+      "quote": "A brief explanation of the circumstances requiring the replacement and the date accomplished should be entered on SF 600, Chronological Record of Medical Care. If the missing record is subsequently recovered, the information or entries in the replacement record will be inserted in the original record.",
+      "grade": 2,
+      "needs": [
+        "n4"
+      ],
+      "note": "A rebuilt record is marked REPLACEMENT, with a short note of why and when, and is merged with the original if it turns up."
+    },
+    {
+      "link": "/kiwix/content/irp.fas.org_en_military-medicine_2026-10/irp.fas.org/doddir/milmed/corpsman-pt3.pdf#page=41",
+      "title": "Hospital Corpsman manual (part 3): signing record entries",
+      "source": "Military Medicine field manuals (irp.fas.org)",
+      "section": "Medical forms: signatures",
+      "quote": "The signing individual assumes responsibility for the correctness of the entry for which they sign.",
+      "grade": 2,
+      "needs": [
+        "n4",
+        "n8"
+      ],
+      "note": "Each entry carries the signer's name and takes responsibility for it; names are written or printed under the signature, in black or blue-black ink."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Iron_gall_ink",
+      "title": "Iron gall ink",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Preparation and use",
+      "quote": "The resulting marks would adhere firmly to the parchment or vellum, and (unlike india ink or other formulas) could not be erased by rubbing or washing.",
+      "grade": 2,
+      "needs": [
+        "n8"
+      ],
+      "note": "Why ink that cannot be rubbed off was the standard for permanent records."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Iron_gall_ink",
+      "title": "Iron gall ink",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Waning use",
+      "quote": "In the United Kingdom the use of special blue-black archival quality Registrars' Ink containing ferro-gallic compounds is required in register offices for official documents such as birth certificates, marriage certificates, death certificates",
+      "grade": 2,
+      "needs": [
+        "n8",
+        "n3"
+      ],
+      "note": "Birth, marriage and death registers are written in archival ink."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Pencil",
+      "title": "Pencil",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Lead",
+      "quote": "Graphite pencils (traditionally known as \"lead pencils\") produce grey or black marks that are easily erased, but otherwise resistant to moisture, most solvents, ultraviolet radiation and natural aging.",
+      "grade": 1,
+      "needs": [
+        "n8"
+      ],
+      "note": "Pencil lasts but is easily erased, so it suits drafts not the signed master."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Provenance",
+      "title": "Provenance",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Archives",
+      "quote": "In archival practice, proof of provenance is provided by the operation of control systems that document the history of records kept in archives, including details of amendments made to them. The authority of an archival document or set of documents of which the provenance is uncertain, because of gaps in the recorded chain of custody, will be considered to be severely compromised.",
+      "grade": 2,
+      "needs": [
+        "n4",
+        "n5"
+      ],
+      "note": "A record is trusted when its history, including every amendment, is documented."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Records_management",
+      "title": "Records management",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Authentication",
+      "quote": "any damage, alteration, or missing content is documented. In extreme cases, items may be subjected to a microscope, x-ray, radiocarbon dating or chemical analysis.",
+      "grade": 2,
+      "needs": [
+        "n5",
+        "n4"
+      ],
+      "note": "A legal record must have any alteration or missing content documented."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Records_management",
+      "title": "Records management",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Types of records",
+      "quote": "An active record is a record needed to perform current operations, subject to frequent use, and usually located near the user.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Separates records in current use from inactive ones kept for later; supports putting current-use records first."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Genealogy",
+      "title": "Genealogy",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Genealogical research",
+      "quote": "Reliable conclusions are based on the quality of sources (ideally, original records), the information within those sources, (ideally, primary or firsthand information), and the evidence that can be drawn",
+      "grade": 2,
+      "needs": [
+        "n4",
+        "n6"
+      ],
+      "note": "Prefer original records and firsthand information; judge each source's quality."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Genealogy",
+      "title": "Genealogy",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Genealogical research",
+      "quote": "Genealogists begin their research by collecting family documents and stories. This creates a foundation for documentary research, which involves examining and evaluating historical records for evidence about ancestors and other relatives",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Start from families' own papers and accounts, then check them; source citation is also named as important."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Primary_source",
+      "title": "Primary source",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Lead",
+      "quote": "Generally, accounts written after the fact with the benefit of hindsight are secondary.",
+      "grade": 2,
+      "needs": [
+        "n4"
+      ],
+      "note": "Original (made at the time) versus later account: the distinction a source-and-status mark should carry."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Historical_method",
+      "title": "Historical method",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Core principles for determining reliability",
+      "quote": "An eyewitness is more reliable than testimony at second hand, which is more reliable than hearsay at further remove, and so on.",
+      "grade": 2,
+      "needs": [
+        "n6",
+        "n5"
+      ],
+      "note": "Ranks witnesses over second-hand accounts, which helps weigh Pat Reyes's account against a notebook entry."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Historical_method",
+      "title": "Historical method",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Core principles for determining reliability",
+      "quote": "If a number of independent sources contain the same message, the credibility of the message is strongly increased.",
+      "grade": 2,
+      "needs": [
+        "n4",
+        "n5"
+      ],
+      "note": "Two independent accounts raise confidence; supports a confirmed status when sources agree."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Parish_register",
+      "title": "Parish register",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "England and Wales",
+      "quote": "They mandated the keeping of duplicate registers or bishop's transcripts, ordering that annually copies of every parish's records of baptism, marriage, and burial be sent into the diocesan bishop's registrar.",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "A historical model of a handwritten master in a bound book with a duplicate copy held elsewhere that fills gaps after loss."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Carbon_paper",
+      "title": "Carbon paper",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Lead",
+      "quote": "Carbon paper (originally carbonic paper) consists of sheets of paper that create one or more copies simultaneously with the creation of an original document when inscribed by a typewriter or ballpoint pen.",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "Way to make a second copy at the time of writing, with the tools Deb has."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Recorder_of_deeds",
+      "title": "Recorder of deeds",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Background",
+      "quote": "To allow full access to deeds recorded throughout the office history, several indexes may be maintained, which include grantor–grantee indexes, tract indexes, and plat maps. Storage methods to record registry entries include paper, microform, and computer.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "County recorders keep deeds in paper and microform as well as computer, so the originals exist outside the database."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Vital_record",
+      "title": "Vital record",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "United States",
+      "quote": "In the United States, vital records are typically maintained at both the county and state levels.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Birth, marriage and death records exist at county and state level, so copies of old events can be had from there."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Title_(property)",
+      "title": "Title (property)",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Lead",
+      "quote": "Title is distinct from possession, a right that often accompanies ownership but is not necessarily sufficient to prove it (for example squatting).",
+      "grade": 3,
+      "needs": [
+        "n7"
+      ],
+      "note": "Occupying a house is not owning it; ownership is shown by title and the recorded deed."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Lease",
+      "title": "Lease",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Tenancy at will",
+      "quote": "If there is no formal lease, the tenancy at will is the one that usually exists.",
+      "grade": 2,
+      "needs": [
+        "n7"
+      ],
+      "note": "Occupying with permission and no paper is a tenancy ended by notice, not ownership."
+    }
+  ],
+  "gaps": [
+    {
+      "need": "n1",
+      "note": "Nothing in the library says which community records to rebuild first after a collapse; only the active versus inactive records idea supports putting current-use records first. Many searches (reconstruct records, vital records, records management, triage of records) found no post-disaster records-rebuilding guidance."
+    },
+    {
+      "need": "n3",
+      "note": "No passage says a master should be a signed paper book residents can inspect, or compares a computer file with paper. Only indirect support: duplicate registers, carbon copies, safe storage."
+    },
+    {
+      "need": "n4",
+      "note": "No library text gives a source-and-status column scheme or a read-aloud and objection period; only partial support from replacement-record marking, provenance and source-quality passages."
+    },
+    {
+      "need": "n6",
+      "note": "Nothing on documenting deaths, births and burials after a disaster; the Appropedia article on dead bodies only says hasty burial makes identification difficult. The BCG Genealogy Standards, NARA and California guides are not in the library."
+    },
+    {
+      "need": "n7",
+      "note": "No California-specific text (Civil Code 1091) in the library; only general property-law articles on title versus possession and tenancy at will."
+    }
+  ],
+  "searches": [
+    "find: vital records death birth register; reconstruct records; records management archives; correct entry record erase original; genealogy source citation; parish register burial; minutes secretary meeting; census register of residents",
+    "find: National Personnel Records Center fire; title plant title insurance; bookkeeping ledger erasure; Robert's Rules minutes; oral history witness; Haiti earthquake land records; Katrina records reconstruct; notary public; Grange; affidavit; Torrens; hearsay; death certificate; Domesday; lease tenancy at will; ballpoint ink archival; carbon paper; bound ledger book; archival science; acid-free paper; records retention; pencil graphite; microfilm; provenance; primary source; town clerk; squatter adverse possession; title deed chain of title",
+    "text: land tenure records after disaster; civil registration births deaths; burial records cemetery; community record keeping; town clerk; provenance; primary source secondary source; ink permanence archival paper; microfilm; squatter adverse possession; title deed chain of title",
+    "find: family reunification missing persons registration; mass fatality identification of the dead; shelter registration displaced; refugee camp registration; managing the dead after disasters",
+    "rg pdf-text: death register; vital statistics; birth certificate; record keeping; permanent ink; ledger; lost records; reconstruct; land records; property deed; land tenure; vital records|essential records; death certificate; tombstone|grave marker; oral history; graves registration|mass fatalit; erasure|single line through|white-out|correction fluid; shelter registration|reunif|missing persons",
+    "rg book-text (Gutenberg): town clerk; register of births; registry of deeds; record book; recorder of deeds; tithe; bills of mortality; family record (nothing usable)",
+    "ragkit docs: record; registr; ledger; governance; genealog; corpsman",
+    "read in full or grep: Recorder_of_deeds, Vital_record, Civil_registration, Death_certificate, Parish_register, Municipal_clerk, Provenance, Primary_source, Historical_method, Genealogy, Iron_gall_ink, Carbon_paper, Pencil, Ballpoint_pen, Acid-free_paper, Records_management, Archival_science, Title_(property), Lease, Adverse_possession, Title_insurance, Bookkeeping, Notary_public_(United_States), Robert's_Rules_of_Order, Stasi_Records_Agency, Dead_bodies_in_natural_disasters, corpsman pt2 and pt3, FEMA safeguard critical documents"
+  ]
+}

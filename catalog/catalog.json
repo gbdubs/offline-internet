@@ -3174,6 +3174,38 @@
    }
   },
   {
+   "id": "passage-models",
+   "title": "Passage finder",
+   "category": "ai",
+   "description": "Two small models that let the assistant find the right paragraph instead of the right article, by meaning as well as by words, and read inside PDF manuals and whole books. Works alongside an assistant model.",
+   "kind": "model",
+   "license": "Gemma Terms of Use (EmbeddingGemma), Apache-2.0 (BGE reranker)",
+   "sources": [
+    {
+     "url": "https://huggingface.co/ggml-org/embeddinggemma-300M-GGUF/resolve/main/embeddinggemma-300M-Q8_0.gguf",
+     "name": "embeddinggemma-300M-Q8_0.gguf",
+     "role": "embed",
+     "size": 333590944,
+     "sha256": "b5ce9d77a3fc4b3b39ccb5643c36777911cc4eb46a66962eadfa3f5f60490d63"
+    },
+    {
+     "url": "https://huggingface.co/gpustack/bge-reranker-v2-m3-GGUF/resolve/main/bge-reranker-v2-m3-Q8_0.gguf",
+     "name": "bge-reranker-v2-m3-Q8_0.gguf",
+     "role": "rerank",
+     "size": 635676416,
+     "sha256": "a43c7c9b11a4c1517e5bf95151960e1621d1b72f7a493364b01e386cf1aaa1d3"
+    }
+   ],
+   "model": {
+    "role": "passages",
+    "minRamGB": 8,
+    "context": 0,
+    "vision": false,
+    "params": "0.3B + 0.6B",
+    "notes": ""
+   }
+  },
+  {
    "id": "voice-kokoro",
    "title": "Natural voices (Kokoro)",
    "category": "speech",
