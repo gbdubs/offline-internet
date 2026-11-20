@@ -1,0 +1,516 @@
+{
+  "id": "W-AGR-0034",
+  "case": "benchmarks/weeks/AGR/W-AGR-0034-which-seeds-to-sow-puerto-rico-summer.md",
+  "title": "Which packets to sow now in south-coast Puerto Rico summer, and how to keep the rest",
+  "opening_message": "I need help planning a food garden. Since the storm took out the grid there is almost nothing in the stores and I don't think ships are coming soon.\n\nI have a box of seed packets I bought last spring: lettuce, broccoli, cabbage, carrots, tomatoes, bush beans, cucumbers, calabaza, okra and gandules (pigeon peas). The packets all say \"sow after last frost\" and give days to maturity. We never get frost here in Juana Díaz, so I assume I can plant everything now?\n\n1. Which should I plant first?\n2. How should I space them in a 20 x 30 ft plot?",
+  "needs": [
+    {
+      "id": "n1",
+      "question": "Which of my seed packets can go in the ground now in the hot summer here, and which will fail or not form heads if I plant them now?",
+      "weight": 3
+    },
+    {
+      "id": "n2",
+      "question": "The packets say sow after last frost and we never get frost, so what does decide planting time here, and which months are the cooler ones when the lettuce, broccoli, cabbage and carrots should go in?",
+      "weight": 3
+    },
+    {
+      "id": "n3",
+      "question": "Will tomatoes and bush beans flower and give fruit in this heat, and when should I plant them?",
+      "weight": 2
+    },
+    {
+      "id": "n4",
+      "question": "How do I keep the seed I am holding alive for months without a fridge, in a hot humid house, using jars and silica gel?",
+      "weight": 3
+    },
+    {
+      "id": "n5",
+      "question": "With only two rain barrels and one packet of each, how do I make the water and seed last: mulch, shade for seedlings, planting in batches?",
+      "weight": 2
+    },
+    {
+      "id": "n6",
+      "question": "My neighbour says gandules should have gone in back in May or June. Is it too late to plant them now, and what will they do?",
+      "weight": 1
+    }
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Lettuce",
+      "title": "Lettuce",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Cultivation",
+      "quote": "Heat generally prompts lettuce to bolt, with most varieties growing poorly above 24 °C (75 °F); cool temperatures prompt better performance, with 16 to 18 °C (61 to 64 °F) being preferred",
+      "grade": 3,
+      "needs": [
+        "n1",
+        "n2"
+      ],
+      "note": "Lettuce bolts and grows poorly in heat; germination fails above about 81 F."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Lettuce",
+      "title": "Lettuce",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Cultivation",
+      "quote": "Plants in hot areas that are provided partial shade during the hottest part of the day will bolt more slowly. Temperatures above 27 °C (81 °F) will generally result in poor or non-existent germination of lettuce seeds.",
+      "grade": 3,
+      "needs": [
+        "n1",
+        "n5"
+      ],
+      "note": "Seed will not sprout in hot soil; shade slows bolting (basis for a small shaded trial)."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Broccoli",
+      "title": "Broccoli",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Cultivation",
+      "quote": "The majority of broccoli cultivars are cool-weather crops that grow poorly in hot summer weather. Broccoli grows best in an average daily temperature range of 54–68 °F (12–20 °C).",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Broccoli is a cool-weather crop."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Broccoli",
+      "title": "Broccoli",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Growth",
+      "quote": "The growth of the broccoli head is temperature dependent, with higher temperatures leading to poorer head formation, while growth slows below 41 °F (5 °C).",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Heat gives poor heads."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Cabbage",
+      "title": "Cabbage",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Cultivation",
+      "quote": "Temperatures between 4 and 24 °C (39 and 75 °F) prompt the best growth, and extended periods of higher or lower temperatures may result in premature bolting (flowering).",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Cabbage best below 75 F; sustained heat bolts it."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Carrot",
+      "title": "Carrot",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Cultivation",
+      "quote": "They grow best in full sun but tolerate some shade. The optimum temperature is 16 to 21 °C (61 to 70 °F).",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Carrot optimum is 61-70 F, far below south-coast summer."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Cucurbita_moschata",
+      "title": "Cucurbita moschata",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Description",
+      "quote": "Cultivars of C. moschata are generally more tolerant of hot, humid weather than squash of other domesticated species.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Calabaza (C. moschata) is the heat-tolerant squash; the article names calabaza as a Caribbean winter squash."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Okra",
+      "title": "Okra",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Cultivation",
+      "quote": "It is among the most heat- and drought-tolerant vegetable species in the world and will tolerate soils with heavy clay and intermittent moisture, but frost can damage the pods.",
+      "grade": 3,
+      "needs": [
+        "n1",
+        "n5"
+      ],
+      "note": "Okra suits hot dry weather; also germination needs soil of 68 F or more and first harvest about 2 months."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Pigeon_pea",
+      "title": "Pigeon pea",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Cultivation",
+      "quote": "Pigeon peas are very drought-resistant and can be grown in areas with less than 650 mm annual rainfall.",
+      "grade": 2,
+      "needs": [
+        "n1",
+        "n5",
+        "n6"
+      ],
+      "note": "Gandules tolerate dry conditions."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Pigeon_pea",
+      "title": "Pigeon pea",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Cultivation",
+      "quote": "The crop is cultivated on marginal land by resource-poor farmers, who commonly grow traditional medium- and long-duration (5–11 months) landraces. Short-duration pigeon peas (3–4 months) suitable for multiple cropping have recently been developed.",
+      "grade": 1,
+      "needs": [
+        "n6"
+      ],
+      "note": "Gives crop duration (months) so she can judge a late sowing; no sowing-date or day-length advice."
+    },
+    {
+      "link": "/files/docs/practical/Intensive Vegetable Gardening.pdf#page=48",
+      "title": "Intensive Vegetable Gardening",
+      "source": "Gardening & livestock manuals (PDF)",
+      "section": "Ch 4 Garden Planning > page 48",
+      "quote": "The skilled farmer/gardener will know when the coolest season of the year occurs, and plant cool-season crops (such as cabbage, lettuce, and red peas) so they can take advantage of the cool temperatures.",
+      "grade": 3,
+      "needs": [
+        "n1",
+        "n2"
+      ],
+      "note": "Tropical-gardening manual: seasonality in the tropics is the cool season, and cabbage and lettuce wait for it. Link to page 48."
+    },
+    {
+      "link": "/files/docs/practical/Virginia Cooperative Extension Gardener Handbook.pdf#page=41",
+      "title": "Virginia Cooperative Extension Gardener Handbook",
+      "source": "Gardening & livestock manuals (PDF)",
+      "section": "Ch 1 Botany > Temperature",
+      "quote": "If temperatures are high and day length is long, a cool-season crop such as spinach will bolt (flower prematurely) rather than produce the desired flower. Temperatures that are too low for a warm-season crop such as tomato will prevent fruit set.",
+      "grade": 2,
+      "needs": [
+        "n1",
+        "n2"
+      ],
+      "note": "Warm- vs cool-season crop idea: temperature, not frost, decides. Also says lettuce bitterness comes from heat."
+    },
+    {
+      "link": "/files/docs/practical/Virginia Cooperative Extension Gardener Handbook.pdf#page=175",
+      "title": "Virginia Cooperative Extension Gardener Handbook",
+      "source": "Gardening & livestock manuals (PDF)",
+      "section": "Troubleshooting > Lettuce",
+      "quote": "Bolting; may taste bitter Weather too hot Lettuce is a cool season crop; plant early or",
+      "grade": 1,
+      "needs": [
+        "n1"
+      ],
+      "note": "Short diagnostic row; lettuce is cool-season."
+    },
+    {
+      "link": "/files/docs/practical/Virginia Cooperative Extension Gardener Handbook.pdf#page=260",
+      "title": "Virginia Cooperative Extension Gardener Handbook",
+      "source": "Gardening & livestock manuals (PDF)",
+      "section": "Table 9-2 Plant production data",
+      "quote": "Cucumber 6-10 65-85 4 (peat pots) Eggplant 6-10 65-85 6-9 Lettuce 6-8 50-65 3-5 Melons 6-8 65-85 3-4 (peat pots) Okra 7-10 65-85 *",
+      "grade": 1,
+      "needs": [
+        "n1"
+      ],
+      "note": "Optimum germination soil temperature: cucumber and okra 65-85 F, lettuce 50-65 F."
+    },
+    {
+      "link": "/files/docs/practical/Virginia Cooperative Extension Gardener Handbook.pdf#page=261",
+      "title": "Virginia Cooperative Extension Gardener Handbook",
+      "source": "Gardening & livestock manuals (PDF)",
+      "section": "Ch 9 > Planting",
+      "quote": "Shading the area may be helpful to keep the soil cooler for seed germination, especially when planting cool-weather crops in summer.",
+      "grade": 2,
+      "needs": [
+        "n1",
+        "n5"
+      ],
+      "note": "How to try a cool-weather crop in summer: shade the seedbed."
+    },
+    {
+      "link": "/files/docs/practical/Intensive Vegetable Gardening.pdf#page=65",
+      "title": "Intensive Vegetable Gardening",
+      "source": "Gardening & livestock manuals (PDF)",
+      "section": "Ch 6 Water > Shade",
+      "quote": "Shade can be very helpful for seedbeds and special vegetable crops such as lettuce. Shade roofs can be built from bamboo or young saplings as the frame and coconut branches for roofing.",
+      "grade": 2,
+      "needs": [
+        "n5",
+        "n1"
+      ],
+      "note": "Shade for seedbeds and lettuce in hot climates, low-tech."
+    },
+    {
+      "link": "/files/docs/practical/Intensive Vegetable Gardening.pdf#page=61",
+      "title": "Intensive Vegetable Gardening",
+      "source": "Gardening & livestock manuals (PDF)",
+      "section": "Ch 5 Mulching",
+      "quote": "Plants that are mulched are protected from harsh temperatures. The mulch covers the soil surface, thus reducing soil temperatures. A reduction in soil temperature helps to conserve soil moisture.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Mulch cools soil and saves water; she has grass clippings and leaves."
+    },
+    {
+      "link": "/files/docs/practical/Intensive Vegetable Gardening.pdf#page=62",
+      "title": "Intensive Vegetable Gardening",
+      "source": "Gardening & livestock manuals (PDF)",
+      "section": "Ch 5 Mulching > How to Mulch",
+      "quote": "Young seedlings should be allowed to become well-established and hardened before mulching. Mulching young seedlings is likely to cause damping-off fungus disease.",
+      "grade": 1,
+      "needs": [
+        "n5"
+      ],
+      "note": "Caution on mulching too early (a state-of-the-art detail she would otherwise get wrong)."
+    },
+    {
+      "link": "/files/docs/practical/Intensive Vegetable Gardening.pdf#page=62",
+      "title": "Intensive Vegetable Gardening",
+      "source": "Gardening & livestock manuals (PDF)",
+      "section": "Ch 5 Mulching",
+      "quote": "Crops such as tomatoes, melons, and cucumbers are especially benefited by mulch.",
+      "grade": 1,
+      "needs": [
+        "n5"
+      ],
+      "note": "Which of her crops gain most from mulch."
+    },
+    {
+      "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/Traditional_Field_Crops/The_agricultural_environment",
+      "title": "Traditional Field Crops: The agricultural environment",
+      "source": "Appropedia",
+      "section": "Temperature",
+      "quote": "Excessively high daytime temperatures can adversely affect growth and yields by causing pollen sterility and blossom drop. In addition, the hot nights common in the tropics can reduce crop yields.",
+      "grade": 3,
+      "needs": [
+        "n3"
+      ],
+      "note": "Explains why fruiting crops (tomato, beans) fail in tropical heat."
+    },
+    {
+      "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/Traditional_Field_Crops/The_agricultural_environment",
+      "title": "Traditional Field Crops: The agricultural environment",
+      "source": "Appropedia",
+      "section": "Rainfall",
+      "quote": "In dryland (non-irrigated) areas of the tropics with year-round growing temperatures, rainfall is the major environmental factor that determines which crops can be grown, when they are planted, and what they will yield.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "In the tropics rainfall and temperature, not frost, set the planting calendar."
+    },
+    {
+      "link": "/kiwix/content/gardening.stackexchange.com_en_all_2026-10/questions/24738/f1-cherry-tomato-plant-temperature",
+      "title": "F1 Cherry Tomato Plant Temperature",
+      "source": "Gardening & Landscaping Q&A",
+      "section": "Answer",
+      "quote": "If nighttime temperatures fall below 55°F or rise above 70°F, or if daytime temperatures rise above 85°F, the pollen becomes tacky and nonviable, preventing pollination from occurring and causing the blossom to dry and drop",
+      "grade": 3,
+      "needs": [
+        "n3"
+      ],
+      "note": "Quotes UF/IFAS tomato numbers: nights over 70 F and days over 85 F stop fruit set; she has mid-70s nights, 90 F days."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Climate_of_Puerto_Rico",
+      "title": "Climate of Puerto Rico",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Weather by season",
+      "quote": "December brings the Dry Season which lasts through March. Weakening cool fronts from the north lower temperatures and humidity, and dry and sunny conditions prevail.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Cooler, drier months are December to March."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Climate_of_Puerto_Rico",
+      "title": "Climate of Puerto Rico",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Weather by season",
+      "quote": "Trade winds bring cool summer breezes in the north and east of Puerto Rico, but due to the topography of the island, these winds do not reach the coast south and west, causing much higher temperatures than in the north.",
+      "grade": 2,
+      "needs": [
+        "n2",
+        "n1"
+      ],
+      "note": "South coast is hotter in summer than the rest of the island."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Climate_of_Puerto_Rico",
+      "title": "Climate of Puerto Rico",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Rainfall",
+      "quote": "There is a pronounced rainy season from April to November and a dry season from December to March, causing some drought.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Wet and dry season dates."
+    },
+    {
+      "link": "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Food Preparation (23).pdf#page=16",
+      "title": "Seed saving guide (Organic Seed Alliance)",
+      "source": "Post-disaster resource library (PDF)",
+      "section": "Seed Storage",
+      "quote": "To maximize the life of your seed, keep it cool and dry, and protect it from insects and rodents. Seed needs to be kept cool and dry because inside every seed is a plant embryo living on the seed’s food stores",
+      "grade": 3,
+      "needs": [
+        "n4"
+      ],
+      "note": "Why heat and moisture shorten seed life. Page 16."
+    },
+    {
+      "link": "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Food Preparation (23).pdf#page=16",
+      "title": "Seed saving guide (Organic Seed Alliance)",
+      "source": "Post-disaster resource library (PDF)",
+      "section": "Seed Storage > Using silica gel",
+      "quote": "Measure out an equal weight of silica gel and place the packet of seed and silica gel in an airtight container.",
+      "grade": 3,
+      "needs": [
+        "n4"
+      ],
+      "note": "Exact silica gel procedure, 2-7 days, do not over-dry; fits her shoe-box packets."
+    },
+    {
+      "link": "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Food Preparation (23).pdf#page=17",
+      "title": "Seed saving guide (Organic Seed Alliance)",
+      "source": "Post-disaster resource library (PDF)",
+      "section": "Where to store your seeds",
+      "quote": "Glass jars, other air-tight containers - Greatly restricts moisture release, so seed must be “very dry”. More protective against insects and rodents.",
+      "grade": 3,
+      "needs": [
+        "n4"
+      ],
+      "note": "Glass jars work only if seed is very dry first."
+    },
+    {
+      "link": "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Food Preparation (23).pdf#page=17",
+      "title": "Seed saving guide (Organic Seed Alliance)",
+      "source": "Post-disaster resource library (PDF)",
+      "section": "Where to store your seeds",
+      "quote": "In coolest, driest place in house - Good for short to medium term storage of seeds.",
+      "grade": 3,
+      "needs": [
+        "n4"
+      ],
+      "note": "Coolest place in house, plus the temperature+humidity rule."
+    },
+    {
+      "link": "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Food Preparation (23).pdf#page=17",
+      "title": "Seed saving guide (Organic Seed Alliance)",
+      "source": "Post-disaster resource library (PDF)",
+      "section": "Where to store your seeds",
+      "quote": "The sum of the storage temperature (in degrees F), plus the relative humidity (in percent) should not exceed 100.",
+      "grade": 2,
+      "needs": [
+        "n4"
+      ],
+      "note": "A rule of thumb for judging a closet (a hot humid closet fails it)."
+    },
+    {
+      "link": "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Food Preparation (23).pdf#page=17",
+      "title": "Seed saving guide (Organic Seed Alliance)",
+      "source": "Post-disaster resource library (PDF)",
+      "section": "Temperature and humidity fluctuations",
+      "quote": "Temperature and humidity fluctuation are detrimental to seed longevity, so to maximize the life of your seed, store it at a constant temperature and humidity.",
+      "grade": 2,
+      "needs": [
+        "n4"
+      ],
+      "note": "Argues against a closet that swings hot each afternoon."
+    },
+    {
+      "link": "/files/docs/practical/Virginia Cooperative Extension Gardener Handbook.pdf#page=258",
+      "title": "Virginia Cooperative Extension Gardener Handbook",
+      "source": "Gardening & livestock manuals (PDF)",
+      "section": "Saving purchased seed",
+      "quote": "remaining seed should be sealed in airtight containers and stored in a cool, dark location. Glass jars with rubber seals, such as baby food jars or canning jars, or tightly sealed plastic bags stored inside jars are good choices.",
+      "grade": 3,
+      "needs": [
+        "n4"
+      ],
+      "note": "Opened packets into jars: directly her situation."
+    },
+    {
+      "link": "/files/docs/practical/Virginia Cooperative Extension Gardener Handbook.pdf#page=259",
+      "title": "Virginia Cooperative Extension Gardener Handbook",
+      "source": "Gardening & livestock manuals (PDF)",
+      "section": "Table 9-1 Viability of vegetable seeds",
+      "quote": "Broccoli 3 Mustard 4 Brussels sprouts 4 Okra 2 Cabbage 4 Onion 1 Carrot 3 Parsley 1 Cauliflower 4 Parsnip 1",
+      "grade": 1,
+      "needs": [
+        "n4"
+      ],
+      "note": "Years of viability under good storage: okra 2, carrot 3, broccoli 3, cabbage 4; lettuce 6 and tomato 4 are in the same table."
+    },
+    {
+      "link": "/kiwix/content/gardening.stackexchange.com_en_all_2026-10/questions/24673/does-keeping-lettuce-seeds-in-an-open-package-affect-their-viability",
+      "title": "Does keeping lettuce seeds in an open package affect their viability?",
+      "source": "Gardening & Landscaping Q&A",
+      "section": "Answer",
+      "quote": "If you are in a hot, humid climate and want to extend their life, you can store them in an air-tight container in your refrigerator. If you have any silica packets on hand, you can place those in the container to help keep the humidity inside the container low.",
+      "grade": 3,
+      "needs": [
+        "n4"
+      ],
+      "note": "Hot humid climate lettuce seed; silica packets; a rice or powdered-milk packet as an alternative desiccant (next sentence). Refrigerator part not usable without power."
+    },
+    {
+      "link": "/kiwix/content/gardening.stackexchange.com_en_all_2026-10/questions/632/what-is-a-proper-container-to-preserve-seeds",
+      "title": "What is a proper container to preserve seeds?",
+      "source": "Gardening & Landscaping Q&A",
+      "section": "Answers",
+      "quote": "Things that are bad for seeds in storage are: heat light moisture If the plastic containers are airtight and you are going to store them in a cool, dark, dry place, then it should be ok.",
+      "grade": 2,
+      "needs": [
+        "n4"
+      ],
+      "note": "Short statement of the three enemies, plus silica gel tip in the next paragraph."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Lettuce",
+      "title": "Lettuce",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Seed storage",
+      "quote": "At room temperature, lettuce seeds remain viable for only a few months.",
+      "grade": 2,
+      "needs": [
+        "n4"
+      ],
+      "note": "Warns her closet will ruin lettuce seed quickly."
+    }
+  ],
+  "gaps": [
+    {
+      "need": "n2",
+      "note": "No source gives dated sowing windows for lowland Puerto Rico or South Florida (October to February). Only the seasonal climate (dry Dec-Mar) and the principle that cool-season crops go in the coolest season are in the library."
+    },
+    {
+      "need": "n3",
+      "note": "Tomato heat numbers are found only in a Stack Exchange answer quoting UF/IFAS; nothing in the library covers snap or bush bean heat tolerance or says to resow in late August or September."
+    },
+    {
+      "need": "n6",
+      "note": "No gandul/pigeon pea sowing date, short-day flowering behaviour, or late-sowing yield advice found; only that it is drought tolerant and takes 3-11 months. Not found after many searches including the whole PDF and Gutenberg-agriculture text trees."
+    },
+    {
+      "need": "n5",
+      "note": "Nothing says to sow in batches or hold part of each packet in reserve; mulch and shade are covered."
+    },
+    {
+      "need": "n1",
+      "note": "Cucumber heat tolerance and a table of cool vs warm season crops: Intensive Vegetable Gardening Table A-7 exists but its text did not extract, so it cannot be cited. Gandul and bush bean placement now is unsupported."
+    }
+  ],
+  "searches": [
+    "text: tropical vegetable planting calendar; cool season crops heat bolting lettuce; pigeon pea; okra planting; calabaza tropical pumpkin; seed storage silica gel",
+    "text -in gardenology: okra heat; -in appropedia: seed storage viability; -in appropedia: vegetable planting calendar tropical rainy season; seed storage humid tropics germination life; -in energypedia: seed storage",
+    "text -in gardening.stackexchange: grow lettuce hot climate summer; tomato fruit set high temperature; growing vegetables in the tropics; tropical climate vegetables year round; snap beans blossom drop heat; tomatoes drop flowers hot nights; broccoli heat bolt fall planting; carrots germinate hot soil summer; storing seeds hot humid climate; green beans hot weather flowers drop; pigeon pea; mulch water conservation hot dry; shade cloth seedlings summer heat",
+    "text -in wikivoyage-nopic: Puerto Rico climate hurricane season hot; text: Puerto Rico climate dry south coast rainfall",
+    "find: climate of puerto rico; Ponce; seed storage; seed saving",
+    "docs: seed; pigeon; tropical; vegetable; garden; puerto rico",
+    "rg pdf-text: pigeon ?pea|gandul|cajanus; okra; calabaza|tropical pumpkin; bolt; seed (life|viab|storage)|silica|desiccant; tropic; blossom.drop|fruit set; warm.season|cool.season; rainy season|dry season|shade|mulch (Intensive Vegetable Gardening)",
+    "rg book-text gutenberg-s/r: pigeon.pea|gandul|cajanus; seeds near tropic|hot climate|humid; porto rico|west indies|tropical; okra; lettuce hot|summer|tropic; read A Living from the Land (temperate only)",
+    "ragkit grep Wikipedia Lettuce, Broccoli, Cabbage, Carrot, Tomato, Common_bean, Cucumber, Okra, Pigeon_pea, Cucurbita_moschata, Climate_of_Puerto_Rico; gardenology Okra, Pigeon_pea, Cajanus_indicus; Appropedia Traditional_Field_Crops/The_agricultural_environment, Hand_Operated_Vacuum_Packing_System_for_Seed_Storage",
+    "read: Virginia Gardener Handbook seed sections, tables 8-1, 9-1, 9-2; Intensive Vegetable Gardening pp 13, 48, 61-65, 99; Food Preparation (23) seed saving guide pp 16-17; SE 632, 24673, 24738, 20138, 19444, 378, 42353, 14724"
+  ]
+}

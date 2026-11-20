@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -40,6 +41,8 @@ type activityState struct {
 	steps map[string]step
 	next  int
 	index paceTracker
+	// passages is the same for the passage index.
+	passages paceTracker
 }
 
 type step struct {
@@ -131,6 +134,7 @@ func (s *Server) activities(now time.Time) []Activity {
 	out = append(out, s.downloadActivities()...)
 	out = append(out, s.jobActivities(now)...)
 	out = append(out, s.indexActivity(now)...)
+	out = append(out, s.passageActivity(now)...)
 	for what, since := range findex.Preparing() {
 		out = append(out, Activity{ID: "prep-" + what, Kind: "map", Title: what, State: "running", Elapsed: now.Sub(since).Seconds(), Link: "#/maps"})
 	}
@@ -309,6 +313,77 @@ func (s *Server) indexActivity(now time.Time) []Activity {
 		a.Seconds = secs
 	}
 	return []Activity{a}
+}
+
+// assistantAnswering reports whether the assistant is writing an answer.
+func (s *Server) assistantAnswering() bool {
+	a := &s.activityState
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for _, st := range a.steps {
+		if st.kind == "assistant" {
+			return true
+		}
+	}
+	return false
+}
+
+// passageActivity reports the passage index being built for the assistant:
+// one task for all the collections chosen, with how far along they are
+// together and about how long is left.
+func (s *Server) passageActivity(now time.Time) []Activity {
+	st := s.Passages.Status()
+	if st.Fetching != "" {
+		return []Activity{{ID: "passages", Kind: "index", Title: "Downloading a passage index", Detail: st.Fetching, State: "running", Link: "#/care"}}
+	}
+	if st.Chosen == 0 || s.Lib.Settings().PassageIndex == passagesOff {
+		return nil // nothing to do, or paused by its owner
+	}
+	a := Activity{ID: "passages", Kind: "index", Title: "Building the passage index", State: "running", Link: "#/care", Cancel: "passages"}
+	var parts []string
+	for _, b := range st.Books {
+		if b.Building {
+			now := fmt.Sprintf("now %s, %s passages", b.Title, commas(b.Passages))
+			if b.Estimate > b.Passages {
+				now = fmt.Sprintf("now %s, %s of about %s passages", b.Title, commas(b.Passages), commas(b.Estimate))
+			}
+			parts = append(parts, now)
+		}
+	}
+	if st.Chosen > 1 {
+		parts = append(parts, fmt.Sprintf("%d collections left", st.Chosen))
+	}
+	if st.Waiting {
+		a.State = "waiting"
+		parts = append(parts, "waiting for other work to finish")
+	}
+	a.Detail = strings.Join(parts, " · ")
+	s.activityState.mu.Lock()
+	_, secs := s.activityState.passages.observe("passages", float64(st.Left), now)
+	s.activityState.mu.Unlock()
+	if st.Left > 0 {
+		// How far along the chosen collections are in all, counting what was
+		// read before Ark was last opened.
+		a.Fraction = ptr(float64(st.Read) / float64(st.Read+st.Left))
+		a.Seconds = secs
+		speed := st.Rate // as the passage index card reckons it
+		if speed == 0 {
+			speed = st.Speed
+		}
+		if secs == 0 && speed > 0 && !st.Waiting { // not watched for long enough yet: go by this Mac's measured speed
+			a.Seconds, a.Guess = float64(st.Left)/speed, true
+		}
+	}
+	return []Activity{a}
+}
+
+// commas writes a count with thousands separators.
+func commas(n int) string {
+	s := strconv.Itoa(n)
+	for i := len(s) - 3; i > 0; i -= 3 {
+		s = s[:i] + "," + s[i:]
+	}
+	return s
 }
 
 func firstNonEmpty(v ...string) string {

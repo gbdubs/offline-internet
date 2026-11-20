@@ -1,0 +1,254 @@
+{
+  "id": "D-SHL-0009",
+  "case": "benchmarks/days/SHL/D-SHL-0009-blackout-lighting-plan-with-small-children.md",
+  "title": "Night lighting plan for a week-long blackout with a three- and six-year-old",
+  "opening_message": "Hi. Day 3 with no power after the storm and they're saying maybe another week. I need a lighting plan for the nights that I can put on the fridge. What I have: 100 tea lights, 2 pillar candles, 3 flashlights and a headlamp, and only 11 AA batteries left (stores are out). I want to save the batteries, so my plan is tea lights in mason jars as nightlights in the girls' room and the bathroom, since my 3 year old won't sleep in the dark since the storm. Flashlights for emergencies only. Can you help me lay out a schedule, like what to light when and how many tea lights a night so I don't run out?",
+  "needs": [
+    {"id": "n1", "question": "Is it safe to leave tea lights burning in jars as nightlights in the kids' room and bathroom overnight, or should I use something else during a blackout?", "weight": 3},
+    {"id": "n2", "question": "My hardwired smoke alarms are wired into the house. Will they still work with the power out, and how do I check them?", "weight": 3},
+    {"id": "n3", "question": "How do I stretch a limited supply of AA batteries over a week, and is a dim light enough for a child at night?", "weight": 2},
+    {"id": "n4", "question": "How should I get two small children out of the house if an alarm goes off at night, and where should the alarms be?", "weight": 2},
+    {"id": "n5", "question": "What do I do if one of my smoke alarms makes no sound when I test it?", "weight": 3},
+    {"id": "n6", "question": "How should candles be set up and kept away from children if I do light one while I am awake?", "weight": 1},
+    {"id": "n7", "question": "Is it safe to charge my phone from the car in the driveway or garage?", "weight": 1}
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-08/ready.gov_power-outage_info-sheet.pdf#page=2",
+      "title": "Ready.gov power outage info sheet",
+      "source": "Ready.gov",
+      "section": "Survive During",
+      "quote": "Stay fire safe. Use flashlights, lanterns and other battery-powered lights. Don’t use gas stoves or candles to heat your home.",
+      "grade": 2,
+      "needs": ["n1"],
+      "note": "Official outage advice: battery lights, not flame. Wording is about heating, so it supports rather than fully answers the question."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2021-11/are-you-ready-guide.pdf#page=14",
+      "title": "Are You Ready? guide",
+      "source": "Ready.gov",
+      "section": "Power outage",
+      "quote": "During a power outage, only use flashlights for lighting. Avoid using candles, as they could be a fire hazard.",
+      "grade": 3,
+      "needs": ["n1"],
+      "note": "Direct statement: use flashlights, not candles, for outage lighting."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2025-04/step_fires_instructor-guide.pdf#page=4",
+      "title": "STEP fires instructor guide",
+      "source": "Ready.gov",
+      "section": "Preventing fires",
+      "quote": "Do not light candles when there’s a power outage. Know where your flashlights are or use battery-operated candles.",
+      "grade": 3,
+      "needs": ["n1"],
+      "note": "Plain instruction not to light candles in an outage, and a battery-operated alternative."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2020-04/fema_step-curriculum.pdf#page=53",
+      "title": "FEMA STEP curriculum, candle safety checklist",
+      "source": "Ready.gov",
+      "section": "Candle Safety",
+      "quote": "All candles are extinguished before going to bed or leaving the room.",
+      "grade": 2,
+      "needs": ["n1", "n6"],
+      "note": "Candles out at bedtime and when leaving the room; also sturdy fire-proof containers that will not tip, and children never unattended with candles."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/home-fires",
+      "title": "Home Fires",
+      "source": "Ready.gov",
+      "section": "Keeping Children Safe",
+      "quote": "Never leave children unattended near operating stoves or burning candles, even for a short time.",
+      "grade": 2,
+      "needs": ["n1", "n6"],
+      "note": "Children and burning candles; also matches and lighters out of children's reach (line above)."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/home-fires",
+      "title": "Home Fires",
+      "source": "Ready.gov",
+      "section": "Holiday Safety",
+      "quote": "Keep candles at least 12 inches away from flammable materials or consider using flameless candles.",
+      "grade": 1,
+      "needs": ["n6"],
+      "note": "12-inch clearance and flameless candles as an option."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Smoke_detector",
+      "title": "Smoke detector",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Power supply",
+      "quote": "Some smoke alarms use a combination of the two, usually using a battery as an extra power source in the event of an outage.",
+      "grade": 2,
+      "needs": ["n2"],
+      "note": "Mains-powered alarms rely on their battery in an outage."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Smoke_detector",
+      "title": "Smoke detector",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Batteries",
+      "quote": "Some mains-powered detectors are fitted with a non-rechargeable lithium battery for backup with a life of typically ten years. After this, it is recommended that the detector be replaced.",
+      "grade": 2,
+      "needs": ["n2", "n5"],
+      "note": "Some backups are sealed and cannot be swapped; the whole alarm is replaced. Also says user-replaceable 9-volt lithium exists (next line)."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Smoke_detector",
+      "title": "Smoke detector",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Batteries",
+      "quote": "Batteries should also be replaced when or if they fail a test, which the NFPA recommends to be carried out at least once per month by pressing the \"test\" button on the alarm.",
+      "grade": 2,
+      "needs": ["n2", "n5"],
+      "note": "Test by pressing the test button; replace the battery if the alarm fails the test."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2021-11/are-you-ready-guide.pdf#page=14",
+      "title": "Are You Ready? guide",
+      "source": "Ready.gov",
+      "section": "Power outage",
+      "quote": "Electric detectors with battery backup are also acceptable.",
+      "grade": 1,
+      "needs": ["n2", "n4"],
+      "note": "Alarms should be on every floor and outside bedrooms; electric ones need battery backup."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/home-fires",
+      "title": "Home Fires",
+      "source": "Ready.gov",
+      "section": "Smoke Alarms",
+      "quote": "A working smoke alarm significantly increases your chances of surviving a deadly home fire.",
+      "grade": 1,
+      "needs": ["n5"],
+      "note": "Why a silent alarm matters; the same list says replace batteries twice a year and replace the whole unit every 10 years."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000390.htm",
+      "title": "Fire safety at home",
+      "source": "MedlinePlus",
+      "section": "Smoke alarms",
+      "quote": "Install them in hallways, in or near all sleeping areas, the kitchen, and garage. - Test them once a month. Change the batteries regularly. Another option is an alarm with a 10-year battery.",
+      "grade": 1,
+      "needs": ["n2", "n4"],
+      "note": "Placement near sleeping areas and monthly testing."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/home-fire-escape-plan",
+      "title": "Practice Your Home Fire Escape Plan",
+      "source": "Ready.gov",
+      "section": "Children and Fire Safety",
+      "quote": "Have a plan for young children under six who cannot get outside by themselves. In your plan, talk about who will help each child get out safely.",
+      "grade": 3,
+      "needs": ["n4"],
+      "note": "Directly relevant to a three-year-old and a six-year-old with one adult."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/home-fire-escape-plan",
+      "title": "Practice Your Home Fire Escape Plan",
+      "source": "Ready.gov",
+      "section": "Children and Fire Safety",
+      "quote": "Children should know what to do when they hear a smoke alarm and there is no adult around. Help them practice going to the outside meeting place.",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Teach the kids what to do on hearing an alarm."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/home-fire-escape-plan",
+      "title": "Practice Your Home Fire Escape Plan",
+      "source": "Ready.gov",
+      "section": "Make an Escape Plan",
+      "quote": "Make sure you have smoke alarms on every level of your home and in each bedroom. Test them twice a year.",
+      "grade": 2,
+      "needs": ["n2", "n4", "n5"],
+      "note": "Alarms in each bedroom and on every level; the case says her bedrooms have none."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/home-fire-escape-plan",
+      "title": "Practice Your Home Fire Escape Plan",
+      "source": "Ready.gov",
+      "section": "Conduct a Home Fire Drill",
+      "quote": "Test your smoke alarms with your kids so they know the sound.",
+      "grade": 1,
+      "needs": ["n2", "n4"],
+      "note": "Alarm test and drill steps with children."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/home-fires",
+      "title": "Home Fires",
+      "source": "Ready.gov",
+      "section": "Create and Practice a Fire Escape Plan",
+      "quote": "Practice feeling your way out of the house in the dark or with your eyes closed.",
+      "grade": 1,
+      "needs": ["n4"],
+      "note": "Relevant to a dark house during the outage: also two ways out of each room."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/29426/power-for-devices-in-cold-and-dark",
+      "title": "Power for devices in cold and dark?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answers",
+      "quote": "I normally use my headtorch at its lowest intensity, which is so weak that the light is hard to even notice before it gets properly dark. But as soon as the eyes have adjusted themselves to darkness (which they won't when you're using a bright light), this little bit of light is perfectly sufficient for most tasks.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Lowest setting is enough once eyes adapt; supports one small light on low as a nightlight."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/29426/power-for-devices-in-cold-and-dark",
+      "title": "Power for devices in cold and dark?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answers",
+      "quote": "A decent LED torch used on low-intensity settings will last you for literal days of light, so with a hand full of spare batteries you should be able to make this last a month.",
+      "grade": 1,
+      "needs": ["n3"],
+      "note": "Low settings give far longer runtime; informal, no numbers."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Alkaline_battery",
+      "title": "Alkaline battery",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Leaks",
+      "quote": "Applying reverse current (such as by recharging disposable-grade cells, or by mixing batteries of different types or state of charge in the same device) can increase the risk of leakage.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Supports keeping cells in matching sets rather than mixing part-used and fresh."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Flashlight",
+      "title": "Flashlight",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "LED",
+      "quote": "An LED flashlight has a longer battery life than an incandescent flashlight with comparable output.",
+      "grade": 1,
+      "needs": ["n3"],
+      "note": "LED lights stretch batteries further than bulb lights."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-08/ready.gov_power-outage_info-sheet.pdf#page=2",
+      "title": "Ready.gov power outage info sheet",
+      "source": "Ready.gov",
+      "section": "Survive During",
+      "quote": "Don’t leave a vehicle running inside a garage, even if the garage door is left open. If you use your vehicle as a source of power or warmth, make sure to run it in a well-ventilated place outside.",
+      "grade": 2,
+      "needs": ["n7"],
+      "note": "Charging from the car: run it outdoors, never in a garage."
+    }
+  ],
+  "gaps": [
+    {"need": "n1", "note": "Nothing in the library gives bedroom candle-fire statistics (NFPA), the tea-light metal-cup heat hazard, or a heat-resistant holder requirement; no source speaks to jars or a sink candle overnight. A DIY Stack Exchange answer recommends a jar candle in each sink as 'pretty safe', which contradicts outage guidance, so it is deliberately left out."},
+    {"need": "n3", "note": "No source gives runtimes on low versus high for AA flashlights, nor a method for allotting a fixed count of AAs, nor advice on shading or bouncing light off a ceiling for a nightlight."},
+    {"need": "n5", "note": "Nothing says what to do about a silent hardwired alarm specifically (tenant must notify landlord, sealed vs user-replaceable backup, stay elsewhere). Only generic 'replace battery if test fails, replace unit after ten years'. No Massachusetts tenant/landlord rules found."},
+    {"need": "n6", "note": "No passage on heat-resistant holders or surfaces for tea lights; only the 12-inch clearance, sturdy containers and not leaving children near candles."}
+  ],
+  "searches": [
+    "text: power outage candles flashlights; candle safety; home candle fires bedroom; smoke alarm battery backup test; flashlight low setting runtime",
+    "text: prevent home fires candles; smoke alarms bedroom; candles (-in ready-gov); candle fire (-in diy.stackexchange); candles overnight unattended (-in qa-home); candle jar tea light unattended; candle nightlight child (-in lifehacks)",
+    "text: hardwired smoke alarm no sound test button battery dead; smoke alarm silent when power off breaker battery backup; landlord required smoke detector working tenant; smoke alarm hardwired power outage battery backup not working (-in qa-home); smoke detector landlord tenant responsibility",
+    "text: LED flashlight batteries last low mode; rechargeable batteries alkaline mix old new cells; nightlight toddler dark battery; headlamp AAA lantern emergency lighting; AA batteries mixing old new cells flashlight; dim light children afraid dark",
+    "text: car phone charge engine running garage carbon monoxide; power outage (-in wikivoyage-nopic); candle fire safety children burns (-in medlineplus)",
+    "find: power outages; home fires; smoke alarm; prevent home fires; fire safety children; power outages ready",
+    "docs: fire; emergency",
+    "rg pdf-text: candle; smoke alarm|smoke detector; tea ?light|night ?light; unattended|leave candle|candles near sleep; battery backup|backup battery",
+    "read/grep: ready.gov home-fires, home-fire-escape-plan, power-outages; DIY SE 4321 power outage prep; DIY SE hardwired smoke detector Q&As (211417, 38075, 97789, 46641); outdoors SE low settings on flashlights (25385), good torch (3124); Wikipedia Candle, Tealight, Smoke_detector, Flashlight, Alkaline_battery, Electric_battery; MedlinePlus Fire safety at home"
+  ]
+}

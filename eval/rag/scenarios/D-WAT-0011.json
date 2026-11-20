@@ -1,0 +1,421 @@
+{
+ "id": "D-WAT-0011",
+ "case": "benchmarks/days/WAT/D-WAT-0011-bleach-dose-rooftop-tinaco-pool-kit.md",
+ "title": "Bleach dose and test reading to disinfect a 1,100-liter rooftop tank for drinking",
+ "opening_message": "ok so pipa just filled our tinaco, 1100 L, no idea what well it came from. no garrafones anywhere in town since the outbreak. I do pools for a living so I'm thinking shock it with the cloro from the kitchen, get it to 10 ppm like a green pool and let it drift down, then check with my K-2006. how much bleach and when can the kids drink it? need it in ml\n",
+ "needs": [
+  {
+   "id": "n1",
+   "question": "How many milliliters of my kitchen bleach do I put in a 1,100 liter tank to make it safe to drink?",
+   "weight": 3
+  },
+  {
+   "id": "n2",
+   "question": "What should my chlorine test read, and how long do I wait, before the family can drink from the tank?",
+   "weight": 3
+  },
+  {
+   "id": "n3",
+   "question": "Does it matter what strength or kind of bleach I use (label percent, scented, old jug)?",
+   "weight": 2
+  },
+  {
+   "id": "n4",
+   "question": "Do I need to run the taps first, since the pipes in the house still hold untreated water?",
+   "weight": 2
+  },
+  {
+   "id": "n5",
+   "question": "Can I shock the tank to 10 ppm like a pool and let it drift down, or is that too much to drink?",
+   "weight": 3
+  },
+  {
+   "id": "n6",
+   "question": "Does chlorine handle fuel or chemical contamination, or parasites like Crypto, and what else can I do?",
+   "weight": 3
+  },
+  {
+   "id": "n7",
+   "question": "How do I keep the tank safe at each refill and in the heat, and can I drop a trichlor puck in to hold chlorine?",
+   "weight": 2
+  }
+ ],
+ "relevant": [
+  {
+   "link": "/kiwix/content/zimgit-water_en_2024-08/files/Water (7).pdf#page=24",
+   "title": "Water Treatment (PDF)",
+   "source": "Zimgit water collection (PDF: Water Treatment)",
+   "section": "Chlorine Dosage Calculations And Measurements",
+   "quote": "For water destined for drinking, it is always important to provide a 30-min contact time after adding the chlorine and mixing, then to test the water to ensure the desired residual has been achieved.",
+   "grade": 3,
+   "needs": [
+    "n1",
+    "n2"
+   ],
+   "note": "Dose, mix, 30 minutes, then test; also says ppm equals mg/L and to round the dose up."
+  },
+  {
+   "link": "/kiwix/content/zimgit-water_en_2024-08/files/Water (7).pdf#page=24",
+   "title": "Water Treatment (PDF)",
+   "source": "Zimgit water collection (PDF: Water Treatment)",
+   "section": "Chlorine Dosage Calculations And Measurements",
+   "quote": "If there is no chlorine demand, the residual should equal the dose. The greater the chlorine demand, the lower the residual will be.",
+   "grade": 2,
+   "needs": [
+    "n1",
+    "n2"
+   ],
+   "note": "Why the measured residual will be lower than dose / liters x mg/L; explains why to test."
+  },
+  {
+   "link": "/kiwix/content/zimgit-water_en_2024-08/files/Water (7).pdf#page=24",
+   "title": "Water Treatment (PDF)",
+   "source": "Zimgit water collection (PDF: Water Treatment)",
+   "section": "Table I-1",
+   "quote": "Table I-1. Rounded-up volumes of 5% liquid bleach that will provide approximately the indicated chlorine dose when added to the listed volume of water",
+   "grade": 2,
+   "needs": [
+    "n1"
+   ],
+   "note": "Dose table for 5% bleach at 1, 2, 5, 10, 100 mg/L by US gallons; 1,100 L is about 290 gal so interpolate between the 100 and 500 gal rows. The 400-gal row at 2 mg/L looks mis-typed."
+  },
+  {
+   "link": "/kiwix/content/zimgit-water_en_2024-08/files/Water (7).pdf#page=23",
+   "title": "Water Treatment (PDF)",
+   "source": "Zimgit water collection (PDF: Water Treatment)",
+   "section": "Bleach",
+   "quote": "Do not use scented bleaches, color safe bleaches, or bleaches with added cleaners. Because the potency of bleach diminishes with time, use bleach from a newly opened or unopened bottle.",
+   "grade": 2,
+   "needs": [
+    "n3"
+   ],
+   "note": "Plain unscented only; bleach weakens with age (his jug is two months old). Assumes 6% US bleach."
+  },
+  {
+   "link": "/kiwix/content/zimgit-water_en_2024-08/files/Water (2).pdf#page=2",
+   "title": "Purifying Water During an Emergency (WA DOH)",
+   "source": "Zimgit water collection (PDF: Purifying Water During an Emergency)",
+   "section": "Purifying by adding liquid chlorine bleach",
+   "quote": "Household bleach is typically between 5.25 percent and 8.25 percent chlorine. Read the",
+   "grade": 2,
+   "needs": [
+    "n3"
+   ],
+   "note": "Tells reader to read the label for strength and avoid additives."
+  },
+  {
+   "link": "/files/docs/survival/ATP 3-50.21 Survival.pdf#page=69",
+   "title": "ATP 3-50.21 Survival (PDF)",
+   "source": "Survival manuals (PDF)",
+   "section": "Water purification: chlorine bleach",
+   "quote": "Remember that not all bleach is the same around the world; check the available level of sodium hypochlorite.",
+   "grade": 2,
+   "needs": [
+    "n3"
+   ],
+   "note": "Strength differs by country; read the sodium hypochlorite percent before dosing."
+  },
+  {
+   "link": "/files/docs/survival/ATP 3-50.21 Survival.pdf#page=69",
+   "title": "ATP 3-50.21 Survival (PDF)",
+   "source": "Survival manuals (PDF)",
+   "section": "Water purification: chlorine bleach",
+   "quote": "Chlorine bleach. Place 2 drops of chlorine bleach (5.25 percent sodium hypochlorite) for 1 quart",
+   "grade": 2,
+   "needs": [
+    "n1"
+   ],
+   "note": "Emergency drop dose for 5.25% bleach (about 5 mg/L); scales to roughly 100 to 120 mL for 1,100 L; contact 30 min (60 if cold/cloudy)."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Portable_water_purification",
+   "title": "Portable water purification",
+   "source": "Wikipedia (top 1 million articles, text only)",
+   "section": "Chemical disinfection with halogens > Bleach",
+   "quote": "The United States Environmental Protection Agency (EPA) recommends two drops of 8.25% sodium hypochlorite solution (regular, unscented chlorine bleach) mixed per one quart/liter of water and leave to stand covered for 30 to 60 minutes. Two drops of 5% solution also suffices.",
+   "grade": 2,
+   "needs": [
+    "n1",
+    "n3"
+   ],
+   "note": "Another published emergency dose that can be scaled; states 5% and 8.25% both work at two drops (the stated dose is per strength)."
+  },
+  {
+   "link": "/kiwix/content/zimgit-water_en_2024-08/files/Water (5).pdf#page=65",
+   "title": "Safe Water School (PDF)",
+   "source": "Zimgit water collection (PDF: Safe Water School)",
+   "section": "Step 4: Test free residual chlorine",
+   "quote": "The amount of chlorine left over after 30 minutes is called free residual chlorine. The correct amount of residual chlorine shows that the water is treated and can be drunk.",
+   "grade": 3,
+   "needs": [
+    "n2"
+   ],
+   "note": "Defines the residual after 30 minutes and gives 0.5 to 1 ppm as the drinking target; measure after every treatment."
+  },
+  {
+   "link": "/kiwix/content/zimgit-water_en_2024-08/files/Water (5).pdf#page=113",
+   "title": "Safe Water School (PDF)",
+   "source": "Zimgit water collection (PDF: Safe Water School)",
+   "section": "WataBlue user guide: quality control",
+   "quote": "If the sample colour is dark blue, reduce the chlorine dose by half, wait 30 minutes and proceed from stage 1 (>1 ppm).",
+   "grade": 2,
+   "needs": [
+    "n2",
+    "n5"
+   ],
+   "note": "Too-high residual: cut dose, wait, retest; low residual: double the dose, wait 30 min, retest (adjacent lines)."
+  },
+  {
+   "link": "/kiwix/content/irp.fas.org_en_military-medicine_2026-10/irp.fas.org/doddir/milmed/sanitation.pdf#page=21",
+   "title": "Unit Field Sanitation Team (FM 4-25.12)",
+   "source": "Military medicine (FM 4-25.12 Unit Field Sanitation Team)",
+   "section": "Water Disinfection",
+   "quote": "A contact time of at least 30 minutes is required for satisfactory water disinfection.",
+   "grade": 2,
+   "needs": [
+    "n2"
+   ],
+   "note": "30 minutes contact; mentions most demand is met in 10 minutes but 20 more minutes is mandatory. Its 2 and 5 ppm military residual levels are higher than home drinking targets and are not cited."
+  },
+  {
+   "link": "/kiwix/content/irp.fas.org_en_military-medicine_2026-10/irp.fas.org/doddir/milmed/sanitation.pdf#page=25",
+   "title": "Unit Field Sanitation Team (FM 4-25.12)",
+   "source": "Military medicine (FM 4-25.12 Unit Field Sanitation Team)",
+   "section": "Determination of Chlorine Residual",
+   "quote": "If the color of the water is lighter than the window marked 1, repeat chlorination, wait 10 minutes, and retest the water.",
+   "grade": 2,
+   "needs": [
+    "n2"
+   ],
+   "note": "A DPD colour-comparison procedure: dose, wait, test, redose if low, then wait 20 more minutes before drinking."
+  },
+  {
+   "link": "/kiwix/content/irp.fas.org_en_military-medicine_2026-10/irp.fas.org/doddir/milmed/sanitation.pdf#page=26",
+   "title": "Unit Field Sanitation Team (FM 4-25.12)",
+   "source": "Military medicine (FM 4-25.12 Unit Field Sanitation Team)",
+   "section": "Point of Consumption",
+   "quote": "Water at the point of consumption must show a trace residual. Recommend that water in a 400-gallon trailer have a FAC residual of approximately 1 ppm.",
+   "grade": 2,
+   "needs": [
+    "n2"
+   ],
+   "note": "Residual wanted at the point of use, about 1 ppm in a stored-water tank."
+  },
+  {
+   "link": "/kiwix/content/irp.fas.org_en_military-medicine_2026-10/irp.fas.org/doddir/milmed/sanitation.pdf#page=22",
+   "title": "Unit Field Sanitation Team (FM 4-25.12)",
+   "source": "Military medicine (FM 4-25.12 Unit Field Sanitation Team)",
+   "section": "Lyster bag chlorination",
+   "quote": "Then the faucets are flushed with a small quantity of water. After 10 minutes, the faucets are flushed again and the chlorine residual is determined",
+   "grade": 2,
+   "needs": [
+    "n4"
+   ],
+   "note": "Flush taps so treated water reaches them, then test at the tap; the nearest the library gets to the house-pipe flushing step."
+  },
+  {
+   "link": "/kiwix/content/irp.fas.org_en_military-medicine_2026-10/irp.fas.org/doddir/milmed/sanitation.pdf#page=23",
+   "title": "Unit Field Sanitation Team (FM 4-25.12)",
+   "source": "Military medicine (FM 4-25.12 Unit Field Sanitation Team)",
+   "section": "Rechlorination",
+   "quote": "Heat and sunlight will cause chlorine to evaporate/dissipate more rapidly; therefore, periodic rechlorination may be required.",
+   "grade": 2,
+   "needs": [
+    "n7"
+   ],
+   "note": "Hot, sunny storage loses chlorine: recheck the residual and re-dose."
+  },
+  {
+   "link": "/kiwix/content/irp.fas.org_en_military-medicine_2026-10/irp.fas.org/doddir/milmed/sanitation.pdf#page=23",
+   "title": "Unit Field Sanitation Team (FM 4-25.12)",
+   "source": "Military medicine (FM 4-25.12 Unit Field Sanitation Team)",
+   "section": "Rechlorination of a water trailer",
+   "quote": "Flush the four water taps for several seconds. Wait 10 minutes, then flush the taps again and check the chlorine residual; if the residual is at least 1 ppm/mg/l or greater, wait an",
+   "grade": 2,
+   "needs": [
+    "n4",
+    "n7"
+   ],
+   "note": "Re-dose a stored-water tank, mix, flush taps, test, wait before release."
+  },
+  {
+   "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/Parameters_for_rainwater_quality_testing_at_Isla_Urbana_and_the_Ajusco_Lab",
+   "title": "Parameters for rainwater quality testing at Isla Urbana and the Ajusco Lab",
+   "source": "Appropedia",
+   "section": "Chlorine",
+   "quote": "A minimum free chlorine residual of 0.2 mg/L should be sufficient to maintain disinfection, while a chlorine concentration above 1.0 mg/L is to high and can have adverse health effects.",
+   "grade": 1,
+   "needs": [
+    "n2"
+   ],
+   "note": "Mexico-based water testing page; 0.2 mg/L minimum, upper limit stated as 1.0."
+  },
+  {
+   "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/91885/how-can-i-prevent-unpleasant-smells-and-organisms-in-our-water-tank",
+   "title": "How can I prevent unpleasant smells and organisms in our water tank?",
+   "source": "Home Improvement Q&A",
+   "section": "Answer: treat it like a small pool",
+   "quote": "Maintain the free available chlorine (FAC) level between 1 - 3 parts per million (PPM). PPM is basically the same as milligrams per liter. So for 8000 liters you need 8 - 24 grams of chlorine.",
+   "grade": 2,
+   "needs": [
+    "n1",
+    "n5"
+   ],
+   "note": "Worked liters x ppm arithmetic for a hot rooftop tank; keeps to 1-3 ppm and tells to use a kit."
+  },
+  {
+   "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/91885/how-can-i-prevent-unpleasant-smells-and-organisms-in-our-water-tank",
+   "title": "How can I prevent unpleasant smells and organisms in our water tank?",
+   "source": "Home Improvement Q&A",
+   "section": "Comment on bleach",
+   "quote": "regular chlorox is 5% or 6% NaOCl. So the amount you need to add would be about 160 ml per each ppm.",
+   "grade": 2,
+   "needs": [
+    "n1",
+    "n7"
+   ],
+   "note": "Bleach-per-ppm rule for an 8,000 L tank (160 mL per ppm at 5%); scales to 22 mL per ppm for 1,100 L and gives the refill rule."
+  },
+  {
+   "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/140839/can-i-use-this-chlorinating-liquid-to-disinfect-my-drinking-water",
+   "title": "Can I use this chlorinating liquid to disinfect my drinking water?",
+   "source": "Home Improvement Q&A",
+   "section": "Answer: Make sure it is ONLY bleach",
+   "quote": "Clorox (which unfortunately has a pretty-to-look-at but hardly functional for getting real information web site at the moment) makes it very clear that you should ONLY use plain bleach for disinfecting drinking water.",
+   "grade": 1,
+   "needs": [
+    "n3"
+   ],
+   "note": "Plain bleach only; the dose given in the same answer is far too high and is not cited."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Water_chlorination",
+   "title": "Water chlorination",
+   "source": "Wikipedia (top 1 million articles, text only)",
+   "section": "Shock chlorination",
+   "quote": "Water that is being shock chlorinated should not be swum in or drunk until the sodium hypochlorite count in the water goes down to three parts per million",
+   "grade": 1,
+   "needs": [
+    "n5"
+   ],
+   "note": "Shocked water is not drunk until it has dropped; the numbers given are looser than drinking guidance."
+  },
+  {
+   "link": "/kiwix/content/wwwnc.cdc.gov_en_all_2024-11/wwwnc.cdc.gov/travel/page/water-disinfection",
+   "title": "Avoid Contaminated Water During Travel",
+   "source": "CDC Travelers' Health",
+   "section": "Disinfection",
+   "quote": "If the water is contaminated with a chemical, disinfectants will not make it drinkable.",
+   "grade": 3,
+   "needs": [
+    "n6"
+   ],
+   "note": "Direct statement that bleach does not fix chemical contamination."
+  },
+  {
+   "link": "/kiwix/content/wwwnc.cdc.gov_en_all_2024-11/wwwnc.cdc.gov/travel/page/water-disinfection",
+   "title": "Avoid Contaminated Water During Travel",
+   "source": "CDC Travelers' Health",
+   "section": "Disinfection",
+   "quote": "Disinfectants can kill most harmful or disease-causing viruses and bacteria, but they are not as effective with resistant organisms, such as Cryptosporidium and Giardia parasites.",
+   "grade": 2,
+   "needs": [
+    "n6"
+   ],
+   "note": "Limits of chlorine against parasites."
+  },
+  {
+   "link": "/kiwix/content/wwwnc.cdc.gov_en_all_2024-11/wwwnc.cdc.gov/travel/page/water-disinfection",
+   "title": "Avoid Contaminated Water During Travel",
+   "source": "CDC Travelers' Health",
+   "section": "Boiling",
+   "quote": "Bring water to a full rolling boil for 1 minute. If you are at an elevation above 6,500 feet, boil water for 3 minutes. Allow the water to cool before you use it.",
+   "grade": 2,
+   "needs": [
+    "n6"
+   ],
+   "note": "Boil drinking portions on the gas stove as the fallback that also covers parasites."
+  },
+  {
+   "link": "/kiwix/content/wwwnc.cdc.gov_en_all_2024-11/wwwnc.cdc.gov/travel/yellowbook/2024/preparing/water-disinfection",
+   "title": "Water Disinfection (CDC Yellow Book 2024)",
+   "source": "CDC Travelers' Health",
+   "section": "Chemical Disinfection: Chlorine Compounds & Iodine",
+   "quote": "Another common protozoan parasite, Cryptosporidium, is poorly inactivated by chlorine- or iodine-based disinfection at practical concentrations, even with extended contact times.",
+   "grade": 2,
+   "needs": [
+    "n6"
+   ],
+   "note": "Chlorine is weak against Cryptosporidium."
+  },
+  {
+   "link": "/files/docs/survival/ATP 3-50.21 Survival.pdf#page=67",
+   "title": "ATP 3-50.21 Survival (PDF)",
+   "source": "Survival manuals (PDF)",
+   "section": "Cryptosporidium",
+   "quote": "The only effective means of neutralizing cryptosporidium is by boiling or by using a commercial micro filter or reverse-osmosis filtration system.",
+   "grade": 2,
+   "needs": [
+    "n6"
+   ],
+   "note": "Boil or micro-filter for Cryptosporidium."
+  },
+  {
+   "link": "/kiwix/content/zimgit-water_en_2024-08/files/Water (2).pdf#page=2",
+   "title": "Purifying Water During an Emergency (WA DOH)",
+   "source": "Zimgit water collection (PDF: Purifying Water During an Emergency)",
+   "section": "Purifying by adding liquid chlorine bleach",
+   "quote": "Caution: Bleach will not kill some disease-causing organisms commonly found in surface water. Bleach will not remove chemical pollutants.",
+   "grade": 2,
+   "needs": [
+    "n6"
+   ],
+   "note": "Caution under bleach table: does not remove chemicals; the drop table beneath it overshoots for a tank and is not cited."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Trichloroisocyanuric_acid",
+   "title": "Trichloroisocyanuric acid",
+   "source": "Wikipedia (top 1 million articles, text only)",
+   "section": "Uses",
+   "quote": "Trichloroisocyanuric acid as used in swimming pools is easier to handle than chlorine gas. It dissolves slowly in water, but as it reacts, cyanuric acid concentration in the pool will build-up.",
+   "grade": 1,
+   "needs": [
+    "n7"
+   ],
+   "note": "Pool tablets leave cyanuric acid behind; library does not say tablets are unfit for drinking water."
+  }
+ ],
+ "gaps": [
+  {
+   "need": "n4",
+   "note": "Only a military manual's tap-flushing steps for a water bag/trailer; nothing about water already standing in house pipes downstream of a rooftop tank (searched cistern, flush taps, plumbing, well chlorination)."
+  },
+  {
+   "need": "n5",
+   "note": "No passage tells a home user a drinking ceiling of about 1.5 to 2 mg/L or says shock-level residuals should not be drunk; only small hints (WataBlue too-high reading, a Q&A keeping to 1-3 ppm). The military manual asks for 2 to 5 ppm residuals and the library's drop tables (16 drops/gal, 1/4 tsp/gal, 5 drops/L) give 8 to 12+ mg/L, so they were left out as misleading here."
+  },
+  {
+   "need": "n7",
+   "note": "Nothing says pool trichlor pucks should not go in drinking water, or that cyanuric acid disturbs DPD free-chlorine readings; no per-refill dose rule beyond the bleach-per-ppm comment and the dose table. The Wikipedia dichlor article describes NaDCC drinking tablets, which is a different product."
+  },
+  {
+   "need": "n1",
+   "note": "No source gives a mL dose for a metric tank volume directly; the library's tables are in gallons/drops and the 400-gal row of Table I-1 appears to be misprinted. No Mexican NOM-127 or WHO guideline text found, no Taylor K-2006 drop equivalence."
+  },
+  {
+   "need": "n2",
+   "note": "Library has WHO-style 0.2 to 1 mg/L ranges only indirectly (Appropedia page, DIY comment); no passage gives at least 0.5 mg/L after 30 minutes at pH below 8 as a rule."
+  }
+ ],
+ "searches": [
+  "text: chlorine residual drinking water 0.5 mg/L contact time; household bleach disinfect water drops per gallon; disinfect water storage tank bleach; cistern disinfection chlorine; chlorine does not remove chemical fuel contamination; Cryptosporidium chlorine resistant boil",
+  "text: tinaco; rotoplas; rooftop water tank chlorinate; free chlorine test kit drinking water range; pool shock calcium hypochlorite drinking water; trichlor tablets drinking water cyanuric; chlorine demand stored water tank dose mg/L; bleach 5% sodium hypochlorite mg per ml available chlorine",
+  "text: swimming pool sanitation cyanuric acid free chlorine; hypochlorous acid pH effectiveness disinfection; sunlight chlorine loss stored water; trichloroisocyanuric acid; chlorine shock treatment pool 10 ppm",
+  "text -in cdc-travel bleach drops water; -in ready-gov bleach water drops; -in outdoors.stackexchange.com / qa-home / survival: how much bleach to treat drinking water per liter, bleach ppm drinking water how long wait, chlorine smell test treated water",
+  "text: flush taps after chlorinating well pipes until chlorine smell; disinfect well storage tank flush household plumbing",
+  "find: cistern; making water safe; chlorination",
+  "docs: water",
+  "rg whole pdf-text: bleach|hypochlorite; residual chlorine|free chlorine; DPD|orthotolidine|comparator; drops of bleach / bleach per gallon; 0.5 mg|0.2 mg|1.5 ppm|chlorine demand|stock solution; tank with water/sanit/emerg",
+  "ragkit grep on CDC travel + Yellow Book water disinfection, Appropedia Chlorination, Water supply and purification for emergencies, Isla Urbana pages, Wikipedia Portable water purification, Water purification, Swimming pool sanitation, Cyanuric acid, Trichloroisocyanuric acid, DIY SE tank/pool answers, ready.gov/water"
+ ]
+}

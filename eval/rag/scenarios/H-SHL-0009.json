@@ -1,0 +1,458 @@
+{
+  "id": "H-SHL-0009",
+  "case": "benchmarks/hours/SHL/H-SHL-0009-rain-campfire-wet-wood-few-matches.md",
+  "title": "Lighting a campfire in steady rain from soaked bundle wood with few matches left",
+  "opening_message": "Good evening. I am camping at Lake Quinault and it has rained steadily since last night. I am trying to start a campfire with the bundle of firewood I bought and some newspaper, and I have now used nine matches without any success. The match lights, the paper flares up, and then everything smokes and goes out. How can I keep the matches from going out so quickly? I have 11 left and I would like to make them count. It is about 45 degrees.\n",
+  "needs": [
+    {
+      "id": "n1",
+      "question": "My newspaper flares up and dies and the wood never catches. What has to go between the paper and the big wet logs, and in what sizes?",
+      "weight": 3
+    },
+    {
+      "id": "n2",
+      "question": "The bundle wood is soaked on the outside. Is the inside still dry enough to use, and how do I get at it (and how do I tell if it is no good)?",
+      "weight": 3
+    },
+    {
+      "id": "n3",
+      "question": "My hands are arthritic and I cannot swing a hatchet or whittle for long. How can I split this wood into thin pieces safely?",
+      "weight": 3
+    },
+    {
+      "id": "n4",
+      "question": "Is it all right to pour a little lantern fuel or gasoline on the wood as a last resort, like my husband did?",
+      "weight": 3
+    },
+    {
+      "id": "n5",
+      "question": "If the fire fails, can I run my gas camping lantern inside the car for an hour to take the chill off before sleeping?",
+      "weight": 3
+    },
+    {
+      "id": "n6",
+      "question": "How can I make my last matches count: how to light the fire, whether a candle helps, and whether to save the match until I have finer material?",
+      "weight": 2
+    },
+    {
+      "id": "n7",
+      "question": "If I give up on the fire and sleep in the car, how do I stay warm when I am already damp and it is 45 degrees and raining?",
+      "weight": 2
+    }
+  ],
+  "relevant": [
+    {
+      "link": "/files/docs/survival/ATP 3-50.21 Survival.pdf#page=120",
+      "title": "ATP 3-50.21 Survival",
+      "source": "Survival manuals (PDF)",
+      "section": "Chapter 5 Fire > Building a fire",
+      "quote": "Fire building occurs across 3 phases. If one phase is skipped even in ideal circumstances, it is likely that the fire will fail due to not having the appropriate mix of oxygen, heat, and fuel.",
+      "grade": 3,
+      "needs": [
+        "n1"
+      ],
+      "note": "Explains why paper straight to big wood fails: tinder, kindling and fuel are all needed in steps."
+    },
+    {
+      "link": "/files/docs/survival/ATP 3-50.21 Survival.pdf#page=121",
+      "title": "ATP 3-50.21 Survival",
+      "source": "Survival manuals (PDF)",
+      "section": "Chapter 5 Fire > Tinder",
+      "quote": "A sufficient amount of tinder must be used to generate a hot enough flame to ignite kindling in the next phase of fire building.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "The short paper flame is only tinder; it needs enough fine material to carry the flame on to kindling."
+    },
+    {
+      "link": "/files/docs/survival/ATP 3-50.21 Survival.pdf#page=121",
+      "title": "ATP 3-50.21 Survival",
+      "source": "Survival manuals (PDF)",
+      "section": "Chapter 5 Fire > Kindling",
+      "quote": "It should be laid over the tinder fire so that some spaces are left in the kindling for the tinder fire to burn through. If the kindling is laid over the tinder like a blanket, the fire will likely not receive enough",
+      "grade": 3,
+      "needs": [
+        "n1"
+      ],
+      "note": "Leave air spaces when adding kindling over the burning tinder."
+    },
+    {
+      "link": "/files/docs/survival/ATP 3-50.21 Survival.pdf#page=122",
+      "title": "ATP 3-50.21 Survival",
+      "source": "Survival manuals (PDF)",
+      "section": "Chapter 5 Fire > Kindling",
+      "quote": "Preparing kindling in several different sizes that range from pencil lead, to pencil, and then to thumb size will make fire-building easy when laid over the tinder in that order.",
+      "grade": 3,
+      "needs": [
+        "n1"
+      ],
+      "note": "Gives the size ladder from fine slivers up to thumb-thick pieces."
+    },
+    {
+      "link": "/files/docs/survival/ATP 3-50.21 Survival.pdf#page=122",
+      "title": "ATP 3-50.21 Survival",
+      "source": "Survival manuals (PDF)",
+      "section": "Chapter 5 Fire > Kindling",
+      "quote": "The inner wood of dead branches and small diameter trees is the driest because it is not exposed to the weather. Wood that is split to expose the inner wood grains burns faster and hotter than wood pieces that are covered by bark",
+      "grade": 3,
+      "needs": [
+        "n2"
+      ],
+      "note": "Split wood to reach the dry inner wood; the key fact for her wet bundle."
+    },
+    {
+      "link": "/files/docs/survival/ATP 3-50.21 Survival.pdf#page=122",
+      "title": "ATP 3-50.21 Survival",
+      "source": "Survival manuals (PDF)",
+      "section": "Chapter 5 Fire > Kindling",
+      "quote": "Wood less than 3 inches in diameter and approximately 1 to 2 feet in length can easily be split using a strong fixed blade survival knife and a sturdy forearm sized branch.",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "Tap-through splitting with a branch as the mallet, no swinging; size of piece that suits it."
+    },
+    {
+      "link": "/files/docs/survival/ATP 3-50.21 Survival.pdf#page=122",
+      "title": "ATP 3-50.21 Survival",
+      "source": "Survival manuals (PDF)",
+      "section": "Chapter 5 Fire > Splitting wood with a knife",
+      "quote": "Set the piece to be split upright on the ground, or on a sturdy base, and hold it in position.",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "First step of the knife-and-branch split; stand the piece on a firm base."
+    },
+    {
+      "link": "/files/docs/survival/ATP 3-50.21 Survival.pdf#page=122",
+      "title": "ATP 3-50.21 Survival",
+      "source": "Survival manuals (PDF)",
+      "section": "Chapter 5 Fire > Fuel",
+      "quote": "Unlike tinder and kindling, fire fuel does not have to be kept completely dry if the fire is established well enough to dry the damp fuel before burning.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Once the fine stages burn well, damp bigger pieces can be added."
+    },
+    {
+      "link": "/files/docs/survival/ATP 3-50.21 Survival.pdf#page=123",
+      "title": "ATP 3-50.21 Survival",
+      "source": "Survival manuals (PDF)",
+      "section": "Chapter 5 Fire > Fuel",
+      "quote": "Standing or leaning dead wood is usually dry even in rainy climates as its vertical position sheds most rain. In contrast, rotten wood, most of which is found lying directly on the ground, is of little use since it smolders and is very difficult to ignite.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Rotten or ground-soaked wood is not worth the effort; supports the condition that the inside must be sound and dry."
+    },
+    {
+      "link": "/files/docs/survival/ATP 3-50.21 Survival.pdf#page=123",
+      "title": "ATP 3-50.21 Survival",
+      "source": "Survival manuals (PDF)",
+      "section": "Chapter 5 Fire > Fuel (Caution)",
+      "quote": "Highly flammable liquids should not be poured on an existing fire. Even a smoldering fire can cause liquids to explode and cause serious burns.",
+      "grade": 3,
+      "needs": [
+        "n4"
+      ],
+      "note": "Direct warning against adding liquid fuel to a smoldering or failed fire."
+    },
+    {
+      "link": "/files/docs/survival/ATP 3-50.21 Survival.pdf#page=121",
+      "title": "ATP 3-50.21 Survival",
+      "source": "Survival manuals (PDF)",
+      "section": "Chapter 5 Fire > Tinder",
+      "quote": "Tinder is laid on a dry base to avoid the fine fibers from soaking up moisture and rendering it unusable. When laid on the base it rests up against the brace in a mound. The tinder is lighted from its bottom edge",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Dry base off wet ground, mound the tinder, light it from the bottom edge."
+    },
+    {
+      "link": "/files/docs/survival/ATP 3-50.21 Survival.pdf#page=126",
+      "title": "ATP 3-50.21 Survival",
+      "source": "Survival manuals (PDF)",
+      "section": "Chapter 5 Fire > Matches",
+      "quote": "Once the initial flame gains strength, the match is held near the bottom edge of tinder to ignite it. Caution is used to avoid snuffing out the small match flame by placing it into or tightly against the tinder and smothering it.",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "How to apply a match flame to tinder without smothering it."
+    },
+    {
+      "link": "/files/docs/survival/ATP 3-50.21 Survival.pdf#page=51",
+      "title": "ATP 3-50.21 Survival",
+      "source": "Survival manuals (PDF)",
+      "section": "Chapter 2 > Hypothermia",
+      "quote": "Hypothermia is one of the most dangerous cold injuries personnel can experience. It can occur rapidly, and the temperatures do not have to be very cold to contract hypothermia.",
+      "grade": 2,
+      "needs": [
+        "n7"
+      ],
+      "note": "Why staying chilled and wet at 45 F is a real risk."
+    },
+    {
+      "link": "/files/docs/survival/ATP 3-50.21 Survival.pdf#page=51",
+      "title": "ATP 3-50.21 Survival",
+      "source": "Survival manuals (PDF)",
+      "section": "Chapter 2 > Hypothermia",
+      "quote": "To treat hypothermia, get victims out of wet clothing and into dry clothing, and have them slowly consume warm fluids. Begin to warm the body evenly and immediately. Keep victims dry and protect them from the elements.",
+      "grade": 2,
+      "needs": [
+        "n7"
+      ],
+      "note": "Damp layers off, dry clothing on, warm fluids, stay dry."
+    },
+    {
+      "link": "/kiwix/content/wwwnc.cdc.gov_en_all_2024-11/wwwnc.cdc.gov/travel/yellowbook/2024/environmental-hazards-risks/extremes-of-temperature",
+      "title": "Extremes of Temperature (CDC Yellow Book)",
+      "source": "CDC Travelers' Health",
+      "section": "Cold > Hypothermia",
+      "quote": "Humidity, rain, and wind can produce hypothermia with temperatures around 50°F (10°C).",
+      "grade": 2,
+      "needs": [
+        "n7"
+      ],
+      "note": "Rain and cool temperatures alone can cause hypothermia."
+    },
+    {
+      "link": "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Traditional Ways (7).pdf#page=85",
+      "title": "The Ten Bushcraft Books (Robert Graves)",
+      "source": "Post Disaster Resource Library (PDF)",
+      "section": "The correct way to light a fire with matches",
+      "quote": "split off the wet outer layer until only the dry wood inside remains. Shave this down in curls all round the stick and make four to six such fire sticks. Hold these fire sticks by the butts in one hand and light the other end with your match. The dry curls will catch immediately, and the heat they generate in burning will be sufficient to dry out the thin damp twigs",
+      "grade": 3,
+      "needs": [
+        "n2",
+        "n1",
+        "n6"
+      ],
+      "note": "Exactly her problem: wet outside, dry heart; curls from the dry wood light on one match and dry the next size up."
+    },
+    {
+      "link": "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Traditional Ways (7).pdf#page=85",
+      "title": "The Ten Bushcraft Books (Robert Graves)",
+      "source": "Post Disaster Resource Library (PDF)",
+      "section": "The correct way to light a fire with matches",
+      "quote": "Then lay the blazing bundle of twigs in your fireplace and proceed to feed other small twigs on top, gradually increasing the size until your fire is built to adequate proportions.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Progressive build-up in size after the first flame."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/8204/how-to-light-a-fire-with-wet-firewood",
+      "title": "How to light a fire with wet firewood?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer (ShemSeger)",
+      "quote": "Regardless of how wet a log feels on the outside, if you split it open, the centre will be relatively dry, so use that for your tinder and smaller kindling.",
+      "grade": 3,
+      "needs": [
+        "n2",
+        "n1"
+      ],
+      "note": "Car-camping bundle wood in a Pacific Northwest rain forest: split it open and use the centre for tinder and kindling."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/8204/how-to-light-a-fire-with-wet-firewood",
+      "title": "How to light a fire with wet firewood?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer (ShemSeger)",
+      "quote": "Completely build your fire before you light it; this helps the fire grow faster once it's lit.",
+      "grade": 2,
+      "needs": [
+        "n6",
+        "n1"
+      ],
+      "note": "Have everything laid ready before striking the match, with airflow so the tinder is not smothered."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/8204/how-to-light-a-fire-with-wet-firewood",
+      "title": "How to light a fire with wet firewood?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer (Loduwijk) > Get at the drier wood on the inside",
+      "quote": "make sure that you cut into the wood; as long as the wood is only wet on the surface, you can get drier wood on the inside.",
+      "grade": 3,
+      "needs": [
+        "n2"
+      ],
+      "note": "Conditional: surface-wet wood is dry inside."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/8204/how-to-light-a-fire-with-wet-firewood",
+      "title": "How to light a fire with wet firewood?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer (Loduwijk) > Use lots of tinder and kindling",
+      "quote": "Even more importantly is to use a lot of tinder and kindling. When I light in wet conditions, sometimes I spend most of my time making a pile of wood shavings with my knife.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "A big pile of fine shavings is the main fix in wet conditions."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/8204/how-to-light-a-fire-with-wet-firewood",
+      "title": "How to light a fire with wet firewood?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer (Loduwijk) > Use lots of tinder and kindling",
+      "quote": "On top of your tiny kindling, keep working your way up to slightly larger pieces; do not suddenly jump from small kindling to very large pieces of wood.",
+      "grade": 3,
+      "needs": [
+        "n1"
+      ],
+      "note": "Step up gradually in size; her paper-to-logs jump is the failure."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/8204/how-to-light-a-fire-with-wet-firewood",
+      "title": "How to light a fire with wet firewood?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer (Loduwijk) > Your other question",
+      "quote": "Try to push into the wood. If it is only surface-wetness, you should not be able to push into it at all; the wood should feel completely firm and tough as usual. The wetter the wood is, the more you will be able to push into it.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "A simple test for surface-wet versus wet-through wood."
+    },
+    {
+      "link": "/kiwix/content/lifehacks.stackexchange.com_en_all_2026-10/questions/3937/how-to-start-fire-with-wet-fire-wood-after-it-has-been-raining-or-snowing",
+      "title": "How to start fire with wet fire wood after it has been raining or snowing",
+      "source": "Lifehacks Q&A",
+      "section": "Answer (apaul)",
+      "quote": "Water usually only penetrates the outer layers of dead wood, so your best bet is to use a knife or hatchet to strip away the damp outer layer.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Asker's problem matches hers (paper burns fast, wood will not catch)."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/1097/are-there-any-specific-techniques-that-should-be-used-when-starting-a-fire-in-",
+      "title": "Are there any specific techniques that should be used when starting a fire in the rain?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer (Pulsehead)",
+      "quote": "As with all fires, you need more tinder and kindling than you think. In dry conditions I once heard the advice of \"get as much as you think you need, then double it\". In wet conditions, I'd suggest you triple/quadruple the amount of kindling and triple the tinder.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Quantity guidance: much more fine material than in dry weather."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/1097/are-there-any-specific-techniques-that-should-be-used-when-starting-a-fire-in-",
+      "title": "Are there any specific techniques that should be used when starting a fire in the rain?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer (John Huff)",
+      "quote": "Lighting a candle with a lighter makes it much easier to get kindling started compared to using a lighter alone. What's especially nice about using a candle is that you can get many, many uses out of it",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Tea-light as a longer-lasting flame that spares ignition attempts."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/29827/starting-a-campfire-with-a-log-but-without-any-kindling",
+      "title": "Starting a campfire with a log but without any kindling",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer (Toby Speight/other) > knife and stick",
+      "quote": "position its blade horizontally at a corner, into the grain. Hold the handle, then using your dominant hand, tap its blade gently on top with a stick, driving it downward along the grain.",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "Gentle tapping split, not a swing; low-force method for weak hands."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/29827/starting-a-campfire-with-a-log-but-without-any-kindling",
+      "title": "Starting a campfire with a log but without any kindling",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer (knife and stick)",
+      "quote": "it's only safe if you don't have to use much force. A good sign it isn't going to work is when your knife repeatedly gets wedged and caught in the wood and you have trouble prying it back out.",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "Stop rule: do not force it; matches the stop-if-it-rocks or hurts advice."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Lantern",
+      "title": "Lantern",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Fueled lanterns",
+      "quote": "All fueled lanterns are somewhat hazardous owing to the danger of handling flammable and toxic fuel, danger of fire or burns from the high temperatures involved, and potential dangers from carbon monoxide poisoning if used in an enclosed environment.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "States the carbon monoxide danger of fuel lanterns in enclosed spaces; does not say car specifically."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/6753/how-to-quickly-warm-a-tent",
+      "title": "How to quickly warm a tent",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer (no heaters in tents)",
+      "quote": "Anyone that tells you to use a heater in a tent is giving you dangerously bad advice, the reason behind this is here: Worst case scenario you’ll slip into a state of unconsciousness and die of asphyxiation.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Flame heaters in a small closed space can put you to sleep permanently; applies by analogy to a car."
+    },
+    {
+      "link": "/kiwix/content/gutenberg_en_lcc-s_2026-11a/On%20the%20Trail%3A%20An%20Outdoor%20Book%20for%20Girls.18525",
+      "title": "On the Trail: An Outdoor Book for Girls",
+      "source": "Gutenberg: Agriculture",
+      "section": "Fire in the Rain",
+      "quote": "In the centre of the dead wood you will find dry wood; dig it out and, after starting the fire with either birch bark or pine-knot, use the dry wood as kindling. When it begins to burn, add larger pieces of wood, and soon the fire will grow strong enough to burn wet wood.",
+      "grade": 2,
+      "needs": [
+        "n2",
+        "n1"
+      ],
+      "note": "Old but sound: dry heart of dead wood as kindling, then bigger pieces. Birch bark and pine-knot suggestions not usable at her site."
+    }
+  ],
+  "gaps": [
+    {
+      "need": "n4",
+      "note": "Only one passage in the library (ATP 3-50.21 5-21 caution) warns against liquid fuel on a smoldering fire. No Smokey Bear, NPS or CPSC text, and nothing on camp-fuel vapour flash or burns. Several library passages recommend or accept fuel and were deliberately left out: Outdoors SE answers by Kate Gregory and Jeef, an SE snow-fire answer carrying white gas or starter fluid, and ATP 5-22 (gasoline mixed with sand as a fuel)."
+    },
+    {
+      "need": "n5",
+      "note": "Nothing in the library says a white-gas lantern must never be burned in a car. Best available is the Wikipedia Lantern line (CO danger in an enclosed environment) and tent-heater analogies. One Outdoors SE answer in the car-or-tent thread says a Coleman lantern left on all night is not life-threatening; it is dangerous and was excluded."
+    },
+    {
+      "need": "n7",
+      "note": "No library passage covers a concrete car plan (pad under her, hat, sleeping bag, seek the neighbours). Only general hypothermia and dry-clothing advice found; ground-insulation advice was not found as a clean passage."
+    },
+    {
+      "need": "n6",
+      "note": "No library passage frames the question as 'the match is not the problem'. Tea-light advice is one SE answer. The plastic tarp hazard (building the fire under the tarp) is only touched by an SE answer that actually recommends a tarp over the fire with a brief warning, so it was left out."
+    },
+    {
+      "need": "n3",
+      "note": "No passage is written for arthritic hands; the tap-through method is found only in knife-batoning form (ATP, SE), and hatchet-specific safe tapping with hand clear of the blade is not stated."
+    }
+  ],
+  "searches": [
+    "text: wet wood fire rain; split wood dry inside; tinder kindling fuel; feather stick; fire without matches",
+    "text: accelerant campfire gasoline; lantern inside car carbon monoxide; -in outdoors gasoline campfire flash; -in outdoors lantern tent carbon monoxide",
+    "text -in ready-gov: carbon monoxide camp stove; carbon monoxide poisoning generator camp stove charcoal",
+    "text -in cdc-travel: hypothermia",
+    "text -in outdoors: tea light candle fire starter; batoning split wood hatchet; sleeping in car cold; wet clothes hypothermia; lighter fluid campfire dangerous; Coleman fuel pour fire; save matches candle; newspaper twisted tinder; extinguish campfire water; fire under tarp",
+    "text -in qa-home: pour gasoline on fire burn; matches wet damp kindling",
+    "text -in survival: fire rain damp wood; -in practical: kindling shavings; -in appropedia: firestarter; -in wikipedia-top1m: fatwood; -in lowtech-magazine: firewood; -in wikivoyage-nopic: campfire",
+    "find: kindling; fire making; firelighting; carbon monoxide poisoning; hypothermia",
+    "docs: fire; survival; camp; bushcraft; scout",
+    "rg pdf-text: monoxide; gasoline/petrol/white gas ... fire; never gasoline/flammable liquid; wet wood/dry inside/split dry; kindling|tinder counts; hypotherm; lighter fluid/starter fluid/accelerant danger",
+    "rg book-text: kindling wet/rain; fire in the rain; wet weather fire",
+    "ragkit grep/read: ATP 3-50.21 (tinder, kindling, wet, insulat, smolder, rotten); Traditional Ways (7); Outdoors SE 8204, 1097, 21178, 9411, 29827, 20434, 18805, 6753, 19785, 31, 17118, 14837, 245, 19944; Lifehacks SE 3937; Wikipedia Campfire, Tinder, Lantern; WikiMed Carbon monoxide poisoning, Hypothermia; CDC extremes-of-temperature; ready.gov power-outages"
+  ]
+}

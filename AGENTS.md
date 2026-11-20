@@ -23,6 +23,8 @@ affected until its owner chooses to use this copy.
 | `internal/library/` | What is installed, and Ark's saved state |
 | `internal/userdata/` | Bookmarks, history and conversations |
 | `internal/llm/` | The local AI assistant |
+| `internal/rag/` | Passage finding for the assistant: cutting articles and PDFs into passages, the passage index (built here, in the background), and reranking. Wired up in `internal/server/rag.go`. Ready-made indexes are published as Parquet files by `ark passages publish` (`internal/ragjob`, `scripts/publish-passages.sh`) |
+| `eval/rag/` | Scenarios with the passages a good search should find, for measuring changes to passage finding; `cmd/ragkit` checks them |
 | `internal/terrain/` | Elevation: the `.dem` format, contour lines, profiles, and building it from downloaded tiles |
 | `catalog/` | Sources (`catalog.json`), guides (`guides.json`), crops, and `handbook.json`, which the Help screen and the assistant use to explain Ark |
 | `catalog/without-power/` | Without-power articles in Markdown, built into a ZIM by `ark articles` (`internal/articles`) when the app is built |

@@ -1,0 +1,174 @@
+{
+  "id": "Y-SCI-0001",
+  "case": "benchmarks/years/SCI/Y-SCI-0001-water-reference-weights-beam-scale.md",
+  "title": "Making trustworthy reference weights from water to check a trade scale",
+  "opening_message": "I am the weighmaster at the grain exchange in Hays. We weigh everything on an old mechanical platform scale with sliding weights on a beam, and lately the farmers have been accusing each other, and the exchange, of short weight. There are no certified test weights anywhere around here and no inspector. My plan is to fill five-gallon buckets to the molded 5-gallon line, call each one 40 pounds, and stack them on the scale to check it at 40, 80, 120 and so on. If the scale doesn't agree, I figure we adjust the balance until it does. Is this a sound way to do it, and is there anything I should do differently?",
+  "needs": [
+    {"id": "n1", "question": "How much does a gallon of water, and five gallons, really weigh in pounds? Is it 8 pounds a gallon?", "weight": 3},
+    {"id": "n2", "question": "Are the molded gallon marks inside a plastic bucket accurate enough to trust, and how would I check them?", "weight": 2},
+    {"id": "n3", "question": "If I work out the water's weight from tape-measure readings of a box's length, width and depth, how far off could I be, and how do the errors in each measurement add up?", "weight": 3},
+    {"id": "n4", "question": "Does the temperature of the water change what it weighs, and does the air matter when weighing?", "weight": 1},
+    {"id": "n5", "question": "How do I leave out the weight of the bucket or box itself so that only the water counts?", "weight": 2},
+    {"id": "n6", "question": "What can I check on a platform scale with no known weight at all, and how do I check it at several points up the range?", "weight": 3},
+    {"id": "n7", "question": "If the scale reads differently from my water loads, should I adjust the scale until it agrees, and what does a small disagreement mean?", "weight": 3},
+    {"id": "n8", "question": "How can I make heavier check loads of 300 pounds or more without hauling that much water every time?", "weight": 2}
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Gallon",
+      "title": "Gallon",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "US gallon",
+      "quote": "A US gallon contains 3.785411784 kg (8.3454 lb) of water at 3.983 °C (39.169 °F), making it 83.26742% of an imperial gallon.",
+      "grade": 3,
+      "needs": ["n1"],
+      "note": "Gives the weight of a US gallon of water as 8.35 lb at the density maximum (so about 8.34 lb when cool), not 8 lb."
+    },
+    {
+      "link": "/kiwix/content/gutenberg_en_lcc-s_2026-11a/The%20Story%20of%20Milk.66061",
+      "title": "The Story of Milk",
+      "source": "Gutenberg: Agriculture",
+      "section": "Weights and measures table",
+      "quote": "1 gallon of water weighs 8.34 pounds 1 gallon of milk weighs 8.6 pounds A 40 quart can of milk = 86 pounds",
+      "grade": 3,
+      "needs": ["n1"],
+      "note": "Plain statement of 8.34 lb per gallon in an old dairy book's table of measures."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/74545/glass-table-supporting-12-gallon-aquarium",
+      "title": "Glass table supporting 12 gallon aquarium",
+      "source": "Home Improvement Q&A",
+      "section": "Comments",
+      "quote": "water has a density of about 8.34 lbs/gal. So a filled 12 gallon tank would have just a tad over 100 pounds of water in it.",
+      "grade": 2,
+      "needs": ["n1"],
+      "note": "8.34 lb/gal with a worked tank example (12 gal is just over 100 lb)."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Gallon",
+      "title": "Gallon",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "US gallon",
+      "quote": "The US gallon (frequently called a \"gallon\") is legally defined as exactly 231 cubic inches, i.e. 3.785411784 litres.",
+      "grade": 2,
+      "needs": ["n1", "n3"],
+      "note": "Lets box volume in cubic inches be turned into gallons, and so into pounds."
+    },
+    {
+      "link": "/files/docs/learning/OpenStax Chemistry 2e.pdf#page=1087",
+      "title": "OpenStax Chemistry 2e",
+      "source": "OpenStax textbooks (PDF)",
+      "section": "Appendix E: Water Properties",
+      "quote": "Water Density (g/mL) at Different Temperatures (°C) Temperature Density (g/mL) 0 0.9998395 4 0.9999720 (density maximum) 10 0.9997026 15 0.9991026 20 0.9982071 22 0.9977735 25 0.9970479 30 0.9956502",
+      "grade": 3,
+      "needs": ["n4"],
+      "note": "Table of water density 0 to 30 C; shows the change across ordinary temperatures is a few tenths of a percent."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Properties_of_water",
+      "title": "Properties of water",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Density of water and ice",
+      "quote": "The density of water is about 1 gram per cubic centimetre (62 lb/cu ft): this relationship was originally used to define the gram. The density varies with temperature, but not linearly",
+      "grade": 2,
+      "needs": ["n1", "n4"],
+      "note": "About 62 lb per cubic foot, and density depends on temperature."
+    },
+    {
+      "link": "/files/docs/learning/OpenStax College Physics 2e.pdf#page=47",
+      "title": "OpenStax College Physics 2e",
+      "source": "OpenStax textbooks (PDF)",
+      "section": "1.3 Accuracy, Precision, and Uncertainty: Uncertainties in Calculations",
+      "quote": "This method says that the percent uncertainty in a quantity calculated by multiplication or division is the sum of the percent uncertainties in the items used to make the calculation.",
+      "grade": 3,
+      "needs": ["n3"],
+      "note": "The rule that percent errors of length, width and height add in a volume."
+    },
+    {
+      "link": "/files/docs/learning/OpenStax College Physics 2e.pdf#page=46",
+      "title": "OpenStax College Physics 2e",
+      "source": "OpenStax textbooks (PDF)",
+      "section": "Percent Uncertainty: A Bag of Apples",
+      "quote": "Observe that the measured average agrees with the nominal weight of 5 lb within the uncertainty of 0.4 lb.",
+      "grade": 2,
+      "needs": ["n7"],
+      "note": "A reading that agrees within the stated uncertainty is consistent, not a proof of error."
+    },
+    {
+      "link": "/files/docs/learning/OpenStax College Physics 2e.pdf#page=47",
+      "title": "OpenStax College Physics 2e",
+      "source": "OpenStax textbooks (PDF)",
+      "section": "Check your understanding: stopwatch",
+      "quote": "No, the uncertainty in the stopwatch is too great to effectively differentiate between the sprint times.",
+      "grade": 1,
+      "needs": ["n7"],
+      "note": "Worked example that a difference smaller than the instrument's uncertainty cannot be concluded to be real."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Tare_weight",
+      "title": "Tare weight",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Lead",
+      "quote": "By subtracting tare weight from gross weight (laden weight), one can determine the weight of the goods carried or contained (the net weight).",
+      "grade": 2,
+      "needs": ["n5"],
+      "note": "Weigh empty container, weigh full, subtract."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Weighing_scale",
+      "title": "Weighing scale",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Balance > platform beam scales",
+      "quote": "The additional pivots and bearings all reduce the accuracy and complicate calibration; the float system must be corrected for corner errors before the span is corrected by adjusting the balance beam and poise.",
+      "grade": 2,
+      "needs": ["n6", "n7"],
+      "note": "On a portable platform beam scale, corner (position) errors are dealt with before the span is adjusted at the beam and poise."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Weighing_scale",
+      "title": "Weighing scale",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Balance",
+      "quote": "For greatest accuracy, there needs to be an allowance for the buoyancy in air, whose effect depends on the densities of the masses involved.",
+      "grade": 1,
+      "needs": ["n4"],
+      "note": "Air buoyancy is a real but small correction; no figure given."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Calibration",
+      "title": "Calibration",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Lead",
+      "quote": "Strictly speaking, the term \"calibration\" means just the act of comparison and does not include any subsequent adjustment.",
+      "grade": 1,
+      "needs": ["n7"],
+      "note": "Comparing and noting an error is separate from adjusting; adjusting needs a good standard."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (2).pdf#page=462",
+      "title": "A Book for Midwives",
+      "source": "Medical Library (PDF)",
+      "section": "Making a scale accurate",
+      "quote": "To mark the scale accurately, you will need some standard weights. Perhaps you can: borrow some weights from a merchant at the market. use a merchant's scales to make your own weights by filling bags with sand.",
+      "grade": 1,
+      "needs": ["n8"],
+      "note": "Sand-bag copies of weights made against a reference scale; only a hint, no uncertainty guidance, and the reference is a merchant's scale."
+    }
+  ],
+  "gaps": [
+    {"need": "n2", "note": "Nothing in the library says whether molded gallon marks on commodity buckets are accurate or how to check a container's volume; only lab volumetric-flask classes were found."},
+    {"need": "n6", "note": "No source gives the zero, level, shift (move one load around the platform) and repeat tests for a platform scale, or increasing-load testing; only the corner-error remark was found."},
+    {"need": "n7", "note": "Nothing in the library says to leave the beam and poises alone, or how a disagreement inside or outside the check loads' uncertainty should be treated for a trade scale."},
+    {"need": "n8", "note": "No source describes copying a reference load by substitution weighing or stacking copies; NIST SOP 7 and Handbook 44 are not installed. Only a sand-bag hint."},
+    {"need": "n3", "note": "The library gives the add-the-percentages rule but no worked box-volume example (about 1.5 percent for a sixteenth of an inch); Wikipedia's propagation article has formulas that did not extract as text."}
+  ],
+  "searches": [
+    "find: density of water; water weight per gallon; properties of water temperature density; weights and measures scale; platform scale calibration; measurement uncertainty error propagation; Properties of water; Water; Mass versus weight; Specific gravity; Substitution weighing; Weighbridge; Legal metrology; Test weight; Calibration",
+    "text: weight of a gallon of water; density of water temperature; propagation of uncertainty; calibrate a scale without weights; beam balance; calibrate scale known weight water; check scale accuracy without calibration weights; substitution weighing; tare weight container; water weighs pounds per gallon 8.34; cubic foot of water weighs 62.4; scale level zero shift test; air buoyancy weighing water",
+    "text: check accuracy of scale using known weight coins; corner loading error scale; shift test scale off center load; uncertainty volume from length width height measurements; weigh water to calibrate volume container; make homemade calibration weights; livestock scale calibration test weights; grain scale accuracy elevator",
+    "docs: scale; weights; measure; handbook; First Aid and Medicine (2); Midwives",
+    "rg pdf-text: 8.34/62.4/8.33/62.3 lb|pound; 0.0361; pounds per gallon, lb/gal, lbs/gal, pounds per cubic foot, lb/ft, lb/cu; weighs 8 or 62; platform scale, testing scales, standard weights, adjust the scale",
+    "rg book-text: 8.34/62.4 pounds, pounds to the gallon/cubic foot; testing scales, standard weights, platform scale, weights and measures",
+    "ragkit grep: Density_of_water (empty redirect page), Gallon, Propagation_of_uncertainty, Measurement_uncertainty, Weighing_scale, Calibration, Tare_weight, Volumetric_flask, OpenStax College Physics 2e (percent uncertainty, density of water), OpenStax Chemistry 2e (density of water)"
+  ]
+}

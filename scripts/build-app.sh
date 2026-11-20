@@ -33,6 +33,11 @@ fi
 
 echo "› Search server and AI runtime (arm64 + amd64)"
 scripts/fetch-runtime.sh "$APP/Contents/Resources/runtime"
+# pdftext lets the assistant read inside PDF documents (internal/rag).
+if command -v swiftc >/dev/null; then
+  swiftc -O -target arm64-apple-macos12 app/macos/pdftext.swift -o "$APP/Contents/Resources/runtime/darwin-arm64/pdftext"
+  swiftc -O -target x86_64-apple-macos12 app/macos/pdftext.swift -o "$APP/Contents/Resources/runtime/darwin-amd64/pdftext"
+fi
 APP_MIN_MACOS=12.0
 python3 - "$APP/Contents/Resources/runtime" "$APP_MIN_MACOS" <<'PY'
 import json, sys
@@ -44,7 +49,7 @@ for platform in ("darwin-arm64", "darwin-amd64"):
         sys.exit(f"{platform}: kiwix-serve needs macOS {m['kiwixMinMacOS']}, but Ark promises {app_min}")
 PY
 # Sign nested programs first; the app's seal then covers them.
-find "$APP/Contents/Resources/runtime" -type f \( -name '*.dylib' -o -name 'kiwix-serve' -o -name 'llama-server' \) -print0 |
+find "$APP/Contents/Resources/runtime" -type f \( -name '*.dylib' -o -name 'kiwix-serve' -o -name 'llama-server' -o -name 'pdftext' \) -print0 |
   xargs -0 codesign --force --sign "${SIGN_IDENTITY:--}"
 codesign --force --sign "${SIGN_IDENTITY:--}" "$APP/Contents/Resources/ark-server"
 

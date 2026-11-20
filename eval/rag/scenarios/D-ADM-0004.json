@@ -1,0 +1,265 @@
+{
+  "id": "D-ADM-0004",
+  "case": "benchmarks/days/ADM/D-ADM-0004-flooded-civic-comprehensive-claim.md",
+  "title": "Is a surge-flooded financed car covered, and what to do before claiming",
+  "opening_message": "yo so the storm surge flooded my car, water was up to the dash. 2019 civic. my buddy says insurance doesnt cover flooding unless you have flood insurance which i def dont lol. so the plan is dry it out and try to start it, he's bringing a jump box tomorrow. took a pic of my insurance paper from the glove box. am i screwed?? i still owe a ton on it",
+  "needs": [
+    {"id": "n1", "question": "My buddy says insurance doesn't cover flooding unless you buy flood insurance. Is a flooded car covered if my policy page says comprehensive?", "weight": 3},
+    {"id": "n2", "question": "Does regular flood insurance even cover a car, or is that a different kind of policy?", "weight": 2},
+    {"id": "n3", "question": "Can I just dry the flooded car out and start it with a jump box? What does salt water and cranking do to it?", "weight": 3},
+    {"id": "n4", "question": "How do I report the claim, and what should I photograph or keep before I clean up or move the car?", "weight": 3},
+    {"id": "n5", "question": "If they total the car, who gets the money, how is it worked out, and do I still have to keep paying the loan?", "weight": 3},
+    {"id": "n6", "question": "What is the GAP thing the dealer might have sold me, and does it cover what I owe beyond what the car is worth?", "weight": 2},
+    {"id": "n7", "question": "My policy has rental reimbursement of $30 a day up to $900. How does that work, and what should I ask before I rent a car?", "weight": 2}
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Vehicle_insurance_in_the_United_States",
+      "title": "Vehicle insurance in the United States",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Comprehensive",
+      "quote": "Comprehensive coverage, also known as other-than-collision coverage, is subject to a deductible and covers cars damaged by incidents that are not considered collisions.",
+      "grade": 2,
+      "needs": ["n1"],
+      "note": "Defines comprehensive as non-collision damage with a deductible; the flood example is in the next paragraph."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Vehicle_insurance_in_the_United_States",
+      "title": "Vehicle insurance in the United States",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Comprehensive",
+      "quote": "By definition, it includes any events or occurrences that are beyond human control. For example, a tornado, flood, hurricane, or hail storm would fall under this category.",
+      "grade": 2,
+      "needs": ["n1"],
+      "note": "Says flood and hurricane fall under comprehensive, though only for insurers that list 'Acts of God'."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2020-03/ready_document-and-insure-your-property.pdf#page=4",
+      "title": "Document and Insure Your Property (Ready.gov PDF)",
+      "source": "Ready.gov",
+      "section": "Flood and Earthquakes",
+      "quote": "Note that flood damage to your vehicle is typically covered by your auto insurance’s comprehensive coverage.",
+      "grade": 3,
+      "needs": ["n1", "n2"],
+      "note": "Directly corrects the myth: flood damage to a vehicle goes to the auto policy's comprehensive coverage, not to home flood insurance."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Vehicle_insurance_in_the_United_States",
+      "title": "Vehicle insurance in the United States",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Rental coverage / Full coverage",
+      "quote": "Full coverage is the term commonly used to refer to the combination of comprehensive and collision coverages (liability is generally also implied.)",
+      "grade": 1,
+      "needs": ["n1"],
+      "note": "Explains what the dealer's 'full coverage' means: comprehensive plus collision, the pieces on his page."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/81914/car-stalls-in-flood-but-now-starts-does-that-mean-the-engine-is-okay",
+      "title": "Car stalls in flood but now starts, does that mean the engine is okay?",
+      "source": "Motor Vehicle Mechanics",
+      "section": "Answer 2",
+      "quote": "What makes them so bad is that water gets into the electrical connections.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Flooded cars get lasting electrical damage inside sealed connectors; 'it started' does not mean fine."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/81914/car-stalls-in-flood-but-now-starts-does-that-mean-the-engine-is-okay",
+      "title": "Car stalls in flood but now starts, does that mean the engine is okay?",
+      "source": "Motor Vehicle Mechanics",
+      "section": "Answer 2",
+      "quote": "First, water could have gotten in (via vents) into essential fluids - engine oil and transmission fluid. This will give you brown chocolate oil.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Water in oil and transmission fluid wears the engine even if it runs, answering the 'dry it and it starts' idea."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/95113/why-would-it-be-unwise-to-drive-a-car-after-water-has-got-inside-the-passenger",
+      "title": "Why would it be \"unwise\" to drive a car after water has got inside the passenger compartment?",
+      "source": "Motor Vehicle Mechanics",
+      "section": "Answer 1",
+      "quote": "If water had indeed entered the electrical wiring, then turning the ignition on would then apply power to the wiring. This would then cause electrolytic corrosion to start eating away at the electrical connectors and wires.",
+      "grade": 3,
+      "needs": ["n3"],
+      "note": "Powering up a wet car speeds corrosion of wiring and connectors."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/95113/why-would-it-be-unwise-to-drive-a-car-after-water-has-got-inside-the-passenger",
+      "title": "Why would it be \"unwise\" to drive a car after water has got inside the passenger compartment?",
+      "source": "Motor Vehicle Mechanics",
+      "section": "Answer 1",
+      "quote": "It would be far better to disconnect the battery in a case like this and get everything dry before reconnecting power.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Practical alternative to starting: disconnect the battery."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/85189/what-should-i-do-with-my-car-after-driving-into-water",
+      "title": "What should I do with my car after driving into water?",
+      "source": "Motor Vehicle Mechanics",
+      "section": "Comments",
+      "quote": "Salt water is dramatically more corrosive . That is especially bad on all electrics, If anything with a circuit board was in salt water ,it is unusable.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Salt water specifically ruins electronics, which matters for a storm-surge car."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/85189/what-should-i-do-with-my-car-after-driving-into-water",
+      "title": "What should I do with my car after driving into water?",
+      "source": "Motor Vehicle Mechanics",
+      "section": "Answer 1",
+      "quote": "Check all fluids. Water in oil or transmission fluid can be lethal.",
+      "grade": 1,
+      "needs": ["n3"],
+      "note": "Water in engine and transmission fluids is a serious hidden damage."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Hydrolock",
+      "title": "Hydrolock",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Symptoms and damage",
+      "quote": "Common damage modes include bent or broken connecting rods, a fractured crank, a fractured head, a fractured block, crankcase damage, damaged bearings, or any combination of these.",
+      "grade": 1,
+      "needs": ["n3"],
+      "note": "What water in the cylinders can do to an engine; the article's later purge-and-restart paragraph is not cited because it could encourage restarting."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/recovering-disaster",
+      "title": "Recovering from Disaster",
+      "source": "Ready.gov",
+      "section": "First, if you have insurance, contact your insurance agent to file a claim",
+      "quote": "Make sure to document all your damages – before you clean up, take photos and make a list.",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Photograph before cleanup; also says to file a claim and keep repair receipts."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2020-03/ready_document-and-insure-your-property.pdf#page=5",
+      "title": "Document and Insure Your Property (Ready.gov PDF)",
+      "source": "Ready.gov",
+      "section": "Filing a claim",
+      "quote": "File Claims Promptly. Many policies have time limits on when you can file a claim.",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Part of a short list of claim steps that names vehicle damage: file promptly, save receipts, take pictures and video, work with the adjuster."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2020-03/ready_document-and-insure-your-property.pdf#page=5",
+      "title": "Document and Insure Your Property (Ready.gov PDF)",
+      "source": "Ready.gov",
+      "section": "Filing a claim",
+      "quote": "Take Pictures and Video. Record damage to your home, personal property, or vehicle. Keep copies for your records and to share with your insurer.",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Photograph vehicle damage for the insurer."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2026-01/ready-gov_flood-insurance-claims-checklist.pdf#page=1",
+      "title": "Flood Insurance Claims Checklist (FEMA NFIP)",
+      "source": "Ready.gov",
+      "section": "Immediately After a Flood",
+      "quote": "Don't delay reporting your claim. Call your insurance agent or insurance provider as soon as possible. You should have your policy number, if available.",
+      "grade": 1,
+      "needs": ["n4"],
+      "note": "Report promptly with the policy number and keep a log of conversations; written for building flood claims but the process advice carries over."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Salvage_title",
+      "title": "Salvage title",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Determination of salvage status",
+      "quote": "In general, a vehicle is deemed to be \"salvage\" when the insurer determines that the repair or replacement cost is in excess of approximately 70% of its market value at the time of the accident or theft.",
+      "grade": 2,
+      "needs": ["n5"],
+      "note": "How a car is judged a total loss: repair cost against market value; the insurer decides."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Vehicle_insurance_in_the_United_States",
+      "title": "Vehicle insurance in the United States",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Loan/lease payoff",
+      "quote": "if the vehicle is damaged beyond economical repair at this point, the owner will still owe potentially thousands of dollars on the loan.",
+      "grade": 3,
+      "needs": ["n5", "n6"],
+      "note": "If the car is totaled while the loan exceeds its value, the owner still owes the difference; also explains negative equity and why GAP exists."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/GAP_insurance",
+      "title": "GAP insurance",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Lead",
+      "quote": "GAP insurance protects the borrower if the car is written off or totalled by paying the remaining difference between the actual cash value of a vehicle and the balance still owed on the financing.",
+      "grade": 3,
+      "needs": ["n5", "n6"],
+      "note": "What GAP pays: loan balance minus actual cash value on a total loss."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/GAP_insurance",
+      "title": "GAP insurance",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Lead",
+      "quote": "There are two ways of getting GAP coverage. The first type is an insurance policy sold by a broker. The second type is a waiver agreement sold by a Finance & Insurance Manager.",
+      "grade": 2,
+      "needs": ["n6"],
+      "note": "Explains a dealer-sold GAP waiver, which is the paper he might find in the dealer folder."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/GAP_insurance",
+      "title": "GAP insurance",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Lead",
+      "quote": "Claims are subject to a total loss. The total loss is usually determined by the primary insurance company’s third-party appraiser.",
+      "grade": 2,
+      "needs": ["n6"],
+      "note": "GAP applies only after the primary insurer declares a total loss."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Vehicle_insurance_in_the_United_States",
+      "title": "Vehicle insurance in the United States",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Loan/lease payoff",
+      "quote": "Therefore, it is important for a policy holder to understand that they may still owe on the loan even though the GAP policy was purchased.",
+      "grade": 2,
+      "needs": ["n6", "n5"],
+      "note": "GAP excludes items such as unpaid delinquent payments, skipped payments and late fees (listed just above), so missed payments can leave him owing; supports keeping payments current."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2020-03/fema_be-prepared-financial-emergency.pdf#page=1",
+      "title": "Be Prepared for a Financial Emergency (FEMA)",
+      "source": "Ready.gov",
+      "section": "During",
+      "quote": "Contact credit card companies and lenders to learn about payment options to avoid late penalties, interest charges, and damages to your credit.",
+      "grade": 1,
+      "needs": ["n5"],
+      "note": "Talk to the lender about payment options or extensions rather than skipping payments."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Vehicle_insurance_in_the_United_States",
+      "title": "Vehicle insurance in the United States",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Loss of use",
+      "quote": "Loss of use coverage, also known as rental coverage, provides reimbursement for rental expenses associated with having an insured vehicle repaired due to a covered loss.",
+      "grade": 2,
+      "needs": ["n7"],
+      "note": "Rental reimbursement pays rental costs after a covered loss; says nothing on limits, start and end, or direct billing."
+    }
+  ],
+  "gaps": [
+    {"need": "n2", "note": "Nothing in the library states that the NFIP policy excludes cars; only Ready.gov's note that vehicle flood damage is normally under auto comprehensive. Grade 2 at best."},
+    {"need": "n4", "note": "No car-specific claim guide (towing, storage, inspection, professional tow, landlord removal deadline, Florida rules); only general Ready.gov claim steps."},
+    {"need": "n5", "note": "Nothing explains actual-cash-value settlement minus the deductible or the lienholder being paid first (directly or by joint check) with surplus to the owner. The Stack Exchange total-loss question is about a different situation and was not cited."},
+    {"need": "n7", "note": "Nothing on when rental coverage starts and ends, direct billing versus receipts, or per-day and maximum limits; only a one-sentence definition. Not found after about 8 searches."},
+    {"need": "n3", "note": "No library source says outright 'do not crank a salt-water-flooded car'. The Hydrolock article says a purged engine can be restarted, which would mislead him, so it is cited only for damage modes."}
+  ],
+  "searches": [
+    "text: flooded car insurance comprehensive; flood damaged vehicle; flooded car; car flood salt water electrical; water damaged car don't start engine; hydrolock water in engine",
+    "text: total loss car insurance; salvage title flood; actual cash value car insurance; car loan insurance payout lender; lienholder total loss check; negative equity car loan owe more than car worth",
+    "text: gap insurance; rental reimbursement; rental car insurance loss of use; comprehensive coverage flood; auto insurance deductible comprehensive collision",
+    "text: insurance claim photos damage document; storm damage car insurance claim hurricane; insurance adjuster; NFIP flood insurance does not cover; make payments after disaster loan",
+    "text -in ready-gov / mechanics / qa-home: flooded car insurance; -in mechanics: salt water flood car electronics ruined; lien lienholder insurance payout total (0 results)",
+    "docs: insurance, flood, claim, disaster",
+    "rg pdf-text: flooded (car|vehicle), comprehensive (coverage|insurance), total loss, rental reimburs, gap (insurance|waiver), adjuster|auto insurance|car insurance, flood.{0,40}(car|vehicle), self-propelled, not insured/covered vehicle, flood.{0,50}comprehensive; rg book-text: gap insurance",
+    "rg ready.gov flood claims checklist, financial first aid toolkit, CFPB disaster checklist, be-prepared-financial-emergency for vehicle/lender/rental",
+    "read: Vehicle insurance in the United States, GAP insurance, Salvage title, Collateral protection insurance, Car rental, Hydrolock, National Flood Insurance Program (grep), ready.gov floods and recovering-disaster, mechanics SE pages 95113, 85189, 69501, 81914, 19653"
+  ]
+}

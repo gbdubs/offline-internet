@@ -1,0 +1,185 @@
+{
+  "id": "W-ILL-0054",
+  "case": "benchmarks/weeks/ILL/W-ILL-0054-dabigatran-pill-organizer-humidity.md",
+  "title": "Damp pill organizers: keeping a moisture-sensitive blood thinner effective",
+  "opening_message": "hi. so i got fancy and loaded up 4 weeks of pills into those weekly pill boxes, and now with all this rain the fish oil has all melted together into blobs and the vitamins are stuck to each other. some of the capsules feel kind of soft and tacky too. photo attached. is it all ruined? whats the trick for keeping vitamins from gluing together when its this damp, we dont have a dehumidifier out here (off grid)",
+  "needs": [
+    {"id": "n1", "question": "My blood thinner capsules (Pradaxa) have been sitting in a weekly pill box in this damp house. Is that okay, and where should they be kept?", "weight": 3},
+    {"id": "n2", "question": "How long is an opened bottle of my blood thinner good for, and should I open the sealed bottle before the open one is finished?", "weight": 2},
+    {"id": "n3", "question": "The blood thinner capsules are soft. Could I just open them and stir the powder into my oatmeal so they are not wasted?", "weight": 3},
+    {"id": "n4", "question": "Can I skip or pause my blood thinner until I get to town for new ones? What happens if I miss doses?", "weight": 3},
+    {"id": "n5", "question": "Are the pills that are stuck together, soft, tacky or cracked still safe to take, and what do I do with them?", "weight": 2},
+    {"id": "n6", "question": "Where and how should I keep my pills and vitamins in a humid house, and is the fridge a good place?", "weight": 2},
+    {"id": "n7", "question": "How often do I take my metoprolol, and where do I keep it?", "weight": 1}
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/druginfo/meds/a610024.html",
+      "title": "Dabigatran",
+      "source": "MedlinePlus",
+      "section": "What should I know about storage and disposal of this medication?",
+      "quote": "Keep this medication in the container it came in, tightly closed, and out of reach of children. Do not store dabigatran capsules in a pillbox or pill organizer. Store it at room temperature and away from excess heat and moisture.",
+      "grade": 3,
+      "needs": ["n1", "n6"],
+      "note": "States directly that dabigatran must not go in a pill organizer and must stay tightly closed in its own container away from moisture."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/druginfo/meds/a610024.html",
+      "title": "Dabigatran",
+      "source": "MedlinePlus",
+      "section": "What should I know about storage and disposal of this medication?",
+      "quote": "Open only one bottle of dabigatran capsules at a time. Finish your opened bottle of dabigatran capsules before opening a new bottle. Dispose of any capsules that are left in the container 4 months after you opened it.",
+      "grade": 3,
+      "needs": ["n2", "n5"],
+      "note": "Four-month use-within period after opening; one bottle at a time; dispose of the remainder."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/druginfo/meds/a610024.html",
+      "title": "Dabigatran",
+      "source": "MedlinePlus",
+      "section": "How should this medicine be used?",
+      "quote": "Swallow the capsules whole with a whole glass of water; do not split, chew, or crush them. Do not open the capsules and sprinkle the contents on food or into drinks.",
+      "grade": 3,
+      "needs": ["n3"],
+      "note": "Directly forbids opening the capsules onto food (does not give the absorption figure)."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/druginfo/meds/a610024.html",
+      "title": "Dabigatran",
+      "source": "MedlinePlus",
+      "section": "IMPORTANT WARNING",
+      "quote": "you are at a higher risk of having a stroke after you stop taking this medication. Do not stop taking dabigatran without talking to your doctor. Continue to take dabigatran even if you feel well.",
+      "grade": 3,
+      "needs": ["n4"],
+      "note": "Stopping raises stroke risk in atrial fibrillation; continue without gaps."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/druginfo/meds/a610024.html",
+      "title": "Dabigatran",
+      "source": "MedlinePlus",
+      "section": "What should I do if I forget a dose?",
+      "quote": "Take the missed dose as soon as you remember it. However, if you remember the missed dose less than 6 hours before your next scheduled dose, skip the missed dose and continue your regular dosing schedule.",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Missed-dose rule; useful if she has a gap while switching to the sealed bottle."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/druginfo/meds/a610024.html",
+      "title": "Dabigatran",
+      "source": "MedlinePlus",
+      "section": "How should this medicine be used?",
+      "quote": "Make sure to refill your prescription before you run out of medication so that you will not miss doses of dabigatran.",
+      "grade": 1,
+      "needs": ["n4"],
+      "note": "Supports arranging the refill at the next town trip so no doses are missed."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/druginfo/meds/a610024.html",
+      "title": "Dabigatran",
+      "source": "MedlinePlus",
+      "section": "What should I know about storage and disposal of this medication?",
+      "quote": "Unneeded medications should be disposed of in special ways to ensure that pets, children, and other people cannot consume them. However, you should not flush this medication down the toilet.",
+      "grade": 2,
+      "needs": ["n5"],
+      "note": "Set-aside capsules go to a take-back programme or the pharmacist, not the toilet."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000534.htm",
+      "title": "Storing your medicines",
+      "source": "MedlinePlus",
+      "section": "Store Medicines Safely",
+      "quote": "Know that heat, air, light, and moisture may damage your medicine. Store your medicines in a cool, dry place. For example, store it in your dresser drawer or a kitchen cabinet away from the stove, sink, and any hot appliances.",
+      "grade": 3,
+      "needs": ["n6", "n1"],
+      "note": "Dry spot away from the sink and heat; moisture damages medicine."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000534.htm",
+      "title": "Storing your medicines",
+      "source": "MedlinePlus",
+      "section": "Store Medicines Safely",
+      "quote": "Pills and capsules are easily damaged by heat and moisture. Aspirin pills break down into vinegar and salicylic acid. This irritates the stomach. Always keep medicine in its original container.",
+      "grade": 2,
+      "needs": ["n6", "n1"],
+      "note": "Pills and capsules are damaged by moisture; keep in original container."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000534.htm",
+      "title": "Storing your medicines",
+      "source": "MedlinePlus",
+      "section": "Do not use Damaged Medicine",
+      "quote": "Do not take: Medicine that has changed color, texture, or smell, even if it has not expired Pills that stick together, are harder or softer than normal, or are cracked or chipped",
+      "grade": 3,
+      "needs": ["n5"],
+      "note": "Stuck, softened or cracked pills should not be taken."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000534.htm",
+      "title": "Storing your medicines",
+      "source": "MedlinePlus",
+      "section": "Get rid of old Medicines",
+      "quote": "You can also bring unused medicines to your pharmacist. Use community \"drug give back\" programs if they are available.",
+      "grade": 2,
+      "needs": ["n5"],
+      "note": "Pharmacist can take the damaged capsules."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000943.htm",
+      "title": "How and when to get rid of unused medicines",
+      "source": "MedlinePlus",
+      "section": "Drug take-back programs",
+      "quote": "Drug take-back programs are organized in most communities and pharmacies.",
+      "grade": 1,
+      "needs": ["n5"],
+      "note": "Pharmacies commonly run take-back for disposing of the set-aside capsules."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/druginfo/meds/a682864.html",
+      "title": "Metoprolol",
+      "source": "MedlinePlus",
+      "section": "How should this medicine be used?",
+      "quote": "The extended-release tablet and extended-release capsule are usually taken once a day. To help you remember to take metoprolol, take it around the same time(s) every day.",
+      "grade": 3,
+      "needs": ["n7"],
+      "note": "Extended-release metoprolol is once daily."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/druginfo/meds/a682864.html",
+      "title": "Metoprolol",
+      "source": "MedlinePlus",
+      "section": "Storage and disposal",
+      "quote": "Keep this medication in the container it came in, tightly closed, and out of reach of children. Store it at room temperature and away from excess heat and moisture (not in the bathroom).",
+      "grade": 2,
+      "needs": ["n7", "n6"],
+      "note": "Metoprolol too belongs in its own tightly closed container."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Pill_organizer",
+      "title": "Pill organizer",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Usage",
+      "quote": "Evidence of effectiveness is not strong and they have been linked to medication errors.",
+      "grade": 1,
+      "needs": ["n1"],
+      "note": "Organizers are not a safe default; weak supporting context only."
+    }
+  ],
+  "gaps": [
+    {"need": "n3", "note": "The library says not to open capsules but nothing states the roughly 75 percent higher absorption or bleeding risk (no prescribing information in the library); MedlinePlus gives the rule without the reason."},
+    {"need": "n6", "note": "Nothing in the library says whether refrigerating tablets and capsules is outside the storage range or that cold bottles collect condensation. One DIY Stack Exchange comment recommends a small fridge for medications; it was left out as misleading for this person."},
+    {"need": "n1", "note": "No source explains why moisture degrades dabigatran specifically (no prescribing information); MedlinePlus only gives the instruction. Also nothing on softgel or fish-oil fusing in humidity beyond the general damaged-pills advice, and no pill-identification (imprint R150) data. Not found in PDFs or Gutenberg books after rg for dabigatran, Pradaxa, pill organizer, anticoagulant storage."},
+    {"need": "n2", "note": "The 4 months is the US brand figure from MedlinePlus; nothing on other products' periods (e.g. 60 days) or on dating the bottle."}
+  ],
+  "searches": [
+    "text: dabigatran; Pradaxa; dabigatran capsules opened; pill organizer; pillbox medication storage; storing medicines humidity",
+    "text: store medicine bathroom humid; medicines safe storage home; expired medicine moisture heat potency",
+    "text: metoprolol succinate; metoprolol extended-release once a day",
+    "text: silica gel desiccant; softgel capsules stick together humid; gelatin capsule moisture; fish oil capsules storage; dispose medicine take-back",
+    "text -in medical: refrigerator medicine condensation; capsule soft tacky damaged medicine do not take; vitamin supplements storage cool dry place; magnesium supplement; vitamin D supplement storage",
+    "text -in medlineplus: do not store in pill organizer",
+    "docs: dabigatran; anticoag; medicine storage; medicine chest",
+    "rg pdf-text: dabigatran|pradaxa (0 hits); pill box/organizer (0 relevant); medicine/capsule + moisture/humid/damp storage (0 relevant); anticoagul (listed, nothing on storage)",
+    "rg book-text: pill organizer/pillbox (only historical Gutenberg, irrelevant)",
+    "read: MedlinePlus Dabigatran, Storing your medicines, Keeping your medicines organized, Metoprolol, How and when to get rid of unused medicines, Wikipedia Dabigatran, Pill organizer, Fish oil, Drug disposal; grep Ship's Medicine Chest for moisture"
+  ]
+}

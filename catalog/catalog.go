@@ -99,12 +99,21 @@ type Source struct {
 
 	Platform string `json:"platform,omitempty"` // darwin-arm64, darwin-amd64 (tools only)
 	Name     string `json:"name,omitempty"`     // destination file name
-	Role     string `json:"role,omitempty"`     // model: "weights" or "mmproj"
+	Role     string `json:"role,omitempty"`     // model: "weights" or "mmproj"; passage models: "embed" or "rerank"
 	Size     int64  `json:"size,omitempty"`     // expected size (estimate unless SHA256 set)
 	SHA256   string `json:"sha256,omitempty"`
 }
 
+// IsAssistant reports whether the item is a language model people talk to,
+// as opposed to a helper model.
+func (i *Item) IsAssistant() bool {
+	return i != nil && i.Kind == KindModel && (i.Model == nil || i.Model.Role == "")
+}
+
 type ModelInfo struct {
+	// Role is empty for an assistant, a model people talk to. "passages"
+	// marks the small helper models that find passages for it to read.
+	Role     string `json:"role,omitempty"`
 	MinRAMGB int    `json:"minRamGB"`
 	Context  int    `json:"context"`
 	Vision   bool   `json:"vision"`

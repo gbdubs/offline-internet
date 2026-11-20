@@ -1,0 +1,285 @@
+{
+  "id": "M-COM-0014",
+  "case": "benchmarks/months/COM/M-COM-0014-mesh-radios-across-stehekin-valley.md",
+  "title": "Getting two mesh text radios to reach each other a few miles up a mountain valley",
+  "opening_message": "Hello. My son left me two little radios that work with our phones so I can text my sister Ruth up the valley. He tested them before he left and they worked. Now every message I send her says it was not delivered. The map in the app does not show where we are either. I think they need the satellites like the GPS does, and those are gone. Is that right? Is there anything I can do or should I give up on them. Thank you.",
+  "needs": [
+    {"id": "n1", "question": "Do these little phone-linked text radios need satellites, the internet or a phone tower to send a message, the way my GPS does?", "weight": 3},
+    {"id": "n2", "question": "Why would messages fail to get through three and a half miles when the box says the radios reach many kilometres? Do hills, trees, house walls and being low down matter?", "weight": 3},
+    {"id": "n3", "question": "Where and how should I put my little radio so it works better: how high, indoors or outside, and which way should the antenna point?", "weight": 3},
+    {"id": "n4", "question": "Does it matter where my sister puts her radio and how her antenna is held, or is fixing my end enough?", "weight": 2},
+    {"id": "n5", "question": "How do we test where the signal drops when my sister rides home, and what do we do if it still will not reach?", "weight": 2},
+    {"id": "n6", "question": "If a hill is in the way, can a third radio on high ground pass the messages along?", "weight": 2},
+    {"id": "n7", "question": "Can I use the contour lines on the offline map to tell whether a ridge hides her house from mine?", "weight": 2},
+    {"id": "n8", "question": "How far from my phone can the radio sit before the phone loses it?", "weight": 1}
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Line-of-sight_propagation",
+      "title": "Line-of-sight propagation",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Lead",
+      "quote": "any obstruction between the transmitting antenna (transmitter) and the receiving antenna (receiver) will block the signal, just like the light that the eye may sense.",
+      "grade": 3,
+      "needs": ["n2"],
+      "note": "States plainly that above 30 MHz anything in the way blocks the signal and the path must be like a line of sight; the core reason the messages fail."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Line-of-sight_propagation",
+      "title": "Line-of-sight propagation",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Impairments to line-of-sight propagation",
+      "quote": "Low-powered microwave transmitters can be foiled by tree branches, or even heavy rain or snow.",
+      "grade": 2,
+      "needs": ["n2"],
+      "note": "Small low-power radios are stopped by trees and wet weather (Ruth is among tall firs, rain is coming)."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Line-of-sight_propagation",
+      "title": "Line-of-sight propagation",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Impairments to line-of-sight propagation",
+      "quote": "This effect can be reduced by raising either or both antennas further from the ground: The reduction in loss achieved is known as height gain.",
+      "grade": 2,
+      "needs": ["n3", "n4"],
+      "note": "Raising either or both antennas reduces ground losses; supports moving up and Ruth moving up too."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/33-centimeter_band",
+      "title": "33-centimeter band",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Propagation characteristics",
+      "quote": "Signal propagation on the 33-centimeter band is very dependent on the transmitting and receiving antenna's line of sight. Because of this, many wide-area coverage systems like repeaters are located on top of large hills and mountains",
+      "grade": 3,
+      "needs": ["n2", "n3", "n6"],
+      "note": "Same 900 MHz band the radios use: depends on line of sight, so antennas go above trees and buildings on high ground."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/33-centimeter_band",
+      "title": "33-centimeter band",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Amateur radio and networking",
+      "quote": "The 33cm band is commonly used for LoRa communications, including decentralized amateur mesh networks like Meshtastic and MeshCore.",
+      "grade": 2,
+      "needs": ["n1"],
+      "note": "Identifies these radios as a decentralized radio mesh in the 900 MHz band, not a satellite service."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/LoRa",
+      "title": "LoRa",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Applications > Asset tracking and logistics",
+      "quote": "Because it does not rely on cellular networks, it is an effective technology for monitoring moving objects in areas with poor or no GSM signal",
+      "grade": 2,
+      "needs": ["n1"],
+      "note": "LoRa radio works with no cell service; no mention of satellites needed."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/LoRa",
+      "title": "LoRa",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "See also",
+      "quote": "Meshtastic – an open source mesh network protocol that uses LoRa flood messaging",
+      "grade": 1,
+      "needs": ["n1"],
+      "note": "Names the mesh text system and says it floods messages over LoRa radio, i.e. radio to radio."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Wireless_mesh_network",
+      "title": "Wireless mesh network",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Lead",
+      "quote": "Nodes act as routers to transmit data from nearby nodes to peers that are too far away to reach in a single hop, resulting in a network that can span larger distances.",
+      "grade": 2,
+      "needs": ["n6", "n1"],
+      "note": "Radios in the middle pass messages on for ones too far apart; the network is peer to peer with no central server."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Global_Positioning_System",
+      "title": "Global Positioning System",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Lead",
+      "quote": "It does not require the user to transmit any data, and operates independently of any telephone or Internet reception",
+      "grade": 1,
+      "needs": ["n1"],
+      "note": "GPS only receives position signals; it carries no messages, so a missing fix on the map is separate from messaging."
+    },
+    {
+      "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/_assets_/aaa15621175daed65f443f324d059833/Wndw2-ebook.pdf#page=33",
+      "title": "Wireless Networking in the Developing World",
+      "source": "Appropedia (PDF)",
+      "section": "Ch. 2 Understanding the Fresnel zone",
+      "quote": "If this area were partially blocked by an obstruction, e.g. a tree or a building, the signal arriving at the far end would be diminished.",
+      "grade": 2,
+      "needs": ["n2"],
+      "note": "A tree or building near the line weakens the received signal even if the sight line looks clear."
+    },
+    {
+      "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/_assets_/aaa15621175daed65f443f324d059833/Wndw2-ebook.pdf#page=78",
+      "title": "Wireless Networking in the Developing World",
+      "source": "Appropedia (PDF)",
+      "section": "Ch. 3 Network Design, link planning",
+      "quote": "experience shows that trees add 10 to 20 dB of loss per tree in the direct path, while walls contribute 10 to 15 dB depending upon the construction.",
+      "grade": 3,
+      "needs": ["n2"],
+      "note": "Numbers for how much trees and walls cut the signal; explains why a kitchen counter among firs fails."
+    },
+    {
+      "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/_assets_/aaa15621175daed65f443f324d059833/Wndw2-ebook.pdf#page=326",
+      "title": "Wireless Networking in the Developing World",
+      "source": "Appropedia (PDF)",
+      "section": "Ch. 11 Case studies, Kafanchan",
+      "quote": "When the equipment is mounted low, the first Fresnel zone is not cleared and lower throughput is experienced.",
+      "grade": 2,
+      "needs": ["n2", "n3"],
+      "note": "Field example: low-mounted radios plus thick trees block the path, even on flat land."
+    },
+    {
+      "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/_assets_/aaa15621175daed65f443f324d059833/Wndw2-ebook.pdf#page=88",
+      "title": "Wireless Networking in the Developing World",
+      "source": "Appropedia (PDF)",
+      "section": "Ch. 3 Network Design, Repeaters",
+      "quote": "But even if there is a mountain between two points, remember that obstacles can sometimes be turned into assets. Mountains may block your signal, but assuming power can be provided they also make very good repeater sites.",
+      "grade": 3,
+      "needs": ["n6"],
+      "note": "A hill that blocks the path is the best place for a relay radio."
+    },
+    {
+      "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/_assets_/aaa15621175daed65f443f324d059833/Wndw2-ebook.pdf#page=119",
+      "title": "Wireless Networking in the Developing World",
+      "source": "Appropedia (PDF)",
+      "section": "Ch. 4 Polarization Mismatch",
+      "quote": "In order to transfer maximum power between a transmit and a receive antenna, both antennas must have the same spatial orientation, the same polarization sense, and the same axial ratio.",
+      "grade": 2,
+      "needs": ["n4", "n3"],
+      "note": "Both antennas should be held the same way (both upright) or power is lost."
+    },
+    {
+      "link": "/kiwix/content/ham.stackexchange.com_en_all_2026-10/questions/12149/antenna-height-for-lorawan-gateway",
+      "title": "Antenna height for LoRaWAN Gateway",
+      "source": "Amateur Radio Q&A",
+      "section": "Answer",
+      "quote": "At VHF and above, communication is easiest when the stations have a clear line of sight. Without line of sight, a link is achieved only by reflection and diffraction off/around other objects in the environment",
+      "grade": 3,
+      "needs": ["n2"],
+      "note": "For a LoRa device: clear line of sight is what makes the link easy; without it the link is marginal."
+    },
+    {
+      "link": "/kiwix/content/ham.stackexchange.com_en_all_2026-10/questions/12149/antenna-height-for-lorawan-gateway",
+      "title": "Antenna height for LoRaWAN Gateway",
+      "source": "Amateur Radio Q&A",
+      "section": "Answer",
+      "quote": "There is practically speaking no maximum height, so mount the antenna as high as you can.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Direct advice for a LoRa antenna: as high as possible."
+    },
+    {
+      "link": "/kiwix/content/ham.stackexchange.com_en_all_2026-10/questions/1463/how-far-can-a-2-4-ghz-1-watt-signal-go-in-a-rural-area",
+      "title": "How far can a 2.4 GHz, 1 watt signal go in a rural area?",
+      "source": "Amateur Radio Q&A",
+      "section": "Comments",
+      "quote": "I had a 5mi PTP link between two buildings, and one single tree branch was in the way and, zilch. We cut the branch and it was fixed!",
+      "grade": 1,
+      "needs": ["n2"],
+      "note": "Practical anecdote: one obstruction can kill a link that is otherwise in range."
+    },
+    {
+      "link": "/kiwix/content/ham.stackexchange.com_en_all_2026-10/questions/1345/practical-antenna-for-2m-line-of-sight-over-7-km",
+      "title": "Practical antenna for 2m line-of-sight over 7 km",
+      "source": "Amateur Radio Q&A",
+      "section": "Answers",
+      "quote": "You should have no problems doing 7 km with a (presumably 5W) HT even with the rubber duck antenna, outside. If you wanted to talk from inside, you will probably want an exterior antenna",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Hand-held radio with a short antenna works outside; from inside, put an antenna outside (even out a window)."
+    },
+    {
+      "link": "/kiwix/content/ham.stackexchange.com_en_all_2026-10/questions/1345/practical-antenna-for-2m-line-of-sight-over-7-km",
+      "title": "Practical antenna for 2m line-of-sight over 7 km",
+      "source": "Amateur Radio Q&A",
+      "section": "Comments",
+      "quote": "HEIGHT will be your ally for a 2 Meter simplex contact. If your friend has a rooftop/treetop external antenna and a base radio, chances are you will be fine with a HT. But if you add height and an external antenna on your end as well, so much the better.",
+      "grade": 1,
+      "needs": ["n3", "n4"],
+      "note": "Height at both ends helps."
+    },
+    {
+      "link": "/kiwix/content/ham.stackexchange.com_en_all_2026-10/questions/5468/2-meter-horizontal-or-vertical-dipole-polarization",
+      "title": "2 Meter horizontal or vertical dipole polarization?",
+      "source": "Amateur Radio Q&A",
+      "section": "Answer",
+      "quote": "in all line-of-sight communication, VHF or higher, there is no such rotation and a polarization mismatch can result in no signal at all.",
+      "grade": 2,
+      "needs": ["n4", "n3"],
+      "note": "Both ends must hold antennas the same way; vertical is the convention for handhelds."
+    },
+    {
+      "link": "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Emergency Preparedness (16).pdf#page=198",
+      "title": "Wilderness-Survival-FM-2176 (FM 3-05.70 Survival)",
+      "source": "Post Disaster Resource Library",
+      "section": "Ch. 19 Signaling, Radio Equipment",
+      "quote": "Try to transmit only in clear, unobstructed terrain. Since radios are line-of-sight communications devices, any terrain between the radio and the receiver will block the signal.",
+      "grade": 3,
+      "needs": ["n2", "n3"],
+      "note": "Plain-language rule: go to open ground; terrain in between blocks it."
+    },
+    {
+      "link": "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Emergency Preparedness (16).pdf#page=198",
+      "title": "Wilderness-Survival-FM-2176 (FM 3-05.70 Survival)",
+      "source": "Post Disaster Resource Library",
+      "section": "Ch. 19 Signaling, Radio Equipment",
+      "quote": "If the radio has tone capability, place it upright on a flat, elevated surface so that you can perform other survival tasks.",
+      "grade": 1,
+      "needs": ["n3"],
+      "note": "Stand the radio upright on an elevated surface, hands free."
+    },
+    {
+      "link": "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Emergency Preparedness (16).pdf#page=199",
+      "title": "Wilderness-Survival-FM-2176 (FM 3-05.70 Survival)",
+      "source": "Post Disaster Resource Library",
+      "section": "Ch. 19 Signaling, Radio Equipment",
+      "quote": "Never let any part of the antenna or its mounting lug touch your clothing, body, foliage, or the ground. Such contact greatly reduces the range of the signal.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Keep the antenna clear of body, leaves and ground; relevant to taping the radio to a stake out a window."
+    },
+    {
+      "link": "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Emergency Preparedness (11).pdf#page=21",
+      "title": "How-to-Find-Your-Way (GTA 05-02-013)",
+      "source": "Post Disaster Resource Library",
+      "section": "Contour lines and line of sight",
+      "quote": "To determine the line of sight, draw a line from point A to point B on your map (Figure 32). Note that it crosses some contour lines with higher elevation than both points. Therefore, you know you will not be able to see point B.",
+      "grade": 3,
+      "needs": ["n7"],
+      "note": "Exact method: draw the line on the map and see whether higher contours cross it."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Bluetooth",
+      "title": "Bluetooth",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Lead",
+      "quote": "transmission power is limited to 2.5 milliwatts, giving it a very short range of up to 10 metres (33 ft).",
+      "grade": 2,
+      "needs": ["n8"],
+      "note": "About 33 feet is the phone-to-radio range."
+    }
+  ],
+  "gaps": [
+    {"need": "n5", "note": "Nothing in the library gives a method for walk-testing a link along a road, agreeing check-in times or a fallback such as notes on boat days. Only generic radio-range anecdotes turned up; a test plan has to come from reasoning."},
+    {"need": "n1", "note": "No passage says in so many words that Meshtastic-type radios talk directly with no satellites; the library only supports it by implication (LoRa/mesh articles, GPS only receives). Nothing on Meshtastic itself, its settings or why settings must match on both radios."},
+    {"need": "n3", "note": "No passage on window placement of a small 900 MHz handheld through glass or keeping it dry outdoors; the ham antenna answers are for other bands or equipment."}
+  ],
+  "searches": [
+    "text: Meshtastic LoRa range antenna; text: meshtastic; text -in wikipedia-top1m Meshtastic mesh LoRa; text: off-grid text messaging mesh radio phone without cell service",
+    "find: LoRa; Meshtastic; line of sight; radio propagation; Fresnel zone; Bluetooth; ISM radio bands; Link budget; Mesh networking; Antenna height; Polarization (waves); Radio horizon; Ultra high frequency; Ad hoc wireless; Ground plane; Repeater; passive repeater; Stehekin; Lake Chelan; Chelan",
+    "text -in ham.stackexchange.com: lora range trees; mesh antenna height; range test walk test signal drops; antenna inside house window vs outside; hill between obstruct block UHF; antenna inside a building attenuation; LoRa range problems; Practical 2m line-of-sight over 7 km; restricted line-of-sight communication",
+    "text -in qa-repair: Meshtastic; antenna vertical polarization handheld",
+    "text -in wikipedia-top1m: GPS receiver does not transmit; ham radio handheld indoor range trees foliage attenuation UHF",
+    "docs: radio; antenna; communic; emergency; wireless; network; Wndw; developing",
+    "rg pdf-text: lora|meshtastic; line.of.sight; fresnel; vertical polari; walkie|two-way radio|GMRS|FRS|VHF|UHF|antenna; repeater; two-way|walkie|GMRS in Strong_angel",
+    "grep Wndw2-ebook.pdf: fresnel, line of sight, tree, foliage, vertical polari, repeater, trees add, mounted low, tenants on high floors",
+    "read: LoRa, Line-of-sight_propagation, Fresnel_zone, Radio_propagation, Wireless_mesh_network, Bluetooth, Bluetooth_Low_Energy, ISM_radio_band, 33-centimeter_band, Polarization_(waves), Wireless_repeater, Global_Positioning_System, Stehekin Washington, Stehekin_River, Lake_Chelan_NRA; ham SE questions 12149, 1345, 1463, 5468, 3646, 10401, 23646, 23921, 14685, 13139",
+    "read: Emergency Preparedness (11) How-to-Find-Your-Way contour line of sight; Emergency Preparedness (16) and (12) FM survival radio equipment"
+  ]
+}

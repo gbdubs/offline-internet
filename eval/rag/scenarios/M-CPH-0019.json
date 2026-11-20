@@ -1,0 +1,145 @@
+{
+  "id": "M-CPH-0019",
+  "case": "benchmarks/months/CPH/M-CPH-0019-clinic-medicine-run-out-forecast.md",
+  "title": "Forecast when a free clinic's chronic medicines run out, and when tapers must start",
+  "opening_message": "Hi. I keep the inventory and fill the orders at our church free clinic. We haven't had a delivery since the summer and I don't think any are coming. I have 10 weeks of dispensing records written up by week, and I did a full shelf count Saturday for our chronic meds. I want to know how many weeks each one will last so we can plan. My plan was to add up the 10 weeks, divide by 10 for a weekly average, and divide the shelf count by that. Is that right, or is there a better way? I can give you all the numbers.\n",
+  "needs": [
+    {"id": "n1", "question": "Our use has been climbing since another clinic closed. Is a plain 10-week average the right weekly rate to plan with, or should recent weeks count more?", "weight": 3},
+    {"id": "n2", "question": "How do I turn a shelf count and a weekly rate into weeks left, and how do I project a rising trend forward?", "weight": 2},
+    {"id": "n3", "question": "What happens to a patient if the clinic runs out of clonidine and they just stop taking it?", "weight": 3},
+    {"id": "n4", "question": "What happens to a patient on metoprolol if they just stop taking it when the bottle is empty?", "weight": 3},
+    {"id": "n5", "question": "For patients taking both clonidine and metoprolol, which one should come off first?", "weight": 3},
+    {"id": "n6", "question": "If these medicines have to be tapered rather than stopped, how long does a taper take, so how many tablets do we need to hold back per patient?", "weight": 3},
+    {"id": "n7", "question": "Do lisinopril, amlodipine and metformin need a taper when they run out, or can patients simply stop and go back to how they were before?", "weight": 1}
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/druginfo/meds/a682243.html",
+      "title": "Clonidine",
+      "source": "MedlinePlus",
+      "section": "How should this medicine be used?",
+      "quote": "Do not stop taking clonidine without talking to your doctor. If you suddenly stop taking clonidine, it can cause a rapid rise in your blood pressure and symptoms such as fast heartbeat, nervousness, anxiety, headache, nausea",
+      "grade": 3,
+      "needs": ["n3"],
+      "note": "Plain statement that stopping clonidine suddenly causes a rapid rise in blood pressure."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/druginfo/meds/a682243.html",
+      "title": "Clonidine",
+      "source": "MedlinePlus",
+      "section": "How should this medicine be used?",
+      "quote": "Your doctor will probably decrease your dose gradually over 2 to days for the regular tablet and 3 to 7 days for the extended-release tablet and oral suspension.",
+      "grade": 3,
+      "needs": ["n6", "n3"],
+      "note": "Taper length for clonidine (the lower bound is missing in the source text, which reads '2 to days'); the 3 to 7 day figure for extended-release is intact."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Clonidine",
+      "title": "Clonidine",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Dependence and withdrawal",
+      "quote": "abrupt discontinuation can cause a withdrawal syndrome marked by a pronounced rebound increase in blood pressure. Symptoms of clonidine withdrawal include a marked rise in blood pressure with symptoms such as headache, sweating, insomnia",
+      "grade": 3,
+      "needs": ["n3"],
+      "note": "Rebound hypertension on abrupt stop; severe cases and tapering reduce severity in the following sentences."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Clonidine",
+      "title": "Clonidine",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Dependence and withdrawal",
+      "quote": "severe cases (hypertensive encephalopathy, stroke, and death) have been reported albeit rarely. The severity of withdrawal symptoms is attenuated by tapering the dose.",
+      "grade": 2,
+      "needs": ["n3", "n6"],
+      "note": "Severity of harm (stroke, death) and that tapering reduces it; no schedule given."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Rebound_effect",
+      "title": "Rebound effect",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Examples > Alpha-2 adrenergic agents",
+      "quote": "Rebound hypertension, above pre-treatment level, was observed after clonidine and guanfacine discontinuation.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Corrects the belief that patients just go back to how they were: pressure can overshoot the pre-treatment level."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/druginfo/meds/a682864.html",
+      "title": "Metoprolol",
+      "source": "MedlinePlus",
+      "section": "How should this medicine be used?",
+      "quote": "If you suddenly stop taking metoprolol you may experience serious heart problems such as severe chest pain, a heart attack, or an irregular heartbeat.",
+      "grade": 3,
+      "needs": ["n4"],
+      "note": "Direct statement of the danger of abrupt metoprolol withdrawal."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/druginfo/meds/a682864.html",
+      "title": "Metoprolol",
+      "source": "MedlinePlus",
+      "section": "How should this medicine be used?",
+      "quote": "Your doctor will probably want to decrease your dose gradually over 1 to 2 weeks and will monitor you closely.",
+      "grade": 3,
+      "needs": ["n6", "n4"],
+      "note": "Metoprolol taper length, 1 to 2 weeks, which sets the tablets to reserve."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Exponential_smoothing",
+      "title": "Exponential smoothing",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Double exponential smoothing (Holt linear)",
+      "quote": "Simple exponential smoothing does not do well when there is a trend in the data. In such situations, several methods were devised under the name \"double exponential smoothing\"",
+      "grade": 2,
+      "needs": ["n1", "n2"],
+      "note": "Says flat smoothing lags a trending series and trend-aware methods exist; no worked clinic example."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Reorder_point",
+      "title": "Reorder point",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Continuous review system",
+      "quote": "Another method of calculating reorder level involves the calculation of usage rate per day, lead time which is the amount of time between placing an order and receiving the goods and the safety stock level",
+      "grade": 1,
+      "needs": ["n2"],
+      "note": "Usage rate times time as the basis of stock planning; generic inventory text."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Safety_stock",
+      "title": "Safety stock",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Reasons for keeping safety stock",
+      "quote": "Creating a safety stock will also delay stockouts from other variations, like an upward trend in customer demand, allowing time to adjust capacity.",
+      "grade": 1,
+      "needs": ["n1"],
+      "note": "Upward demand trend as a stockout cause that a reserve covers."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Linear_trend_estimation",
+      "title": "Linear trend estimation",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Fitting a trend: Least-squares",
+      "quote": "The simplest function is a straight line with the dependent variable (typically the measured data) on the vertical axis and the independent variable (often time) on the horizontal axis.",
+      "grade": 1,
+      "needs": ["n2"],
+      "note": "Straight-line fit of weekly use against time, the straight-line continuation method."
+    }
+  ],
+  "gaps": [
+    {"need": "n1", "note": "No library source on forecasting medicine consumption for a clinic (no quantification or supply-planning guide, no 'adjust for new patients from a closed facility'). Only generic statistics and inventory articles; the library does not say a 10-week mean overstates weeks left."},
+    {"need": "n2", "note": "No worked method for weeks-of-stock from a rising weekly series; only generic trend-fitting articles."},
+    {"need": "n5", "note": "Nothing in the library says to withdraw the beta-blocker several days before clonidine in patients on both. Searched clonidine/beta blocker/metoprolol articles, MedlinePlus pages, all PDFs."},
+    {"need": "n6", "note": "Taper lengths are found (clonidine, metoprolol) but nothing on reserving tablets per patient or clinic taper planning."},
+    {"need": "n7", "note": "MedlinePlus lisinopril, amlodipine and metformin pages only say 'do not stop without talking to your doctor'; nothing on whether they need a taper or what happens if stopped. Not listed because generic."},
+    {"need": "n3", "note": "Nothing in the library on skipping doses or alternate-day dosing of clonidine or metoprolol (the wrong stretching strategy); no guidance for clinics on transitioning patients to substitutes."}
+  ],
+  "searches": [
+    "text: clonidine withdrawal rebound hypertension; clonidine discontinuation beta blocker; metoprolol abrupt withdrawal; beta blocker abrupt cessation angina; quantification forecasting medicine consumption; medicine stock out run out forecast; lisinopril stopping",
+    "text -in medlineplus: metoprolol; clonidine tablets",
+    "text -in wikimed-maxi: withdrawal of antihypertensive medication rebound; stopping beta blocker suddenly; drug shortage rationing medication; tapering dose reduction gradual discontinuation",
+    "text -in ready-gov: prescription medications supply week; text -in cdc-travel: run out of medicine prescriptions supply; text -in medical/survival/qa: stockpile run out prescription medication",
+    "find: metoprolol; beta blocker; clonidine; drug withdrawal; discontinuation syndrome; metformin; drug shortage; inventory; essential medicines; pharmaceutical supply; forecasting; moving average; exponential smoothing; linear regression; trend estimation; demand forecasting; reorder point; deprescribing; triage rationing; unstable angina; hypertensive crisis; pharmacy",
+    "grep articles: Clonidine, Metoprolol, Beta_blocker, Rebound_effect, Hypertensive_crisis, Hypertension, Drug_withdrawal, Angina, Metformin, Essential_medicines, Tapering_(medicine), Medication_discontinuation, Inventory_control, Demand_forecasting, Exponential_smoothing, MedlinePlus lisinopril/amlodipine/metoprolol/clonidine",
+    "docs: quantif; forecast; pharmac; supply; drug; medicine",
+    "rg pdf-text: clonidine; quantification|forecast|consumption method|stock-out; beta blocker|atenolol|propranolol|metoprolol with stop/withdraw/taper; stopping medicine|do not stop taking|abruptly; refill|run out of medic; pharmac; essential drugs|drug supply; medication|prescription in Ready.gov older-adults and FEMA PDFs"
+  ]
+}

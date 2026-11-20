@@ -1,0 +1,437 @@
+{
+  "id": "W-FOD-0033",
+  "case": "benchmarks/weeks/FOD/W-FOD-0033-trail-dinner-short-on-water.md",
+  "title": "Choose what three hikers eat when an empty water cache leaves too little to cook",
+  "opening_message": "We're 10 days into a section hike of the AZT, me (52) and two 17-year-olds. The water cache at the road crossing today was empty. We have about 5 L between the three of us and roughly a day and a half to the Gila River.\nTonight's dinner is supposed to be a 1 lb box of rotini. Normally I'd boil it in a big pot and drain. What's the minimum water I can cook pasta in? Could I do it in half a liter?",
+  "needs": [
+    {"id": "n1", "question": "Is about 5 liters enough for three of us to hike roughly 25 desert miles in 85 degree heat, or how much water should each person carry per day?", "weight": 3},
+    {"id": "n2", "question": "Should we ration what we drink to make the water last, or drink when we need it and cut down on sweating some other way (shade, cool hours)?", "weight": 3},
+    {"id": "n3", "question": "The cattle tank water is brown with cow tracks and manure. Is it okay to cold-soak food in it, or to just warm it up until it is hot enough to cook with?", "weight": 3},
+    {"id": "n4", "question": "How exactly do I make murky tank water safe: how long to boil, what to do first about silt, and how to use a Sawyer filter and chlorine dioxide tablets together?", "weight": 3},
+    {"id": "n5", "question": "What can we cook or eat tonight and tomorrow that uses very little water, and can the pound of pasta be cooked in about half a liter?", "weight": 2},
+    {"id": "n6", "question": "The boys want ramen for the salt. Do salty or high-protein foods make us thirstier when water is short, and do sweating hikers still need some salt?", "weight": 2},
+    {"id": "n7", "question": "If we cook with water and eat all of it (soup, broth), does it still count toward what we drink, as opposed to water poured off the pasta?", "weight": 1}
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/180/how-much-water-should-be-carried-while-hiking-in-the-desert",
+      "title": "How much water should be carried while hiking in the desert?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer: Grand Canyon backpacking trips",
+      "quote": "we required everyone carry at MINIMUM a gallon (almost 4 litre) per person per day -- which adds up.",
+      "grade": 2,
+      "needs": ["n1"],
+      "note": "Experienced guide's carry minimum of about 4 liters per person per day; 5 liters for three people is far below this."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/180/how-much-water-should-be-carried-while-hiking-in-the-desert",
+      "title": "How much water should be carried while hiking in the desert?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer: carry as much as you can",
+      "quote": "You can lose up to two quarts (almost 2 litre) of water per hour hiking in the desert in middle of the day, but you can only absorb around one quart (almost one litre) per hour",
+      "grade": 1,
+      "needs": ["n1"],
+      "note": "Hourly loss figures in worst-case midday desert hiking, which shows how fast 5 L would go."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/180/how-much-water-should-be-carried-while-hiking-in-the-desert",
+      "title": "How much water should be carried while hiking in the desert?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Comment on the carry-a-gallon answer",
+      "quote": "During the hottest hours, your best bet is not to hike, but find a boulder to shade up under.",
+      "grade": 1,
+      "needs": ["n2"],
+      "note": "Plan to rest in shade at midday; the desert mornings and late afternoons are cooler."
+    },
+    {
+      "link": "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Emergency Preparedness (16).pdf#page=129",
+      "title": "Wilderness-Survival-FM-2176 (FM 21-76 Survival), Desert Survival: need for water",
+      "source": "Post Disaster Resource Library",
+      "section": "Chapter 13 Desert Survival > Need for water",
+      "quote": "a person performing hard work in the sun at 43 degrees C (109 degrees F) requires 19 liters (5 gallons) of water daily. Lack of the required amount of water causes a rapid decline in an individual's ability to make decisions and to perform tasks efficiently.",
+      "grade": 2,
+      "needs": ["n1"],
+      "note": "Daily water requirement in desert heat is many liters per person, a figure that dwarfs 5 L between three people; also names the penalty of too little."
+    },
+    {
+      "link": "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Emergency Preparedness (16).pdf#page=131",
+      "title": "Wilderness-Survival-FM-2176 (FM 21-76 Survival), Desert Survival: water guide",
+      "source": "Post Disaster Resource Library",
+      "section": "Chapter 13 Desert Survival > Need for water (13-33, 13-34)",
+      "quote": "Conserve your fluids by reducing activity during the heat of day. Do not ration your water! If you try to ration water, you stand a good chance of becoming a heat casualty.",
+      "grade": 3,
+      "needs": ["n2"],
+      "note": "Direct answer: do not ration drinking water; cut activity in the heat of the day instead."
+    },
+    {
+      "link": "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Emergency Preparedness (16).pdf#page=131",
+      "title": "Wilderness-Survival-FM-2176 (FM 21-76 Survival), Desert Survival: water guide",
+      "source": "Post Disaster Resource Library",
+      "section": "Chapter 13 Desert Survival > Need for water (13-33)",
+      "quote": "At temperatures below 38 degrees C (100 degrees F), drink 0.5 liter of water every hour.",
+      "grade": 2,
+      "needs": ["n1", "n2"],
+      "note": "Army desert drinking guide (0.5 L an hour below 100 F); at 85 F for several hiking hours per person this alone exceeds 5 L for the group over a day and a half."
+    },
+    {
+      "link": "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Emergency Preparedness (16).pdf#page=130",
+      "title": "Wilderness-Survival-FM-2176 (FM 21-76 Survival), Desert Survival: water measures",
+      "source": "Post Disaster Resource Library",
+      "section": "Chapter 13 Desert Survival > Need for water (13-32)",
+      "quote": "Find shade! Get out of the sun! • Place something between you and the hot ground. • Limit your movements! • Conserve your sweat.",
+      "grade": 2,
+      "needs": ["n2"],
+      "note": "Ways to cut sweat loss: shade, limit movement, cover up."
+    },
+    {
+      "link": "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Emergency Preparedness (16).pdf#page=128",
+      "title": "Wilderness-Survival-FM-2176 (FM 21-76 Survival), Desert Survival: shelter and travel",
+      "source": "Post Disaster Resource Library",
+      "section": "Chapter 13 Desert Survival (13-14)",
+      "quote": "Intense sunlight and heat increase the body's need for water. To conserve your body fluids and energy, you will need a shelter to reduce your exposure to the heat of the day. Travel at night to lessen",
+      "grade": 2,
+      "needs": ["n2"],
+      "note": "Rest out of the heat of the day and travel in the cool to use less water."
+    },
+    {
+      "link": "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Emergency Preparedness (16).pdf#page=129",
+      "title": "Wilderness-Survival-FM-2176 (FM 21-76 Survival), Desert Survival: water discipline",
+      "source": "Post Disaster Resource Library",
+      "section": "Chapter 13 Desert Survival > Need for water (13-29)",
+      "quote": "the U.S. Army thought it could condition men to do with less water by progressively reducing their water supplies during training. They called it water discipline. It caused hundreds of heat casualties.",
+      "grade": 2,
+      "needs": ["n2"],
+      "note": "Evidence that deliberately drinking less to stretch supply backfires."
+    },
+    {
+      "link": "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Emergency Preparedness (16).pdf#page=15",
+      "title": "Wilderness-Survival-FM-2176 (FM 21-76 Survival), Water prevention of dehydration",
+      "source": "Post Disaster Resource Library",
+      "section": "Chapter 4 Medical > Water (4-10)",
+      "quote": "Conserve sweat, not water. Limit sweat-producing activities but drink water. • Ration water. Until you find a suitable source, ration your sweat, not your water. Limit activity and heat gain or loss.",
+      "grade": 3,
+      "needs": ["n2"],
+      "note": "The 'ration your sweat, not your water' rule."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/6875/ration-or-consume-water",
+      "title": "Ration or consume water?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer citing the Army survival manual",
+      "quote": "The literature is mostly pro-drinking and anti-rationing.",
+      "grade": 1,
+      "needs": ["n2"],
+      "note": "Short statement that survival literature favours drinking over rationing; other answers there argue the opposite, so only this one is listed."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Cryptosporidiosis",
+      "title": "Cryptosporidiosis",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Agricultural environments",
+      "quote": "Cryptosporidium is shed in the feces of infected animals, particularly young calves, and the infectious oocysts can contaminate soil and surface water.",
+      "grade": 3,
+      "needs": ["n3"],
+      "note": "Why cattle-trodden tank water is a real Cryptosporidium risk, for drinking or for food."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Cryptosporidiosis",
+      "title": "Cryptosporidiosis",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Prevention",
+      "quote": "Public health agencies also recommend avoiding untreated surface water in areas where livestock may contaminate water sources.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Agencies advise against untreated surface water where livestock are present."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Cryptosporidiosis",
+      "title": "Cryptosporidiosis",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Signs and symptoms",
+      "quote": "Symptoms usually appear 5–10 days after infection (range: 2–28 days)",
+      "grade": 1,
+      "needs": ["n3"],
+      "note": "Illness from tank water would likely show up days later on the trail, not tonight."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Cryptosporidiosis",
+      "title": "Cryptosporidiosis",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Prevention / water treatment",
+      "quote": "Standard water filtration may not be enough to eliminate Cryptosporidium; boiling for at least 1 minute (3 minutes above 6,500 feet (2,000 m) of altitude) will decontaminate it.",
+      "grade": 3,
+      "needs": ["n4", "n3"],
+      "note": "Rolling boil for 1 minute at this elevation (3 minutes only above 6,500 ft)."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Portable_water_purification",
+      "title": "Portable water purification",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Boiling",
+      "quote": "The Centers for Disease Control and Prevention (CDC) recommends a rolling boil for 1 minute. At high elevations, though, the boiling point of water drops. At altitudes greater than 6,562 feet (2,000 meters) boiling should continue for 3 minutes.",
+      "grade": 3,
+      "needs": ["n4"],
+      "note": "CDC boiling time and the altitude cutoff."
+    },
+    {
+      "link": "/kiwix/content/wwwnc.cdc.gov_en_all_2024-11/wwwnc.cdc.gov/travel/yellowbook/2024/preparing/water-disinfection",
+      "title": "Water Disinfection (CDC Yellow Book 2024)",
+      "source": "CDC Travelers' Health",
+      "section": "Heat",
+      "quote": "Boiling is not necessary to kill common intestinal pathogens, but boiling is the only easily recognizable end point that does not require a thermometer.",
+      "grade": 3,
+      "needs": ["n3", "n4"],
+      "note": "Why 'hot enough to cook' is not a safe test without a thermometer: only a visible boil is a reliable end point; recommends a full minute."
+    },
+    {
+      "link": "/kiwix/content/wwwnc.cdc.gov_en_all_2024-11/wwwnc.cdc.gov/travel/yellowbook/2024/preparing/water-disinfection",
+      "title": "Water Disinfection (CDC Yellow Book 2024)",
+      "source": "CDC Travelers' Health",
+      "section": "Heat",
+      "quote": "if fuel supplies are adequate, however, CDC recommends that travelers boil water for a full minute to account for user variability in identifying boiling points and to add a margin of safety.",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Boil for a full minute for margin; fuel is limited here, which the case has to weigh."
+    },
+    {
+      "link": "/kiwix/content/wwwnc.cdc.gov_en_all_2024-11/wwwnc.cdc.gov/travel/yellowbook/2024/preparing/water-disinfection",
+      "title": "Water Disinfection (CDC Yellow Book 2024)",
+      "source": "CDC Travelers' Health",
+      "section": "Chemical disinfection",
+      "quote": "Cloudy water contains disinfectant-neutralizing substances and requires higher concentrations or contact times with chemical disinfectants. Advise travelers to clarify cloudy water using settling, coagulation/flocculation, or filtration (described above) before adding the disinfectant.",
+      "grade": 3,
+      "needs": ["n4"],
+      "note": "Murky tank water must be clarified before tablets."
+    },
+    {
+      "link": "/kiwix/content/wwwnc.cdc.gov_en_all_2024-11/wwwnc.cdc.gov/travel/yellowbook/2024/preparing/water-disinfection",
+      "title": "Water Disinfection (CDC Yellow Book 2024)",
+      "source": "CDC Travelers' Health",
+      "section": "Filtration > Filter pore size",
+      "quote": "Travelers should not expect portable microfilters to effectively remove enteric viruses (e.g., norovirus) with an average size of 0.03 µm (see Table 2-11).",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "A filter alone does not cover viruses; the next passage covers hollow-fiber ultrafilters."
+    },
+    {
+      "link": "/kiwix/content/wwwnc.cdc.gov_en_all_2024-11/wwwnc.cdc.gov/travel/yellowbook/2024/preparing/water-disinfection",
+      "title": "Water Disinfection (CDC Yellow Book 2024)",
+      "source": "CDC Travelers' Health",
+      "section": "Filtration > Filter pore size",
+      "quote": "If using a microfilter, travelers can pretreat water with chlorine to remove viruses.",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Filter plus a chemical step to cover viruses; supports filter-then-tablet."
+    },
+    {
+      "link": "/kiwix/content/wwwnc.cdc.gov_en_all_2024-11/wwwnc.cdc.gov/travel/yellowbook/2024/preparing/water-disinfection",
+      "title": "Water Disinfection (CDC Yellow Book 2024)",
+      "source": "CDC Travelers' Health",
+      "section": "Chemical disinfection > Chlorine Dioxide",
+      "quote": "Chlorine dioxide (ClO2) kills most waterborne pathogens, including Cryptosporidium oocysts, at practical doses and contact times.",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Chlorine dioxide covers Cryptosporidium, which ordinary chlorine and iodine do not."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Portable_water_purification",
+      "title": "Portable water purification",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Filtration",
+      "quote": "Most filters of this kind remove most bacteria and protozoa, such as Cryptosporidium and Giardia lamblia, but not viruses except for the very largest of 0.3 μm and larger diameters, so disinfection by chemicals or ultraviolet light is still required after filtration.",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Filters miss viruses; a chemical step is needed after the filter."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Portable_water_purification",
+      "title": "Portable water purification",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Silver ion/chlorine dioxide tablets",
+      "quote": "The primary disadvantage of silver ion/chlorine dioxide-based techniques is the long purification times (generally 30 minutes to 4 hours, depending on the formulation used).",
+      "grade": 1,
+      "needs": ["n4"],
+      "note": "Chlorine dioxide tablets need up to about 4 hours of contact time; the exact label directions are not in the library."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Wilderness-acquired_diarrhea",
+      "title": "Wilderness-acquired diarrhea",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Treating water",
+      "quote": "the best protection may require a two-step process of either filtration or coagulation-flocculation, followed by halogenation. Boiling is effective in all situations.",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Two-step filter then chemical, or just boil; also notes halogens miss Cryptosporidium."
+    },
+    {
+      "link": "/kiwix/content/zimgit-water_en_2024-08/files/Water (2).pdf#page=2",
+      "title": "Purifying Water During an Emergency (Washington State Dept. of Health)",
+      "source": "Water treatment library",
+      "section": "Purifying by boiling",
+      "quote": "Cloudy water should be filtered before boiling. Filter cloudy water using coffee filters, paper towels, cheesecloth or a cotton plug in a funnel. Bring the water to a rolling boil for at least one full minute.",
+      "grade": 3,
+      "needs": ["n4"],
+      "note": "Strain cloudy water through cloth, then a rolling boil for one minute."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/22596/filtering-fine-silt-mud-from-water-not-necessarily-bacteria-etc",
+      "title": "Filtering fine silt/mud from water (not necessarily bacteria etc.)",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer: handkerchief or settling",
+      "quote": "Another option if you have a container to hold contaminated water and extra time is to scoop up water and wait for the silt to settle. Then you can just pump the clear water off the top.",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Settle and decant silty water before the filter, which silt clogs."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/7/what-is-the-safest-way-to-purify-water",
+      "title": "What is the safest way to purify water?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer: Filter / Boil",
+      "quote": "If the water source is cloudy, your first step should be to remove the larger impurities. You can buy expensive pump filters for this, or you can just pour the water through a sock, bandanna, or any other tightly-woven fabric to remove the larger stuff.",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Bandana pre-strain of cloudy water as a first step."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Cyanotoxin",
+      "title": "Cyanotoxin",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Harmful algal blooms",
+      "quote": "The blooms can look like foam, scum or mats or like paint floating on the surface of the water, but they are not always visible.",
+      "grade": 2,
+      "needs": ["n3", "n4"],
+      "note": "What a toxic bloom looks like, for judging the tank water; the library does not say that boiling fails to remove the toxins."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/10773/stoveless-fireless-hiking-food-suggestions",
+      "title": "Stoveless/fireless hiking food suggestions",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer: no-cook food list",
+      "quote": "beef jerky - dried sausage - vacuum-packed hard cheese - peanut butter or nutella - canned tuna or tuna salad - bread (or alternatives such as crackers, pita, tortillas)",
+      "grade": 2,
+      "needs": ["n5"],
+      "note": "No-cook foods that match the group's pack: jerky, sausage, cheese, peanut butter, tuna pouches, tortillas."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/10773/stoveless-fireless-hiking-food-suggestions",
+      "title": "Stoveless/fireless hiking food suggestions",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer: tuna and tortillas",
+      "quote": "Personally, for my lunches while backpacking I like Ready to Eat Tuna Salad Pouches along with some flour tortillas to make a sort of burrito.",
+      "grade": 1,
+      "needs": ["n5"],
+      "note": "A tuna and tortilla no-cook meal using items they carry."
+    },
+    {
+      "link": "/kiwix/content/cooking.stackexchange.com_en_all_2026-10/questions/14685/why-do-we-use-so-much-water-to-cook-spaghetti",
+      "title": "Why do we use so much water to cook spaghetti?",
+      "source": "Cooking Q&A (Seasoned Advice)",
+      "section": "Answer: least water for pasta",
+      "quote": "I use about 1 l of boiling water for three adult servings of spaghetti in a medium domestic pot. With the lid half on it is cooked to a firm bite point in less than 8 minutes, and the water just covers the spaghetti when finished",
+      "grade": 2,
+      "needs": ["n5"],
+      "note": "Rough minimum for pasta: about a liter for three servings, not drained away; half a liter for a full pound is not supported."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/24329/food-for-desert-hiking",
+      "title": "Food for desert hiking",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer: effect of macronutrients on water balance",
+      "quote": "In general, nutritious foods relatively low in protein are cereal and potato products, chocolate and dried fruits.",
+      "grade": 2,
+      "needs": ["n5", "n6"],
+      "note": "Lower-protein foods that fit their pack: tortillas, potatoes, Snickers, dried mango."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/24329/food-for-desert-hiking",
+      "title": "Food for desert hiking",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer: effect of macronutrients on water balance",
+      "quote": "In another answer I said that protein stimulates urine production and thus water loss (100 g protein > 800 mL urine).",
+      "grade": 2,
+      "needs": ["n6"],
+      "note": "Large protein loads increase water lost in urine; the author suggests this matters only when water is very limited."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/24329/food-for-desert-hiking",
+      "title": "Food for desert hiking",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer: the effect of salt on water balance",
+      "quote": "People working in moderately hot conditions for 10 hrs on average will lose between 4.8 and 6 g of sodium (Na) equivalent to 12–15 g of salt (NaCl) depending on acclimatisation.",
+      "grade": 2,
+      "needs": ["n6"],
+      "note": "Sweating hikers do lose substantial salt, so food and some seasoning are not to be banned."
+    },
+    {
+      "link": "/files/docs/survival/ATP 3-50.21 Survival.pdf#page=72",
+      "title": "ATP 3-50.21 Survival",
+      "source": "Survival manuals (PDF)",
+      "section": "Chapter 4 Food > Food availability (4-11)",
+      "quote": "If they are low on water (less than one quart a day), they should stay away from starchy, dry, salty food sources. These types of items will require more water to digest and increase thirst.",
+      "grade": 3,
+      "needs": ["n6", "n5"],
+      "note": "Army guidance: salty, dry foods raise thirst when water is short; favours carbohydrates over protein for water conservation."
+    },
+    {
+      "link": "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Water (7).pdf#page=2",
+      "title": "Water_Treatment",
+      "source": "Post Disaster Resource Library",
+      "section": "Dehydration and water use",
+      "quote": "When one is sweating heavily and not eating salty food, salt deficiency symptoms especially cramping are likely to develop within a few days. To prevent this, 6 or 8 grams of salt (about 1/4 oz, or 1/2 tablespoon) should be consumed daily in food and drink.",
+      "grade": 2,
+      "needs": ["n6"],
+      "note": "Some salt is needed in heavy sweating, so moderate seasoning rather than none."
+    },
+    {
+      "link": "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Water (7).pdf#page=2",
+      "title": "Water_Treatment",
+      "source": "Post Disaster Resource Library",
+      "section": "Dehydration and water use",
+      "quote": "Drinking alcohol or salty foods will increase your water requirements and should be avoided.",
+      "grade": 1,
+      "needs": ["n6"],
+      "note": "Says salty foods raise water needs; the absolute 'avoid' is stronger than the case's moderation."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/002471.htm",
+      "title": "Water in diet",
+      "source": "MedlinePlus",
+      "section": "Food Sources",
+      "quote": "You also get water through liquid foods and beverages, such as soup, milk, tea, coffee, soda, drinking water, and juices.",
+      "grade": 2,
+      "needs": ["n7"],
+      "note": "Soup and other liquid foods count toward water intake, so water eaten as broth is not lost."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/002471.htm",
+      "title": "Water in diet",
+      "source": "MedlinePlus",
+      "section": "Recommendations",
+      "quote": "Keep in mind that this is the total amount you get from both food and beverages every day.",
+      "grade": 1,
+      "needs": ["n7", "n1"],
+      "note": "Daily total water includes water from food; baseline 2.7 to 3.7 L at rest, so far more in desert hiking."
+    }
+  ],
+  "gaps": [
+    {"need": "n4", "note": "No exact Micropur MP1 label (one tablet per liter, 4 hours in the dark) and nothing on Sawyer Squeeze pore size or silt clogging in the library; only generic chlorine dioxide contact time ('30 minutes to 4 hours')."},
+    {"need": "n3", "note": "Nothing found saying boiling, filters and tablets do not remove cyanobacterial toxins; the library only describes what a bloom looks like. Also nothing on E. coli O157 in stock tanks specifically."},
+    {"need": "n1", "note": "No Arizona or NPS desert-hiking pages and no Arizona Trail water reports are in the library; per-person gallon figure comes from a Stack Exchange answer and the Army desert chapter, nothing says to turn back or refill before a long carry."},
+    {"need": "n5", "note": "No source gives a no-drain, small-water method for a pound of pasta in a Jetboil-type cup, nor that a pound of rotini will not fit the 1-liter cup; the only pasta hit is a stovetop guideline of about 1 liter for three servings."},
+    {"need": "n6", "note": "The Army manual and the survival texts say 'if water is scarce, do not eat' and 'avoid salty foods'; these were left out because they are stronger than the moderation the case wants and could lead to skipping food entirely."},
+    {"need": "n7", "note": "Only the general statement that soups and other liquid foods count toward water intake; nothing about cooking water that is drained being lost."}
+  ],
+  "searches": [
+    "text: boil water backcountry hiking disinfect; find: water treatment backcountry; docs: water, survival, desert",
+    "text: cattle tank water livestock giardia; stock pond livestock manure E. coli O157 surface water; cow pond stock tank water backpacking treat; cattle water source hiking filter (outdoors SE)",
+    "text: chlorine dioxide tablets four hours; cyanobacteria algae bloom scum water; boiling does not remove cyanotoxins algae drinking water",
+    "text: desert hiking water gallon per day; ration sweat not water; dehydration hiking heat urine color; drink to thirst hot desert hiking shade midday; water cache empty desert trail",
+    "text: salty food thirst water; high salt diet increases thirst; protein urine water loss dehydration; water content of food counts toward daily water intake; total water intake from food beverages",
+    "text: settle cloudy water bandana filter; pre-filter silt Sawyer clog; boiled water altitude minutes; kill giardia water temperature below boiling; wilderness water treatment CDC boil one minute 6,500 feet",
+    "text: cold soak backpacking; dried fruit tortilla peanut butter no cook backpacking meal; ramen water soup broth backpacking; cook pasta less water; pasta absorption method just enough water no draining; pasta soak cold water before cooking less water",
+    "text: Cryptosporidium symptoms 2 to 10 days; find: giardia, cryptosporidium",
+    "rg pdf-text: ration sweat / do not ration; chlorine dioxide; rolling boil; cyanobacter; livestock|cattle|stock tank; salty food/meal/snack; cold soak|no-cook; do not eat|protein.*water; fluid from food",
+    "grep/read: ATP 3-50.21, FM 21-76 (Emergency Preparedness 12 and 16) desert chapter, CDC Yellow Book water disinfection, Water (2),(3),(6),(7) zimgit PDFs, Portable water purification, Wilderness-acquired diarrhea, Cryptosporidiosis, Cyanotoxin, outdoors SE 180/6875/7590/24329/10773/22596/7/11100/1117/13363, cooking SE 14685, MedlinePlus Water in diet"
+  ]
+}

@@ -1,0 +1,362 @@
+{
+ "id": "H-WAT-0005",
+ "case": "benchmarks/hours/WAT/H-WAT-0005-quake-tan-tap-close-main-save-heater.md",
+ "title": "Shut the house valve and keep the water heater's clean water after a quake",
+ "opening_message": "Hi. We just had a huge earthquake here in Hayward about an hour ago. The power is out and the phones aren't working. Our taps are still running but they sputter and the water is coming out kind of tan.\n\nMy plan is to let the water run until it clears and then fill the bathtub and all our pots so we have drinking water before it stops. I have a 4 year old so I want to get this right.\n\n1. What is the fastest way to fill everything? Does the tub need to be cleaned first?\n2. My partner said there is a shutoff at the front of the house. I found this valve on the pipe going into the wall (photo). Do I need to do anything with it or should I leave it alone while I fill?\n\nThank you.",
+ "needs": [
+  {
+   "id": "n1",
+   "question": "Should I shut the water valve at the front of the house now, and why would I, if the taps are still running?",
+   "weight": 3
+  },
+  {
+   "id": "n2",
+   "question": "The red lever on my pipe lies along the pipe. Is that open or closed, and which way do I turn it?",
+   "weight": 3
+  },
+  {
+   "id": "n3",
+   "question": "Can I drink the water in my water heater tank after the quake, and how do I get it out safely?",
+   "weight": 3
+  },
+  {
+   "id": "n4",
+   "question": "The tap water is tan. Will it be fine to drink once it runs clear, and what is the tub and pot water good for?",
+   "weight": 3
+  },
+  {
+   "id": "n5",
+   "question": "Will pouring pot water through a coffee filter make it safe for my 4-year-old, and how do I boil or bleach it?",
+   "weight": 2
+  },
+  {
+   "id": "n6",
+   "question": "Where can I safely boil water on a propane camp stove, and what do I do if I smell gas?",
+   "weight": 2
+  }
+ ],
+ "relevant": [
+  {
+   "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/safety-skills",
+   "title": "Safety Skills",
+   "source": "Ready.gov",
+   "section": "Water",
+   "quote": "Cracked lines may pollute the water supply to your house. It's a good idea to shut off your water until authorities say it's safe to drink.",
+   "grade": 3,
+   "needs": [
+    "n1",
+    "n4"
+   ],
+   "note": "Shut the main because broken lines can pollute house water."
+  },
+  {
+   "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/safety-skills",
+   "title": "Safety Skills",
+   "source": "Ready.gov",
+   "section": "Water",
+   "quote": "The effects of gravity may drain the water in your hot water heater and toilet tanks unless you trap it in your house by shutting off the main house valve.",
+   "grade": 3,
+   "needs": [
+    "n1",
+    "n3"
+   ],
+   "note": "Closing the main traps the heater's water in the house; also says not the street valve."
+  },
+  {
+   "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/safety-skills",
+   "title": "Safety Skills",
+   "source": "Ready.gov",
+   "section": "Water",
+   "quote": "Make you can shut the valve off completely. Your valve may be rusted open or it may not close all the way. If so replace it.",
+   "grade": 1,
+   "needs": [
+    "n1"
+   ],
+   "note": "Check the valve really closes."
+  },
+  {
+   "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/Are_You_Ready%3F/Shelter_from_Natural_Disasters",
+   "title": "Are You Ready?/Shelter from Natural Disasters",
+   "source": "Appropedia",
+   "section": "Water",
+   "quote": "Turn off the main water valves. You will need to protect the water sources already in your home from contamination if you hear reports of broken water or sewage lines, or if local officials advise you of a problem.",
+   "grade": 3,
+   "needs": [
+    "n1",
+    "n4"
+   ],
+   "note": "Same FEMA text: close the incoming valve when broken water lines are reported."
+  },
+  {
+   "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/Are_You_Ready%3F/Shelter_from_Natural_Disasters",
+   "title": "Are You Ready?/Shelter from Natural Disasters",
+   "source": "Appropedia",
+   "section": "Water",
+   "quote": "To use the water in your hot-water tank, be sure the electricity or gas is off, and open the drain at the bottom of the tank. Start the water flowing by turning off the water intake valve at the tank and turning on the hot water faucet.",
+   "grade": 3,
+   "needs": [
+    "n3"
+   ],
+   "note": "Step list for drawing heater water: heat off, intake valve closed, hot tap open, drain at bottom, refill before relighting."
+  },
+  {
+   "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/Are_You_Ready%3F/Shelter_from_Natural_Disasters",
+   "title": "Are You Ready?/Shelter from Natural Disasters",
+   "source": "Appropedia",
+   "section": "Water Sources > Safe Sources",
+   "quote": "Water drained from the water heater (if the water heater has not been damaged)",
+   "grade": 2,
+   "needs": [
+    "n3"
+   ],
+   "note": "Lists heater water as a safe source if the heater is undamaged."
+  },
+  {
+   "link": "/kiwix/content/zimgit-water_en_2024-08/files/Water (7).pdf#page=3",
+   "title": "Water Treatment",
+   "source": "Water (zimgit)",
+   "section": "Safe water sources in your home",
+   "quote": "Safe water sources in your home include the water in your hot- water tank, pipes, and ice cubes. You should not use water from toilet flush tanks or bowls, radiators, chemically treated waterbeds.",
+   "grade": 2,
+   "needs": [
+    "n3"
+   ],
+   "note": "Heater tank counts as safe in-home water; toilet bowls and tanks do not."
+  },
+  {
+   "link": "/kiwix/content/zimgit-water_en_2024-08/files/Water (7).pdf#page=3",
+   "title": "Water Treatment",
+   "source": "Water (zimgit)",
+   "section": "Safe water sources in your home",
+   "quote": "To use the water in your hot-water tank, be sure the electricity or gas is off, and open the drain at the bottom of the tank. Start the water flowing by turning off the water intake valve at the tank and turning on a hot-water faucet.",
+   "grade": 3,
+   "needs": [
+    "n3"
+   ],
+   "note": "Same procedure in the water manual."
+  },
+  {
+   "link": "/kiwix/content/zimgit-water_en_2024-08/files/Water (7).pdf#page=3",
+   "title": "Water Treatment",
+   "source": "Water (zimgit)",
+   "section": "Safe water sources in your home",
+   "quote": "To shut off incoming water, locate the main valve and turn it to the closed position.",
+   "grade": 2,
+   "needs": [
+    "n1"
+   ],
+   "note": "Close the main; no help on which way."
+  },
+  {
+   "link": "/kiwix/content/zimgit-water_en_2024-08/files/Water (7).pdf#page=2",
+   "title": "Water Treatment",
+   "source": "Water (zimgit)",
+   "section": "Collecting water",
+   "quote": "it does not really matter how dirty the water is if you only need it for flushing a toilet.",
+   "grade": 1,
+   "needs": [
+    "n4"
+   ],
+   "note": "Dirty water is fine for flushing."
+  },
+  {
+   "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/183192/what-is-the-yellow-lever-under-my-bathroom-sink",
+   "title": "What is the yellow lever under my bathroom sink?",
+   "source": "Home Improvement Q&A",
+   "section": "Answer",
+   "quote": "It is a 1/4 turn valve, with it turned parallel to the pipe it is open and with it perpendicular to the pipe it is in the closed position.",
+   "grade": 3,
+   "needs": [
+    "n2"
+   ],
+   "note": "Lever along pipe is open; across is closed."
+  },
+  {
+   "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/4899/gas-valve-with-on-off-indicator",
+   "title": "Gas valve with on off indicator?",
+   "source": "Home Improvement Q&A",
+   "section": "Answer",
+   "quote": "In the open position (gas is flowing) the handle (lever) will be parallel with the pipe, when it is closed (gas not flowing) the handle (lever) will be perpendicular to the pipe.",
+   "grade": 2,
+   "needs": [
+    "n2"
+   ],
+   "note": "Same rule; also shows lever ball valves are used on gas lines."
+  },
+  {
+   "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/water",
+   "title": "Water",
+   "source": "Ready.gov",
+   "section": "Water Treatment",
+   "quote": "Treat all water of uncertain quality before using it for drinking, food washing or preparation, washing dishes, brushing teeth or making ice.",
+   "grade": 3,
+   "needs": [
+    "n4"
+   ],
+   "note": "Tap water of doubtful quality is not for drinking, food, dishes or teeth untreated."
+  },
+  {
+   "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/water",
+   "title": "Water",
+   "source": "Ready.gov",
+   "section": "Water Treatment",
+   "quote": "Before treating, let any suspended particles settle to the bottom or strain them through coffee filters or layers of clean cloth.",
+   "grade": 2,
+   "needs": [
+    "n4",
+    "n5"
+   ],
+   "note": "Coffee filter is only a pre-step before boiling or chlorinating."
+  },
+  {
+   "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/water",
+   "title": "Water",
+   "source": "Ready.gov",
+   "section": "Water Treatment > Boiling",
+   "quote": "Boiling is the safest method of treating water. In a large pot or kettle, bring water to a rolling boil for one full minute, keeping in mind that some water will evaporate. Let the water cool before drinking.",
+   "grade": 3,
+   "needs": [
+    "n4",
+    "n5"
+   ],
+   "note": "Boil one minute."
+  },
+  {
+   "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/water",
+   "title": "Water",
+   "source": "Ready.gov",
+   "section": "Water Treatment > Chlorination",
+   "quote": "Add 1/8 teaspoon of bleach per gallon of water, stir and let stand for 30 minutes. The water should have a slight bleach odor. If it doesn\u2019t, then repeat the dosage and let stand another 15 minutes.",
+   "grade": 3,
+   "needs": [
+    "n5"
+   ],
+   "note": "Bleach dose and wait; requires 5.25-6% plain bleach (previous paragraph)."
+  },
+  {
+   "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/water",
+   "title": "Water",
+   "source": "Ready.gov",
+   "section": "Water Needs",
+   "quote": "Store at least one gallon of water per person per day for several days, for drinking and sanitation.",
+   "grade": 1,
+   "needs": [
+    "n3"
+   ],
+   "note": "Gallon per person per day to size the reserve."
+  },
+  {
+   "link": "/kiwix/content/zimgit-water_en_2024-08/files/Water (2).pdf#page=2",
+   "title": "Water Purification",
+   "source": "Water (zimgit)",
+   "section": "Boiling",
+   "quote": "Cloudy water should be filtered before boiling. Filter cloudy water using coffee filters, paper towels, cheesecloth or a cotton plug in a funnel.",
+   "grade": 2,
+   "needs": [
+    "n5"
+   ],
+   "note": "Filter cloudy water, then boil; filtering is a step, not the treatment."
+  },
+  {
+   "link": "/kiwix/content/zimgit-water_en_2024-08/files/Water (2).pdf#page=2",
+   "title": "Water Purification",
+   "source": "Water (zimgit)",
+   "section": "Purifying by adding liquid chlorine bleach",
+   "quote": "Household bleach is typically between 5.25 percent and 8.25 percent chlorine. Read the label.",
+   "grade": 2,
+   "needs": [
+    "n5"
+   ],
+   "note": "She has not read the bleach percentage; label first, with a drop-volume table below."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Backflow",
+   "title": "Backflow",
+   "source": "Wikipedia",
+   "section": "Intro",
+   "quote": "Backflow is a term in plumbing for an unwanted flow of water in the reverse direction. It can be a serious health risk for the contamination of potable water supplies with foul water.",
+   "grade": 1,
+   "needs": [
+    "n1"
+   ],
+   "note": "Names backflow."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Backflow",
+   "title": "Backflow",
+   "source": "Wikipedia",
+   "section": "Causes",
+   "quote": "Back siphonage is the result of supply pressure being lowered below that of the system. This may occur when a supply is interrupted or drained down.",
+   "grade": 2,
+   "needs": [
+    "n1"
+   ],
+   "note": "Pressure loss can pull water backward into house pipes."
+  },
+  {
+   "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/002804.htm",
+   "title": "Carbon monoxide poisoning",
+   "source": "MedlinePlus",
+   "section": "Where Found",
+   "quote": "Charcoal grills (charcoal should never be burned indoors)",
+   "grade": 1,
+   "needs": [
+    "n6"
+   ],
+   "note": "Lists camp stoves among CO sources; list context only."
+  },
+  {
+   "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/power-outages",
+   "title": "Power Outages",
+   "source": "Ready.gov",
+   "section": "Carbon monoxide",
+   "quote": "Generators, camp stoves or charcoal grills should always be used outdoors and at least 20 feet away from windows.",
+   "grade": 3,
+   "needs": [
+    "n6"
+   ],
+   "note": "Camp stove outdoors, away from windows."
+  },
+  {
+   "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/safety-skills",
+   "title": "Safety Skills",
+   "source": "Ready.gov",
+   "section": "Natural Gas",
+   "quote": "If you smell gas or hear a blowing or hissing noise, open a window and get everyone out quickly.",
+   "grade": 2,
+   "needs": [
+    "n6"
+   ],
+   "note": "Gas smell after the quake: everyone out."
+  }
+ ],
+ "gaps": [
+  {
+   "need": "n2",
+   "note": "Rule found only in Home Improvement Q&A threads; no plumbing reference or photo showing a water-main lever in open and closed positions, and none confirms the pipe is water not gas."
+  },
+  {
+   "need": "n3",
+   "note": "Nothing addresses scald risk from hot drain water, cooling before draining, or keeping a child away. The 'never drink hot tap water' rule (lead) in the Seasoned Advice thread was left out as misleading here."
+  },
+  {
+   "need": "n1",
+   "note": "Nothing says that drawn water already contaminated cannot be undone, or that tan water may be contaminated not just rust; backflow coverage is generic."
+  },
+  {
+   "need": "n5",
+   "note": "No EPA drop-per-gallon table for 6% and 8.25% bleach with doubling for cloudy water; Ready.gov gives only 1/8 tsp per gallon."
+  }
+ ],
+ "searches": [
+  "text: water heater emergency water source; shut off main water valve earthquake; hidden water sources in your home; boil water emergency; disinfect water bleach drops; water heater drain",
+  "text: ball valve open closed lever handle; quarter turn valve handle parallel pipe; backflow contamination pressure loss water main break; tap water scald children temperature; carbon monoxide camp stove indoors; gas leak earthquake shut off",
+  "text: drink water from water heater tank emergency; drain water heater after earthquake drinking water; tap water brown discolored after main break; boil water advisory discolored water",
+  "text -in ready.gov earthquake water...; -in cdc-travel water boil disinfect; -in qa-home / survival water heater emergency drinking",
+  "find: backflow; earthquake safety; hot water heater",
+  "docs: water; earthquake",
+  "rg pdf-text: water heater|hot water tank; main valve|shut off water|water main; coffee filter; backsiphon|cross-connection",
+  "rg book-text: water heater|hot water tank (only farm/old-house hits, none relevant)",
+  "grep ready.gov/water, safety-skills, earthquakes, power-outages, Appropedia Shelter page, Wikipedia Backflow/Scalding/Earthquake_preparedness, Wikivoyage Earthquake_safety, DIY SE valve threads"
+ ]
+}

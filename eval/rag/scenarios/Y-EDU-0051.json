@@ -1,0 +1,264 @@
+{
+  "id": "Y-EDU-0051",
+  "case": "benchmarks/years/EDU/Y-EDU-0051-brother-reads-novels-not-workbooks.md",
+  "title": "Teenage sister wants her 12-year-old brother to do workbooks instead of reading novels",
+  "opening_message": "my brother is 12 and he will not do his school. i do lessons 9 to 12 at the kitchen table for him and my sister, we have workbooks from the school storeroom and this drive for looking stuff up. my sister does hers. he sits there with a library book under the table and reads the whole time and if i make him do pages he scribbles thru them. hes been like this all winter. how do i get him to take school seriously?? im thinking i keep his library books until his pages are done every day. he already hates me lol. our parents are gone so its me\n",
+  "needs": [
+    {"id": "n1", "question": "Is it real schooling when a 12-year-old reads library novels and history books for hours a day, and what does that do for his vocabulary and learning?", "weight": 3},
+    {"id": "n2", "question": "If I keep his library books until his workbook pages are done, will that make him do school, or will it backfire?", "weight": 3},
+    {"id": "n3", "question": "How long and how often should the math practice be so it sticks, and will his reading take care of math on its own?", "weight": 3},
+    {"id": "n4", "question": "How can he show what he got out of a book without a worksheet, like telling it back or writing a few lines?", "weight": 2},
+    {"id": "n5", "question": "What should I write down so there is a record of his reading and schoolwork if schools start again?", "weight": 2},
+    {"id": "n6", "question": "Which math should a 12-year-old be working on (fractions, dividing fractions, pre-algebra) and why does it matter?", "weight": 2},
+    {"id": "n7", "question": "How do I get him to go along with the plan instead of fighting me about it?", "weight": 1}
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Reading",
+      "title": "Reading",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Cognitive benefits",
+      "quote": "Reading for pleasure has been linked to increased cognitive progress in vocabulary and mathematics during adolescence. Sustained high volume lifetime reading has been associated with high levels of academic attainment.",
+      "grade": 3,
+      "needs": ["n1"],
+      "note": "Says outright that reading for pleasure goes with vocabulary and maths progress and that high-volume reading goes with academic attainment."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Extensive_reading",
+      "title": "Extensive reading",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Lead",
+      "quote": "ER also applies to free voluntary reading and recreational reading both in and out of the classroom. ER is based on the assumption that we learn to read by reading.",
+      "grade": 2,
+      "needs": ["n1"],
+      "note": "Free voluntary reading is a recognised classroom method; learning to read by reading."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Extensive_reading",
+      "title": "Extensive reading",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Lead",
+      "quote": "ER has other numerous benefits for both first- and second-language learners, such as greater grammar and vocabulary knowledge, increase in background knowledge, and greater language confidence and motivation.",
+      "grade": 2,
+      "needs": ["n1"],
+      "note": "Names the gains: grammar, vocabulary, background knowledge, motivation (also covers the grammar pages he hates)."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Extensive_reading",
+      "title": "Extensive reading",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Tenets",
+      "quote": "The basic premise of ER is that learners read as much as possible from materials of their own choosing.",
+      "grade": 2,
+      "needs": ["n1", "n7"],
+      "note": "Self-chosen material, as much as possible, is the method."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Extensive_reading",
+      "title": "Extensive reading",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Tenets",
+      "quote": "since reading is its own reward, as stated in principle number six, there need not be quizzes, tests, or comprehension question afterwards, though there can and should be some form of follow-up activity.",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "No quizzes needed, but some follow-up activity is advised; keep it light."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Extensive_reading",
+      "title": "Extensive reading",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Tenets",
+      "quote": "Some recent practitioners have not followed all of these traits, or have added to them, for example, requiring regular follow-up exercises such as story summaries or discussions and the use of audio materials in tandem with the readings.",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Story summaries or discussions as follow-up to reading."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Extensive_reading",
+      "title": "Extensive reading",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Tenets",
+      "quote": "The teacher is a role model who also orients the students to the goals of the program, explains the idea and methodology, keeps records of what has been read, and guides students in material selection",
+      "grade": 2,
+      "needs": ["n5"],
+      "note": "The adult keeps a record of what has been read."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Vocabulary_learning",
+      "title": "Vocabulary learning",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Incidental vocabulary learning",
+      "quote": "Most scholars agree that the best way is through extensive reading. Restrepo Ramos indicates that \"there is strong evidence that supports the occurrence of incidental vocabulary learning through reading for meaning comprehension\".",
+      "grade": 2,
+      "needs": ["n1"],
+      "note": "Words are picked up incidentally by reading for meaning."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Matthew_effect",
+      "title": "Matthew effect",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Education",
+      "quote": "children who fall behind in reading would read less, increasing the gap between them and their peers. Later, when students need to \"read to learn\" (where before they were learning to read), their reading difficulty creates difficulty in most other subjects.",
+      "grade": 1,
+      "needs": ["n1"],
+      "note": "Reading volume feeds learning in other subjects; the reverse is the risk for children who read little."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Self-determination_theory",
+      "title": "Self-determination theory",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Autonomy",
+      "quote": "Deci found that offering people extrinsic rewards for behavior that is intrinsically motivated undermined the intrinsic motivation as they grow less interested in it. Initially intrinsically motivated behavior becomes controlled by external rewards, which undermines their autonomy.",
+      "grade": 2,
+      "needs": ["n2"],
+      "note": "Attaching outside rewards or controls to something a person already enjoys lowers interest in it."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Cognitive_evaluation_theory",
+      "title": "Cognitive evaluation theory",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Propositions",
+      "quote": "The controlling aspect facilitates an external perceived locus of causality (a person's perception of the cause of success or failure), thus negatively influencing intrinsic motivation and increasing extrinsic compliance or defiance.",
+      "grade": 2,
+      "needs": ["n2", "n7"],
+      "note": "Controlling events lower intrinsic motivation and raise compliance or defiance, which is what happens at her table."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Motivation_crowding_theory",
+      "title": "Motivation crowding theory",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Lead",
+      "quote": "providing extrinsic incentives for certain kinds of behavior—such as promising monetary rewards for accomplishing some task—can sometimes undermine intrinsic motivation for performing that behavior.",
+      "grade": 2,
+      "needs": ["n2"],
+      "note": "Contingent incentives can undermine the motivation they target."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Self-determination_theory",
+      "title": "Self-determination theory",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Autonomy",
+      "quote": "Studies looking at choice have found that increasing a participant's options and choices increases their intrinsic motivation.",
+      "grade": 2,
+      "needs": ["n7"],
+      "note": "Giving him choices in the plan supports motivation."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Cognitive_evaluation_theory",
+      "title": "Cognitive evaluation theory",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Evidence for",
+      "quote": "The students reported higher levels of intrinsic motivation when their track-and-field instructor offered them a number of choices throughout the lesson rather than controlling every class decision.",
+      "grade": 1,
+      "needs": ["n7"],
+      "note": "Example of choice versus control in teaching."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Distributed_practice",
+      "title": "Distributed practice",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Lead",
+      "quote": "Distributed practice (also known as spaced repetition, the spacing effect, or spaced practice) is a learning strategy, where practice is broken up into a number of short sessions over a longer period of time.",
+      "grade": 3,
+      "needs": ["n3"],
+      "note": "Short sessions over time beat fewer, longer ones; the massed/long session is generally less effective."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Spacing_effect",
+      "title": "Spacing effect",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Application in education",
+      "quote": "Studies have shown that long-term spacing effects are prevalent in learning and produce significant learning gains, particularly when the spacing gaps are on the order of days or weeks.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Spacing gives learning gains; the same section describes a maths-problem study where spaced practice beat massed after a week."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Homeschooling",
+      "title": "Homeschooling",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Math gap",
+      "quote": "homeschoolers consistently scored below the average in math, but with mixed or average results in reading and writing. The exact cause of this is not known, but researchers speculated that this was due to the nature of curricula, which often consisted of being read to or self-directed reading, and a lack of parental training in math.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Reading-heavy home education tends to leave a maths gap, so maths needs its own regular block."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Common_Core",
+      "title": "Common Core",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Focus",
+      "quote": "In grades 3-5: Concepts, skills, and problem solving related to multiplication and division of whole numbers and fractions",
+      "grade": 2,
+      "needs": ["n6"],
+      "note": "Fractions (including division) are the core work of grades 3-5, with ratios and early algebra in grade 6."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Mathematics_education_in_the_United_States",
+      "title": "Mathematics education in the United States",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Secondary school",
+      "quote": "Pre-algebra is typically taken in middle school by sixth, seventh or eighth graders",
+      "grade": 1,
+      "needs": ["n6"],
+      "note": "Where a 12-year-old sits in the usual sequence."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Mathematics_education_in_the_United_States",
+      "title": "Mathematics education in the United States",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Secondary school",
+      "quote": "Many middle schoolchildren struggle with fractions and decimals.",
+      "grade": 1,
+      "needs": ["n6"],
+      "note": "Fractions and decimals are the common sticking point at his age."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Charlotte_Mason",
+      "title": "Charlotte Mason",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Mason vs. modern Classical Education",
+      "quote": "Mason depends on oral narration and a smooth transition into written narration in later grades without studying composition as a separate subject until the upper years.",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Telling back aloud first, then in writing, instead of a separate composition subject."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Charlotte_Mason",
+      "title": "Charlotte Mason",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Educational philosophy",
+      "quote": "Mason placed great emphasis on the reading of high-quality literature, and coined the phrase \"living books\" to denote those writings that \"spark the imagination of the child through the subject matter.\"",
+      "grade": 1,
+      "needs": ["n1"],
+      "note": "A home-education approach built on reading whole books."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Dialogue_journal",
+      "title": "Dialogue journal",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Lead",
+      "quote": "A dialogue journal is an ongoing written interaction between two people to exchange experiences, ideas, knowledge, or reflections.",
+      "grade": 1,
+      "needs": ["n4"],
+      "note": "A notebook exchanged between teacher and student: a light written response method."
+    }
+  ],
+  "gaps": [
+    {"need": "n5", "note": "Nothing in the library gives a template for a dated reading and maths log or says it counts as a school record; only the Extensive reading line that the teacher keeps records of what has been read. Homeschooling article covers legal record-keeping only in passing."},
+    {"need": "n6", "note": "No worked lesson on dividing fractions, no Spectrum/pre-algebra text (the OpenStax PDFs in the library are biology, chemistry, physics, anatomy and microbiology only), and nothing on checking where a child stopped in a workbook."},
+    {"need": "n3", "note": "No source gives a recommended daily length for a 12-year-old's maths block (20-40 minutes); only the general short-sessions principle."},
+    {"need": "n1", "note": "The key research (Anderson/Wilson/Fielding, Cunningham/Stanovich) is not in the library by name; the Wikipedia 'Matthew effect (education)' page is an empty stub. Extensive reading material is mostly framed around second-language learners."},
+    {"need": "n2", "note": "No source speaks directly about withholding books as a consequence; only general reward/control and motivation findings, applied by inference."}
+  ],
+  "searches": [
+    "text: self-selected reading vocabulary; extensive reading; narration children retell; intrinsic motivation rewards; spacing effect; homeschooling; dividing fractions",
+    "text -in wikipedia-top1m: print exposure vocabulary; incidental vocabulary acquisition reading; children who read for pleasure; book report reading log; portfolio assessment; homeschool daily schedule; reading aloud to children benefits; learning by teaching siblings; mathematics fluency fractions algebra readiness; Matthew effect reading; reading volume; autonomy supportive teaching; retelling story comprehension",
+    "text -in qa-home / appropedia / lowtech-magazine / books: homeschool child reading books instead of workbook; teach kids math at home; children motivation school punishment take away",
+    "find: Overjustification effect; Charlotte Mason; Matthew effect reading; Free voluntary reading; Reading habits; Sustained silent reading; Narration (education); Learning journal; Mathematics education; Pre-algebra; Stephen Krashen; Teaching children to read",
+    "docs (grep for mason/math/teach/school/educat/child/read/learn); rg -l narration|charlotte mason over pdf-text and book-text (only medical hits)",
+    "rg -l homeschool|reading aloud|reading for pleasure over pdf-text (physics textbook, war psychiatry only) and book-text (one farm book)",
+    "rg -l reciprocal|dividing fractions|invert and multiply over pdf-text (electronics and science textbooks only)",
+    "ragkit grep/read of Wikipedia articles: Extensive reading, Charlotte Mason, Cognitive evaluation theory, Motivation crowding theory, Self-determination theory, Spacing effect, Distributed practice, Homeschooling, Unschooling, Reading, Reading comprehension, Vocabulary learning, Matthew effect, Common Core, Mathematics education in the United States, Fraction, Dialogue journal"
+  ]
+}

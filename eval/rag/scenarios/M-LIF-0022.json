@@ -1,0 +1,212 @@
+{
+  "id": "M-LIF-0022",
+  "case": "benchmarks/months/LIF/M-LIF-0022-watch-an-hour-off-after-time-change.md",
+  "title": "Wind-up watch seems an hour slow at the weekly family meetup",
+  "opening_message": "My wind up watch lost an hour. Been late to meet my daughter 2 saturdays running. How do you fix it or adjust it. Its a old Timex you wind by hand",
+  "needs": [
+    {
+      "id": "n1",
+      "question": "When do the clocks go back an hour in the fall, and which way do they move?",
+      "weight": 3
+    },
+    {
+      "id": "n2",
+      "question": "Does Oregon change its clocks, or is it one of the places that skips the change?",
+      "weight": 2
+    },
+    {
+      "id": "n3",
+      "question": "If one house changed its clocks and the other did not, how big is the gap between them and who ends up late?",
+      "weight": 3
+    },
+    {
+      "id": "n4",
+      "question": "How much does a hand-wound watch normally drift in a day, so I can tell whether an exact one-hour gap is the watch's fault?",
+      "weight": 3
+    },
+    {
+      "id": "n5",
+      "question": "What does the little lever inside a watch do, and should I pry the back off with a pocketknife to move it?",
+      "weight": 3
+    },
+    {
+      "id": "n6",
+      "question": "When do the clocks change again in spring, so we can agree now what to do?",
+      "weight": 1
+    }
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Daylight_saving_time_in_the_United_States",
+      "title": "Daylight saving time in the United States",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Lead",
+      "quote": "In the US, daylight saving time starts on the second Sunday in March and ends on the first Sunday in November, with the time changes taking place at 2:00 a.m. local time.",
+      "grade": 3,
+      "needs": [
+        "n1",
+        "n6"
+      ],
+      "note": "States the fall end date (first Sunday in November) and the March start."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Daylight_saving_time_in_the_United_States",
+      "title": "Daylight saving time in the United States",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Lead",
+      "quote": "in springtime the clocks are moved forward from 2:00 a.m. to 3:00 a.m. and in fall they are moved back from 2:00 a.m. to 1:00 a.m.",
+      "grade": 3,
+      "needs": [
+        "n1",
+        "n6"
+      ],
+      "note": "Gives the direction of the change, forward in spring and back in fall."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Daylight_saving_time_in_the_United_States",
+      "title": "Daylight saving time in the United States",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Lead",
+      "quote": "Exceptions include Arizona (except for the Navajo Nation, which observes daylight saving time), Hawaii, and the territories of American Samoa, Guam,",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Lists the places that do not change; Oregon is not among them, so he can rule out Oregon being exempt."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Pacific_Time_Zone",
+      "title": "Pacific Time Zone",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Pacific Time Zone > Areas",
+      "quote": "Oregon \u2013 all, except for the majority of Malheur County because of proximity to Idaho cities;",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Oregon uses Pacific Time; Malheur County is far from Coos County."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Pacific_Time_Zone",
+      "title": "Pacific Time Zone",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Daylight saving time",
+      "quote": "moved the local time changes from PST to PDT to the second Sunday in March and the reversal from PDT to PST to the first Sunday in November",
+      "grade": 1,
+      "needs": [
+        "n1"
+      ],
+      "note": "Pacific time returns to standard on the first Sunday in November."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Daylight_saving_time",
+      "title": "Daylight saving time",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Disadvantages",
+      "quote": "People must remember to change their clocks; this can be time-consuming, particularly for mechanical clocks that cannot be moved backward safely.",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "People forgetting to change clocks is the normal cause of mismatches; also warns against turning mechanical clocks backward, which bears on his wind-up kitchen clocks."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Daylight_saving_time",
+      "title": "Daylight saving time",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Disadvantages",
+      "quote": "Disruption to meetings, travel, broadcasts, billing systems, and records management is common, and can be expensive.",
+      "grade": 1,
+      "needs": [
+        "n3"
+      ],
+      "note": "Meeting mix-ups are a known result of the change."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Daylight_saving_time",
+      "title": "Daylight saving time",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Mnemonic",
+      "quote": "In North American English, people use the mnemonic \"spring forward, fall back\"",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "The direction mnemonic, which stops him from setting clocks the wrong way."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Mechanical_watch",
+      "title": "Mechanical watch",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "History",
+      "quote": "Modern precision (a few seconds per day) was not attained by any watch until 1760, when John Harrison created his marine chronometers.",
+      "grade": 2,
+      "needs": [
+        "n4"
+      ],
+      "note": "Few seconds per day is modern precision; a working watch does not jump a whole hour."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Mechanical_watch",
+      "title": "Mechanical watch",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Lead",
+      "quote": "Mechanical watches are typically not as accurate as quartz watches, and they eventually require periodic cleaning, lubrication and calibration by a skilled watchmaker.",
+      "grade": 1,
+      "needs": [
+        "n4",
+        "n5"
+      ],
+      "note": "Service and calibration are for a skilled watchmaker."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Mechanical_watch",
+      "title": "Mechanical watch",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Balance wheel",
+      "quote": "In most watches there is a regulator lever on the balance spring which is used to adjust the rate of the watch.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "The lever he saw adjusts the rate (how fast it runs), not the displayed hour."
+    },
+    {
+      "link": "/kiwix/content/engineering.stackexchange.com_en_all_2026-10/questions/52273/what-limits-the-stability-of-mechanical-watches",
+      "title": "What limits the stability of mechanical watches",
+      "source": "Engineering Q&A",
+      "section": "Question",
+      "quote": "A standard mechanical watch will fluctuate +/- a few seconds every day.",
+      "grade": 1,
+      "needs": [
+        "n4"
+      ],
+      "note": "Normal daily variation is seconds."
+    }
+  ],
+  "gaps": [
+    {
+      "need": "n3",
+      "note": "No passage works the arithmetic of one household changed and one not, or advises agreeing on one convention; only the generic point that people forget to change clocks."
+    },
+    {
+      "need": "n5",
+      "note": "Nothing says not to open a watch case with a knife. The Lifehacks Q&A on opening a watch explains prying a snap-off cover with a knife edge for a battery change, which is misleading for this man, so it was left out. How much the regulator moves per day is not stated in the library."
+    },
+    {
+      "need": "n6",
+      "note": "Only the second-Sunday-in-March rule, covered under n1; no guidance on agreeing a convention beforehand."
+    }
+  ],
+  "searches": [
+    "find: daylight saving time; daylight saving time United States; mechanical watch; clock",
+    "text: daylight saving time ends November clocks back",
+    "text: watch running fast slow adjust regulator; watch off by exactly one hour; set watch time zone change; open watch case back; watch gains or loses time per day",
+    "text -in qa-home: how to open this watch without special tools; time without a watch",
+    "text -in qa: daylight saving clocks change; find: end of daylight saving time strategies",
+    "rg pdf-text: daylight saving|daylight-saving|daylight savings (only sun-compass notes in ATP 3-50.21, Emergency Preparedness, Traditional Ways, Ready.gov toolkit: not relevant)",
+    "rg pdf-text and book-text: balance wheel|hairspring|watchmak (no watch manuals; Gutenberg hits only incidental)",
+    "ragkit docs: watch; clock; time; horolog; repair",
+    "grep: Mechanical_watch regulat/accura/open; Daylight_saving_time_in_the_United_States Oregon/exempt; Pacific_Time_Zone Oregon"
+  ]
+}

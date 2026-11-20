@@ -1,0 +1,166 @@
+{
+  "id": "H-FIX-0014",
+  "case": "benchmarks/hours/FIX/H-FIX-0014-wet-cochlear-processor.md",
+  "title": "Teen alone tries to rescue her rain-soaked cochlear implant sound processor",
+  "opening_message": "pls help my CI processor got soaked riding home in the storm and now its dead. it was crackling really bad then nothing. no power so the hair dryer doesnt work. can i put it in the oven on low?? we have gas. or rice?? how long does rice take. i cant hear anything at all and im home alone",
+  "needs": [
+    {
+      "id": "n1",
+      "question": "My hearing processor got soaked. Should I take the battery off and stop switching it on while it is wet?",
+      "weight": 3
+    },
+    {
+      "id": "n2",
+      "question": "Can I dry my wet electronic device in the oven, on the stove, in the sun or with a hair dryer?",
+      "weight": 3
+    },
+    {
+      "id": "n3",
+      "question": "What is the right way to dry a wet small electronic device (blot it, a closed container with a drying agent, how long), and is rice any good or does it leave grains in it?",
+      "weight": 2
+    },
+    {
+      "id": "n4",
+      "question": "Is the part inside my head broken because my head got soaked, or is only the outside part affected?",
+      "weight": 3
+    },
+    {
+      "id": "n5",
+      "question": "Once it is dry, how do I find which part failed: swap in the spare cable and fresh batteries one at a time, and what does crackling that clears with a new cable mean?",
+      "weight": 3
+    },
+    {
+      "id": "n6",
+      "question": "How do the tiny zinc-air hearing batteries work (pull the tab, wait), and how dangerous are they if a small child or pet swallows one?",
+      "weight": 2
+    },
+    {
+      "id": "n7",
+      "question": "I cannot hear anything and I am home alone in a blackout. How do I stay reachable and let people know I am deaf?",
+      "weight": 2
+    }
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/lifehacks.stackexchange.com_en_all_2026-10/questions/7101/how-to-dry-out-a-wet-phone",
+      "title": "How to dry out a wet phone?",
+      "source": "Lifehacks Q&A",
+      "section": "Answer: Immediately remove the battery",
+      "quote": "Immediately remove the battery Do not try to operate the device. It will make things worse for sure.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Generic wet-electronics advice (phone), but gives exactly the battery-off, do-not-power rule; not specific to implants."
+    },
+    {
+      "link": "/kiwix/content/lifehacks.stackexchange.com_en_all_2026-10/questions/7101/how-to-dry-out-a-wet-phone",
+      "title": "How to dry out a wet phone?",
+      "source": "Lifehacks Q&A",
+      "section": "Answer: Accelerate the drying process",
+      "quote": "Use any but do not use the sun, an oven or a hair dryer - the heat may damage your device.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Directly says no sun, oven or hair dryer for a wet device; generic electronics, not implant-specific."
+    },
+    {
+      "link": "/kiwix/content/lifehacks.stackexchange.com_en_all_2026-10/questions/7101/how-to-dry-out-a-wet-phone",
+      "title": "How to dry out a wet phone?",
+      "source": "Lifehacks Q&A",
+      "section": "Comment on rice answer",
+      "quote": "Rice does work, but be sure to wrap the phone in a thin layer of tissue (or other porous material) or similar so you don't get grains stuck in gaps, if possible silica gel is much more effective.",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "Supports the points that loose rice leaves grains in openings and that silica gel is better than rice."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Cochlear_implant",
+      "title": "Cochlear implant",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Components",
+      "quote": "The outside component is the sound processor, which contains microphones, electronics that include digital signal processor (DSP) chips, battery, and a coil that transmits a signal to the implant across the skin.",
+      "grade": 2,
+      "needs": [
+        "n4"
+      ],
+      "note": "Separates the outside processor, battery and coil from the part inside; shows what rain can reach. Does not say the implant is sealed."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Button_cell",
+      "title": "Button cell",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Types",
+      "quote": "Zinc-air batteries use air as the depolarizer and have much higher capacity than other types, as they take that air from the atmosphere. Cells have an air-tight seal which must be removed before use",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Why the tab must be pulled before use. Does not give the wait time."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Button_cell",
+      "title": "Button cell",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Accidental ingestion",
+      "quote": "Button cells are attractive to small children; they may put them in their mouth and swallow them. The ingested battery can cause significant damage to internal organs.",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Swallowing hazard for small children."
+    },
+    {
+      "link": "/kiwix/content/lifehacks.stackexchange.com_en_all_2026-10/questions/6304/how-can-i-re-seal-hearing-aid-batteries-that-have-been-accidentally-unsealed",
+      "title": "How can I re-seal hearing aid batteries that have been accidentally unsealed?",
+      "source": "Lifehacks Q&A",
+      "section": "Question",
+      "quote": "Zinc-air hearing aid batteries come with a sticky tab on them to prevent air contact; once this tab is removed, the battery starts draining.",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Tab-pulling behaviour of hearing-aid zinc-air cells."
+    }
+  ],
+  "gaps": [
+    {
+      "need": "n4",
+      "note": "No library passage says the internal implant is hermetically sealed or unaffected by rain; only the outside/inside component split is available (grade 2 at best)."
+    },
+    {
+      "need": "n5",
+      "note": "Nothing on cochlear processor cables, swapping a spare cable, or one-change-at-a-time fault isolation for a hearing device; no Cochlear, AB or MED-EL manual exists in the library. Searched text, find, docs and rg of all PDFs and Gutenberg for cable/crackle/intermittent."
+    },
+    {
+      "need": "n3",
+      "note": "No maker drying-jar or hearing-aid drying guidance, no overnight/8-hour time. Generic phone and fob advice also endorses rice and, in one answer, warmth, so only the safe parts are cited."
+    },
+    {
+      "need": "n6",
+      "note": "No hearing-aid battery page giving the one-minute wait after pulling the tab, and nothing about adult supervision of battery changes for children."
+    },
+    {
+      "need": "n7",
+      "note": "Nothing on texting while deaf, visual or vibrating alerts, or telling people to text before visiting; Ready.gov deaf kit tips are generic and were left out."
+    }
+  ],
+  "searches": [
+    "find: cochlear; hearing aid",
+    "text: cochlear implant; cochlear implant processor water; sound processor waterproof; magnet implant processor coil headpiece",
+    "text -in wikimed-maxi: cochlear implant internal component under skin; -in wikipedia-top1m: cochlear implant water sound processor",
+    "text -in medlineplus: cochlear implants children care; hearing aids care battery moisture",
+    "text: hearing aid moisture dry; hearing aid water damage rice; hearing aid battery drying moisture corrosion; electronics water damage unplug dry do not turn on",
+    "text: dry electronics wet rice silica; -in qa-repair dry wet electronics rice; -in qa rice does not dry phone silica better; -in lifehacks hearing aid wet dry",
+    "text: deaf emergency text message alert; -in ready-gov deaf hard of hearing disaster",
+    "text: zinc-air battery activate tab wait; zinc-air battery hearing aid; -in qa-repair zinc air battery tab; button battery swallowed child; magnet battery swallowed emergency",
+    "text: intermittent crackling cable swap known good cable test; change one thing at a time troubleshooting swap known good part; -in qa-repair crackling intermittent headphone cable",
+    "text: flooded electronics dry unplug allow to dry before turning on",
+    "docs: cochlear, hearing, deaf, ear",
+    "rg pdf-text: cochlear|hearing aid; deaf|hard of hearing; desiccant|silica gel; water-damaged|wet electronic",
+    "read/grep: Cochlear_implant (WikiMed), MedlinePlus cochlearimplants and 007203, Hearing_aid, Button_cell, ready.gov people-disabilities and disabilities PDFs, salvaging water-damaged valuables PDF, wet phone, key fob and Pi answers"
+  ]
+}

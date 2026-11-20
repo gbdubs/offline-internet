@@ -1,0 +1,369 @@
+{
+  "id": "H-PWR-0019",
+  "case": "benchmarks/hours/PWR/H-PWR-0019-clamp-inverter-fridge-car-battery.md",
+  "title": "Is a clamp-on inverter on the car battery safe for running the fridge overnight",
+  "opening_message": "Power's been out 3 hours, radio says it could be days. I have a 1500 watt power inverter (photo of the label attached) that clamps onto a car battery. Plan is to back my CR-V into the driveway, clip it on, run the extension cord into the kitchen and run the fridge overnight with the engine off. Fridge is a regular side-by-side. Is this inverter big enough to handle it? Want to set it up before dark.",
+  "needs": [
+    {
+      "id": "n1",
+      "question": "Is a 1,500 watt inverter big enough to run a regular fridge, including when the compressor kicks on?",
+      "weight": 2
+    },
+    {
+      "id": "n2",
+      "question": "If I run the fridge off the car battery with the engine off, will the battery last the night and will the car still start in the morning?",
+      "weight": 3
+    },
+    {
+      "id": "n3",
+      "question": "The inverter has a low-battery shutoff at about 10 volts. Will that stop it before the car battery is too flat to start the car?",
+      "weight": 3
+    },
+    {
+      "id": "n4",
+      "question": "If I run the engine to power the fridge, where can the car be parked (garage, driveway by open windows) so exhaust fumes do not get into the house?",
+      "weight": 3
+    },
+    {
+      "id": "n5",
+      "question": "How long does food stay safe in a closed fridge and freezer with the power off, and when do I have to throw things out?",
+      "weight": 3
+    },
+    {
+      "id": "n6",
+      "question": "How much gas does a car burn idling, and does idling at all keep the battery charged enough?",
+      "weight": 2
+    }
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-08/ready.gov_power-outage_info-sheet.pdf#page=2",
+      "title": "Power outage info sheet (Ready.gov)",
+      "source": "Ready.gov",
+      "section": "Survive > During",
+      "quote": "Don’t leave a vehicle running inside a garage, even if the garage door is left open. If you use your vehicle as a source of power or warmth, make sure to run it in a well-ventilated place outside.",
+      "grade": 3,
+      "needs": [
+        "n4"
+      ],
+      "note": "Direct: never idle a vehicle in the garage even with the door open; run it outside when using it as a power source."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-08/ready.gov_power-outage_info-sheet.pdf#page=2",
+      "title": "Power outage info sheet (Ready.gov)",
+      "source": "Ready.gov",
+      "section": "Survive > During",
+      "quote": "Avoid carbon monoxide poisoning. Use generators, camp stoves or charcoal grills outdoors, at least 20 feet away from any building openings like windows, doors or garages.",
+      "grade": 2,
+      "needs": [
+        "n4"
+      ],
+      "note": "Distance rule from windows, doors and garages for a fuel-burning engine; generators not cars, but same exhaust logic."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-08/ready.gov_power-outage_info-sheet.pdf#page=2",
+      "title": "Power outage info sheet (Ready.gov)",
+      "source": "Ready.gov",
+      "section": "Survive > During",
+      "quote": "Keep freezers and refrigerators closed. A refrigerator will keep food cold for about 4 hours. A full freezer will stay a safe temperature for about 48 hours.",
+      "grade": 3,
+      "needs": [
+        "n5"
+      ],
+      "note": "The 4-hour and 48-hour figures."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-08/ready.gov_power-outage_info-sheet.pdf#page=2",
+      "title": "Power outage info sheet (Ready.gov)",
+      "source": "Ready.gov",
+      "section": "Be Safe > After",
+      "quote": "When in doubt, throw it out! Throw away any refrigerated food that has been exposed to temperatures 40 degrees Fahrenheit or higher for more than 4 hours.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Discard rule; this sheet says 4 hours above 40F where the web page says 2 hours, so cite both."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/power-outages",
+      "title": "Power Outages",
+      "source": "Ready.gov",
+      "section": "Food Storage",
+      "quote": "Keep freezers and refrigerators closed. The refrigerator will keep food cold for about four hours. A full freezer will keep the temperature for about 48 hours. Use coolers with ice if necessary. Monitor temperatures with a thermometer. Throw out food if the temperature is 40 degrees or higher.",
+      "grade": 3,
+      "needs": [
+        "n5"
+      ],
+      "note": "Times, thermometer use and the 40F threshold in one paragraph."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/power-outages",
+      "title": "Power Outages",
+      "source": "Ready.gov",
+      "section": "Returning After A Power Outage",
+      "quote": "When in doubt, throw it out! Throw away any food that has been exposed to temperatures 40 degrees or higher for two hours or more, or that has an unusual odor, color or texture.",
+      "grade": 3,
+      "needs": [
+        "n5"
+      ],
+      "note": "The two-hours-above-40F discard rule."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/power-outages",
+      "title": "Power Outages",
+      "source": "Ready.gov",
+      "section": "Generator Safety",
+      "quote": "Generators and fuel should always be used outdoors and at least 20 feet away from windows, doors and attached garages.",
+      "grade": 2,
+      "needs": [
+        "n4"
+      ],
+      "note": "Placement relative to windows and attached garage; about generators, applies by analogy to an idling car."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000924.htm",
+      "title": "Staying safe at home",
+      "source": "MedlinePlus",
+      "section": "Carbon Monoxide Safety",
+      "quote": "Do not leave a car running in a garage, even with the garage door open.",
+      "grade": 3,
+      "needs": [
+        "n4"
+      ],
+      "note": "Short, unambiguous: no idling in the garage, door open or not."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000924.htm",
+      "title": "Staying safe at home",
+      "source": "MedlinePlus",
+      "section": "Carbon Monoxide Safety",
+      "quote": "Do not use a generator inside your house or garage or just outside a window, door, or vent that goes into your house.",
+      "grade": 2,
+      "needs": [
+        "n4"
+      ],
+      "note": "Warns against placing an engine just outside a window; relevant to the open windows beside her driveway."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/97928/can-i-increase-the-wattage-of-my-landcruiser-plug",
+      "title": "Can I increase the wattage of my landcruiser plug?",
+      "source": "Motor Vehicle Mechanics",
+      "section": "Comments",
+      "quote": "1000W would drain a typical car battery (50Ah) completely flat in half an hour. You may be underestimating what you're asking of your vehicle's electrical system.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Rough scale of car battery capacity against inverter loads; a fridge averages far less but the principle holds."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/97928/can-i-increase-the-wattage-of-my-landcruiser-plug",
+      "title": "Can I increase the wattage of my landcruiser plug?",
+      "source": "Motor Vehicle Mechanics",
+      "section": "Answer 1",
+      "quote": "You'd also want to run the vehicle while doing this, because an automotive 12v system with wet lead/acid batteries in it doesn't really have that much reserve capacity, nor will it stand up to the constant charge/discharge cycles they'd be put through.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Run the engine; car battery has little reserve; and the stranded-with-no-start warning follows in the next paragraph."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/97928/can-i-increase-the-wattage-of-my-landcruiser-plug",
+      "title": "Can I increase the wattage of my landcruiser plug?",
+      "source": "Motor Vehicle Mechanics",
+      "section": "Answer 1",
+      "quote": "if you, for some reason believe you can run the spot remover off of the batteries in the vehicle and then get a little carried away and completely run your batteries out of power, you'd be left stranded.",
+      "grade": 2,
+      "needs": [
+        "n2",
+        "n3"
+      ],
+      "note": "States the stranded-car consequence of running appliances off the starting battery."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/1839/power-inverters-as-emergency-generators",
+      "title": "Power Inverters as Emergency Generators?",
+      "source": "Motor Vehicle Mechanics",
+      "section": "Answer 1",
+      "quote": "car batteries are designed for a burst of power (the high-current starter motor), not a steady stream. If you're going to use a battery a a general power supply, you need to get a \"deep-discharge\" battery",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Starting batteries are the wrong tool for steady loads."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/1839/power-inverters-as-emergency-generators",
+      "title": "Power Inverters as Emergency Generators?",
+      "source": "Motor Vehicle Mechanics",
+      "section": "Answer 1",
+      "quote": "The time taken to recharge the battery depends on the size of the battery and the size of your alternator, but it will take a lot longer at idle than in normal driving",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Idle charging is slow; engine on does not guarantee a full recharge."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/52937/how-many-amps-will-an-inverter-take-from-a-battery-connected-to-a-car",
+      "title": "How many amps will an inverter take from a battery connected to a car?",
+      "source": "Motor Vehicle Mechanics",
+      "section": "Answer 2",
+      "quote": "You can ask more power for a short period of time, but the alternator will overheat or stop, and the battery will drain if you do that for too long.",
+      "grade": 1,
+      "needs": [
+        "n6"
+      ],
+      "note": "Loads beyond alternator output drain the battery even with the engine on."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Lead%E2%80%93acid_battery",
+      "title": "Lead–acid battery",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Starting batteries",
+      "quote": "Lead–acid batteries designed for starting automotive engines are not designed for deep discharge.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Authoritative statement of why a starting battery should not carry a fridge overnight."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Automotive_battery",
+      "title": "Automotive battery",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Lead",
+      "quote": "Typically, starting uses less than three percent of the battery capacity. For this reason, automotive batteries are designed to deliver maximum current for a short period of time.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Design purpose of starter batteries."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/165965/inverter-power-draw-from-12v-battery",
+      "title": "Inverter Power draw from 12V battery",
+      "source": "Home Improvement Q&A",
+      "section": "Answer",
+      "quote": "Second, you can't get 100 amp-hours out of a 100Ah lead-acid battery, at least not for very many cycles. That would be 100% depth of discharge, and that is very destructive to lead-acid batteries particularly.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Usable capacity of lead-acid is a fraction of the rating."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/165965/inverter-power-draw-from-12v-battery",
+      "title": "Inverter Power draw from 12V battery",
+      "source": "Home Improvement Q&A",
+      "section": "Answer",
+      "quote": "Say you want to power a refrigerator. Very easy load; 2000W startup surge, 100 watt operating (25% of the time) and 0 watts idle. The startup surge is relevant to sizing the inverter, it's not a burden on the battery.",
+      "grade": 3,
+      "needs": [
+        "n1",
+        "n2"
+      ],
+      "note": "Fridge start surge sizes the inverter; average draw is what the battery pays."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/165965/inverter-power-draw-from-12v-battery",
+      "title": "Inverter Power draw from 12V battery",
+      "source": "Home Improvement Q&A",
+      "section": "Answer",
+      "quote": "100 watts x .20 = 20 watts average, x24 = 480 watt-hours (40 amp-hours) per day.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Worked amp-hour arithmetic for a fridge (optimistic duty cycle); idle loss of the inverter follows in the next paragraph."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/326763/how-long-can-a-portable-power-supply-run-my-fridge-in-an-outage",
+      "title": "How long can a portable power supply run my fridge in an outage?",
+      "source": "Home Improvement Q&A",
+      "section": "Comments",
+      "quote": "Fridge power consumption is more like 100W average, 2kWh/day. The nameplate rating is a maximum (defrost heater running, or instantaneous compressor startup draw) - not a representative average.",
+      "grade": 2,
+      "needs": [
+        "n1",
+        "n2"
+      ],
+      "note": "Typical average fridge draw versus nameplate."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/187461/should-i-wait-for-my-inverter-alarm-to-know-when-my-battery-is-discharging-bey",
+      "title": "Should I wait for my inverter alarm to know when my battery is discharging beyond safe level or should I shut down the loads sooner?",
+      "source": "Home Improvement Q&A",
+      "section": "Answer",
+      "quote": "if a lead acid bank is below 2.1 volts per cell (in use) the smart money is on cutting it off if you care about long life. So if your 12 or 24V bank actually reads 12 or 24 volts, you are probably dipping below a healthy discharge level.",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "A 12 V bank at 12 V is already past healthy discharge, so a 10 V shutoff comes far later."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/187461/should-i-wait-for-my-inverter-alarm-to-know-when-my-battery-is-discharging-bey",
+      "title": "Should I wait for my inverter alarm to know when my battery is discharging beyond safe level or should I shut down the loads sooner?",
+      "source": "Home Improvement Q&A",
+      "section": "Answer",
+      "quote": "if it's a lower-end model it may not have a very good behavior for when it \"alarms.\"",
+      "grade": 1,
+      "needs": [
+        "n3"
+      ],
+      "note": "Do not rely on an inverter's alarm."
+    },
+    {
+      "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/82533/how-much-does-it-cost-to-turn-off-the-ignition-to-save-gas",
+      "title": "how much does it cost to turn off the ignition to save gas?",
+      "source": "Motor Vehicle Mechanics",
+      "section": "Answers",
+      "quote": "An modern compact idling engine uses about half liter of gasoline per hour. An American V8 could obviously use more than that.",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Idle fuel rate, about 0.13 gallon per hour, informal."
+    }
+  ],
+  "gaps": [
+    {
+      "need": "n1",
+      "note": "No source gives a typical household fridge start-up surge as a multiple of running watts; the best the library has is a StackExchange example with a 2000 W surge for a 100 W fridge."
+    },
+    {
+      "need": "n2",
+      "note": "No source gives how many hours a car battery runs a fridge; only amp-hour arithmetic and a 50 Ah / 1000 W example. No Battery University material is installed."
+    },
+    {
+      "need": "n3",
+      "note": "Nothing says what a 10 V inverter low-voltage shutdown means for starting a car; the answer is inferred from the 12 V and 2.1 V per cell guidance only."
+    },
+    {
+      "need": "n4",
+      "note": "No source covers a car parked outside beside open windows specifically; Ready.gov and MedlinePlus cover the garage and the 20 feet from windows rule for generators only. A Mechanics SE thread on idling in a large garage is mixed and was left out as misleading."
+    },
+    {
+      "need": "n5",
+      "note": "Nothing covers refreezing or the above-90F one-hour rule; Ready.gov's two numbers (4 hours vs 2 hours above 40F) differ."
+    },
+    {
+      "need": "n6",
+      "note": "Fuel figures are informal forum numbers, not the Argonne/DOE data in the case."
+    }
+  ],
+  "searches": [
+    "find: inverter car battery; starting battery; refrigerator power outage food; carbon monoxide car garage; power inverter; Is my food spoiled after a power outage; Without power food; inverter alarm battery discharging",
+    "text: inverter refrigerator car battery engine running; car battery drain inverter; food safe power outage refrigerator four hours; carbon monoxide idling car garage; idling fuel consumption gallon per hour; low voltage cutoff inverter battery; battery state of charge voltage; refrigerator watts running starting",
+    "text: alternator output at idle; can you run a fridge off a car battery; how long will a car battery run an inverter; car battery deeply discharged; 12.0 volts battery half charged; engine idle gallons per hour; fridge off grid watts per day; refrigerator compressor startup surge inverter",
+    "text: idling uses gallon per hour; how much gas does idling use; idle fuel consumption half gallon hour; car idle gas per hour engine; inverter low battery shutdown voltage 10 volts; inverter battery protection shuts off; inverter low voltage alarm car battery start engine",
+    "text -in ready-gov: power outage refrigerator freezer closed 4 hours; vehicle running garage; generator outdoors 20 feet; throw away food 40 degrees",
+    "text -in medlineplus / wikimed-maxi: carbon monoxide vehicle garage; carbon monoxide poisoning prevention",
+    "rg pdf-text: inverter; power outage; carbon monoxide; garage; four hours; freezer; full freezer; idling/idle; exhaust; car battery/starter battery",
+    "rg book-text: refrigerator (Gutenberg; nothing relevant)",
+    "docs: power-outage; emergency preparedness; food; inverter; battery",
+    "grep: Wikipedia Lead-acid battery, Automotive battery, Power inverter; Mechanics SE threads 1839, 52937, 97928, 22225, 372, 32240, 82533, 24516, 79516, 89387, 32133; DIY SE 165965, 326763, 187461"
+  ]
+}

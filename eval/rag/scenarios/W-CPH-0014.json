@@ -1,0 +1,511 @@
+{
+  "id": "W-CPH-0014",
+  "case": "benchmarks/weeks/CPH/W-CPH-0014-pertussis-doses-from-paper-records.md",
+  "title": "Listing shelter children behind on whooping-cough vaccine from mixed paper records",
+  "opening_message": "hi!! im volunteering at the wenatchee high shelter and the nurse (mrs olsen) asked me to go through the kids shot records and make a list of kids under 7 who are missing whooping cough shots. she said those are DTaP. problem is half these records dont say DTaP, they say stuff like Pentacel, Pediarix, Vaxelis, Kinrix, Daptacel?? are those whooping cough or something else. heres what i have:\n\n- mateo, 3: DTaP-HepB-IPV (Pediarix) 3 times, DTaP (Infanrix) once, plus a bunch of other stuff\n- lily, 5: Pentacel 4 times, Kinrix once at 4\n- jayden, 20 months: Vaxelis 3 times (2, 4, 6 months)\n- ava, 6: handwritten card, DTaP 3 times and DT once at 18 months (im guessing DT is just short for DTaP?)\n- noah, 4: Pediarix 2x, ActHIB 3x, Prevnar 13 3x, Daptacel 1x, IPOL 1x, MMR 1x\n- elijah, 7 weeks: no papers, mom says nothing except one shot at birth\n\nand theres a girl ximena, 4, whose booklet is from mexico and in spanish, pic attached. i cant tell which ones are whooping cough and one line is all smudged. can you help me make the list?? i really dont want to mess this up",
+  "needs": [
+    {
+      "id": "n1",
+      "question": "Are Pediarix, Pentacel, Vaxelis, Kinrix, Infanrix and Daptacel whooping cough shots, and are ActHIB, Prevnar, IPOL and MMR something else?",
+      "weight": 3
+    },
+    {
+      "id": "n2",
+      "question": "Is DT just short for DTaP, or does a DT shot have no whooping cough vaccine, and why would a doctor give DT?",
+      "weight": 3
+    },
+    {
+      "id": "n3",
+      "question": "How many whooping cough shots should a child have had by each age (2, 4, 6 months, 15 to 18 months, 4 to 6 years), and from what age can the first one be given?",
+      "weight": 3
+    },
+    {
+      "id": "n4",
+      "question": "In a Mexican vaccine booklet, which lines are whooping cough (Pentavalente, DPT, tos ferina) and does a Mexican dose count in the US?",
+      "weight": 3
+    },
+    {
+      "id": "n5",
+      "question": "Can I mark a shot as given because a parent says the child had it, and how do I treat a smudged or unreadable entry or a child with no papers?",
+      "weight": 2
+    },
+    {
+      "id": "n6",
+      "question": "Why is a 7-week-old baby with no shots at special risk in a whooping cough outbreak, and what should be done for a baby who was around a case?",
+      "weight": 3
+    }
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/DTaP-IPV-HepB_vaccine",
+      "title": "DTaP-IPV-HepB vaccine",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Society and culture / Brands",
+      "quote": "There are several common DTaP combinations vaccines: Pediarix, Kinrix, and Pentacel.",
+      "grade": 3,
+      "needs": [
+        "n1"
+      ],
+      "note": "Names Pediarix, Kinrix and Pentacel as DTaP combination vaccines."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/DTaP-IPV-HepB_vaccine",
+      "title": "DTaP-IPV-HepB vaccine",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Pediarix",
+      "quote": "Pediarix is vaccine that is protective against diphtheria, tetanus, pertussis, hepatitis B, and polio.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Pediarix contains pertussis."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/DTaP-IPV-HepB_vaccine",
+      "title": "DTaP-IPV-HepB vaccine",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Pediarix",
+      "quote": "However, boosters are still needed for DTaP and IPV vaccines after the three doses of Pediarix.",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "Three Pediarix doses do not finish the DTaP series."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/DTaP-IPV_vaccine",
+      "title": "DTaP-IPV vaccine",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Brands",
+      "quote": "Branded formulations marketed in the USA are Kinrix from GlaxoSmithKline and Quadracel from Sanofi Pasteur.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Kinrix and Quadracel are DTaP-IPV."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/DTaP-IPV/Hib_vaccine",
+      "title": "DTaP-IPV/Hib vaccine",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Brands",
+      "quote": "A branded formulation marketed in the United States is Pentacel, manufactured by Sanofi Pasteur.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Pentacel is a DTaP-IPV/Hib vaccine."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Hexavalent_vaccine",
+      "title": "Hexavalent vaccine",
+      "source": "WikiMed medical encyclopedia",
+      "section": "History",
+      "quote": "In December 2018, the US Food and Drug Administration (FDA) licensed a hexavalent combined diphtheria and tetanus toxoids and acellular pertussis (DTaP) adsorbed, inactivated poliovirus (IPV), Haemophilus influenzae type b (Hib)",
+      "grade": 3,
+      "needs": [
+        "n1",
+        "n3"
+      ],
+      "note": "Vaxelis contains DTaP, given as three doses at 2, 4 and 6 months."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/DPT_vaccine",
+      "title": "DPT vaccine",
+      "source": "WikiMed medical encyclopedia",
+      "section": "US vaccines",
+      "quote": "Pediarix | 2002 | DTaP-IPV-HepB vaccine; also immunizes against hepatitis B and poliomyelitis as a three-dose series in infants two, four, and six months (4–8 weeks apart).",
+      "grade": 2,
+      "needs": [
+        "n1",
+        "n3"
+      ],
+      "note": "Table of US DTaP products with ages."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/DPT_vaccine",
+      "title": "DPT vaccine",
+      "source": "WikiMed medical encyclopedia",
+      "section": "US vaccines",
+      "quote": "Pentacel | 2008 | DTaP-IPV/Hib vaccine; also immunizes against invasive Haemophilus influenza type b and poliomyelitis. It is a four-dose series given at: 2, 4, and 6 months, and at 15–18 months of age.",
+      "grade": 2,
+      "needs": [
+        "n1",
+        "n3"
+      ],
+      "note": "Pentacel is DTaP; four doses, so Lily's fifth dose is the 4-year dose."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/DPT_vaccine",
+      "title": "DPT vaccine",
+      "source": "WikiMed medical encyclopedia",
+      "section": "US vaccines",
+      "quote": "Kinrix | 2008 | DTaP-IPV vaccine; also immunizes against poliomyelitis. Kinrix can be used for the fifth (last) dose in the DTaP immunization series and the fourth dose in the IPV immunization series in children aged 4–6 years old",
+      "grade": 3,
+      "needs": [
+        "n1",
+        "n3"
+      ],
+      "note": "Kinrix is the DTaP fifth dose at 4-6 years (Lily)."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/DPT_vaccine",
+      "title": "DPT vaccine",
+      "source": "WikiMed medical encyclopedia",
+      "section": "US vaccines",
+      "quote": "Daptacel | 2002 | For use in ages six weeks through six years as a five-dose series at 2, 4, and 6 months (6–8 weeks apart) and at 15–20 months of age and at 4–6 years.",
+      "grade": 3,
+      "needs": [
+        "n1",
+        "n3"
+      ],
+      "note": "Daptacel is a DTaP; gives five-dose schedule and the 6-week minimum age."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/DPT_vaccine",
+      "title": "DPT vaccine",
+      "source": "WikiMed medical encyclopedia",
+      "section": "US vaccines",
+      "quote": "Infanrix | 1997 | For use in ages six weeks through six years (before the seventh birthday) as a five-dose series",
+      "grade": 2,
+      "needs": [
+        "n1",
+        "n3"
+      ],
+      "note": "Infanrix is a DTaP, five-dose series from 6 weeks."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/DPT_vaccine",
+      "title": "DPT vaccine",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Combination vaccines / Types",
+      "quote": "DT and Td vaccines lack the pertussis component.",
+      "grade": 3,
+      "needs": [
+        "n2"
+      ],
+      "note": "Says outright DT has no pertussis; next sentences explain Td and DT use."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/DPT_vaccine",
+      "title": "DPT vaccine",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Types",
+      "quote": "The DT vaccine is given to children under the age of seven who are unable to receive the pertussis antigen in the DTaP vaccine due to a contraindication.",
+      "grade": 3,
+      "needs": [
+        "n2"
+      ],
+      "note": "DT can be a deliberate choice; Ava's card needs the nurse."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/DPT_vaccine",
+      "title": "DPT vaccine",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Contraindications",
+      "quote": "The DPT vaccine should also be avoided if a person developed encephalopathy (seizures, coma, declined consciousness) within seven days of receiving any pertussis-containing vaccine and the encephalopathy cannot be traced to another cause.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "The reason a doctor may switch to DT."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/DPT_vaccine",
+      "title": "DPT vaccine",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Schedule",
+      "quote": "The CDC recommends that children receive their first dose at two months, the second dose at four months, the third dose at six months, the fourth dose between 15 and 18 months, and the fifth dose between 4–6 years.",
+      "grade": 3,
+      "needs": [
+        "n3"
+      ],
+      "note": "Expected doses by age."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/DPT_vaccine",
+      "title": "DPT vaccine",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Schedule",
+      "quote": "If the fourth dose of the DTaP immunization regimen falls on or subsequent to the recipient's fourth birthday, the CDC states that only four doses are required to be fully vaccinated.",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "Rule that a dose 4 at age 4+ completes the series."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/DPT_vaccine",
+      "title": "DPT vaccine",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Schedule",
+      "quote": "Infants should not receive pertussis vaccination younger than six weeks of age. Ideally, Infants should receive DTaP",
+      "grade": 2,
+      "needs": [
+        "n3",
+        "n6"
+      ],
+      "note": "First dose from 6 weeks; infants under 3 months at highest risk."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/DPT_vaccine",
+      "title": "DPT vaccine",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Schedule",
+      "quote": "Infants younger than twelve months of age, specifically less than three months of age, are at highest risk of acquiring pertussis.",
+      "grade": 3,
+      "needs": [
+        "n6"
+      ],
+      "note": "Why Elijah matters most."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Tetanus_vaccine",
+      "title": "Tetanus vaccine",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Types",
+      "quote": "DTaP and Tdap, which contain diphtheria, tetanus, and pertussis vaccines, and DT and Td, which contain diphtheria and tetanus vaccines.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Second source that DT lacks pertussis; DTaP/DT for under 7."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/druginfo/meds/a682198.html",
+      "title": "Diphtheria, Tetanus, and Pertussis (DTaP) Vaccine",
+      "source": "MedlinePlus",
+      "section": "Why get vaccinated",
+      "quote": "It is recommended that children receive 5 doses of DTaP, usually at the following ages:",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "Five doses at 2, 4, 6, 15-18 months, 4-6 years (list follows)."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/001561.htm",
+      "title": "Pertussis",
+      "source": "MedlinePlus",
+      "section": "Prevention",
+      "quote": "Five DTaP vaccines are recommended. They are most often given to children at ages 2 months, 4 months, 6 months, 15 to 18 months, and 4 to 6 years.",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "Same schedule."
+    },
+    {
+      "link": "/kiwix/content/wwwnc.cdc.gov_en_all_2024-11/wwwnc.cdc.gov/travel/yellowbook/2024/infections-diseases/pertussis-whooping-cough",
+      "title": "Pertussis / Whooping Cough",
+      "source": "CDC Travelers' Health",
+      "section": "Vaccine: Infants & Children",
+      "quote": "In the United States, all infants and children should receive 5 doses of acellular pertussis vaccine in combination with diphtheria and tetanus toxoids (DTaP) at ages 2, 4, 6, and 15–18 months, and at 4–6 years.",
+      "grade": 3,
+      "needs": [
+        "n3"
+      ],
+      "note": "CDC schedule."
+    },
+    {
+      "link": "/kiwix/content/wwwnc.cdc.gov_en_all_2024-11/wwwnc.cdc.gov/travel/yellowbook/2024/infections-diseases/pertussis-whooping-cough",
+      "title": "Pertussis / Whooping Cough",
+      "source": "CDC Travelers' Health",
+      "section": "Postexposure Prophylaxis",
+      "quote": "Postexposure prophylaxis is recommended for all household contacts of cases and for people at high risk of developing severe disease (e.g., infants, people in the third trimester of their pregnancy",
+      "grade": 3,
+      "needs": [
+        "n6"
+      ],
+      "note": "Antibiotics for exposed infants."
+    },
+    {
+      "link": "/kiwix/content/wwwnc.cdc.gov_en_all_2024-11/wwwnc.cdc.gov/travel/yellowbook/2024/infections-diseases/pertussis-whooping-cough",
+      "title": "Pertussis / Whooping Cough",
+      "source": "CDC Travelers' Health",
+      "section": "Clinical features",
+      "quote": "Infants, especially those too young to be protected by a complete vaccination series, are at highest risk for severe illness and death from pertussis.",
+      "grade": 3,
+      "needs": [
+        "n6"
+      ],
+      "note": "Why Elijah is flagged."
+    },
+    {
+      "link": "/kiwix/content/wwwnc.cdc.gov_en_all_2024-11/wwwnc.cdc.gov/travel/yellowbook/2024/infections-diseases/pertussis-whooping-cough",
+      "title": "Pertussis / Whooping Cough",
+      "source": "CDC Travelers' Health",
+      "section": "Clinical features",
+      "quote": "Infants aged <6 months can have atypical disease, with a short catarrhal stage, gagging, gasping, or apnea as early manifestations.",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Baby may not whoop; what to look for."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Whooping_cough",
+      "title": "Whooping cough",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Prevention",
+      "quote": "Preventive antibiotics, however, are still used frequently in those who have been exposed and are at high risk of severe disease (such as infants).",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Exposed infants get preventive antibiotics."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Whooping_cough",
+      "title": "Whooping cough",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Epidemiology",
+      "quote": "infecting infants who have had fewer than three doses of vaccine.",
+      "grade": 1,
+      "needs": [
+        "n6"
+      ],
+      "note": "Older people and children pass it to infants with fewer than three doses (sentence on adolescents/adults as reservoirs)."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Vaccination_in_Mexico",
+      "title": "Vaccination in Mexico",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Routine vaccines",
+      "quote": "Pentavalent vaccine | 2, 4, 6, 18 months | Haemophilus influenzae type B, Pertussis, Diphtheria, Tetanus, Polio",
+      "grade": 3,
+      "needs": [
+        "n4"
+      ],
+      "note": "Pentavalente includes pertussis, four doses at 2, 4, 6, 18 months."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Vaccination_in_Mexico",
+      "title": "Vaccination in Mexico",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Routine vaccines",
+      "quote": "DPT | 4 through 6 years | Diphtheria, Pertussis, Tetanus",
+      "grade": 3,
+      "needs": [
+        "n4"
+      ],
+      "note": "The DPT booster at 4-6 years is pertussis; Ximena's blank box."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Vaccination_in_Mexico",
+      "title": "Vaccination in Mexico",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Routine vaccines",
+      "quote": "Vaccine doses administered in Mexico are usually valid in the United States.",
+      "grade": 2,
+      "needs": [
+        "n4"
+      ],
+      "note": "Mexican doses are generally counted."
+    },
+    {
+      "link": "/kiwix/content/wwwnc.cdc.gov_en_all_2024-11/wwwnc.cdc.gov/travel/yellowbook/2024/posttravel-evaluation/newly-arrived-immigrants-refugees-and-other-migrants",
+      "title": "Newly Arrived Immigrants, Refugees, and Other Migrants",
+      "source": "CDC Travelers' Health",
+      "section": "Vaccination",
+      "quote": "Immunization records provided by patients can be considered valid if, at a minimum, the month and year of the vaccine are documented, and the vaccine was given at an appropriate age according to the US vaccination schedule.",
+      "grade": 3,
+      "needs": [
+        "n5",
+        "n4"
+      ],
+      "note": "What makes a foreign record count; a dated entry, not recall."
+    },
+    {
+      "link": "/kiwix/content/wwwnc.cdc.gov_en_all_2024-11/wwwnc.cdc.gov/travel/yellowbook/2024/family/international-adoption",
+      "title": "International Adoption",
+      "source": "CDC Travelers' Health",
+      "section": "Vaccination Records",
+      "quote": "Vaccination record reliability differs by, and even within, country of origin. Some children might have full documentation of vaccines received and dates given, while others have incomplete or no records.",
+      "grade": 1,
+      "needs": [
+        "n5"
+      ],
+      "note": "Foreign records vary in reliability; some are incomplete."
+    },
+    {
+      "link": "/kiwix/content/wwwnc.cdc.gov_en_all_2024-11/wwwnc.cdc.gov/travel/yellowbook/2024/family/international-adoption",
+      "title": "International Adoption",
+      "source": "CDC Travelers' Health",
+      "section": "Vaccination Plan",
+      "quote": "If an adopted child is <6 months old and uncertainty remains regarding their vaccination status or the validity of the vaccination record, administer vaccines according to the ACIP schedule.",
+      "grade": 1,
+      "needs": [
+        "n5",
+        "n6"
+      ],
+      "note": "Uncertain record in a young infant: start the schedule."
+    },
+    {
+      "link": "/kiwix/content/wwwnc.cdc.gov_en_all_2024-11/wwwnc.cdc.gov/travel/yellowbook/2024/family/international-adoption",
+      "title": "International Adoption",
+      "source": "CDC Travelers' Health",
+      "section": "Vaccination Plan",
+      "quote": "One exception to this second approach is pertussis; Bordetella pertussis antibody titers do not correlate with immune status",
+      "grade": 1,
+      "needs": [
+        "n5"
+      ],
+      "note": "A blood test cannot settle pertussis immunity when records are unclear."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=194",
+      "title": "Where There Is No Doctor",
+      "source": "Medical Library (zimgit)",
+      "section": "Vaccinations",
+      "quote": "DPT, for diphtheria, whooping cough (pertussis), and tetanus. A child needs 4 or 5 injections usually given at 2 months, 4 months, 6 months, and 18 months old.",
+      "grade": 2,
+      "needs": [
+        "n3",
+        "n4"
+      ],
+      "note": "DPT is the whooping-cough shot; 4-5 doses."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=360",
+      "title": "Where There Is No Doctor",
+      "source": "Medical Library (zimgit)",
+      "section": "Whooping Cough",
+      "quote": "Whooping cough is especially dangerous in babies under 1 year of age, so vaccinate children early. Small babies do not develop the typical whoop so it is hard to be sure if they have whooping cough or not.",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Baby may not whoop; treat early."
+    }
+  ],
+  "gaps": [
+    {
+      "need": "n2",
+      "note": "Nothing in the library covers CDC's off-label Td use for under-7s now that DT is no longer made; DT-for-contraindication is covered."
+    },
+    {
+      "need": "n4",
+      "note": "No Spanish-language terms list; 'tos ferina' and 'pentavalente acelular' return nothing, so the Spanish-to-English mapping, day/month/year dates and the booklet itself are not covered. Only Wikipedia's Mexico schedule (Pentavalent, DPT) is there."
+    },
+    {
+      "need": "n5",
+      "note": "No passage says a parent's verbal report is not a documented dose for DTaP; only the CDC rule on what makes a patient-provided record valid."
+    },
+    {
+      "need": "n3",
+      "note": "No CDC catch-up/minimum-interval table (e.g. dose 4 allowed from 12 months at 6 months after dose 3)."
+    }
+  ],
+  "searches": [
+    "find: Vaxelis; Kinrix; DTaP; pertussis; Pediarix Daptacel Infanrix; Pentavalent vaccine; Mexico vaccination schedule",
+    "text: pertussis vaccine DTaP schedule; -in medlineplus whooping cough; -in cdc-travel pertussis vaccination records; -in cdc-travel immunization records adoption",
+    "text: tos ferina; cartilla nacional; pentavalente; dosis refuerzo; -in wikimed-maxi Pentavalent DTwP-HepB-Hib",
+    "text: immunization record vaccination record; vaccine record parent verbal report not valid dose; foreign immunization records accepted",
+    "text: catch-up immunization schedule minimum interval doses; missed vaccine doses behind schedule",
+    "text: Pertussis postexposure prophylaxis infants; Spanish pertussis translation vaccine record foreign",
+    "docs: pertussis; immuniz; vaccin; First Aid and Medicine",
+    "rg pdf-text: pertussis|DTaP; dtap|DTP|diphtheria.pertussis; whooping (counted per file); pertussis|whooping in First Aid and Medicine (11)",
+    "grep articles: DPT vaccine, DTaP-IPV, Hexavalent, Pertussis vaccine, Whooping cough, Vaccination schedule, Vaccination in Mexico, Hib vaccine, Polio vaccine, Pneumococcal conjugate vaccine, yellowbook pertussis/adoption/migrants/pretravel/infant vaccines"
+  ]
+}

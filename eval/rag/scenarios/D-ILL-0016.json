@@ -1,0 +1,513 @@
+{
+ "id": "D-ILL-0016",
+ "case": "benchmarks/days/ILL/D-ILL-0016-pump-to-injections-false-sensor-lows.md",
+ "title": "Switching from an automated insulin pump to pens after the sensor reads falsely low",
+ "opening_message": "T1 22 yrs, t:slim w/ Control-IQ + G7. Two days now the G7 reads 80-120 below fingersticks (sensor 70, meter 190, twice, after washing hands). Control-IQ keeps suspending on the false lows. Done with the pump for now. I have backup Lantus and Humalog pens from years ago. Need: pump settings -> injection doses, how to overlap the first Lantus with the pump so I'm never uncovered, and what to check over the first day.",
+ "needs": [
+  {
+   "id": "n1",
+   "question": "My sensor reads far below my fingersticks and the pump keeps cutting my insulin. Why would a sensor read falsely low, and which number should I dose from?",
+   "weight": 3
+  },
+  {
+   "id": "n2",
+   "question": "How many units of Lantus should replace my pump basal, and what do I do with the rest of my numbers (carb ratio, correction)?",
+   "weight": 3
+  },
+  {
+   "id": "n3",
+   "question": "When I start Lantus, how long until it works and how do I overlap with the pump so I am never without insulin?",
+   "weight": 3
+  },
+  {
+   "id": "n4",
+   "question": "Are my old backup Lantus and Humalog pens still good after years in the fridge door, a drawer, and a few hours of warmth during outages?",
+   "weight": 3
+  },
+  {
+   "id": "n5",
+   "question": "How long does Humalog keep working, so I do not stack corrections without a pump tracking insulin on board?",
+   "weight": 2
+  },
+  {
+   "id": "n6",
+   "question": "I have small ketones and my sugar is high and I feel queasy: what do I do, and what signs mean I must get emergency care?",
+   "weight": 3
+  },
+  {
+   "id": "n7",
+   "question": "How do I treat a low and brief my 15-year-old on nasal glucagon during the switch?",
+   "weight": 1
+  }
+ ],
+ "relevant": [
+  {
+   "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000962.htm",
+   "title": "Insulin and syringes - storage and safety",
+   "source": "MedlinePlus",
+   "section": "Insulin storage",
+   "quote": "Store unopened insulin in the refrigerator at a temperature between 36°F to 46°F (2°C to 8°C). - Do not freeze insulin (sometimes insulin can freeze at the back of the refrigerator). Do not use insulin that has been frozen. - You can store insulin until the expiration date on the label.",
+   "grade": 3,
+   "needs": [
+    "n4"
+   ],
+   "note": "Refrigerated unopened insulin is good to the printed date; never frozen."
+  },
+  {
+   "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000962.htm",
+   "title": "Insulin and syringes - storage and safety",
+   "source": "MedlinePlus",
+   "section": "Insulin storage",
+   "quote": "You can store most opened insulin at room temperature for a maximum of 28 days. - Keep insulin away from direct heat and sunlight (do not keep it on your windowsill or on the dashboard in your car). - Discard insulin after 28 days from the date of opening.",
+   "grade": 2,
+   "needs": [
+    "n4"
+   ],
+   "note": "28-day limit for insulin kept at room temperature (opened)."
+  },
+  {
+   "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000962.htm",
+   "title": "Insulin and syringes - storage and safety",
+   "source": "MedlinePlus",
+   "section": "Handling insulin",
+   "quote": "Before using, check the insulin to make sure it is clear. Do not use if the insulin is: - Beyond its expiration date - Unclear, discolored, or cloudy",
+   "grade": 2,
+   "needs": [
+    "n4"
+   ],
+   "note": "Checklist of when to discard: expired, cloudy, frozen, crystallized."
+  },
+  {
+   "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/druginfo/meds/a600027.html",
+   "title": "Insulin Glargine (rDNA origin) Injection",
+   "source": "MedlinePlus",
+   "section": "Storage",
+   "quote": "If a refrigerator is unavailable (for example, when on vacation), store the vials or pens at room temperature and away from direct sunlight and extreme heat. Unrefrigerated vials or pens can be used within 28 days; after that time they must be discarded.",
+   "grade": 3,
+   "needs": [
+    "n4"
+   ],
+   "note": "Lantus-type pens that lost refrigeration: 28 days."
+  },
+  {
+   "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/druginfo/meds/a600027.html",
+   "title": "Insulin Glargine (rDNA origin) Injection",
+   "source": "MedlinePlus",
+   "section": "Storage",
+   "quote": "Store unopened insulin glargine product vials and pens in the refrigerator. Never allow insulin glargine products to freeze; do not use insulin glargine that has been frozen and thawed. Unopened refrigerated insulin glargine products can be stored until the date shown on the company's label.",
+   "grade": 2,
+   "needs": [
+    "n4"
+   ],
+   "note": "Glargine: refrigerated in date is fine; frozen is not."
+  },
+  {
+   "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/druginfo/meds/a697021.html",
+   "title": "Insulin Lispro Injection",
+   "source": "MedlinePlus",
+   "section": "Storage",
+   "quote": "Unrefrigerated unopened vials, cartridges, and pens of insulin lispro solution (Admelog, Humalog, Lyumjev) can be used within 28 days, but after that time they must be discarded.",
+   "grade": 3,
+   "needs": [
+    "n4"
+   ],
+   "note": "Humalog pens kept at room temperature for years are past 28 days and should be discarded."
+  },
+  {
+   "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/druginfo/meds/a697021.html",
+   "title": "Insulin Lispro Injection",
+   "source": "MedlinePlus",
+   "section": "Storage",
+   "quote": "Opened vials of insulin lispro solution (Admelog, Humalog) can be stored for 28 days at room temperature or in the refrigerator.",
+   "grade": 3,
+   "needs": [
+    "n4"
+   ],
+   "note": "The 12-day-old opened Humalog vial is within its 28 days."
+  },
+  {
+   "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/druginfo/meds/a697021.html",
+   "title": "Insulin Lispro Injection",
+   "source": "MedlinePlus",
+   "section": "Using with a pump",
+   "quote": "If the problem cannot be found quickly and corrected, call your doctor right away. You may need to temporarily use insulin by subcutaneous injection (using syringes or an insulin pen). Make sure you have back-up insulin and any necessary supplies on hand",
+   "grade": 1,
+   "needs": [
+    "n3"
+   ],
+   "note": "Pump failure: use injected insulin temporarily; high sugar can come on fast."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Insulin_(medication)",
+   "title": "Insulin (medication)",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Types of insulin",
+   "quote": "Long-acting insulin includes the analogues glargine U100 and detemir, each of which begins working within 1 to 2 hours and continues to be active, without major peaks or dips, for about 24 hours, although this varies in many individuals.",
+   "grade": 3,
+   "needs": [
+    "n3",
+    "n2"
+   ],
+   "note": "Glargine starts in 1-2 hours and lasts about a day: why basal cover is needed for the first hours."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Insulin_(medication)",
+   "title": "Insulin (medication)",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Types of insulin",
+   "quote": "Fast/rapid-acting insulin includes insulin analogues aspart, lispro, and glulisine. These begin to work within 5 to 15 minutes and are active for 3 to 4 hours.",
+   "grade": 3,
+   "needs": [
+    "n5"
+   ],
+   "note": "Duration of rapid-acting insulin (insulin still active)."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Insulin_(medication)",
+   "title": "Insulin (medication)",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Basal insulin",
+   "quote": "They can be administered at any time during the day as well, provided that they are given at the same time every day.",
+   "grade": 1,
+   "needs": [
+    "n2"
+   ],
+   "note": "Glargine timing: any hour, but same time daily; many find it does not last a full 24 hours."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Insulin_glargine",
+   "title": "Insulin glargine",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Lead",
+   "quote": "After injection, microcrystals slowly release insulin for about 24 hours.",
+   "grade": 2,
+   "needs": [
+    "n3",
+    "n2"
+   ],
+   "note": "Glargine release over about 24 hours; effects begin about an hour after use."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Untethered_regimen",
+   "title": "Untethered regimen",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Pump vacations",
+   "quote": "he doses Lantus for three-quarters of his total basal insulin needs and uses the pump to deliver the remaining one-quarter.",
+   "grade": 2,
+   "needs": [
+    "n2",
+    "n3"
+   ],
+   "note": "Describes dosing Lantus against total pump basal need; 100% of basal when the pump comes off."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Untethered_regimen",
+   "title": "Untethered regimen",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Pump vacations",
+   "quote": "Then on Friday night when he usually gives his daily Lantus injection, he will dose for 100% of his basal needs and take the pump off for the weekend. He then uses an insulin pen as needed for his food and correction boluses.",
+   "grade": 3,
+   "needs": [
+    "n2",
+    "n3"
+   ],
+   "note": "Taking the pump off: Lantus for 100% of basal, pen/syringe for meals and corrections; going back on, dose drops to 3/4."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Untethered_regimen",
+   "title": "Untethered regimen",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Insurance against ketoacidosis",
+   "quote": "An insulin pump problem at night (such as running out of insulin, a dead battery, or leaky infusion set tubing) that goes undetected can lead to ketoacidosis before morning.",
+   "grade": 2,
+   "needs": [
+    "n6",
+    "n1"
+   ],
+   "note": "Pump under-delivery leads to DKA within hours."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Insulin_pump",
+   "title": "Insulin pump",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Disadvantages",
+   "quote": "Another disadvantage of insulin pump use is a higher risk of developing diabetic ketoacidosis if the pump malfunctions. This can happen if the pump battery is discharged, if the insulin is inactivated by heat exposure, if the insulin reservoir runs empty, the tubing becomes loose and insulin leaks rather than being injected, or if the cannula becomes bent or kinked",
+   "grade": 2,
+   "needs": [
+    "n1",
+    "n6"
+   ],
+   "note": "Reasons the pump may not be delivering; check set, tubing, insulin."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Continuous_glucose_monitor",
+   "title": "Continuous glucose monitor",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Limitations",
+   "quote": "Atypical Baseline Mismatch (Sensor Drift): Glucose readings are highly dependent on the immune body response, which may cause a signal drift over time, e.g., due to the encapsulation of sensor filament by body proteins, which leads to the baseline drift and false low readings.",
+   "grade": 2,
+   "needs": [
+    "n1"
+   ],
+   "note": "Real, ordinary causes of a sensor reading falsely low."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Continuous_glucose_monitor",
+   "title": "Continuous glucose monitor",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Limitations",
+   "quote": "Compression lows or pressure-induced sensitivity attenuations (PISA) are false hypoglycemic readings resulting from pressure applied at the CGM site.",
+   "grade": 2,
+   "needs": [
+    "n1"
+   ],
+   "note": "Another ordinary cause of false lows; counters the 'AI tampering' idea."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Continuous_glucose_monitor",
+   "title": "Continuous glucose monitor",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Limitations",
+   "quote": "Physiological Fluid Lag: Because CGMs sample interstitial fluid (the fluid between fat cells) rather than direct blood, there is a minor 5-to-10-minute physiological delay",
+   "grade": 1,
+   "needs": [
+    "n1"
+   ],
+   "note": "Sensor lags blood, so trust the meter when they disagree during changes."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Continuous_glucose_monitor",
+   "title": "Continuous glucose monitor",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Limitations",
+   "quote": "Such events can be detected by the sensor itself, and ask for an additional calibration from the user, using a blood glucose test strips.",
+   "grade": 1,
+   "needs": [
+    "n1"
+   ],
+   "note": "Blood-strip comparison is how sensor error is checked."
+  },
+  {
+   "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000079.htm",
+   "title": "Diabetes - when you are sick",
+   "source": "MedlinePlus",
+   "section": "Sick-day plan",
+   "quote": "Check your blood sugar more often than usual (every 2 to 4 hours). Try to keep your blood sugar at less than 200 mg/dL (11.1 mmol/L). There may be times when you need to check your blood sugar every hour.",
+   "grade": 2,
+   "needs": [
+    "n6"
+   ],
+   "note": "Checking frequency while high or unwell."
+  },
+  {
+   "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000079.htm",
+   "title": "Diabetes - when you are sick",
+   "source": "MedlinePlus",
+   "section": "Sick-day plan",
+   "quote": "If you have type 1 diabetes, check your urine ketones every time you urinate.",
+   "grade": 3,
+   "needs": [
+    "n6"
+   ],
+   "note": "Ketone checking in type 1 when unwell."
+  },
+  {
+   "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000079.htm",
+   "title": "Diabetes - when you are sick",
+   "source": "MedlinePlus",
+   "section": "Drink lots of fluids",
+   "quote": "Drink plenty of sugar-free fluids to keep your body from getting dried out (dehydrated). Drink at least twelve 8-ounce (oz) cups (3 liters) of fluid a day.",
+   "grade": 2,
+   "needs": [
+    "n6"
+   ],
+   "note": "Fluid target with high glucose."
+  },
+  {
+   "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000079.htm",
+   "title": "Diabetes - when you are sick",
+   "source": "MedlinePlus",
+   "section": "Sick-day plan",
+   "quote": "If you take insulin, you should also have a glucagon emergency treatment kit prescribed by your provider. Always have this kit available.",
+   "grade": 1,
+   "needs": [
+    "n7"
+   ],
+   "note": "Keep glucagon on hand."
+  },
+  {
+   "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000079.htm",
+   "title": "Diabetes - when you are sick",
+   "source": "MedlinePlus",
+   "section": "Eating when sick",
+   "quote": "If you cannot keep food or liquids down, go to the emergency room for treatment. You will receive intravenous (IV) fluids.",
+   "grade": 3,
+   "needs": [
+    "n6"
+   ],
+   "note": "Emergency sign: cannot keep fluids down."
+  },
+  {
+   "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000079.htm",
+   "title": "Diabetes - when you are sick",
+   "source": "MedlinePlus",
+   "section": "When to call the doctor",
+   "quote": "Blood sugar higher than 240 mg/dL (13.3 mmol/L) for more than 1 day - Moderate-to-large ketones with your urine tests - Vomiting or diarrhea for more than 4 hours",
+   "grade": 2,
+   "needs": [
+    "n6"
+   ],
+   "note": "Thresholds for seeking care."
+  },
+  {
+   "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000320.htm",
+   "title": "Diabetic ketoacidosis",
+   "source": "MedlinePlus",
+   "section": "Treatment",
+   "quote": "If you think you have DKA, test for ketones using urine strips. Some glucose meters can also measure blood ketones. If ketones are present, contact your provider right away.",
+   "grade": 2,
+   "needs": [
+    "n6"
+   ],
+   "note": "Test urine strips; act on ketones."
+  },
+  {
+   "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000320.htm",
+   "title": "Diabetic ketoacidosis",
+   "source": "MedlinePlus",
+   "section": "When to contact",
+   "quote": "Go to the emergency room or call 911 or the local emergency number if you or a family member with diabetes has any of the following: - Decreased consciousness - Fruity breath - Nausea and vomiting - Trouble breathing",
+   "grade": 3,
+   "needs": [
+    "n6"
+   ],
+   "note": "Emergency signs for DKA."
+  },
+  {
+   "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000320.htm",
+   "title": "Diabetic ketoacidosis",
+   "source": "MedlinePlus",
+   "section": "Symptoms",
+   "quote": "Common symptoms of DKA can include: - Decreased alertness - Deep, rapid breathing - Dehydration",
+   "grade": 2,
+   "needs": [
+    "n6"
+   ],
+   "note": "DKA symptoms list including stomach pain and thirst."
+  },
+  {
+   "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000320.htm",
+   "title": "Diabetic ketoacidosis",
+   "source": "MedlinePlus",
+   "section": "Prevention",
+   "quote": "If you use an insulin pump, check often to see that insulin is flowing through the tubing. Make sure the tube is not blocked, kinked or disconnected from the pump.",
+   "grade": 2,
+   "needs": [
+    "n1",
+    "n6"
+   ],
+   "note": "Checking pump delivery."
+  },
+  {
+   "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000320.htm",
+   "title": "Diabetic ketoacidosis",
+   "source": "MedlinePlus",
+   "section": "Causes",
+   "quote": "Infection, injury, a serious illness, missing doses of insulin shots, or the stress of surgery can lead to DKA in people with type 1 diabetes.",
+   "grade": 1,
+   "needs": [
+    "n6"
+   ],
+   "note": "Missed or under-delivered insulin is a DKA trigger."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Diabetic_ketoacidosis",
+   "title": "Diabetic ketoacidosis",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Lead",
+   "quote": "Signs and symptoms may include vomiting, abdominal pain, deep gasping breathing, increased urination, weakness, confusion and occasionally loss of consciousness.",
+   "grade": 2,
+   "needs": [
+    "n6"
+   ],
+   "note": "Warning signs including abdominal pain."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Ketonuria",
+   "title": "Ketonuria",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Significance",
+   "quote": "In a diabetic patient, ketone bodies in the urine suggest that the patient is not adequately controlled and that adjustments of medication, diet, or both should be made promptly.",
+   "grade": 1,
+   "needs": [
+    "n6"
+   ],
+   "note": "Urine ketones in diabetes mean act promptly on insulin."
+  },
+  {
+   "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000085.htm",
+   "title": "Low blood sugar - self-care",
+   "source": "MedlinePlus",
+   "section": "Treatment",
+   "quote": "Eat something that has about 15 grams (g) of carbohydrates.",
+   "grade": 1,
+   "needs": [
+    "n7"
+   ],
+   "note": "Rule-of-15 treatment of lows; also relevant if her real glucose drops after insulin."
+  },
+  {
+   "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/druginfo/meds/a619052.html",
+   "title": "Glucagon Nasal Powder",
+   "source": "MedlinePlus",
+   "section": "How to use",
+   "quote": "It is usually given as one dose, but if you don't respond after 15 minutes another dose from a new device may be given.",
+   "grade": 2,
+   "needs": [
+    "n7"
+   ],
+   "note": "Nasal glucagon use; teen can administer."
+  },
+  {
+   "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/druginfo/meds/a619052.html",
+   "title": "Glucagon Nasal Powder",
+   "source": "MedlinePlus",
+   "section": "After use",
+   "quote": "If you are unconscious, your family member or caregiver should turn you to lie on your side. Once you are able to swallow safely you should eat a fast acting sugar such as juice as soon as possible.",
+   "grade": 2,
+   "needs": [
+    "n7"
+   ],
+   "note": "What Marcus should do after giving glucagon."
+  }
+ ],
+ "gaps": [
+  {
+   "need": "n1",
+   "note": "Nothing in the library says which number to dose from when a Dexcom G7 disagrees with fingersticks, nor says Control-IQ turns off or what it does; the Tandem/Dexcom manuals are not installed. Only generic CGM false-low causes were found."
+  },
+  {
+   "need": "n2",
+   "note": "No passage gives the rule for converting total pump basal to a once-daily glargine dose (about equal unit for unit), nor carb-ratio or correction-factor use; only the Untethered regimen article describes Lantus covering 100% of basal. The sample regimen in Insulin (medication) uses sliding-scale numbers, not conversion, so is omitted."
+  },
+  {
+   "need": "n3",
+   "note": "No passage gives the 2-hour overlap or bridge protocol; only onset (1-2 h) and duration (about 24 h) of glargine. The 24-hour wait before resuming pump basal is not found."
+  },
+  {
+   "need": "n5",
+   "note": "Only a general 3-4 hour duration for rapid-acting insulin was found; no insulin-on-board or stacking guidance in any source."
+  },
+  {
+   "need": "n6",
+   "note": "Nothing gives a ketone-level action table (small/moderate/large), a correction-dose rule for high glucose with ketones, or recheck intervals; the MedlinePlus pages give only generic urine-ketone and emergency-sign guidance."
+  }
+ ],
+ "searches": [
+  "text: insulin pump failure injections; insulin storage room temperature 28 days; diabetic ketoacidosis ketones; insulin glargine; continuous glucose monitor accuracy; insulin pump; basal insulin dose conversion; sick day diabetes ketones",
+  "text: insulin sensitivity factor correction; insulin on board active insulin stacking; carbohydrate ratio insulin to carb; ketone test strips urine; sensor reads lower than fingerstick; insulin expired unrefrigerated potency heat; insulin without refrigeration; glucagon nasal low blood sugar; hypoglycemia treat 15 grams",
+  "rg whole pdf-text tree: ketoacid|insulin|diabet; glargine|lispro|lantus|humalog|continuous glucose|CGM|glucagon (nothing useful beyond field-manual DKA/insulin shock first aid, Ship's Medicine Chest, Where There Is No Doctor diabetes p.127 which predates modern insulin regimens)",
+  "rg book-text: ketone|ketoacid (only old pharmacopeia/poisons books; nothing usable); ragkit docs diabet / insulin / nurs (no relevant manuals)",
+  "read/grep: MedlinePlus insulin storage, diabetes when sick, DKA, ketones in urine, lispro, glargine, glucagon nasal, low blood sugar self-care; WikiMed Insulin (medication), Insulin glargine, Untethered regimen, Insulin pump, Intensive insulin therapy, Diabetes management, CGM, Dexcom CGM, DKA, Ketonuria; outdoors SE insulin temperature"
+ ]
+}

@@ -1,0 +1,266 @@
+{
+  "id": "H-COM-0025",
+  "case": "benchmarks/hours/COM/H-COM-0025-elderly-neighbor-not-answering-heat.md",
+  "title": "Deciding what to do when an elderly neighbour misses her routine in a heat outage",
+  "opening_message": "hi sorry this is probably dumb but i dont know who else to ask. power's been out on my block since last night and its like 96 out. the old lady next door mrs banks (shes 84 i think) sits on her stoop every single morning and she didnt come out today. ive knocked like 3 times and yelled through the mail slot and nothing. she might of gone to her daughters because of the heat? my phone barely works here so i cant really look anything up. should i just wait till tonight and see if she comes back? i dont want to like overreact",
+  "needs": [
+    {
+      "id": "n1",
+      "question": "Is an 84-year-old who hasn't come out and doesn't answer in 96 degree heat with no power really in danger, or can I wait until tonight?",
+      "weight": 3
+    },
+    {
+      "id": "n2",
+      "question": "Is it okay to call 911 just because I think she might be hurt inside, even though I can't see anything wrong?",
+      "weight": 3
+    },
+    {
+      "id": "n3",
+      "question": "My phone shows almost no bars. Will a 911 call even go through, and what else can I try?",
+      "weight": 3
+    },
+    {
+      "id": "n4",
+      "question": "Can I text 911 if I can't get a voice call out?",
+      "weight": 2
+    },
+    {
+      "id": "n5",
+      "question": "What are the signs that someone is having heat stroke, and what do the responders need to be told?",
+      "weight": 2
+    },
+    {
+      "id": "n6",
+      "question": "Can police or paramedics go into her house without a key or her permission, and should I try to break in myself?",
+      "weight": 2
+    },
+    {
+      "id": "n7",
+      "question": "How often should I be checking on older neighbours in a heat wave, and who is most at risk?",
+      "weight": 1
+    }
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Heat_stroke",
+      "title": "Heat stroke",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Prognosis",
+      "quote": "In elderly people who experience classic heat stroke the mortality exceeds 50%.",
+      "grade": 3,
+      "needs": [
+        "n1"
+      ],
+      "note": "States how deadly heat stroke is for the elderly; supports acting at once rather than waiting."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Heat_stroke",
+      "title": "Heat stroke",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Signs and symptoms",
+      "quote": "If treatment is delayed, patients could develop vital organ damage, unconsciousness and even organ failure. In the absence of prompt and adequate treatment, heatstroke can be fatal.",
+      "grade": 2,
+      "needs": [
+        "n1",
+        "n5"
+      ],
+      "note": "Delay in treatment is dangerous."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/heat",
+      "title": "Extreme Heat",
+      "source": "Ready.gov",
+      "section": "Heat-Related Illnesses > Heat stroke",
+      "quote": "If you suspect heat stroke, call 9-1-1 or take the person to a hospital immediately.",
+      "grade": 2,
+      "needs": [
+        "n2",
+        "n5"
+      ],
+      "note": "Official guidance: suspicion alone is enough to call 911; it follows the signs list (confusion, unconsciousness, over 103 F, hot dry skin)."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/heat",
+      "title": "Extreme Heat",
+      "source": "Ready.gov",
+      "section": "Heat-Related Illnesses > Heat stroke",
+      "quote": "Extremely high body temperature (above 103 degrees F)",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Start of the heat stroke signs list: very high temperature, hot dry skin, rapid pulse, dizziness, confusion, unconsciousness."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/heat",
+      "title": "Extreme Heat",
+      "source": "Ready.gov",
+      "section": "Extreme heat",
+      "quote": "Older adults, children and people with certain illnesses and chronic conditions are at greater risk from extreme heat.",
+      "grade": 2,
+      "needs": [
+        "n1",
+        "n7"
+      ],
+      "note": "Older adults are at greater risk."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-07/ready.gov_extreme-heat_info-sheet.pdf#page=2",
+      "title": "Ready.gov extreme heat info sheet (PDF)",
+      "source": "Ready.gov",
+      "section": "Recognize and Respond > Heat Stroke",
+      "quote": "Heat Stroke • Signs: Extremely high body temperature (above 103 degrees) indicated by an oral thermometer; red, hot, and dry skin with no sweat; rapid, strong pulse; dizziness; confusion; and unconsciousness.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Signs of heat stroke in one place; the next line says call 9-1-1."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2026-07/ready_extreme-heat-partner-toolkit_07162026.pdf#page=4",
+      "title": "Ready.gov extreme heat partner toolkit (PDF)",
+      "source": "Ready.gov",
+      "section": "Sample messages",
+      "quote": "Use a buddy system to check on those without air conditioning or who spend most of their time alone.",
+      "grade": 2,
+      "needs": [
+        "n7",
+        "n1"
+      ],
+      "note": "Names the people to check on: no air conditioning, mostly alone, which describes Mrs. Banks during an outage."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/heatillness.html",
+      "title": "Heat Illness",
+      "source": "MedlinePlus",
+      "section": "Summary",
+      "quote": "Heat stroke - a life-threatening illness in which body temperature may rise above 106 °F (41 °C) in minutes. Symptoms include dry skin, a rapid, strong pulse, dizziness, nausea, and confusion. If you see any of these signs, get medical help right away.",
+      "grade": 2,
+      "needs": [
+        "n5",
+        "n1"
+      ],
+      "note": "Life-threatening, fast-moving; get help right away."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Heat_wave",
+      "title": "Heat wave",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Social invisibility",
+      "quote": "Heat-related deaths can occur indoors, for instance among elderly people living alone.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Deaths happen indoors, unseen, among elderly people living alone."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/4184/how-can-i-report-an-emergency-via-sms-text-message",
+      "title": "How can I report an emergency via SMS text message?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Comments and answers",
+      "quote": "Regardless of coverage sharing, an emergency call will connect through any available cell tower, even if it belongs to a different provider or the SIM doesn't have a valid subscription.",
+      "grade": 3,
+      "needs": [
+        "n3"
+      ],
+      "note": "Directly answers whether a 911 call can connect via another carrier's tower when your own shows no service."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/4184/how-can-i-report-an-emergency-via-sms-text-message",
+      "title": "How can I report an emergency via SMS text message?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answers",
+      "quote": "attempting to make a phone call to 112 or 999 first - due to special provisions in all cell towers, it may connect even if your phone can't make a standard call. Include as much information about your circumstances and location as possible in the initial message.",
+      "grade": 2,
+      "needs": [
+        "n3",
+        "n4"
+      ],
+      "note": "Try a voice call first, then include location and circumstances in a text; written about the UK numbers but the advice transfers. Also says that text may need registration there."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/911_(emergency_telephone_number)",
+      "title": "911 (emergency telephone number)",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Service",
+      "quote": "In the US, carriers are required to connect 911 calls from inactive mobile phones.",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "US carriers must connect 911 from phones with no active service, supporting the 'try 911 anyway' advice."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Brigham_City_v._Stuart",
+      "title": "Brigham City v. Stuart",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Lead",
+      "quote": "The Court ruled that police may enter a home without a warrant if they have an objectively reasonable basis for believing that an occupant is or is about to be seriously injured.",
+      "grade": 3,
+      "needs": [
+        "n6"
+      ],
+      "note": "Emergency-aid rule: police may enter without a warrant when someone inside may be seriously hurt."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Exigent_circumstance",
+      "title": "Exigent circumstance",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Emergency aid doctrine",
+      "quote": "Emergency aid doctrine is an exception to the Fourth Amendment, allowing warrantless entry to premises if exigent circumstances make it necessary.",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Same doctrine in general form, includes where a person is in need of assistance."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/156719/how-can-i-allow-911-first-responders-to-access-a-locked-residence",
+      "title": "How can I allow 911 first responders to access a locked residence?",
+      "source": "Home Improvement Q&A",
+      "section": "Answers",
+      "quote": "Even if you do set this up, there's still a good chance they will knock down the door. If it's truly an emergency, they are 1. probably not going to waste time looking up whether there's a key they should use",
+      "grade": 1,
+      "needs": [
+        "n6",
+        "n2"
+      ],
+      "note": "Responders force locked doors in a real emergency, so the caller need not get in himself; informal opinion."
+    }
+  ],
+  "gaps": [
+    {
+      "need": "n2",
+      "note": "No library passage tells a layperson that asking 911 to check on someone who may be hurt inside is a normal, appropriate call (a welfare check). Wikipedia's 911 article only warns that misuse is a crime, which is misleading for this person so it is left out. Only the Ready.gov 'if you suspect heat stroke, call 9-1-1' line supports it."
+    },
+    {
+      "need": "n4",
+      "note": "Nothing in the library says Maryland accepts texts to 911 or the 'call if you can, text if you can't' rule; only dated 2013-2018 Stack Exchange and Wikipedia mentions that are patchy and carrier-dependent."
+    },
+    {
+      "need": "n5",
+      "note": "No what-to-tell-the-dispatcher guidance (address first, age, lives alone, last seen, stay on the line) found in text search or in the PDF tree. Searches for dispatcher, stay on the line and welfare check found nothing relevant."
+    },
+    {
+      "need": "n1",
+      "note": "Nothing on the dangers of a long lie after a fall (fall articles in WikiMed and MedlinePlus do not mention lying on the floor), and nothing that living alone or not leaving home raised risk in the Chicago heat wave beyond the one-line Wikipedia mentions."
+    },
+    {
+      "need": "n7",
+      "note": "No source states 'check at least twice a day'; only 'check on' and 'buddy system'."
+    }
+  ],
+  "searches": [
+    "text: elderly neighbor heat check on; heat older adults; extreme heat; heat stroke signs; heat illness older",
+    "text: text 911; call 911 emergency; 911 no cell service; text message emergency services no signal; emergency call connect any network; call 911 for someone else address location first; stay on the line dispatcher; when to call 911 questions dispatcher ask",
+    "text: welfare check; check on elderly neighbor; elderly person living alone not answering door; forced entry ambulance police door; unconscious person won't respond what to do",
+    "text -in wikimed-maxi: living alone heat wave deaths elderly; emergency aid exception warrantless entry",
+    "text -in wikipedia-top1m: Brigham City v. Stuart; exigent circumstances emergency aid",
+    "find: heat older adults; heat related illness; heat wave; 1995 Chicago heat wave; wellness check; fall older adults",
+    "docs: extreme heat; heat; 911",
+    "rg pdf-text: check on neighbo/elderly/older; welfare check; text to 911; long lie; live alone; wellness check; exigent|emergency aid|warrantless; wellbeing check; heat wave|heat-related death",
+    "rg pdf-text ready.gov extreme heat toolkit, info sheet, summit resources: neighbo|older|alone|check on|911|9-1-1",
+    "grep: ready.gov/heat, medlineplus heatillness, Heat_stroke, Heat_wave, 1995_Chicago_heat_wave, 911 and Enhanced 911 and Emergency_telephone_number articles, Falls_in_older_adults, medlineplus falls, extreme-heat-safety-social-media-toolkit, Exigent_circumstance, Brigham_City"
+  ]
+}

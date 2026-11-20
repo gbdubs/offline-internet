@@ -1,0 +1,605 @@
+{
+  "id": "H-TRM-0097",
+  "case": "benchmarks/hours/TRM/H-TRM-0097-board-impaled-in-sisters-thigh.md",
+  "title": "Teen wants to pull a board out of his sister's thigh after a tornado",
+  "opening_message": "my little sister got a board stuck in the back of her leg from the tornado its like a foot long piece of the barn stuck in her thigh. its bleeding some but not real bad. phones are all dead. how do i pull it out and clean it so it doesnt get infected. i did 4h first aid but we didnt do this",
+  "needs": [
+    {
+      "id": "n1",
+      "question": "Should I pull out the piece of wood stuck in my sister's leg, or leave it in?",
+      "weight": 3
+    },
+    {
+      "id": "n2",
+      "question": "How do I pad and bandage around something stuck in a leg so it can't move, and where do I press?",
+      "weight": 3
+    },
+    {
+      "id": "n3",
+      "question": "The towel under it is soaking and there's more blood and she says she's cold. What do I do now?",
+      "weight": 3
+    },
+    {
+      "id": "n4",
+      "question": "What is a tourniquet and how do I make and put one on a thigh if the bleeding won't stop?",
+      "weight": 2
+    },
+    {
+      "id": "n5",
+      "question": "The power is out so is the power line down across our driveway dead and safe to go near?",
+      "weight": 3
+    },
+    {
+      "id": "n6",
+      "question": "Grandma smelled gas in the kitchen. Is it safe to go back in the house for supplies?",
+      "weight": 2
+    },
+    {
+      "id": "n7",
+      "question": "Should I clean the hole with peroxide or pick out splinters so it doesn't get infected?",
+      "weight": 2
+    }
+  ],
+  "relevant": [
+    {
+      "link": "/files/docs/medical/ATP 4-02.11 First Aid.pdf#page=163",
+      "title": "ATP 4-02.11 First Aid",
+      "source": "Field medicine manuals (PDF)",
+      "section": "Impalement injuries",
+      "quote": "Tell the casualty to remain still and not to move the impaled object.",
+      "grade": 3,
+      "needs": [
+        "n1"
+      ],
+      "note": "Army first-aid manual: keep the casualty still and do not move the impaled object (no pulling)."
+    },
+    {
+      "link": "/files/docs/medical/ATP 4-02.11 First Aid.pdf#page=163",
+      "title": "ATP 4-02.11 First Aid",
+      "source": "Field medicine manuals (PDF)",
+      "section": "Impalement injuries",
+      "quote": "If necessary, apply direct pressure using gloved hands on either side of the object. • Place several layers of bulky dressings around the injury site so that the dressings surround the object. • Use additional bulky materials or dressings to build up the area around the object.",
+      "grade": 3,
+      "needs": [
+        "n2"
+      ],
+      "note": "Step-by-step: pressure on either side of the object, bulky padding on all sides, built up, then bandaged."
+    },
+    {
+      "link": "/files/docs/medical/ATP 4-02.11 First Aid.pdf#page=163",
+      "title": "ATP 4-02.11 First Aid",
+      "source": "Field medicine manuals (PDF)",
+      "section": "Impalement injuries",
+      "quote": "Apply the bandage tightly but not so tightly as to impair circulation or breathing. • Check circulation after applying the support bandages.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "Snug, not tight; check circulation beyond the wrap. The following note says to loosen if the pulse is lost."
+    },
+    {
+      "link": "/files/docs/medical/ATP 4-02.11 First Aid.pdf#page=65",
+      "title": "ATP 4-02.11 First Aid",
+      "source": "Field medicine manuals (PDF)",
+      "section": "Massive bleeding control > wound packing and pressure dressing",
+      "quote": "If a penetrating object is lodged in the casualty’s body, bandage it in place. Do not remove the object.",
+      "grade": 2,
+      "needs": [
+        "n1",
+        "n2"
+      ],
+      "note": "Short rule inside the pressure-dressing steps."
+    },
+    {
+      "link": "/files/docs/medical/ATP 4-02.11 First Aid.pdf#page=66",
+      "title": "ATP 4-02.11 First Aid",
+      "source": "Field medicine manuals (PDF)",
+      "section": "Massive bleeding control > pressure dressing",
+      "quote": "If the skin below the pressure bandage becomes cool to touch, bluish, or numb, or if the distal pulse is no longer present, the pressure bandage may be too tight and should be loosened",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "How to tell the wrap is too tight (cool, bluish, numb below it) and loosen it; covers the foot check."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (3).pdf#page=59",
+      "title": "First Aid (FM 4-25.11)",
+      "source": "Post-disaster resource library / Medical Library (PDF)",
+      "section": "Chapter 3 > open wounds caution",
+      "quote": "If there is an object impaled in the wound, DO NOT remove it. Apply a dressing around the object and use additional improvised bulky materials/dressings (use the cleanest materials available) to build up the area around the object.",
+      "grade": 3,
+      "needs": [
+        "n1",
+        "n2"
+      ],
+      "note": "Clear rule plus the padding method using improvised material."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (1).pdf#page=99",
+      "title": "Emergency War Surgery",
+      "source": "Medical Library (PDF)",
+      "section": "First responder > external hemorrhage from extremity wounds",
+      "quote": "Impaled foreign bodies should not be removed because profuse bleeding may occur.",
+      "grade": 3,
+      "needs": [
+        "n1"
+      ],
+      "note": "Gives the reason: the object may be holding back heavy bleeding. Same page says hold pressure at least 5 minutes before looking."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000045.htm",
+      "title": "Bleeding",
+      "source": "MedlinePlus",
+      "section": "First Aid",
+      "quote": "Do not remove an object such as a knife, stick, or arrow that is stuck in the body. Doing so may cause more damage and bleeding. Place pads and bandages around the object and tape the object in place.",
+      "grade": 3,
+      "needs": [
+        "n1",
+        "n2"
+      ],
+      "note": "Plain-language rule with reason and the padding-and-tape method."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000045.htm",
+      "title": "Bleeding",
+      "source": "MedlinePlus",
+      "section": "DO NOT",
+      "quote": "Do not probe a wound or pull out any embedded object from a wound. This will usually cause more bleeding and harm. Do not remove a dressing if it becomes soaked with blood. Instead, add a new one on top. Do not try to clean a large wound. This can cause heavier bleeding.",
+      "grade": 3,
+      "needs": [
+        "n1",
+        "n3",
+        "n7"
+      ],
+      "note": "Covers pulling, probing, keeping the dressing on, and not cleaning a big wound. Note: adding a new cloth on top is the older advice; the manuals prefer firm pressure at the bleeding site."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000045.htm",
+      "title": "Bleeding",
+      "source": "MedlinePlus",
+      "section": "First Aid",
+      "quote": "Maintain pressure until the bleeding stops. When it has stopped, tightly wrap the wound dressing with adhesive tape or a piece of clean clothing. Do not peek to see if the bleeding has stopped.",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "Keep pressing, do not peek or strip dressings."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000045.htm",
+      "title": "Bleeding",
+      "source": "MedlinePlus",
+      "section": "First Aid",
+      "quote": "If the bleeding is severe, get medical help right away and take steps to prevent shock. Keep the injured body part completely still.",
+      "grade": 1,
+      "needs": [
+        "n3"
+      ],
+      "note": "Shock prevention in general terms; the advice to raise the feet that follows is not suited to a board in the thigh."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000045.htm",
+      "title": "Bleeding",
+      "source": "MedlinePlus",
+      "section": "When to use a tourniquet",
+      "quote": "The tourniquet should be applied to the limb 2 to 3 in (5 to 7.5 cm) above the bleeding wound. Avoid the joint.",
+      "grade": 3,
+      "needs": [
+        "n4"
+      ],
+      "note": "Placement above the wound, not over the joint."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000045.htm",
+      "title": "Bleeding",
+      "source": "MedlinePlus",
+      "section": "When to use a tourniquet",
+      "quote": "If you need to make a tourniquet, use bandages 2 to 4 in (5 to 10 cm) wide and wrap them around the limb several times. Tie a half or square knot, leaving loose ends long enough to tie another knot. A stick or a stiff rod should be placed between the two knots.",
+      "grade": 3,
+      "needs": [
+        "n4"
+      ],
+      "note": "Improvised tourniquet: wide cloth plus a stick as windlass; applies only after continuous pressure has failed."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000045.htm",
+      "title": "Bleeding",
+      "source": "MedlinePlus",
+      "section": "When to use a tourniquet",
+      "quote": "If continuous pressure has not stopped the bleeding, and bleeding is extremely severe (life threatening), a tourniquet can be used until medical help arrives.",
+      "grade": 2,
+      "needs": [
+        "n4"
+      ],
+      "note": "Tourniquet is a step after pressure fails."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000043.htm",
+      "title": "Cuts and puncture wounds",
+      "source": "MedlinePlus",
+      "section": "DO NOT",
+      "quote": "Do not try to clean a major wound, especially after the bleeding is under control. Do not remove a long or deeply stuck object. Seek medical attention.",
+      "grade": 3,
+      "needs": [
+        "n1",
+        "n7"
+      ],
+      "note": "Directly answers the cleaning and pulling questions: leave a long stuck object, do not clean a major wound."
+    },
+    {
+      "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/NREMT_Skillset/Hemorrhage_Control",
+      "title": "NREMT Skillset/Hemorrhage Control",
+      "source": "Appropedia",
+      "section": "Direct pressure",
+      "quote": "If there are deeply embedded objects protruding from the wound, DO NOT remove them. Employ bulky dressings to stabilize the object, and apply pressure around the object.",
+      "grade": 3,
+      "needs": [
+        "n1",
+        "n2"
+      ],
+      "note": "States pressure goes around the object and bulky dressings stabilize it."
+    },
+    {
+      "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/NREMT_Skillset/Hemorrhage_Control",
+      "title": "NREMT Skillset/Hemorrhage Control",
+      "source": "Appropedia",
+      "section": "Direct pressure",
+      "quote": "Once the bandage is applied, it should not be removed in the prehospital environment unless absolutely necessary. Removal of a dressing may do further damage to the affected area and increase the bleeding. Instead consider reapplying manual pressure or adding another elastic wrap bandage.",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "Leave the dressing on and press again when bleeding breaks through."
+    },
+    {
+      "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/NREMT_Skillset/Hemorrhage_Control",
+      "title": "NREMT Skillset/Hemorrhage Control",
+      "source": "Appropedia",
+      "section": "Tourniquets",
+      "quote": "If a commercial (CAT) tourniquet is not available, use an improvised tourniquet, for which you will need 3 things: • Material - a band of some sort to wrap around the extremity • Windlass - rigid object to twist the material (hand tightening is ineffective)",
+      "grade": 3,
+      "needs": [
+        "n4"
+      ],
+      "note": "Improvised tourniquet needs a band plus a rigid windlass; hand tightening does not work. Rules out belt-only."
+    },
+    {
+      "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/NREMT_Skillset/Hemorrhage_Control",
+      "title": "NREMT Skillset/Hemorrhage Control",
+      "source": "Appropedia",
+      "section": "Tourniquets",
+      "quote": "Place the tourniquet on the limb a minimum of 2\" above the level of the bleeding (never over a joint) and fasten to itself tightly enough that 3 fingers cannot be slipped between the tourniquet and the limb.",
+      "grade": 2,
+      "needs": [
+        "n4"
+      ],
+      "note": "Placement for a commercial tourniquet; also says do not remove the gauze over the wound."
+    },
+    {
+      "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/NREMT_Skillset/Hemorrhage_Control",
+      "title": "NREMT Skillset/Hemorrhage Control",
+      "source": "Appropedia",
+      "section": "Tourniquets",
+      "quote": "There is an outdated practice of periodically loosening a tourniquet to allow circulation to enter back into the limb. This has not been shown to have clinical benefit, and is not recommended.",
+      "grade": 2,
+      "needs": [
+        "n4"
+      ],
+      "note": "Do not loosen a tourniquet to check."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (3).pdf#page=46",
+      "title": "First Aid (FM 4-25.11)",
+      "source": "Post-disaster resource library / Medical Library (PDF)",
+      "section": "Tourniquet",
+      "quote": "The tourniquet should not be used unless a pressure dressing has failed to stop the bleeding or an arm or leg has been cut off.",
+      "grade": 3,
+      "needs": [
+        "n4"
+      ],
+      "note": "Pressure first; tourniquet only if it fails. Also: do not loosen once applied."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (3).pdf#page=46",
+      "title": "First Aid (FM 4-25.11)",
+      "source": "Post-disaster resource library / Medical Library (PDF)",
+      "section": "Improvising a tourniquet",
+      "quote": "In the absence of a specially designed tourniquet, a tourniquet may be made from a strong, pliable material, such as gauze or muslin bandages, clothing, or cravats. An improvised tourniquet is used with a rigid stick-like object.",
+      "grade": 3,
+      "needs": [
+        "n4"
+      ],
+      "note": "Cloth band plus a stick; the next lines say at least 2 inches wide and never wire or shoestring."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (3).pdf#page=47",
+      "title": "First Aid (FM 4-25.11)",
+      "source": "Post-disaster resource library / Medical Library (PDF)",
+      "section": "Placing the improvised tourniquet",
+      "quote": "Place the tourniquet around the limb, between the wound and the body trunk (or between the wound and the heart). Never place it directly over a wound, a fracture, or joint.",
+      "grade": 3,
+      "needs": [
+        "n4"
+      ],
+      "note": "Thigh placement: toward the hip, not on the wound or a joint."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (3).pdf#page=43",
+      "title": "First Aid (FM 4-25.11)",
+      "source": "Post-disaster resource library / Medical Library (PDF)",
+      "section": "Pressure dressing",
+      "quote": "DO NOT tie so tightly that it has a tourniquet-like effect. If bleeding continues and all other measures have failed, or if the limb is severed, then apply a tourniquet.",
+      "grade": 1,
+      "needs": [
+        "n2",
+        "n4"
+      ],
+      "note": "Wrap firm but not like a tourniquet; tourniquet is the last resort."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=129",
+      "title": "Where There Is No Doctor",
+      "source": "Medical Library (PDF)",
+      "section": "How to control bleeding from a wound",
+      "quote": "Keep pressing for 20 minutes before looking to see if the bleeding has stopped. Keep pressing with your other hand on the wound itself. Applying pressure is hard work—do not give up!",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "Keep up firm pressure; do not keep looking."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=129",
+      "title": "Where There Is No Doctor",
+      "source": "Medical Library (PDF)",
+      "section": "How to control bleeding from a wound",
+      "quote": "Using a tourniquet to stop the bleeding usually results in total loss of the arm or leg. Only use a tourniquet if you have no other option. Never use a string or wire.",
+      "grade": 1,
+      "needs": [
+        "n4"
+      ],
+      "note": "Cautions against casual tourniquet use and thin cord. Overstates limb loss compared with current guidance, so only supporting."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/17459/what-to-do-if-someone-gets-impaled-in-the-stomach",
+      "title": "What to do if someone gets impaled in the stomach?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer (quoting a wilderness first responder manual)",
+      "quote": "Large objects found impaled in a wound should be left in place if you can get to a medical facility with relative ease. Yanking on an object can stimulate serious bleeding and damage underlying structures",
+      "grade": 3,
+      "needs": [
+        "n1"
+      ],
+      "note": "Quotes a wilderness first-responder text: leave it, and why."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/17459/what-to-do-if-someone-gets-impaled-in-the-stomach",
+      "title": "What to do if someone gets impaled in the stomach?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer (quoting a wilderness first responder manual)",
+      "quote": "The object should be stabilized with padding to prevent movement. The padding should be as high as the object to protect it from being bumped during transport and the patient should be carried out.",
+      "grade": 3,
+      "needs": [
+        "n2"
+      ],
+      "note": "Padding as high as the object so it cannot be bumped in transport."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/30459/does-sas-survival-handbook-contain-an-error-in-first-aid",
+      "title": "Does \"SAS Survival Handbook\" contain an error in First Aid?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer",
+      "quote": "If you can't remove it easily, or it will cause major bleeding if you do so, then you don't remove it until in a setting where the bleeding can be managed, usually a trauma centre/hospital.",
+      "grade": 2,
+      "needs": [
+        "n1"
+      ],
+      "note": "Explains embedded objects stay until care is available."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000039.htm",
+      "title": "Shock",
+      "source": "MedlinePlus",
+      "section": "Symptoms",
+      "quote": "Pale, cool, clammy skin - Low or no urine output - Profuse sweating, moist skin - Rapid but weak pulse - Shallow breathing",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "Shock signs; with the heavy-bleeding cause listed above them. Short but exact."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000039.htm",
+      "title": "Shock",
+      "source": "MedlinePlus",
+      "section": "DO NOT",
+      "quote": "Do not give the person anything by mouth, including anything to eat or drink.",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "Nothing to eat or drink."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (3).pdf#page=52",
+      "title": "First Aid (FM 4-25.11)",
+      "source": "Post-disaster resource library / Medical Library (PDF)",
+      "section": "Check for shock > first aid measures",
+      "quote": "Prevent chilling or overheating.  The key is to maintain body temperature. In cold weather, place a blanket or other like item over him to keep him warm and under him to prevent chilling",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "Keep her covered and warm. Lying on the back is not suited to a thigh board."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (3).pdf#page=53",
+      "title": "First Aid (FM 4-25.11)",
+      "source": "Post-disaster resource library / Medical Library (PDF)",
+      "section": "Check for shock > food and drink",
+      "quote": "When providing first aid for shock, DO NOT give the casualty any food or drink.",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "Nothing to eat or drink; also: calm and reassure, seek medical aid."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2020-08/ready-2-help_companion-book.pdf#page=5",
+      "title": "Ready 2 Help companion book",
+      "source": "Ready.gov (PDF)",
+      "section": "Staying safe",
+      "quote": "To stay safe, stay away from the power line. Do not go near it or near anything that is touching it.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "Stay away from a downed line and anything touching it (fence, gate). Written for kids. Does not say the line may be live with the power out, or give a distance."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/tornadoes",
+      "title": "Tornadoes",
+      "source": "Ready.gov",
+      "section": "After a Tornado",
+      "quote": "Stay clear of fallen power lines or broken utility lines.",
+      "grade": 1,
+      "needs": [
+        "n5",
+        "n6"
+      ],
+      "note": "One line after a tornado; no reason given."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000053.htm",
+      "title": "Electrical injury",
+      "source": "MedlinePlus",
+      "section": "DO NOT",
+      "quote": "Do not get within 20 feet (6 meters) of a person who is being electrocuted by high-voltage electrical current (such as power lines) until the power is turned off.",
+      "grade": 2,
+      "needs": [
+        "n5"
+      ],
+      "note": "A safe-distance figure for power lines (20 ft here; utilities advise more). Does not say a downed line stays dangerous when lights are out."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Gas_leak",
+      "title": "Gas leak",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Hazards",
+      "quote": "Persons detecting the odor must evacuate the area and abstain from using open flames or operating electrical equipment",
+      "grade": 3,
+      "needs": [
+        "n6"
+      ],
+      "note": "Smell gas: leave, no flames or electrical switches."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2020-03/earthquakes_what-child-care-providers-need-to-know.pdf#page=8",
+      "title": "Earthquakes: what child care providers need to know",
+      "source": "Ready.gov (PDF)",
+      "section": "After shaking",
+      "quote": "If you smell gas or hear a blowing or hissing noise, open a window and then quickly leave with the children, and shut the gas off at the outside",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Smell gas: open a window, leave quickly, shut off at the outside meter; leave if the building is damaged."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-08/ready-gov_tornado_info-sheet.pdf#page=2",
+      "title": "Tornado hazard info sheet",
+      "source": "Ready.gov (PDF)",
+      "section": "After a tornado",
+      "quote": "Do not enter damaged buildings until you are told that they are safe.",
+      "grade": 2,
+      "needs": [
+        "n6"
+      ],
+      "note": "Stay out of damaged buildings until told they are safe."
+    }
+  ],
+  "gaps": [
+    {
+      "need": "n5",
+      "note": "Nothing in the library says a downed line can be live even when the power is out, gives the 35-foot distance, or covers fences, gates or vehicles. Only 'stay clear of fallen lines' and 'stay away from anything touching it' were found; electrical-injury article gives 20 ft for a person being electrocuted."
+    },
+    {
+      "need": "n3",
+      "note": "No passage says to press hard beside the object and loosen only the outer wrap when bleeding breaks through; closest are 'do not remove the dressing' and 'reapply manual pressure'. Library shock advice mostly says lie on the back with feet raised, which does not suit a board in the back of the thigh; WTND shock page allows sips of water, so omitted."
+    },
+    {
+      "need": "n6",
+      "note": "No propane-specific advice for a damaged house found; only general gas-smell rules (leave, no switches or flames)."
+    },
+    {
+      "need": "n2",
+      "note": "Nothing about vet wrap or duct tape specifically, and nothing on moving a person with an impaled object in a vehicle (adult drives, not an open truck bed) or on a child's size. The Ship's Medicine Chest puncture-wound text (grasp and pull easy objects with tweezers, encourage bleeding) is misleading here and was left out."
+    }
+  ],
+  "searches": [
+    "text: impaled object",
+    "text: embedded object wound",
+    "text: foreign object stuck in wound leave in place",
+    "text: impalement",
+    "find: impalement",
+    "find: penetrating trauma",
+    "find: tourniquet",
+    "find: downed power line",
+    "text -in wikimed-maxi: impaled object leave in place bleeding",
+    "text -in outdoors: improvised tourniquet belt windlass stick",
+    "text -in qa: tourniquet improvised belt thigh bleeding",
+    "text -in gutenberg-r: wound foreign body left in place",
+    "text -in survival: pressure around the object embedded",
+    "rg pdf-text: impaled|embedded object|impalement",
+    "rg pdf-text: sticking out|stuck in|protrud",
+    "rg pdf-text: tourniquet (file list)",
+    "rg pdf-text: downed|fallen power|live wire|power line",
+    "rg pdf-text: 35 feet",
+    "rg pdf-text: smell gas|gas leak|propane (ready.gov)",
+    "text -in ready-gov: downed power lines",
+    "text -in ready-gov: fallen power line car",
+    "text -in ready-gov: power line down live",
+    "text -in practical: downed power line",
+    "text -in qa: downed power line",
+    "text -in qa: live wire fell on ground step voltage",
+    "text -in qa: electrical wire fallen touching fence",
+    "find: step potential",
+    "find: electrical injury",
+    "find: electric shock",
+    "text: step potential ground gradient fallen conductor",
+    "text -in medlineplus: electric shock first aid power line",
+    "text: smell gas leave house don't touch switch",
+    "text: propane smell what to do",
+    "text: natural gas leak evacuate",
+    "find: gas leak",
+    "find: propane",
+    "find: returning home after",
+    "find: power outage",
+    "find: carbon monoxide",
+    "text -in ready-gov: natural gas leak smell",
+    "text -in ready-gov: after a tornado injured",
+    "find: shock",
+    "find: shock first aid",
+    "find: puncture wound",
+    "find: wound first aid",
+    "find: hemorrhage control",
+    "text -in medlineplus: shock first aid raise legs keep warm",
+    "text -in medical: shock lay flat elevate feet keep warm",
+    "text: transport injured person in pickup truck bed",
+    "text: moving an injured person to hospital without ambulance",
+    "text: improvised stretcher injured leg",
+    "text -in survival: transport injured casualty leg",
+    "text -in outdoors: carry injured person for help leave alone",
+    "rg pdf-text: pickup|truck bed",
+    "text -in medical: hydrogen peroxide wound clean",
+    "text: should you clean a deep wound before bleeding stops",
+    "text: infection risk puncture wound tetanus",
+    "text -in qa-home: hydrogen peroxide wound",
+    "find: tetanus",
+    "text -in outdoors: pressure bandage too tight foot circulation check",
+    "ragkit docs first aid / CERT / disaster / tornado / electri",
+    "read: MedlinePlus Bleeding, Cuts and puncture wounds, Shock, Electrical injury; NREMT Hemorrhage Control; CrashSavers Tourniquet; WikiMed Emergency tourniquet, Penetrating trauma; Outdoors SE impaled and SAS handbook Qs; ATP 4-02.11 pp 65-66,163-164; FM 4-25.11 pp 39-53,59; Where There Is No Doctor pp124,129; Emergency War Surgery p99; Ready.gov tornado page and sheets; Ready 2 Help; Teen CERT workbook",
+    "top-up rg ready.gov + irp.fas.org pdf-text: feet away|35 feet|downed/fallen power line|live wire|energized|LP gas|propane (no new hits)"
+  ]
+}

@@ -3253,10 +3253,10 @@ async function care() {
   careState.updates = u; careState.health = h;
   careState.picked = new Set(u.items.map(i => i.id));
   main.innerHTML = `<h1>Care &amp; Updates</h1><p class="muted">Keep this Ark current and confirm its files are intact.</p>
-    <div id="cjobs"></div><h2>Updates</h2><div id="cupd"></div><h2>Library health</h2><div id="chealth"></div><h2>Search index</h2><div id="cindex"></div>`;
-  drawUpdates(); drawHealth(); drawCareJobs(); drawSearchIndex();
+    <div id="cjobs"></div><h2>Updates</h2><div id="cupd"></div><h2>Library health</h2><div id="chealth"></div><h2>Search index</h2><div id="cindex"></div><div id="cpassages" style="margin-top:12px"></div>`;
+  drawUpdates(); drawHealth(); drawCareJobs(); drawSearchIndex(); drawPassageIndex();
   let tick = 0;
-  startPolling(() => { drawCareJobs(); if (++tick % 3 === 0) drawSearchIndex(); }, 1000);
+  startPolling(() => { drawCareJobs(); if (++tick % 3 === 0) { drawSearchIndex(); drawPassageIndex(); } }, 1000);
 }
 async function drawSearchIndex() {
   const box = $("#cindex"); if (!box) return;
@@ -3270,6 +3270,67 @@ async function drawSearchIndex() {
   box.dataset.h = html; box.innerHTML = html;
   $("#ix-deep").onchange = e => api("/api/find/settings", { deep: e.target.checked }).then(drawSearchIndex);
   $("#ix-rebuild").onclick = async () => { await api("/api/find/rebuild", {}); toast("Rebuilding the search index"); drawSearchIndex(); };
+}
+// The passage index lets the assistant find paragraphs by meaning. It is built on this Mac for the collections chosen here.
+const passageView = { sort: "area", flip: false };
+try { Object.assign(passageView, JSON.parse(localStorage.getItem("ark.passageSort") || "{}")); } catch {}
+async function drawPassageIndex() {
+  const box = $("#cpassages"); if (!box) return;
+  const p = await api("/api/passages").catch(() => null);
+  if (!p || !$("#cpassages")) return;
+  const x = p.status, items = p.items || [];
+  let html;
+  if (!p.models) {
+    html = `<div class="card stack"><div class="row"><div><b>Passage index</b>
+      <div class="small muted">Add the Passage finder and the assistant is given the paragraphs that answer a question, found by meaning as well as by words, including inside PDF manuals and whole books.</div></div><span class="spacer"></span><a class="btn small" href="#/manage?cat=ai">Add it</a></div></div>`;
+  } else {
+    const speed = x.rate || x.speed, perPassage = 112;
+    const time = n => speed && n > 0 ? "about " + fmtDuration(n / speed) : "";
+    const v = passageView, done = i => i.ready >= i.books, todo = i => Math.max(0, i.estimate - i.passages);
+    const area = i => i.area || "";
+    // What a column sorts by. Time follows the passages still to read; status puts finished first, then chosen.
+    const key = { title: i => i.title.toLowerCase(), area: i => area(i).toLowerCase() + " " + i.title.toLowerCase(), size: i => i.size, passages: i => i.estimate || i.passages,
+      time: i => done(i) ? 0 : todo(i) || (i.estimate ? 0 : Infinity), index: i => done(i) ? i.bytes : (i.estimate || i.passages) * perPassage, status: i => (done(i) ? 3 : i.building || i.fetching ? 2 : i.selected ? 1 : 0) };
+    const text = v.sort === "title" || v.sort === "area", k = key[v.sort] || key.area;
+    const sorted = [...items].sort((x, y) => (text ? (k(x) < k(y) ? -1 : k(x) > k(y) ? 1 : 0) : k(y) - k(x)) * (v.flip ? -1 : 1) || x.title.localeCompare(y.title));
+    let left = 0, unknown = 0, chosen = 0;
+    for (const i of items) if (i.selected && !done(i)) { chosen++; left += todo(i); if (!i.estimate) unknown++; }
+    const head = (id, label, cls = "") => `<th class="${cls}"><button data-px-sort="${id}" ${v.sort === id ? `aria-sort="${(id === "title" || id === "area") !== v.flip ? "ascending" : "descending"}" class="on"` : ""}>${label}${v.sort === id ? `<span class="sort-dir ${(id === "title" || id === "area") !== v.flip ? "up" : ""}">${ic("chevron", "xs")}</span>` : ""}</button></th>`;
+    const rows = sorted.map(i => {
+      const d = done(i), t = todo(i);
+      const status = d ? `<span class="pill ok">Ready</span>` : i.noSpace ? `<span class="pill warn" title="This index needs about ${fmtBytes(i.needs)} free; the drive has ${fmtBytes(p.free)} to spare">Not enough space</span>` : i.fetching ? `<span class="pill">Downloading</span>` : i.building ? `<span class="pill">Reading now</span>` : i.selected ? `<span class="pill">${p.paused ? "Paused" : "Waiting its turn"}</span>` : i.passages ? `<span class="muted">Partly read</span>` : `<span class="muted">Not indexed</span>`;
+      const count = d ? i.passages.toLocaleString() : i.passages ? (i.estimate > i.passages ? `${i.passages.toLocaleString()} of about ${i.estimate.toLocaleString()}` : `${i.passages.toLocaleString()} so far`) : i.estimate ? "about " + i.estimate.toLocaleString() : `<span class="muted">measuring…</span>`;
+      return `<tr><td><label class="check"><input type="checkbox" data-px="${esc(i.id)}" ${i.selected ? "checked" : ""} aria-label="Index ${esc(i.title)}"><span><b>${esc(i.title)}</b>${i.books > 1 ? ` <span class="muted small">${i.books} archives</span>` : ""}</span></label></td>
+        <td class="muted">${esc(area(i))}</td><td class="num">${fmtBytes(i.size)}</td><td class="num">${count}</td>
+        <td class="num">${d ? `<span class="muted">—</span>` : time(t) ? `${time(t)}${i.passages ? " left" : ""}` : `<span class="muted">${i.estimate && !t ? "nearly done" : "—"}</span>`}</td>
+        <td class="num">${d ? fmtBytes(i.bytes) : i.estimate ? "about " + fmtBytes(Math.max(i.estimate, i.passages) * perPassage) : `<span class="muted">—</span>`}</td>
+        <td>${status}</td><td class="num">${!i.selected && i.passages ? `<button class="btn small" data-px-remove="${esc(i.id)}">Remove</button>` : ""}</td></tr>`;
+    }).join("");
+    const ready = items.filter(done).length;
+    const pace = speed ? `This Mac reads about ${Math.round(speed).toLocaleString()} passages a second.` : "Measuring how fast this Mac reads…";
+    const room = `${fmtBytes(p.free)} free for indexes.`;
+    const plan = !chosen ? "Tick the collections to index." : !left ? `${chosen} chosen and nearly finished.` : `${chosen} chosen and not finished: ${unknown ? "at least " : ""}about ${left.toLocaleString()} passages to go${time(left) ? `, ${time(left)}` : ""}, ${fmtBytes(left * perPassage)}.`;
+    html = `<div class="card stack"><div class="row"><div><b>Passage index: ${ready} of ${items.length} collections ready</b>
+      <div class="small muted">${x.passages.toLocaleString()} passages in ${fmtBytes(x.bytes)}. ${pace} ${plan} ${room}</div>
+      <div class="small muted">Ark reads each chosen collection once and remembers what every paragraph is about, so the assistant can find passages by meaning. It uses the Mac's graphics processor, pauses during downloads, and can be stopped and continued at any time. Collections not chosen are still searched by keyword.</div>
+      ${p.floating ? `<div class="notice small" style="margin-top:8px">This Ark is running from a drive it was plugged in with. Building a passage index reads every chosen collection from that drive and writes to it for hours, which is slow on most drives and wears flash drives. It is better to <a href="#/land">copy Ark to this Mac</a> first and build the index there.</div>` : ""}
+      ${x.error ? `<div class="small" style="color:var(--danger)">${esc(x.error)}</div>` : ""}${p.documents ? "" : `<div class="small muted">This copy of Ark can't read inside PDF documents.</div>`}</div>
+      <span class="spacer"></span><button class="btn small" id="px-pause">${p.paused ? "Resume" : "Pause"}</button></div>
+      <div class="table-wide"><table class="simple usage-t"><thead><tr>${head("title", "Collection")}${head("area", "Area")}${head("size", "On drive", "num")}${head("passages", "Passages", "num")}${head("time", "Time on this Mac", "num")}${head("index", "Index size", "num")}${head("status", "Status")}<th></th></tr></thead>
+      <tbody>${rows || `<tr><td colspan="8" class="muted">Nothing in the library can be indexed yet.</td></tr>`}</tbody></table></div></div>`;
+  }
+  if (box.dataset.h === html) return;
+  box.dataset.h = html; box.innerHTML = html;
+  const set = body => api("/api/passages/settings", body).catch(e => toast(e.message)).then(() => { box.dataset.h = ""; drawPassageIndex(); });
+  if ($("#px-pause")) $("#px-pause").onclick = () => set({ paused: !p.paused });
+  box.querySelectorAll("[data-px]").forEach(el => el.onchange = () => set({ select: { [el.dataset.px]: el.checked } }));
+  box.querySelectorAll("[data-px-sort]").forEach(el => el.onclick = () => {
+    const id = el.dataset.pxSort; // a second click on a column turns its order around
+    Object.assign(passageView, { sort: id, flip: passageView.sort === id && !passageView.flip });
+    try { localStorage.setItem("ark.passageSort", JSON.stringify(passageView)); } catch {}
+    box.dataset.h = ""; drawPassageIndex();
+  });
+  box.querySelectorAll("[data-px-remove]").forEach(el => el.onclick = () => api("/api/passages/remove", { id: el.dataset.pxRemove }).then(() => { toast("Removed that passage index"); drawPassageIndex(); }).catch(e => toast(e.message)));
 }
 function drawUpdates() {
   const u = careState.updates, a = u.app, size = u.items.filter(i => careState.picked.has(i.id)).reduce((n, i) => n + i.size, 0);

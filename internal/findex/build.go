@@ -949,6 +949,28 @@ func (p *jsParser) value() (any, bool) {
 	return string(p.b[st:p.i]), p.i > st
 }
 
+// DocumentTitles returns the titles of a document library's files by their
+// path in the archive ("files/Knots (3).pdf"), or nil for other archives.
+func DocumentTitles(a *zim.Archive) map[string]string {
+	var out map[string]string
+	for _, m := range nautilusDB(a) {
+		title, _ := m["ti"].(string)
+		files, _ := m["fp"].([]any)
+		if title = strings.TrimSpace(title); title == "" {
+			continue
+		}
+		for _, f := range files {
+			if file, _ := f.(string); file != "" {
+				if out == nil {
+					out = map[string]string{}
+				}
+				out["files/"+file] = title
+			}
+		}
+	}
+	return out
+}
+
 // documents turns a document library's list into stored entries.
 func (b *builder) documents(book string) {
 	for _, m := range nautilusDB(b.a) {

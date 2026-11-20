@@ -1,0 +1,224 @@
+{
+  "id": "Y-FIX-0039",
+  "case": "benchmarks/years/FIX/Y-FIX-0039-loose-oak-chair-joints.md",
+  "title": "Make loose oak chair joints strong enough to sit on again, without clamps",
+  "opening_message": "Good afternoon. I have two oak kitchen chairs with loose legs. One of them rocked very badly last night when my grandson leaned back in it, and I am afraid it will give way under him. I have a bottle of Gorilla Glue and a bottle of Elmer's Carpenter's Wood Glue. Which one should I use, and what is the best way to get it into the gaps around the legs? I would like to do this properly. Thank you.",
+  "needs": [
+    {"id": "n1", "question": "Which is better for a loose chair leg, the foaming Gorilla Glue or yellow wood glue, and will the foam fill the gaps?", "weight": 3},
+    {"id": "n2", "question": "Can I just squirt glue into the gaps around a wobbly chair leg, or do I have to take the joint apart first?", "weight": 3},
+    {"id": "n3", "question": "How do I prepare the parts before regluing, and will new glue stick to the old crusty glue?", "weight": 3},
+    {"id": "n4", "question": "The leg or rung is still a little loose in its hole after cleaning. How do I make it fit snugly so the glue holds?", "weight": 3},
+    {"id": "n5", "question": "I have no clamps. How can I hold the chair joints tight while the glue sets, using rope and what is in the house?", "weight": 3},
+    {"id": "n6", "question": "How long must I wait after gluing before anyone sits on the chair?", "weight": 2},
+    {"id": "n7", "question": "My wood glue is old. How can I tell whether it is still good, and does the age of the Gorilla Glue bottle matter?", "weight": 1}
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/woodworking.stackexchange.com_en_all_2026-10/questions/3834/what-are-the-applications-for-polyurethane-glue",
+      "title": "What are the applications for polyurethane glue?",
+      "source": "Woodworking Q&A",
+      "section": "Answer",
+      "quote": "The fact that it foams up is misleading and can lead to the erroneous belief that you had yourself that it is a good gap-filling adhesive, but that is very much not the case because the foam has little strength.",
+      "grade": 3,
+      "needs": ["n1"],
+      "note": "Directly corrects the belief that foaming Gorilla Glue fills gaps."
+    },
+    {
+      "link": "/kiwix/content/woodworking.stackexchange.com_en_all_2026-10/questions/3834/what-are-the-applications-for-polyurethane-glue",
+      "title": "What are the applications for polyurethane glue?",
+      "source": "Woodworking Q&A",
+      "section": "Answer",
+      "quote": "Testing by various parties has shown that polyurethane glue doesn't bond more strongly than other glue types. Obviously the major comparison point is either yellow or white types of PVA.",
+      "grade": 2,
+      "needs": ["n1"],
+      "note": "Gorilla Glue is not stronger than yellow wood glue, answering the 'strongest' misconception."
+    },
+    {
+      "link": "/kiwix/content/woodworking.stackexchange.com_en_all_2026-10/questions/3834/what-are-the-applications-for-polyurethane-glue",
+      "title": "What are the applications for polyurethane glue?",
+      "source": "Woodworking Q&A",
+      "section": "Answer",
+      "quote": "because polyurethane glue is set by moisture it is notorious for going off in the bottle after the seal is broken.",
+      "grade": 2,
+      "needs": ["n1", "n7"],
+      "note": "Explains her crusted, previously opened Gorilla Glue bottle."
+    },
+    {
+      "link": "/kiwix/content/woodworking.stackexchange.com_en_all_2026-10/questions/4892/what-are-the-different-types-grades-of-wood-glue",
+      "title": "What are the different types/grades of wood glue?",
+      "source": "Woodworking Q&A",
+      "section": "Answer > Polyurethane",
+      "quote": "The foaming quality of the usual type used by woodworkers has led to the belief that it can fill gaps, and it does — with a weak foam that has little strength. Polyurethane requires good clamp pressure to ensure a good bond",
+      "grade": 3,
+      "needs": ["n1"],
+      "note": "Foam fills gaps only weakly and still needs clamp pressure."
+    },
+    {
+      "link": "/kiwix/content/woodworking.stackexchange.com_en_all_2026-10/questions/4892/what-are-the-different-types-grades-of-wood-glue",
+      "title": "What are the different types/grades of wood glue?",
+      "source": "Woodworking Q&A",
+      "section": "Answer > Important note",
+      "quote": "the weakest of them is generally capable of producing joints strong enough for use, and the least expensive PVA can make joints as strong, or stronger, than the wood around them.",
+      "grade": 1,
+      "needs": ["n1"],
+      "note": "Supports choosing the plain yellow PVA wood glue over the 'strongest' marketing."
+    },
+    {
+      "link": "/kiwix/content/woodworking.stackexchange.com_en_all_2026-10/questions/13444/what-glue-suits-restoring-this-old-french-chair",
+      "title": "What glue suits restoring this old (French?) chair?",
+      "source": "Woodworking Q&A",
+      "section": "Answer",
+      "quote": "The adhesive usually chosen for gap-filling repairs is epoxy, and it is widely used for this purpose.",
+      "grade": 1,
+      "needs": ["n1"],
+      "note": "Says neither PVA nor foaming polyurethane is appropriate for filling gaps (the same paragraph); epoxy is not available to her."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/83053/how-do-i-reinforce-an-old-mortise-and-tenon-joint",
+      "title": "How do I reinforce an old mortise and tenon joint?",
+      "source": "Home Improvement Q&A",
+      "section": "Answer",
+      "quote": "If you really want to get these back together tight, you will want to carefully remove the nails and pull the joints apart. Scrape off any roughness and take them down to bare wood but be careful not to take off any excess material that will make them more loose than they already are.",
+      "grade": 3,
+      "needs": ["n2", "n3"],
+      "note": "Open the chair joint, scrape to bare wood without removing wood that makes the fit looser."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/83053/how-do-i-reinforce-an-old-mortise-and-tenon-joint",
+      "title": "How do I reinforce an old mortise and tenon joint?",
+      "source": "Home Improvement Q&A",
+      "section": "Answer",
+      "quote": "If they wiggle a lot, you may need to insert a thin piece of wood to fill the gaps, like a slice of veneer and clamp the joint. Be sure to apply glue to all surfaces.",
+      "grade": 3,
+      "needs": ["n4"],
+      "note": "Thin solid shim for a loose joint; glue on all surfaces. Also warns that a wedge can crack the wood."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/46459/reinforce-chair-stretchers-with-screws",
+      "title": "Reinforce chair stretchers with screws?",
+      "source": "Home Improvement Q&A",
+      "section": "Answers",
+      "quote": "The problem with many stretcher repairs is that the mortise hole in the leg has been expanded by shifting and rocking of the tenon. A close fit then becomes impossible.",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Why a reopened chair joint ends up loose and why the fit matters."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/46459/reinforce-chair-stretchers-with-screws",
+      "title": "Reinforce chair stretchers with screws?",
+      "source": "Home Improvement Q&A",
+      "section": "Answers",
+      "quote": "It may be easier to insert the stretcher and then tighten the fit by driving in very thin hardwood shims alongside the stretcher tenon. The shims should also be coated with glue.",
+      "grade": 3,
+      "needs": ["n4"],
+      "note": "Glued thin hardwood shims to tighten a loose round or tenon end."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/46459/reinforce-chair-stretchers-with-screws",
+      "title": "Reinforce chair stretchers with screws?",
+      "source": "Home Improvement Q&A",
+      "section": "Answers",
+      "quote": "you also need tight joints. In general, most glues need to be squeezed to a very thin layer to obtain maximum strength.",
+      "grade": 2,
+      "needs": ["n2", "n4"],
+      "note": "Clean and tight joint, thin glue line; supports 'do not rely on thick glue to fill a loose joint'."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/192899/how-to-repair-chair-pocket-joints-with-limited-tools",
+      "title": "How to repair chair pocket joints with limited tools",
+      "source": "Home Improvement Q&A",
+      "section": "Answer",
+      "quote": "Spread the joint apart and scrape off any excess,loose glue. Spread your wood glue over all the surfaces of the joint, in any dowel rod holes and around dowels.",
+      "grade": 3,
+      "needs": ["n2", "n3"],
+      "note": "Open the joint, scrape old glue, coat all surfaces; a no-clamps, hand-tools chair repair."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/192899/how-to-repair-chair-pocket-joints-with-limited-tools",
+      "title": "How to repair chair pocket joints with limited tools",
+      "source": "Home Improvement Q&A",
+      "section": "Answer",
+      "quote": "Take your rope and wrap it around the seat frame of the chair and tie a knot leaving enough slack so you can loop the hammer or other object in the rope and twist it to tighten the rope around the frame, clamping the joint tight,like tightening a tourniquet. Let the glue dry 24 hours",
+      "grade": 3,
+      "needs": ["n5", "n6"],
+      "note": "Rope-and-stick tourniquet clamp with household items, and a 24 hour dry time."
+    },
+    {
+      "link": "/kiwix/content/woodworking.stackexchange.com_en_all_2026-10/questions/6246/gluing-joints-with-no-clamps",
+      "title": "Gluing joints with no clamps",
+      "source": "Woodworking Q&A",
+      "section": "Comments",
+      "quote": "Using twisted cord or ropes in a tourniquet manner can provide significant clamping force and even though it seems old fashioned they're still used widely in some applications, e.g. when assembling chair legs.",
+      "grade": 2,
+      "needs": ["n5"],
+      "note": "Confirms twisted-rope clamping is a standard technique for chair legs. It is a comment, not an answer."
+    },
+    {
+      "link": "/kiwix/content/woodworking.stackexchange.com_en_all_2026-10/questions/6246/gluing-joints-with-no-clamps",
+      "title": "Gluing joints with no clamps",
+      "source": "Woodworking Q&A",
+      "section": "Answers",
+      "quote": "In addition to looking so much better thin glue lines are much stronger than thicker ones using most adhesives.",
+      "grade": 2,
+      "needs": ["n4", "n5"],
+      "note": "Thin glue line is stronger, so the joint must be pulled tight."
+    },
+    {
+      "link": "/kiwix/content/woodworking.stackexchange.com_en_all_2026-10/questions/6246/gluing-joints-with-no-clamps",
+      "title": "Gluing joints with no clamps",
+      "source": "Woodworking Q&A",
+      "section": "Answers",
+      "quote": "I had an antique blanket chest, mortise and tenon construction, with loose joints. I applied hide glue and clamped the entire thing with bungee cords (I put socks under the metal hooks to prevent damage to the wood) and it worked fine.",
+      "grade": 1,
+      "needs": ["n5"],
+      "note": "Padding the strap where it touches the wood; a bungee alternative to rope."
+    },
+    {
+      "link": "/kiwix/content/woodworking.stackexchange.com_en_all_2026-10/questions/9585/how-to-address-a-failed-glue-up",
+      "title": "How to address a failed glue up?",
+      "source": "Woodworking Q&A",
+      "section": "Answers",
+      "quote": "Do I simply try to pour more glue into the cracks, clamp is again, and hope for the best? Obviously you know this would be a ghetto fix and anyway this won't work. The existing dry glue in the gap will physically hold the two surfaces apart and prevent a good glue joint from subsequently forming.",
+      "grade": 3,
+      "needs": ["n2", "n3"],
+      "note": "Why glue poured into an existing gap fails: old dried glue holds the surfaces apart."
+    },
+    {
+      "link": "/kiwix/content/woodworking.stackexchange.com_en_all_2026-10/questions/14993/glue-mistake-and-redo",
+      "title": "Glue mistake and redo",
+      "source": "Woodworking Q&A",
+      "section": "Answers",
+      "quote": "You do still need to carefully remove as much of the original glue as possible, but it's a lot easier if the glue hasn't fully dried. Removal of dried/semi-dried glue is usually a scraping job regardless of glue type",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Remove the old glue by scraping before regluing."
+    },
+    {
+      "link": "/kiwix/content/woodworking.stackexchange.com_en_all_2026-10/questions/10590/wood-glue-doesn-t-stick-to-wood-glue-could-this-conventional-wisdom-be-wrong",
+      "title": "'Wood glue doesn't stick to wood glue'. Could this conventional wisdom be wrong?",
+      "source": "Woodworking Q&A",
+      "section": "Answer",
+      "quote": "The general rule of thumb is that wood glue does not stick to cured wood glue.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Rule of thumb that the old crusty glue must come off; the thread debates it but the replies side with the rule."
+    }
+  ],
+  "gaps": [
+    {"need": "n6", "note": "Only one informal answer (24 hours) and no label data: nothing gives wood glue clamp time, minimum temperature, or says clamp time is not permission to sit, and nothing on checking the chair empty by hand."},
+    {"need": "n7", "note": "Nothing found on testing glue of unknown age with a scrap joint; the only hits are about polyurethane glue going off in an opened bottle (listed under n1)."},
+    {"need": "n4", "note": "Nothing on wrapping a slightly loose round end with glued cotton strips or thread; only glued thin wood shims/veneer. Nothing on checking ends and holes for cracks, or that a split seat means the chair stays out of use."},
+    {"need": "n5", "note": "No source says the leg-to-seat joint needs pressure along the leg toward the seat, or to try the rope clamp dry first and keep all four feet flat. The Wikipedia Spanish windlass page in the library is a one-line stub."},
+    {"need": "n2", "note": "Some hits are misleading and left out: a reply that says to force glue into an unopened joint (syringe), and replies that suggest adding screws or using Gorilla Glue to fill chair gaps. Nothing in the library on forcing tight joints apart and splitting oak beyond the passing warning about wedges."}
+  ],
+  "searches": [
+    "find: chair joint repair; regluing joints; wood glue; polyurethane glue; Spanish windlass tourniquet clamp; loose chair rung; wobbly chair fix; Wood_glue; Polyurethane_adhesive; Adhesive; Furniture; reparing failed joint under tension; dowels holes barely right size; gluing end-grain",
+    "text: loose chair joint glue; reglue chair; rope clamp glue; gorilla glue gap filling; polyurethane glue foam expands; chair rung loose",
+    "text: loose tenon too small shim glue; chair leg loose in hole wedge; dry fit before gluing; how long wait glue dry before sitting chair; twist rope tourniquet clamp stick woodworking; wood glue old dried glue remove joint; polyurethane glue gap filling foam weak; tenon loose wrap thread glue; clamp chair legs rope; glue age expired test; loose dowel joint repair chair",
+    "text -in qa: glue full cure 24 hours before stress load joint; shim thin veneer loose joint chair rung; tape cloth wrap dowel tight fit hole; scrape old glue bare wood reglue; Titebond shelf life old glue test; clamp pressure PVA thin glue line; bungee strap clamp chair",
+    "docs: chair; wood; furniture; glue; adhesive; repair",
+    "rg pdf-text: chair; carpent|woodwork|cabinet|furniture; tenon|mortise|hide glue|rung; glue|PVA|wood glue (counts); chair leg|loose joint|mortise|tenon; read Foxfire Traditional Ways (2) chair-maker section (new chair building, not used)",
+    "rg book-text: reglu|chair; glue with chair; loose (chair|joint) (only medical/veterinary hits)",
+    "read: Wikipedia Spanish windlass (stub), Adhesive; Q&A threads 192899, 6246, 83053, 46459, 3834, 4892, 857, 6173, 13444, 10590, 9585, 14993, 8162, 289643, 3735, 35802, 262804, 88467, 6516, 175079"
+  ]
+}

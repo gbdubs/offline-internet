@@ -1,0 +1,373 @@
+{
+  "id": "Y-PWR-0024",
+  "case": "benchmarks/years/PWR/Y-PWR-0024-oversized-fuses-on-old-farmhouse-wiring.md",
+  "title": "Asking for more hydro output when the real problem is 30 A fuses on old 15 A wiring",
+  "opening_message": "Hey there. So I keep the lights on for four families up our holler, we got a water wheel on the creek turning an old PTO generator head off a belt, been running near three years now and I'm pretty proud of it. Problem is when the women are doing wash on the wringer washer and somebody's got the space heater going and I kick on the air compressor in the shop, everything bogs down, lights go brown, washer slows way down. Used to blow fuses every time too till I found a bunch of 30 amp fuses out in the barn and screwed them in, so at least that quit. What I want to know is how do I get more out of that creek. Bigger wheel? Different pulley? Figure you got the numbers on this kind of thing.",
+  "needs": [
+    {"id": "n1", "question": "I put 30 amp fuses in my old fuse box so they quit blowing. Is that a problem, and what actually happens to the wires if the fuse is bigger than they can take?", "weight": 3},
+    {"id": "n2", "question": "What size fuse goes on old cloth-covered house wire when I do not know its gauge, and how do I tell 15 amp wire from 20 or 30 amp wire?", "weight": 3},
+    {"id": "n3", "question": "The wall plug the heater and washer use gets warm, the cover plate has gone brown and there is a hot plastic smell. What does that mean, and does a right-sized fuse stop it?", "weight": 3},
+    {"id": "n4", "question": "How do I safely look at or fix a receptacle or fuse box when the power comes from my own generator: what has to be shut off and how do I know it is really dead?", "weight": 3},
+    {"id": "n5", "question": "My fuses blow when a motor starts. Can I use a slow-blow fuse of the right size instead of a bigger one?", "weight": 2},
+    {"id": "n6", "question": "How many amps can one ordinary 15 amp house circuit carry, and how should I split a 1500 watt heater, a washer and a 15 amp compressor between circuits?", "weight": 2},
+    {"id": "n7", "question": "If I want more power out of the generator, can I spin it faster with a different pulley, or what happens to the output if the speed changes?", "weight": 1}
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/103135/what-danger-code-violation-is-oversized-breakers",
+      "title": "What danger/code violation is oversized breakers?",
+      "source": "Home Improvement Q&A",
+      "section": "Answers",
+      "quote": "Assuming that the wires are 10AWG (i.e. 30A), this is a major problem indeed as the wires can overheat badly from excessive current draw before the breaker ever notices something is wrong! Think of what a live toaster element inserted into your wall would do...",
+      "grade": 3,
+      "needs": ["n1"],
+      "note": "Plain statement that wire sized below the protective device overheats before it opens; same logic applies to fuses."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/103135/what-danger-code-violation-is-oversized-breakers",
+      "title": "What danger/code violation is oversized breakers?",
+      "source": "Home Improvement Q&A",
+      "section": "Answers",
+      "quote": "If they are oversized, they may not be the weakest points anymore. In case of failure they won't be the first to burn - it may be the most expensive device you own or, even worse, it may be a conductor in the wall.",
+      "grade": 2,
+      "needs": ["n1"],
+      "note": "Fuse must be the weakest link; otherwise the wire in the wall burns."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/103135/what-danger-code-violation-is-oversized-breakers",
+      "title": "What danger/code violation is oversized breakers?",
+      "source": "Home Improvement Q&A",
+      "section": "Comments",
+      "quote": "First rule of breakers and fuses: everything behind it must be able to handle the specified current. Either upgrade the wiring or downsize the breakers.",
+      "grade": 2,
+      "needs": ["n1", "n2"],
+      "note": "Short rule: match protection to wire; fix is smaller protection or bigger wire."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/317286/should-i-use-quick-or-delayed-fuses-in-my-panel",
+      "title": "Should I use quick or delayed fuses in my panel?",
+      "source": "Home Improvement Q&A",
+      "section": "Answers",
+      "quote": "If you put a 30A fuse on a 15A or 20A circuit, or even a 20A fuse on a 15A circuit, you risk overloading the wires and causing a fire in an overload that falls short of a true short-circuit.",
+      "grade": 3,
+      "needs": ["n1", "n2"],
+      "note": "Exactly the 30 A fuse on a 15 A circuit situation in an old Edison-base fuse panel."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/317286/should-i-use-quick-or-delayed-fuses-in-my-panel",
+      "title": "Should I use quick or delayed fuses in my panel?",
+      "source": "Home Improvement Q&A",
+      "section": "Answers",
+      "quote": "Unfortunately, when it comes to determining 15A vs. 20A you often can't tell without checking the wire size (14 AWG or 12 AWG for 15A, 12 AWG for 20A, 10 AWG for 30A), because receptacles on 15A and 20A circuits are usually 15A receptacles",
+      "grade": 3,
+      "needs": ["n2"],
+      "note": "Wire size, not the receptacle, decides fuse size; gives gauge to fuse table. Also says a single hardwired device on 15 A is safe without checking."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/317286/should-i-use-quick-or-delayed-fuses-in-my-panel",
+      "title": "Should I use quick or delayed fuses in my panel?",
+      "source": "Home Improvement Q&A",
+      "section": "Answers",
+      "quote": "The amount of amps the fuses are rated at is much more important, since it protects the wires in the walls from burning up. Placing a 30 amp fuse on a 15 or 20 amp circuit is always bad.",
+      "grade": 3,
+      "needs": ["n1", "n5"],
+      "note": "Time-delay fuses are for motor start-up, but rating matters more; fuse protects the wires."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/317286/should-i-use-quick-or-delayed-fuses-in-my-panel",
+      "title": "Should I use quick or delayed fuses in my panel?",
+      "source": "Home Improvement Q&A",
+      "section": "Answers",
+      "quote": "Since we anticipate issues with tripping fuses and can see 14 AWG wire, my first attempt would be time delay 15A fuses. However, if those open, you might have a need to rewire.",
+      "grade": 3,
+      "needs": ["n2", "n5"],
+      "note": "The answer the case wants: 15 A time-delay fuses on 14 AWG wire; if they still open, the load is too big or rewire."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/317286/should-i-use-quick-or-delayed-fuses-in-my-panel",
+      "title": "Should I use quick or delayed fuses in my panel?",
+      "source": "Home Improvement Q&A",
+      "section": "Answers",
+      "quote": "Dishwasher circuits mainly use 15 or 20 amp circuit, so replacing that 30 amp fuse should be first job. It always was a bad idea to use larger size fuses to prevent a fuse from blowing. Replacing a quick fuse with a time delay one of the same size, is sometimes a good idea, if dealing with a motor.",
+      "grade": 2,
+      "needs": ["n2", "n5"],
+      "note": "Take out the 30 first; same-size time-delay for motors."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/317286/should-i-use-quick-or-delayed-fuses-in-my-panel",
+      "title": "Should I use quick or delayed fuses in my panel?",
+      "source": "Home Improvement Q&A",
+      "section": "Comments",
+      "quote": "Be extremely careful when working on/around/in an old fuse box. If you have a main breaker/fuse that shuts off everything then you can do that, grab a flashlight and examine stuff in the box as much as you want. But a lot of older panels do NOT have a main shutoff for technical reasons.",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Warns that old fuse boxes may stay live; supports proving dead rather than trusting the main."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/141079/can-i-replace-two-15-amp-fuses-with-10-and-20-amp-fuses",
+      "title": "Can I replace two 15 amp fuses with 10 and 20 amp fuses?",
+      "source": "Home Improvement Q&A",
+      "section": "Answers",
+      "quote": "That 30A rating is the rating of the fuse box itself. It is saying that you could hypothetically use that fuse box with dual 30A fuses, 10AWG wire and feed an electric dryer. However in your case, the wire is almost certainly #14 AWG, which only allows 15 amps.",
+      "grade": 2,
+      "needs": ["n2"],
+      "note": "Old fuse boxes: do not assume wire is heavy because the box or fuse says 30."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/141079/can-i-replace-two-15-amp-fuses-with-10-and-20-amp-fuses",
+      "title": "Can I replace two 15 amp fuses with 10 and 20 amp fuses?",
+      "source": "Home Improvement Q&A",
+      "section": "Answers",
+      "quote": "Most kitchen appliances which use heat use 1500 watts (12.5 amps) whether large or small. It wouldn't matter if you had a brand new house with fresh 20A wiring, no kitchen circuit can support two 1500W (12.5 amp) appliances at once.",
+      "grade": 3,
+      "needs": ["n6"],
+      "note": "1500 W is 12.5 A; two such loads cannot share a kitchen circuit."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/317286/should-i-use-quick-or-delayed-fuses-in-my-panel",
+      "title": "Should I use quick or delayed fuses in my panel?",
+      "source": "Home Improvement Q&A",
+      "section": "Comments",
+      "quote": "A 15 amp circuit is usually limited to ~12 amps for stuff like heaters/long term use.",
+      "grade": 2,
+      "needs": ["n6"],
+      "note": "Practical 12 A ceiling on a 15 A circuit for heaters."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/113027/can-i-use-a-15-amp-receptacle-on-a-branch-circuit-fed-by-a-30-amp-breaker",
+      "title": "Can I use a 15 amp receptacle on a branch circuit fed by a 30 amp breaker?",
+      "source": "Home Improvement Q&A",
+      "section": "Answers",
+      "quote": "It's only a 20-amp branch circuit if all the wires are 12 AWG or larger. If there is any 14 AWG wire at all, it's a 15 amp branch circuit.",
+      "grade": 2,
+      "needs": ["n2"],
+      "note": "Unknown mixed wire must be treated as 15 A."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Knob-and-tube_wiring",
+      "title": "Knob-and-tube wiring",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Safety",
+      "quote": "First-generation wiring systems became susceptible to abuse by homeowners who would replace blown fuses with fuses rated for higher current. This overfusing of the circuits subjects wiring to higher levels of current and risks heat damage or fire.",
+      "grade": 3,
+      "needs": ["n1"],
+      "note": "Names this exact practice on old cloth-era wiring and its fire risk."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Knob-and-tube_wiring",
+      "title": "Knob-and-tube wiring",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Safety",
+      "quote": "Its cloth and rubber insulation can dry out and turn brittle. It may also be damaged by rodents and careless activities",
+      "grade": 2,
+      "needs": ["n1", "n3"],
+      "note": "Old cloth insulation is not heavy-duty; it dries and goes brittle."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Fuse_%28electrical%29",
+      "title": "Fuse (electrical)",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Domestic fuses",
+      "quote": "One form of fuse box abuse was to put a penny in the socket, which defeated overcurrent protection and resulted in a dangerous condition.",
+      "grade": 2,
+      "needs": ["n1"],
+      "note": "Overfusing and defeating protection called dangerous; explains why larger or defeated fuses are bad."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Fuse_%28electrical%29",
+      "title": "Fuse (electrical)",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "North America",
+      "quote": "In North America, fuses were used in buildings wired before 1960. These Edison base fuses would screw into a fuse socket similar to Edison-base incandescent lamps. Ratings were 5, 10, 15, 20, 25, and 30 amperes.",
+      "grade": 2,
+      "needs": ["n2"],
+      "note": "Identifies his fuse type; Type S rejection-base fuses and tamper-proof adapters stop oversized fuses (same paragraph)."
+    },
+    {
+      "link": "/files/docs/practical/Lessons In Electric Circuits - Volume I - DC.pdf#page=105",
+      "title": "Lessons In Electric Circuits - Volume I - DC",
+      "source": "Energy & electricity books (PDF)",
+      "section": "3.5 Safe practices",
+      "quote": "overcurrent devices are not intended to provide protection against electric shock. Rather, they exist solely to protect conductors from overheating due to excessive currents.",
+      "grade": 3,
+      "needs": ["n1"],
+      "note": "Fuse protects the conductor, not the appliance."
+    },
+    {
+      "link": "/files/docs/practical/Lessons In Electric Circuits - Volume I - DC.pdf#page=105",
+      "title": "Lessons In Electric Circuits - Volume I - DC",
+      "source": "Energy & electricity books (PDF)",
+      "section": "3.5 Safe practices",
+      "quote": "Check to see that your meter indicates properly on a known source of voltage. Use your meter to test the locked-out circuit for any dangerous voltage. Check your meter once more on a known source of voltage to see that it still indicates as it should.",
+      "grade": 3,
+      "needs": ["n4"],
+      "note": "Test-the-meter, test the circuit, test the meter again: the proving-dead procedure."
+    },
+    {
+      "link": "/files/docs/practical/Lessons In Electric Circuits - Volume I - DC.pdf#page=105",
+      "title": "Lessons In Electric Circuits - Volume I - DC",
+      "source": "Energy & electricity books (PDF)",
+      "section": "3.5 Safe practices",
+      "quote": "If there are multiple sources of energy to be \"locked out\" (multiple disconnects, both electrical and mechanical energy sources to be secured, etc.), the worker must use as many of his or her locks as necessary to secure power from the system before work begins.",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Every source must be secured, mechanical as well as electrical (wheel and belt)."
+    },
+    {
+      "link": "/files/docs/practical/Lessons In Electric Circuits - Volume I - DC.pdf#page=435",
+      "title": "Lessons In Electric Circuits - Volume I - DC",
+      "source": "Energy & electricity books (PDF)",
+      "section": "12.4 Fuses",
+      "quote": "The design of a slow-blow fuse is such that the fuse element has more mass (but no more ampacity) than an equivalent fast-blow fuse, meaning that it will heat up slower (but to the same ultimate temperature) for any given amount of current.",
+      "grade": 3,
+      "needs": ["n5"],
+      "note": "Slow-blow rides through motor start without raising the allowed current."
+    },
+    {
+      "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/Electrical_safety_basic_principals",
+      "title": "Electrical safety basic principals",
+      "source": "Appropedia",
+      "section": "Protection against Overcurrent > Device rating",
+      "quote": "All the cables and equipment protected by the device must have a rated current greater than that of the fuse.",
+      "grade": 2,
+      "needs": ["n1", "n2"],
+      "note": "Cable rating must exceed the fuse rating."
+    },
+    {
+      "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/Electrical_safety_basic_principals",
+      "title": "Electrical safety basic principals",
+      "source": "Appropedia",
+      "section": "Isolate the equipment from the electrical supply before starting any repairs",
+      "quote": "If equipment has more than one supply then isolate all the supplies.",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Generator plus main: all sources."
+    },
+    {
+      "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/Electrical_safety_basic_principals",
+      "title": "Electrical safety basic principals",
+      "source": "Appropedia",
+      "section": "Isolate the equipment from the electrical supply before starting any repairs",
+      "quote": "If you isolated it by removing a fuse then take the fuse with you. If you unplugged it then move the plug where you can see it so that no one else can plug it in without you knowing.",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Keeping isolation from being undone (also useful for keeping the pulled 30 A fuses out of the box)."
+    },
+    {
+      "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/Electrical_safety_basic_principals",
+      "title": "Electrical safety basic principals",
+      "source": "Appropedia",
+      "section": "Isolate the equipment from the electrical supply before starting any repairs",
+      "quote": "Test that the power is off using a test light or a voltmeter to double check that the line has no voltage on it before touching any live part.",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Test before touching."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/126817/how-should-i-repair-a-burned-outlet",
+      "title": "How should I repair a burned outlet?",
+      "source": "Home Improvement Q&A",
+      "section": "Answers",
+      "quote": "Something was drawing too much power for the wiring, but not enough to trip the breaker. This means that there was a weak link somewhere.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Burned outlet after a heater with no breaker trip: the protection did not catch it."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/126817/how-should-i-repair-a-burned-outlet",
+      "title": "How should I repair a burned outlet?",
+      "source": "Home Improvement Q&A",
+      "section": "Answers",
+      "quote": "Most likely this was caused by a bad connection somewhere. That bad connection may have been between the fixed wiring and the outlet, between the outlet and the plug or between the plug and the flexible cord, or a wirenut where wires are pigtailed.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Heat at a receptacle usually means a bad connection."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/126817/how-should-i-repair-a-burned-outlet",
+      "title": "How should I repair a burned outlet?",
+      "source": "Home Improvement Q&A",
+      "section": "Answers",
+      "quote": "Anything that is heat-damaged needs to be removed/replaced. How difficult this is depends on what exactly was heat-damaged. If there is significant heat damage to the fixed wiring then it may be necessary to relocate the outlet box or even add a second box to allow cutting back to good wire.",
+      "grade": 2,
+      "needs": ["n3", "n4"],
+      "note": "Heat-damaged wire must be cut back to good wire, not just the receptacle swapped."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/104066/should-the-outlet-that-my-space-heater-uses-be-getting-warm",
+      "title": "Should the outlet that my space heater uses be getting warm?",
+      "source": "Home Improvement Q&A",
+      "section": "Answers",
+      "quote": "If your outlet is getting hot by utilizing a source, AKA space heater, this means that the outlet and the wire supporting that outlet is to be questioned.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Hot outlet on a heater: outlet and wire suspect; continuing to use it invites fire (same answer)."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/104066/should-the-outlet-that-my-space-heater-uses-be-getting-warm",
+      "title": "Should the outlet that my space heater uses be getting warm?",
+      "source": "Home Improvement Q&A",
+      "section": "Comments",
+      "quote": "One of our service electricians recently ran into a case where most of the cloth covered Romex had basically disentigrated from heat.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Cloth-covered wire can crumble from heat; ask how old the wiring is."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/278129/should-i-be-concerned-about-these-warm-seemingly-blackened-receptacles-in-a-be",
+      "title": "Should I be concerned about these warm, seemingly blackened receptacles in a bedroom?",
+      "source": "Home Improvement Q&A",
+      "section": "Answers",
+      "quote": "because you want to be able to do post-mortem inspection of each wire end for burning, arcing or spalling damage. Can't do that if you cut.",
+      "grade": 2,
+      "needs": ["n3", "n4"],
+      "note": "What to look for at wire ends; if overheated, cut back to bright copper (next paragraph)."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/278129/should-i-be-concerned-about-these-warm-seemingly-blackened-receptacles-in-a-be",
+      "title": "Should I be concerned about these warm, seemingly blackened receptacles in a bedroom?",
+      "source": "Home Improvement Q&A",
+      "section": "Comments",
+      "quote": "Examine the discolored insulation and see if it is brittle compared to insulation not discolored.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "How to judge whether darker insulation is heat damage (cf. the darker cloth in his photo)."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Space_heater",
+      "title": "Space heater",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Safety > Fire and burns",
+      "quote": "Plugging space heaters directly into a wall outlet and not an extension cord or relocatable power tap, as they can overheat and cause fires.",
+      "grade": 2,
+      "needs": ["n6"],
+      "note": "Heater straight into the wall, never a cord or strip; list also says turn off when going to sleep."
+    },
+    {
+      "link": "/kiwix/content/energypedia_en_all_maxi_2026-06/Electrical-Mechanical_Equipment",
+      "title": "Electrical-Mechanical Equipment",
+      "source": "energypedia",
+      "section": "Control",
+      "quote": "Water turbines, like petrol or diesel engines, will vary in speed as load is applied or relieved. Although not such a great problem with machinery which uses direct shaft power, this speed variation will seriously affect frequency and voltage output from a generator.",
+      "grade": 2,
+      "needs": ["n7"],
+      "note": "Speed sets frequency and voltage; explains the brown-out under load and why speed must be held."
+    }
+  ],
+  "gaps": [
+    {"need": "n7", "note": "Nothing says a PTO generator head must stay at its rated speed or warns against overspeeding by pulley change; only the general speed-sets-frequency-and-voltage passage."},
+    {"need": "n6", "note": "No passage adds up motor nameplate amps and heater watts against a small generator's output or covers motor starting surge on a generator; the 12.5 A heater and 12 A circuit limit are covered."},
+    {"need": "n2", "note": "Nothing on telling the gauge of old cloth-covered wire without opening it or on measuring it; only that 14 AWG means 15 A and mixed or unknown wire counts as 15 A. Plug-fuse Type S classes and NEC 240.4(D) text are not in the library as such."},
+    {"need": "n3", "note": "Library has no source saying a receptacle browned plate plus hot-plastic smell must be taken out of use; the Q&A answers imply it. Knob-and-tube Q&A answers that say old wiring is fine or a fire-hazard myth were left out as misleading for this case."}
+  ],
+  "searches": [
+    "text: fuse oversized overcurrent wire; plug fuse 30 amp; time delay fuse motor starting; cloth insulated wiring knob and tube; warm receptacle outlet overheating; ampacity wire gauge 14 AWG 15 amp",
+    "text -in qa-home: 80% rule continuous load 15 amp; test dead before touching meter verify known live source; turn off main breaker still live; heater extension cord power strip fire; old cloth wire insulation brittle; penny in fuse socket; Type S fuse adapter; identify wire gauge existing wiring; knob and tube fuse size overfused; old fuse panel replace 30 amp with 15; fuse protects the wire not the appliance; tape measure wire gauge old cloth; receptacle hot discolored stop using; breaker does not trip warm outlet loose connection",
+    "text: overfusing fuse replaced larger; generator overspeed frequency hertz; water wheel generator pulley rpm; heater plus washer same circuit overload; synchronous generator frequency speed governor; micro hydro dump load governor; induction motor starting current inrush",
+    "find: fuse; knob-and-tube; circuit breaker; electrical safety; ampacity; microhydro; extension cord; space heater",
+    "docs: electr; wiring; fire safety; home",
+    "rg pdf-text: fuse, overfus|oversize, penny, Type S, slow.blow, time.delay fuse, knob.and.tube, cloth.cover, overspeed; rg book-text (Gutenberg): fuse, overload wire circuit, knob and tube (nothing relevant)",
+    "grep: Fuse_(electrical), Knob-and-tube_wiring, Space_heater, Extension_cord, Ampacity, Electrical-Mechanical_Equipment, Control_Equipment_-_Hydropower, Microhydro, Electrical_Safety_and_Design",
+    "read: DIY SE 103135, 104066, 197823, 278129, 126817, 317286, 141079, 227026, 113027, 235425, 184862, 274002, 164964, 20; Appropedia Electrical_safety_basic_principals; PV and NEC PDF (overcurrent, time-delay fuses); Lessons in Electric Circuits Vol I safe practices, ampacity, fuses"
+  ]
+}

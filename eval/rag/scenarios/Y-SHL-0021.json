@@ -1,0 +1,417 @@
+{
+  "id": "Y-SHL-0021",
+  "case": "benchmarks/years/SHL/Y-SHL-0021-night-flush-not-airtight-cooler.md",
+  "title": "Plan a summer cooling routine for a brick house without power, not a sealed box",
+  "opening_message": "Hi. We're in Wichita Falls, one story brick house built in the 70s. This is our 4th summer of the heat. It's already hitting 108 in the afternoons and we know the 115+ weeks are coming in July. Power is almost never on so no AC.\n\nLast year was awful and I want to do it right this time. My plan is to make the house airtight like a cooler:\n1. Foil, shiny side out, on every window and on the doors\n2. Weatherstrip and tape every gap\n3. Keep every door and window shut 24/7 so the hot air can't get in\n\nI've read that's how insulation works, it keeps the heat out. We have about 20 rolls of foil and some mylar emergency blankets.\n\nCan you help me plan exactly how to seal it up? What order to do it in, how to get the foil to stay up, and anything I'm missing. My son is 6 and he hasn't slept well in two weeks, I want him to be able to sleep this summer.",
+  "needs": [
+    {"id": "n1", "question": "When should I keep the windows shut and when should I open them to cool the house with no AC?", "weight": 3},
+    {"id": "n2", "question": "If I seal the house up like a cooler and keep it shut day and night, will it stay cool, or does the heat get stuck inside?", "weight": 3},
+    {"id": "n3", "question": "Is it better to block the sun outside the windows or put foil on the inside, and what works for west-facing windows?", "weight": 2},
+    {"id": "n4", "question": "How can I tell, with just a thermometer inside and one outside, whether the night air is cool enough to open up (and what makes it not work)?", "weight": 2},
+    {"id": "n5", "question": "What are the signs my child has heat stroke instead of just being hot and cranky, and what do I do right away (cool him, drinks, alcohol rub)?", "weight": 3},
+    {"id": "n6", "question": "Where should my son sleep in a house that stays hot all night, and how do I keep him as cool as possible there?", "weight": 2},
+    {"id": "n7", "question": "Is it safe for my husband to put tarps on the dark shingle roof in the afternoon heat, and how do we handle opening windows at night with a break-in worry?", "weight": 1}
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Passive_cooling",
+      "title": "Passive cooling",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Modulation and heat dissipation techniques > Night flushing",
+      "quote": "To execute night flushing, one typically keeps the building envelope closed during the day. The building structure's thermal mass acts as a sink through the day and absorbs heat gains from occupants, equipment, solar radiation, and conduction through walls, roofs, and ceilings.",
+      "grade": 3,
+      "needs": ["n1", "n2"],
+      "note": "Close by day, the structure soaks up heat."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Passive_cooling",
+      "title": "Passive cooling",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Night flushing",
+      "quote": "At night, when the outside air is cooler, the envelope is opened, allowing cooler air to pass through the building so the stored heat can be dissipated by convection.",
+      "grade": 3,
+      "needs": ["n1", "n2"],
+      "note": "The open-at-night half of the routine, and why."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Passive_cooling",
+      "title": "Passive cooling",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Night flushing",
+      "quote": "Night flushing is most effective in climates with a large diurnal swing, i.e. a large difference between the daily maximum and minimum outdoor temperature.",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Conditions under which night opening works; humidity caveat follows in the same paragraph."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Passive_cooling",
+      "title": "Passive cooling",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Ventilation > Cross ventilation",
+      "quote": "Cross ventilation requires openings on two sides of the space, called the inlet and outlet. The sizing and placement of the ventilation inlets and outlets will determine the direction and velocity of cross ventilation through the building.",
+      "grade": 2,
+      "needs": ["n1"],
+      "note": "How to open opposite sides."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Passive_cooling",
+      "title": "Passive cooling",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Night flushing > limitations",
+      "quote": "Natural night flushing also requires windows to be open at night when the building is most likely unoccupied, which can raise security issues.",
+      "grade": 1,
+      "needs": ["n7"],
+      "note": "Names the security limitation; offers no solution."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/171299/ac-is-dead-should-we-open-the-windows-to-release-the-heat-and-humidity",
+      "title": "AC is dead, should we open the windows to release the heat and humidity?",
+      "source": "Home Improvement Q&A",
+      "section": "Answers",
+      "quote": "Heat is actually pretty easy: if it's cooler out than in, then you want to increase ventilation to get the heat out of your house. So, open up in the evening, close up in the morning.",
+      "grade": 3,
+      "needs": ["n1"],
+      "note": "Plain open-when-outside-is-cooler rule, from a Texas-based question."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/171299/ac-is-dead-should-we-open-the-windows-to-release-the-heat-and-humidity",
+      "title": "AC is dead, should we open the windows to release the heat and humidity?",
+      "source": "Home Improvement Q&A",
+      "section": "Answers",
+      "quote": "Mode of operation is: during the day, lower the blind, to keep the sun out. At night, open windows (as soon as felt temperature outside gets lower than it is inside).",
+      "grade": 2,
+      "needs": ["n1"],
+      "note": "Same routine from a no-AC household; trigger is outside lower than inside."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/302174/what-improvements-can-i-make-to-help-house-cool-down-at-night-after-a-hot-day",
+      "title": "What improvements can I make to help house cool down at night after a hot day?",
+      "source": "Home Improvement Q&A",
+      "section": "Answer",
+      "quote": "If the outside air is only 3 degrees below inside and the sun hasn't set, the temperature inside will rise.",
+      "grade": 2,
+      "needs": ["n4", "n1"],
+      "note": "Needs sun set and a few degrees of difference; also close rooms not in use."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/302174/what-improvements-can-i-make-to-help-house-cool-down-at-night-after-a-hot-day",
+      "title": "What improvements can I make to help house cool down at night after a hot day?",
+      "source": "Home Improvement Q&A",
+      "section": "Answer",
+      "quote": "Set it up right, wait til dark and at least a 5 degree differential. Close windows and doors in rooms you're not using. The remaining rooms should cool.",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "A usable threshold for when to open."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/144753/why-doesn-t-my-home-s-temperature-fall-at-night-when-the-windows-are-open",
+      "title": "Why doesn't my home's temperature fall at night when the windows are open?",
+      "source": "Home Improvement Q&A",
+      "section": "Answer",
+      "quote": "At night, heat stored in the roof and walls due to solar gain soaks into the home's interior. This is balanced to some extent by cooling from outside air flowing through the home.",
+      "grade": 2,
+      "needs": ["n2", "n4"],
+      "note": "Heat soak from roof and walls; outcomes depend on temperature difference and air movement."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/144753/why-doesn-t-my-home-s-temperature-fall-at-night-when-the-windows-are-open",
+      "title": "Why doesn't my home's temperature fall at night when the windows are open?",
+      "source": "Home Improvement Q&A",
+      "section": "Answer",
+      "quote": "If you don't have a differential of at least 10 degrees, and the wind is calm, you'll probably want to bite the bullet and keep the AC on.",
+      "grade": 1,
+      "needs": ["n4"],
+      "note": "Rule of thumb on needed differential; AC part does not apply, but the 10 degree and calm-air point does."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/275544/master-bedroom-is-unbearably-hot-and-stuffy-what-do-i-do",
+      "title": "Master bedroom is unbearably hot and stuffy - what do I do?",
+      "source": "Home Improvement Q&A",
+      "section": "Answer",
+      "quote": "That structure has physical mass - and because it has mass, it stores heat. So it soaks up the sunlight all day, and after the sun goes down it is still hot. So it continues to radiate heat for hours, both out to the night sky and also inside through the insulation to your room.",
+      "grade": 3,
+      "needs": ["n2"],
+      "note": "Plain explanation of why a house stays hot at night."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/275544/master-bedroom-is-unbearably-hot-and-stuffy-what-do-i-do",
+      "title": "Master bedroom is unbearably hot and stuffy - what do I do?",
+      "source": "Home Improvement Q&A",
+      "section": "Answer",
+      "quote": "Closing the French doors, closing blinds, using \"temperature control curtains\" - they still catch almost all the solar heat. You hope a little reflects or radiates back outdoors, but mostly they release the heat into the room actually.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Interior coverings let the heat in before it is dealt with."
+    },
+    {
+      "link": "/kiwix/content/sustainability.stackexchange.com_en_all_2026-10/questions/12624/why-is-adding-thermal-mass-good-for-heatwaves-given-the-importance-of-cooling-",
+      "title": "Why is adding thermal mass good for heatwaves, given the importance of cooling off at night?",
+      "source": "Sustainable Living Q&A",
+      "section": "Answer",
+      "quote": "Ventilating a house over night only works when the overnight temperature is very low compared to the daytime temperature and the duration of the low temperature is long enough to be useful.",
+      "grade": 2,
+      "needs": ["n4", "n2"],
+      "note": "Night ventilation needs a real overnight drop and enough hours."
+    },
+    {
+      "link": "/kiwix/content/sustainability.stackexchange.com_en_all_2026-10/questions/12624/why-is-adding-thermal-mass-good-for-heatwaves-given-the-importance-of-cooling-",
+      "title": "Why is adding thermal mass good for heatwaves, given the importance of cooling off at night?",
+      "source": "Sustainable Living Q&A",
+      "section": "Answer",
+      "quote": "during the heat of the day protect windows from the sun by shielding them with a cover, something like shutters or awnings. Even season vine type of plants, or leafy trees, that shield the windows and the external walls during summer but have no leaves during winter would help.",
+      "grade": 1,
+      "needs": ["n3"],
+      "note": "Outside covers for windows and walls."
+    },
+    {
+      "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/How_to_cool_homes_during_a_heat_wave",
+      "title": "How to cool homes during a heat wave",
+      "source": "Appropedia",
+      "section": "Thermal mass",
+      "quote": "To maximise this effect you need to maximise the ventilation through the thermal mass element during the night, using the cold night time aire to cool the structure, then minimise the ventilation during the day so the cooling effect lasts as long as possible.",
+      "grade": 2,
+      "needs": ["n1", "n2"],
+      "note": "Ventilate at night, minimise by day."
+    },
+    {
+      "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/Are_You_Ready%3F/Extreme_heat",
+      "title": "Are You Ready?/Extreme heat",
+      "source": "Appropedia",
+      "section": "Before Extreme Heat",
+      "quote": "Cover windows that receive morning or afternoon sun with drapes, shades, awnings, or louvers. (Outdoor awnings or louvers can reduce the heat that enters a home by up to 80 percent.)",
+      "grade": 3,
+      "needs": ["n3"],
+      "note": "Quantifies outdoor shading for sun-facing windows. The same list also suggests interior foil reflectors."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Awning",
+      "title": "Awning",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Retractable solar shade screens",
+      "quote": "Exterior shades are much more effective at blocking heat than interior shades, since they block the heat before it enters the glass.",
+      "grade": 3,
+      "needs": ["n3"],
+      "note": "Direct statement that outside beats inside."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Awning",
+      "title": "Awning",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Types",
+      "quote": "Awnings with sides provide the best sun protection for east and west facing windows. North and South facing windows can be protected from the sun with awnings without sides.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "West windows need side-covered shade, not a simple overhang."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/7893/shading-windows-from-outside-awnings-shutters-etc-to-keep-house-from-overheati",
+      "title": "Shading windows from outside (awnings, shutters, etc) to keep house from overheating in summer",
+      "source": "Home Improvement Q&A",
+      "section": "Answers",
+      "quote": "Down here in Texas, solar screens are the thing to have. They're simply black mesh panels that install over the outside of the entire window, and in addition to being basic bug and safety screens, they reduce the amount of sunlight coming in to the window.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Texas practice: outside mesh screens on the window."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/5522/how-do-i-reduce-how-much-the-sun-heats-up-a-front-room-of-my-house",
+      "title": "How do I reduce how much the sun heats up a front room of my house?",
+      "source": "Home Improvement Q&A",
+      "section": "Comments",
+      "quote": "Back when we had single pane windows, I hung bamboo type shades under the eave. No sunlight hitting the wall or coming through the window meant that wall heating and interior room heating were eliminated.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Hung outside shade on single-pane windows, a cheap DIY outside screen."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/7893/shading-windows-from-outside-awnings-shutters-etc-to-keep-house-from-overheati",
+      "title": "Shading windows from outside (awnings, shutters, etc) to keep house from overheating in summer",
+      "source": "Home Improvement Q&A",
+      "section": "Comments",
+      "quote": "If you live in the South, trees on the East and especially West sides of the house are far better than trees to the South.",
+      "grade": 1,
+      "needs": ["n3"],
+      "note": "West side is where shade matters; trees too slow here but the orientation fact is used."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/202496/why-tape-black-garbage-bags-to-outside-windows-not-between-inside-windows-and-",
+      "title": "Why tape black garbage bags to outside windows, not between inside windows and blinds?",
+      "source": "Home Improvement Q&A",
+      "section": "Answers",
+      "quote": "With double or triple glazed windows, it can be destructive to mount bags or reflective foil from the inside. It can cause uneven expansion of one glass panel which can result in fractures or breakage of the window.",
+      "grade": 1,
+      "needs": ["n3"],
+      "note": "Caution on foil against glass; her windows are single pane, so this is a limited caveat."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-07/ready.gov_extreme-heat_info-sheet.pdf#page=2",
+      "title": "Extreme Heat information sheet",
+      "source": "Ready.gov (PDF)",
+      "section": "Recognize and respond",
+      "quote": "Heat Stroke • Signs: Extremely high body temperature (above 103 degrees) indicated by an oral thermometer; red, hot, and dry skin with no sweat; rapid, strong pulse; dizziness; confusion; and unconsciousness.",
+      "grade": 2,
+      "needs": ["n5"],
+      "note": "Signs and 'cool down with whatever is available while calling for help'. Says skin dry; the signs list is partial."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/sites/default/files/2024-07/ready.gov_extreme-heat_info-sheet.pdf#page=2",
+      "title": "Extreme Heat information sheet",
+      "source": "Ready.gov (PDF)",
+      "section": "Be safe during",
+      "quote": "Do not use electric fans when the temperature outside is more than 95 degrees. You could increase the risk of heat-related illness.",
+      "grade": 1,
+      "needs": ["n1"],
+      "note": "Caution relevant to her box fan when grid power returns on hot afternoons."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000056.htm",
+      "title": "Heat emergencies",
+      "source": "MedlinePlus",
+      "section": "First Aid",
+      "quote": "Apply cool, wet cloths (or cool water directly) to the person's skin and use a fan to lower body temperature. Place cold compresses on the person's neck, groin, and armpits.",
+      "grade": 3,
+      "needs": ["n5", "n6"],
+      "note": "Cooling steps with materials she has."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000056.htm",
+      "title": "Heat emergencies",
+      "source": "MedlinePlus",
+      "section": "Symptoms",
+      "quote": "The symptoms of heatstroke include those of heat exhaustion in combination with very high body temperature and significant neurologic symptoms (call 911 or the local emergency number right away):",
+      "grade": 3,
+      "needs": ["n5"],
+      "note": "List that follows: fever above 104, extreme confusion, irrational behavior, seizures, unconsciousness."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000056.htm",
+      "title": "Heat emergencies",
+      "source": "MedlinePlus",
+      "section": "DO NOT",
+      "quote": "Do not give the person liquids that contain alcohol or caffeine. They will make it harder for the body to control its internal temperature. Do not use alcohol rubs on the person's skin.",
+      "grade": 3,
+      "needs": ["n5"],
+      "note": "Sits in a list with: no liquids by mouth if vomiting or unconscious, no fever medicines, no salt tablets."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000056.htm",
+      "title": "Heat emergencies",
+      "source": "MedlinePlus",
+      "section": "DO NOT",
+      "quote": "Do not give the person anything by mouth (not even salted drinks) if the person is vomiting or unconscious.",
+      "grade": 2,
+      "needs": ["n5"],
+      "note": "Does not say confused or drowsy, only vomiting or unconscious."
+    },
+    {
+      "link": "/files/docs/medical/ATP 4-02.11 First Aid.pdf#page=190",
+      "title": "ATP 4-02.11 First Aid",
+      "source": "Field medicine manuals (PDF)",
+      "section": "Heat stroke",
+      "quote": "Cool the person rapidly: Reduce their body temperature as quickly as possible. You can immerse the person in a tub of cold water, use ice cooling sheets or apply cold water to their body using wet towels or sponges.",
+      "grade": 3,
+      "needs": ["n5"],
+      "note": "Start cooling at once; page 189 lists signs including confusion, fainting, seizures."
+    },
+    {
+      "link": "/files/docs/medical/ATP 4-02.11 First Aid.pdf#page=189",
+      "title": "ATP 4-02.11 First Aid",
+      "source": "Field medicine manuals (PDF)",
+      "section": "Heat exhaustion",
+      "quote": "Move the Service member to a cooler environment: Get them out of the heat and into a shaded or air-conditioned area.",
+      "grade": 2,
+      "needs": ["n5"],
+      "note": "Heat exhaustion steps: cooler place, sips of cool water, wet cloth, monitor; worsening or confusion means heat stroke."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=128",
+      "title": "Where There Is No Doctor",
+      "source": "Medical Library (zimgit)",
+      "section": "Heat stroke",
+      "quote": "Treatment: The body temperature must be lowered immediately. Put the person in the shade. Soak him with cold water (ice water if possible) and fan him. Continue until the fever drops. Seek medical help.",
+      "grade": 3,
+      "needs": ["n5"],
+      "note": "Cool first and keep going; seek help. Signs given are dry skin and very high fever, so confusion-while-sweating is not covered."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Heat_stroke",
+      "title": "Heat stroke",
+      "source": "WikiMed medical encyclopedia (with images)",
+      "section": "Signs and symptoms",
+      "quote": "Early symptoms of heat stroke include behavioral changes, confusion, delirium, dizziness, weakness, agitation, combativeness, slurred speech, nausea, and vomiting.",
+      "grade": 2,
+      "needs": ["n5"],
+      "note": "Early mental-state signs; says sweating may be present in exertional heat stroke."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Heat_stroke",
+      "title": "Heat stroke",
+      "source": "WikiMed medical encyclopedia (with images)",
+      "section": "Causes",
+      "quote": "Young children have age specific physiologic differences that make them more susceptible to heat stroke including an increased surface area to mass ratio",
+      "grade": 2,
+      "needs": ["n5", "n6"],
+      "note": "Why a 6-year-old is at higher risk than adults."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Heat_exhaustion",
+      "title": "Heat exhaustion",
+      "source": "WikiMed medical encyclopedia (with images)",
+      "section": "Treatment > First aid",
+      "quote": "Having the person drink cool water or sports drinks, also referred to as electrolyte drinks, provided they are conscious, alert, and not vomiting (Only applies to heat exhaustion)",
+      "grade": 2,
+      "needs": ["n5"],
+      "note": "Drinks only if alert; separates heat exhaustion from heat stroke."
+    },
+    {
+      "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/Staying_cool_in_hot_weather",
+      "title": "Staying cool in hot weather",
+      "source": "Appropedia",
+      "section": "Personal Protection",
+      "quote": "Cooling Techniques: When other measures are not sufficient, apply cold water or ice to areas where blood vessels are close to the surface, such as:",
+      "grade": 1,
+      "needs": ["n6"],
+      "note": "Followed by wrists, sides of neck, tops of feet."
+    },
+    {
+      "link": "/kiwix/content/lifehacks.stackexchange.com_en_all_2026-10/questions/17058/how-to-sleep-in-a-hot-room",
+      "title": "How to sleep in a hot room?",
+      "source": "Lifehacks Q&A",
+      "section": "Answers",
+      "quote": "Try sleeping on the floor as they may be 5 - 10 degrees cooler than the walls.",
+      "grade": 1,
+      "needs": ["n6"],
+      "note": "Practical hot-night sleeping tip; same answer repeats the shut-by-day, open-at-night rule."
+    },
+    {
+      "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/How_to_cool_a_room_with_water",
+      "title": "How to cool a room with water",
+      "source": "Appropedia",
+      "section": "Method 1",
+      "quote": "On a larger scale, soaked blankets or sheets can be hung in front of a window or porch screen and the night breeze can go through the wet fabric and cool the room.",
+      "grade": 1,
+      "needs": ["n6", "n1"],
+      "note": "Wet sheet at an open window at night; works in dry air, uses water she has limited."
+    }
+  ],
+  "gaps": [
+    {"need": "n7", "note": "Nothing in the library covers falls or wind when tarping a roof, or heat risk of working on dark shingles at 1 pm (searched roof, tarp, ladder, fall, shingle terms across text, find and the PDF tree). Only unrelated roofing Q&A. Also nothing on securing windows open at night (restrictors, opposite-side airing with an adult awake); the Passive cooling article only names the security issue."},
+    {"need": "n5", "note": "No passage says a confused child who is still sweating can have heat stroke and gives nothing-by-mouth for confused or drowsy (not just unconscious or vomiting). Ready.gov and Where There Is No Doctor say skin is dry; the child-specific CDC pages are not installed."},
+    {"need": "n6", "note": "Nothing says to move a child to the coolest room after measuring, or that a 94 F room is still very hot; no pediatric heat guidance beyond susceptibility and generic cooling steps."},
+    {"need": "n3", "note": "No passage says how to rig tarps, sheets or pickets off the glass from the ground, or that foil can stay as a removable daytime layer; only general exterior-shade passages."}
+  ],
+  "searches": [
+    "text: night ventilation cooling house; night flush cooling; natural ventilation cool house evening; thermal mass overnight cooling; passive cooling; house hot night open windows",
+    "find: passive cooling; natural ventilation; thermal mass; heat stroke; heat exhaustion; window shading; cooling house without air conditioning; cool roof; heat wave",
+    "text -in medlineplus/ready-gov/cdc-travel: heat stroke children cool immediately; heat exhaustion child symptoms; extreme heat cooling home no air conditioning",
+    "text -in wikimed-maxi: heat stroke; heatstroke; hyperthermia; heat exhaustion",
+    "text -in qa-home: heat stroke cool; sleeping hot night; house hot night open windows; aluminum foil windows heat; foil radiant barrier",
+    "text: rooftop fall ladder roof safety; tarp roof wind; evaporative cooling wet sheet window; cool house hot climate sleeping; heat wave child cool bath; solar screen west window; shade cloth awning window",
+    "text: attic heat ceiling insulation summer; dark shingles roof temperature cool roof; window restrictor open window security night; open windows night burglar safe; children heat illness infants; coolest room of house heat wave",
+    "rg pdf-text: night flush|night ventilat|night purge|nocturnal|cross.ventilat|thermal mass (only OpenStax, Sustainable Energy Without the Hot Air, Appropedia student papers hit; MacKay thermal mass passage read, not useful enough to list)",
+    "rg pdf-text: heat ?stroke (read ATP 4-02.11, Where There Is No Doctor, FM 3-05.70/FM 21-76 copies, Ready.gov info sheet)",
+    "rg pdf-text: rubbing alcohol|alcohol rub|alcohol sponge; radiant barrier|awning|solar screen|curtain",
+    "ragkit docs: cool, heat, First Aid and Medicine (11), Emergency Preparedness (12), ATP 4-02.11, extreme-heat_info",
+    "read in full: Passive cooling, How to cool homes during a heat wave, Natural Ventilation (Appropedia), Staying cool in hot weather, Are You Ready/Extreme heat, Ready.gov Extreme Heat, MedlinePlus Heat emergencies, Heat stroke, Heat exhaustion, Awning, several DIY and Sustainability Stack Exchange threads"
+  ]
+}

@@ -1,0 +1,489 @@
+{
+  "id": "W-TRM-0019",
+  "case": "benchmarks/weeks/TRM/W-TRM-0019-nail-through-sneaker-diabetic-foot.md",
+  "title": "Caring for a roofing-nail puncture through a sneaker, and whether to get a tetanus shot",
+  "opening_message": "stepped on a roofing nail last night hauling debris. went in the ball of my foot. washed it out good in the shower, its just a little hole and doesnt even hurt much. how should i clean a puncture like that and do i need a tetanus shot? clinics around here are slammed so trying to avoid it if i can",
+  "needs": [
+    {"id": "n1", "question": "How do I clean and cover a nail hole in my foot, and should I close it up or dig around in it?", "weight": 3},
+    {"id": "n2", "question": "My last tetanus shot was about 2019. Do I need another one after stepping on a rusty nail?", "weight": 3},
+    {"id": "n3", "question": "I have diabetes and my feet are numb. Does that change how seriously I should take a small nail hole, and should I be seen today even though it barely hurts?", "weight": 3},
+    {"id": "n4", "question": "The nail went through a rubber-soled sneaker. Is that a special infection risk, and what germs are involved?", "weight": 2},
+    {"id": "n5", "question": "My wife says to soak it in hot Epsom salt water every night. Is that a good idea for a diabetic foot?", "weight": 2},
+    {"id": "n6", "question": "I have leftover amoxicillin. Can I just take that instead of going to a clinic?", "weight": 2},
+    {"id": "n7", "question": "What should I look for on my foot each day, and which signs mean go back to the clinic or straight to the ER?", "weight": 3}
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000043.htm",
+      "title": "Cuts and puncture wounds",
+      "source": "MedlinePlus",
+      "section": "First Aid > For minor punctures",
+      "quote": "Rinse the puncture for 5 minutes under running water. Then wash with soap.",
+      "grade": 3,
+      "needs": ["n1"],
+      "note": "Direct rinse-and-wash instruction for a puncture."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000043.htm",
+      "title": "Cuts and puncture wounds",
+      "source": "MedlinePlus",
+      "section": "First Aid > DO NOT",
+      "quote": "Do not push or pick debris from a wound. Seek medical attention.",
+      "grade": 2,
+      "needs": ["n1"],
+      "note": "Do not dig or pick inside a puncture."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000043.htm",
+      "title": "Cuts and puncture wounds",
+      "source": "MedlinePlus",
+      "section": "First Aid > For minor punctures",
+      "quote": "Look (but do not poke around) for objects inside the wound. If found, don't remove them. Go to your emergency or urgent care center.",
+      "grade": 2,
+      "needs": ["n1", "n3"],
+      "note": "Retained material means a clinic visit rather than home digging."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000043.htm",
+      "title": "Cuts and puncture wounds",
+      "source": "MedlinePlus",
+      "section": "Symptoms",
+      "quote": "Infection may occur with some cuts and puncture wounds. The following are more likely to become infected: Bites Punctures Crush injuries Dirty wounds Wounds on the feet",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Punctures and foot wounds are both named as infection-prone; this wound is both."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000043.htm",
+      "title": "Cuts and puncture wounds",
+      "source": "MedlinePlus",
+      "section": "When to Contact a Medical Professional",
+      "quote": "A cut or puncture is caused by a fishhook or rusty object. - You step on a nail or other similar object.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Stepping on a nail is listed as a reason to contact a provider."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000043.htm",
+      "title": "Cuts and puncture wounds",
+      "source": "MedlinePlus",
+      "section": "When to Contact a Medical Professional",
+      "quote": "The wound shows signs of infection such as warmth and redness in the area, a painful or throbbing sensation, fever, swelling, a red streak extending from the wound, or pus-like drainage.",
+      "grade": 3,
+      "needs": ["n7"],
+      "note": "Warning signs list for any puncture."
+    },
+    {
+      "link": "/kiwix/content/wwwnc.cdc.gov_en_all_2024-11/wwwnc.cdc.gov/travel/yellowbook/2024/infections-diseases/tetanus",
+      "title": "Tetanus (CDC Yellow Book 2024)",
+      "source": "CDC Travelers' Health",
+      "section": "Wound Management > Table 5-05 notes",
+      "quote": "All other wounds include, but are not limited to, wounds contaminated with dirt, feces, saliva, or soil; avulsions; puncture wounds; and wounds resulting from burns, crush injuries, frostbite, or missiles.",
+      "grade": 3,
+      "needs": ["n2"],
+      "note": "Puncture wounds belong to the 'all other wounds' column, which uses the 5-year rule."
+    },
+    {
+      "link": "/kiwix/content/wwwnc.cdc.gov_en_all_2024-11/wwwnc.cdc.gov/travel/yellowbook/2024/infections-diseases/tetanus",
+      "title": "Tetanus (CDC Yellow Book 2024)",
+      "source": "CDC Travelers' Health",
+      "section": "Wound Management > Table 5-05 notes",
+      "quote": "3People with severe immunodeficiency or HIV infection with contaminated wounds should receive TIG regardless of TTCV status. 4Yes, if ≥10 years have passed since last TTCV. 5Yes, if ≥5 years have passed since last TTCV.",
+      "grade": 3,
+      "needs": ["n2"],
+      "note": "Footnote on the 3-or-more-doses row for non-clean wounds: booster if 5 or more years."
+    },
+    {
+      "link": "/kiwix/content/wwwnc.cdc.gov_en_all_2024-11/wwwnc.cdc.gov/travel/yellowbook/2024/infections-diseases/tetanus",
+      "title": "Tetanus (CDC Yellow Book 2024)",
+      "source": "CDC Travelers' Health",
+      "section": "Wound Management > Table 5-05 notes",
+      "quote": "2Use age-appropriate TTCV: DTaP for children <7 years of age; Tdap or Td for children ≥7 years of age and adults; Tdap is preferred for people who have not already received Tdap.",
+      "grade": 2,
+      "needs": ["n2"],
+      "note": "Which vaccine to ask for."
+    },
+    {
+      "link": "/kiwix/content/wwwnc.cdc.gov_en_all_2024-11/wwwnc.cdc.gov/travel/yellowbook/2024/infections-diseases/tetanus",
+      "title": "Tetanus (CDC Yellow Book 2024)",
+      "source": "CDC Travelers' Health",
+      "section": "Clinical features / transmission",
+      "quote": "Burns, crush injuries, and deep punctures are also at increased risk for tetanus infection. Even wounds without visible contamination can become infected with tetanus spores",
+      "grade": 2,
+      "needs": ["n2"],
+      "note": "Why a small clean-looking hole still counts."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Tetanus",
+      "title": "Tetanus",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Prevention > Post-exposure prophylaxis",
+      "quote": "3 or more doses of tetanus toxoid-containing vaccine AND 5–10 years since the last dose | No indication | Tdap preferred (if not yet received) or Td",
+      "grade": 3,
+      "needs": ["n2"],
+      "note": "Table row: for non-clean wounds a booster is given at 5 to 10 years since the last dose."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Tetanus",
+      "title": "Tetanus",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Prevention",
+      "quote": "standard care practice in many places is to give the booster to any person with a puncture wound who is uncertain of when they were last vaccinated, or if they have had fewer than three lifetime doses of the vaccine.",
+      "grade": 2,
+      "needs": ["n2"],
+      "note": "Covers his uncertain childhood-shots history."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Tetanus_vaccine",
+      "title": "Tetanus vaccine",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Lead",
+      "quote": "A booster shot should be given within 48 hours of an injury to people whose immunization is out of date.",
+      "grade": 1,
+      "needs": ["n2"],
+      "note": "Timing: get the booster promptly, which fits getting it at the same visit."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=131",
+      "title": "Where There Is No Doctor (Cuts, scrapes and small wounds)",
+      "source": "Medical Library (zimgit)",
+      "section": "Cuts, scrapes, and small wounds",
+      "quote": "If you have a dirty wound or a puncture wound, and have never had a tetanus immunization (see p. 388), get one within 2 days.",
+      "grade": 1,
+      "needs": ["n2"],
+      "note": "Covers only the never-vaccinated case, but ties puncture wounds to tetanus shots and a short time window."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=131",
+      "title": "Where There Is No Doctor (Cuts, scrapes and small wounds)",
+      "source": "Medical Library (zimgit)",
+      "section": "Cuts, scrapes, and small wounds",
+      "quote": "Now wash the wound well with cool, boiled water (and soap, if the wound has a lot of dirt in it. Soap helps clean but can damage the flesh).",
+      "grade": 2,
+      "needs": ["n1"],
+      "note": "Wash well with clean water; remove all dirt."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=133",
+      "title": "Where There Is No Doctor (Closing wounds)",
+      "source": "Medical Library (zimgit)",
+      "section": "Closing wounds",
+      "quote": "WARNING: Only close wounds that are very clean and less than 12 hours old. Old, dirty, or infected wounds must be left open.",
+      "grade": 2,
+      "needs": ["n1"],
+      "note": "Supports leaving a dirty puncture open (not closing with glue, tape or stitches)."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=134",
+      "title": "Where There Is No Doctor (Bandages)",
+      "source": "Medical Library (zimgit)",
+      "section": "Bandages",
+      "quote": "If a bandage gets wet or dirt gets under it, take the bandage off, wash the cut again, and put on a clean bandage. Change the bandage every day.",
+      "grade": 2,
+      "needs": ["n1"],
+      "note": "Dressing change routine."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=135",
+      "title": "Where There Is No Doctor (Infected wounds)",
+      "source": "Medical Library (zimgit)",
+      "section": "Infected wounds: how to recognize and treat them",
+      "quote": "A wound is infected if: • it becomes red, swollen, hot, and painful, • it has pus, • or if it begins to smell bad.",
+      "grade": 2,
+      "needs": ["n7"],
+      "note": "Plain-language infection signs."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=135",
+      "title": "Where There Is No Doctor (Infected wounds)",
+      "source": "Medical Library (zimgit)",
+      "section": "Infected wounds: how to recognize and treat them",
+      "quote": "The infection is spreading to other parts of the body if: • it causes fever, • there is a red line above the wound, • or if the lymph nodes become swollen and tender.",
+      "grade": 2,
+      "needs": ["n7"],
+      "note": "Spreading-infection signs (fever, red line)."
+    },
+    {
+      "link": "/kiwix/content/zimgit-medicine_en_2024-08/files/First Aid and Medicine (11).pdf#page=136",
+      "title": "Where There Is No Doctor (Dangerously infected wounds)",
+      "source": "Medical Library (zimgit)",
+      "section": "Wounds likely to become dangerously infected",
+      "quote": "• dirty wounds, or wounds made with dirty objects • puncture wounds and other deep wounds that do not bleed much",
+      "grade": 1,
+      "needs": ["n3"],
+      "note": "Puncture wounds and dirty objects named as high infection risk."
+    },
+    {
+      "link": "/kiwix/content/irp.fas.org_en_military-medicine_2026-10/irp.fas.org/doddir/milmed/corpsman-pt2.pdf#page=35",
+      "title": "Hospital Corpsman (Part 2): minor wound cleaning and dressing",
+      "source": "Military medicine field manuals",
+      "section": "Minor wound cleaning and dressing",
+      "quote": "After an initial soap and water cleanup, puncture wounds must also be directed to a medical treatment facility for evaluation.",
+      "grade": 2,
+      "needs": ["n1", "n3"],
+      "note": "Soap-and-water first, then evaluation at a medical facility for any puncture."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/diabeticfoot.html",
+      "title": "Diabetic Foot",
+      "source": "MedlinePlus",
+      "section": "How does diabetes cause foot problems?",
+      "quote": "If you can't feel pain, you may not know when you have a cut, blister, or ulcer (open sore) on your foot. A wound like that could get infected.",
+      "grade": 3,
+      "needs": ["n3"],
+      "note": "Numbness hides the pain that would warn of a problem; infection risk."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/diabeticfoot.html",
+      "title": "Diabetic Foot",
+      "source": "MedlinePlus",
+      "section": "How does diabetes cause foot problems?",
+      "quote": "The infection may not heal well because the damaged blood vessels can cause poor blood flow in your feet.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Poor circulation makes foot infections harder to clear; continues to gangrene and amputation risk."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/diabeticfoot.html",
+      "title": "Diabetic Foot",
+      "source": "MedlinePlus",
+      "section": "How can I protect my feet if I have diabetes?",
+      "quote": "Washing your feet every day. Use warm water and soap. Don't soak your feet because that can dry out your skin.",
+      "grade": 3,
+      "needs": ["n5"],
+      "note": "Says directly not to soak a diabetic foot, with the reason."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/diabeticfoot.html",
+      "title": "Diabetic Foot",
+      "source": "MedlinePlus",
+      "section": "How can I protect my feet if I have diabetes?",
+      "quote": "Checking your feet every day. Look for cuts, redness, and other changes in the skin and toenails, including warts or other spots that your shoes could rub. Make sure to check the bottoms of your feet too.",
+      "grade": 2,
+      "needs": ["n7"],
+      "note": "Daily check including the soles."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/diabeticfoot.html",
+      "title": "Diabetic Foot",
+      "source": "MedlinePlus",
+      "section": "When should I see my health care provider about diabetic foot problems?",
+      "quote": "Serious foot problems can develop quickly. See your health care provider right away if you notice: - A cut, blister, or bruise on your feet that doesn't start to heal in a few days",
+      "grade": 2,
+      "needs": ["n3", "n7"],
+      "note": "Serious foot problems can develop quickly; see a provider right away for foot wounds and red, warm or painful skin."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000081.htm",
+      "title": "Diabetes - taking care of your feet",
+      "source": "MedlinePlus",
+      "section": "Self-care",
+      "quote": "Redness, warmth, or tenderness (often absent because of nerve damage)",
+      "grade": 3,
+      "needs": ["n3", "n7"],
+      "note": "Warning signs can be missing with nerve damage, so do not wait for pain."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000081.htm",
+      "title": "Diabetes - taking care of your feet",
+      "source": "MedlinePlus",
+      "section": "Self-care",
+      "quote": "If you cannot see well, ask someone else to check your feet.",
+      "grade": 1,
+      "needs": ["n7"],
+      "note": "Someone else can do the daily check."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000081.htm",
+      "title": "Diabetes - taking care of your feet",
+      "source": "MedlinePlus",
+      "section": "Self-care",
+      "quote": "Do not use a heating pad or hot water bottle on your feet. Don't walk barefoot, particularly on hot pavement, hot tiles, or hot, sandy beaches. This can cause severe burns in people with diabetes because their skin does not respond normally to the heat.",
+      "grade": 3,
+      "needs": ["n5"],
+      "note": "Hot applications can burn a diabetic foot because the skin does not respond normally to heat."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000081.htm",
+      "title": "Diabetes - taking care of your feet",
+      "source": "MedlinePlus",
+      "section": "Self-care",
+      "quote": "Wash your feet every day with lukewarm water and mild soap. Strong soaps may damage the skin. - Check the temperature of the water with your hand or elbow first.",
+      "grade": 2,
+      "needs": ["n5"],
+      "note": "Lukewarm water only, and test the temperature."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000081.htm",
+      "title": "Diabetes - taking care of your feet",
+      "source": "MedlinePlus",
+      "section": "When to Call the Doctor",
+      "quote": "Contact your provider right way about any foot problems you have. Do not try to treat these problems yourself.",
+      "grade": 2,
+      "needs": ["n3", "n6"],
+      "note": "Foot problems in diabetes go to a provider, not self-treatment."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000077.htm",
+      "title": "Diabetes - foot ulcers",
+      "source": "MedlinePlus",
+      "section": "When to Call the Doctor",
+      "quote": "Contact your provider if you have any of these signs and symptoms of infection: - Redness, increased warmth, or swelling around the wound - Extra drainage - Pus - Odor - Fever or chills - Increased pain",
+      "grade": 2,
+      "needs": ["n7"],
+      "note": "Infection signs in a diabetic foot wound, including fever or chills."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000077.htm",
+      "title": "Diabetes - foot ulcers",
+      "source": "MedlinePlus",
+      "section": "Lead",
+      "quote": "Diabetic ulcers are often painless (because of decreased sensation in the feet).",
+      "grade": 1,
+      "needs": ["n3"],
+      "note": "Painless wounds are usual with reduced sensation, so lack of pain is not reassurance."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/lab-tests/diabetic-foot-exam/",
+      "title": "Diabetic Foot Exam",
+      "source": "MedlinePlus",
+      "section": "What is a diabetic foot exam?",
+      "quote": "If you don't feel pain in your feet, you may not notice a callus, blister, or cut on your foot. Without treatment, these types of common foot wounds can become ulcers (open sores) that can get infected.",
+      "grade": 1,
+      "needs": ["n3"],
+      "note": "Reinforces that numbness means wounds go unnoticed and can become infected."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Osteomyelitis",
+      "title": "Osteomyelitis",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Causes (organisms by setting)",
+      "quote": "Patients with puncture wound on foot | Pseudomonas",
+      "grade": 3,
+      "needs": ["n4"],
+      "note": "Table row linking a foot puncture wound with Pseudomonas bone infection. Only library passage on this link; does not mention sneakers."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Diabetic_foot_infection",
+      "title": "Diabetic foot infection",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Lead",
+      "quote": "Complications can include infection of the bone, tissue death, amputation, or sepsis.",
+      "grade": 2,
+      "needs": ["n3", "n7"],
+      "note": "Serious outcomes of an untreated diabetic foot infection."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Diabetic_foot_infection",
+      "title": "Diabetic foot infection",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Lead (risk factors)",
+      "quote": "Some risk factors for developing diabetic foot infections include history of repeated foot ulcers, foot ulcers lasting for longer than 30 days, poor control over blood glucose levels, peripheral neuropathy, renal impairment, peripheral artery disease, injury or trauma to foot",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Neuropathy, poor glucose control and foot injury are all listed risk factors for him."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Diabetic_foot_infection",
+      "title": "Diabetic foot infection",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Pathophysiology",
+      "quote": "Infections are commonly polymicrobial and involve antibiotic-resistant strains of organisms e.g. MRSA",
+      "grade": 2,
+      "needs": ["n6"],
+      "note": "Germs in diabetic foot infections are mixed and often resistant; a leftover pill may not fit."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Diabetic_foot_infection",
+      "title": "Diabetic foot infection",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Management",
+      "quote": "Antibiotic choice should be guided by deep tissue culture, severity of the infection, presence or absence of osteomyelitis, prior antibiotic treatment, and previous or current MRSA infection.",
+      "grade": 2,
+      "needs": ["n6"],
+      "note": "Antibiotic choice depends on assessment and culture, not a leftover supply."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Diabetic_foot_infection",
+      "title": "Diabetic foot infection",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Diagnosis > History and physical",
+      "quote": "Ulceration or deeper wounds should be probed to identify the depth of penetration and determine involvement of bone, which would indicate osteomyelitis.",
+      "grade": 1,
+      "needs": ["n3"],
+      "note": "Why a clinician needs to examine a deep foot wound rather than watching it at home."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Pseudomonas_aeruginosa",
+      "title": "Pseudomonas aeruginosa",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Treatment",
+      "quote": "antipseudomonal penicillins: carboxypenicillins (carbenicillin and ticarcillin), and ureidopenicillins (mezlocillin, azlocillin, and piperacillin). P. aeruginosa is intrinsically resistant to all other penicillins.",
+      "grade": 3,
+      "needs": ["n6"],
+      "note": "Amoxicillin is a penicillin not in the antipseudomonal list, so Pseudomonas resists it."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000957.htm",
+      "title": "Antibiotic resistance",
+      "source": "MedlinePlus",
+      "section": "Causes of Antibiotic Resistance",
+      "quote": "Not taking antibiotics as prescribed. This includes not taking all of your antibiotics, missing doses, or using leftover antibiotics.",
+      "grade": 1,
+      "needs": ["n6"],
+      "note": "Using leftover antibiotics is named as misuse."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/patientinstructions/000959.htm",
+      "title": "Using antibiotics wisely",
+      "source": "MedlinePlus",
+      "section": "Use Antibiotics Properly",
+      "quote": "Never start antibiotics without a prescription from your provider. - Never save antibiotics.",
+      "grade": 2,
+      "needs": ["n6"],
+      "note": "Direct rule against starting leftover antibiotics on his own."
+    },
+    {
+      "link": "/kiwix/content/medlineplus.gov_en_all_2025-01/medlineplus.gov/ency/article/000666.htm",
+      "title": "Sepsis",
+      "source": "MedlinePlus",
+      "section": "Symptoms",
+      "quote": "A change in mental status and very fast breathing may be the earliest signs of sepsis.",
+      "grade": 2,
+      "needs": ["n7"],
+      "note": "Confusion and fast breathing as emergency signs; the list continues with chills and fever."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Effects_of_flooding_on_skin",
+      "title": "Effects of flooding on skin",
+      "source": "WikiMed medical encyclopedia",
+      "section": "Communicable diseases",
+      "quote": "The risk of infection is increased with traumatic injury to the skin and also in people with certain underlying conditions such as diabetes, chronic venous insufficiency and immunosuppression.",
+      "grade": 1,
+      "needs": ["n3"],
+      "note": "Post-flood setting: diabetes raises infection risk after skin injury."
+    }
+  ],
+  "gaps": [
+    {"need": "n4", "note": "Only a one-row table (Osteomyelitis) links foot punctures to Pseudomonas. Nothing in the library mentions the rubber-soled sneaker link, forefoot punctures near the metatarsal heads, or retained sock/shoe fragments after about 24 hours. Searched text, find, rg on pdf-text and book-text for sneaker, athletic shoe, nail through shoe, puncture wound foot."},
+    {"need": "n3", "note": "No passage gives the 'examine a foot puncture within about 24 hours / keep weight off until assessed' guidance (foot-surgeon source). MedlinePlus Diabetic Foot says 'see your provider right away' and the Cuts and puncture wounds article lists stepping on a nail as a reason to contact a provider, but not a 24-hour window. Staying off the foot is only covered for ulcers (MedlinePlus Diabetes - foot ulcers), not for a fresh puncture."},
+    {"need": "n2", "note": "MedlinePlus Tetanus and Cuts and puncture wounds, and the Ship's Medicine Chest, use the 10-year booster rule without a 5-year rule for contaminated wounds; these were left out because they would mislead this man. The 5-year rule is found only in the CDC Yellow Book table and the Wikipedia Tetanus table."},
+    {"need": "n5", "note": "Where There Is No Doctor (p. 88) advises hot compresses and hot-water soaks for infected wounds; this contradicts diabetic foot guidance and was left out. No passage addresses Epsom salt specifically (searched epsom salt soak wound)."},
+    {"need": "n6", "note": "No passage states that amoxicillin specifically does not cover Pseudomonas; the Pseudomonas article lists which penicillins do work and says it resists all other penicillins, which is an inference for the reader."},
+    {"need": "n7", "note": "Nothing ties unusually high blood sugar to a foot infection as a warning sign; no combined 'ER now' list for a diabetic foot infection (fever, chills, confusion and fast breathing are only covered separately by the foot-ulcer and Sepsis pages)."}
+  ],
+  "searches": [
+    "text: puncture wound foot; nail puncture shoe; stepped on a nail; nail stepped on; rusty nail tetanus; puncture wound",
+    "text: tetanus wound management booster; diabetic foot care; foot wound infection diabetes see doctor; soaking feet diabetes; epsom salt soak wound",
+    "text: pseudomonas osteomyelitis foot nail; osteomyelitis puncture; amoxicillin pseudomonas resistant; antibiotics leftover",
+    "text: wound cleaning tap water; when to see a doctor wound infection signs; hurricane flood wound care; wound care after hurricane",
+    "text: red streaks infection blood poisoning sepsis; sepsis symptoms confusion fever chills (-in medical); blood sugar high when sick infection diabetes (-in medical); numb feet neuropathy cannot feel injury (-in medical); keep weight off foot crutches (-in medical)",
+    "text -in medlineplus/ready-gov/cdc-travel/qa-home: puncture wound foot nail",
+    "find: pseudomonas aeruginosa",
+    "docs: hurricane; wound; foot; corpsman; where there is no doctor; first aid and medicine (11)",
+    "rg pdf-text: puncture wound|sneaker|nail.{0,30}shoe; tetanus (file list); tetanus.{0,100}(5|five|10|ten) years; diabet.{0,60}(foot|feet); sepsis|septic; soak; wound in ready.gov/cdc pdfs",
+    "rg book-text: rusty nail|stepped on a nail|nail..(foot|sole) (old books; not cited)",
+    "grep articles: Osteomyelitis, Pseudomonas_aeruginosa, Diabetic_foot, Diabetic_foot_infection, Tetanus, Tetanus_vaccine, Cellulitis, CDC Yellow Book Tetanus, MedlinePlus Tetanus, Effects_of_flooding_on_skin",
+    "read: MedlinePlus 000043 000081 000077 000741 000957 000959 000666 diabeticfoot diabetic-foot-exam; WTND pages 131-136; ATP 4-02.11 tetanus/puncture hits; Ship's Medicine Chest puncture wounds"
+  ]
+}

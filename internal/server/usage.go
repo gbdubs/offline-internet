@@ -35,7 +35,7 @@ func buildUsage(installed []*library.Installed, cat *catalog.Catalog, idx map[st
 	models := 0
 	for _, in := range installed {
 		have[in.ID] = in
-		if it := usageCatalogItem(in, cat); it != nil && it.Kind == catalog.KindModel {
+		if it := usageCatalogItem(in, cat); it.IsAssistant() {
 			models++
 		}
 	}
@@ -85,7 +85,7 @@ func buildUsage(installed []*library.Installed, cat *catalog.Catalog, idx map[st
 					u.Includes = append(u.Includes, title(c))
 				}
 			}
-			u.OnlyModel = it.Kind == catalog.KindModel && models == 1
+			u.OnlyModel = it.IsAssistant() && models == 1
 		}
 		for _, o := range installed {
 			if it := usageCatalogItem(o, cat); o.ID != in.ID && it != nil {

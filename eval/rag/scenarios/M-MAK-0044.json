@@ -1,0 +1,343 @@
+{
+ "id": "M-MAK-0044",
+ "case": "benchmarks/months/MAK/M-MAK-0044-deer-hide-with-hair-slip.md",
+ "title": "Deciding what can still be made from a deer hide that is slipping its hair",
+ "opening_message": "Ok embarrassing question. I got my first deer this year (yay!) and was going to make a fur blanket for my daughter out of the hide. I rolled it up in a tarp in the basement to deal with later and later turned into 12 days. Now the hair is coming out in clumps when I touch it. How do I stop the hair falling out?? Is there something I can put on it? Photo attached.",
+ "needs": [
+  {
+   "id": "n1",
+   "question": "My deer hide's hair is coming out in clumps after 12 days rolled up in a warm basement. Can I stop it, and does salt or borax set the hair?",
+   "weight": 3
+  },
+  {
+   "id": "n2",
+   "question": "Should I get this hide out of the warm basement into the cold, and will freezing keep it from rotting further until I have time?",
+   "weight": 3
+  },
+  {
+   "id": "n3",
+   "question": "How can I tell whether the skin underneath is still strong or has rotted, and what do I do with the rotten parts?",
+   "weight": 3
+  },
+  {
+   "id": "n4",
+   "question": "If the sound parts can't be a fur blanket, how do I take the hair off and turn the skin into rawhide?",
+   "weight": 3
+  },
+  {
+   "id": "n5",
+   "question": "How do I scrape the fat and meat off a hide, and what do I need for it?",
+   "weight": 2
+  },
+  {
+   "id": "n6",
+   "question": "What can I make from a dehaired deer skin (rawhide or leather) instead, for lacing, webbing or something for my daughter?",
+   "weight": 2
+  },
+  {
+   "id": "n7",
+   "question": "Do I need gloves for handling this rotting hide with a cut on my hand, and how do I get rid of the rotten scraps safely?",
+   "weight": 2
+  },
+  {
+   "id": "n8",
+   "question": "How should I keep the next hide so it doesn't spoil (salting, drying)?",
+   "weight": 1
+  }
+ ],
+ "relevant": [
+  {
+   "link": "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Traditional Ways (3).pdf#page=55",
+   "title": "Foxfire 3: Hide Tanning",
+   "source": "Post Disaster Resource Library (PDF)",
+   "section": "Removing the hair",
+   "quote": "until the hair pulled free. The thicker and larger the hide, the longer—and the more ashes and water—it took. The process could last anywhere from two days to nearly two weeks.",
+   "grade": 3,
+   "needs": [
+    "n4"
+   ],
+   "note": "Dehairing a scraped green hide in a hardwood-ash and water soak; hair is checked until it pulls free."
+  },
+  {
+   "link": "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Traditional Ways (3).pdf#page=56",
+   "title": "Foxfire 3: Hide Tanning",
+   "source": "Post Disaster Resource Library (PDF)",
+   "section": "Removing the hair",
+   "quote": "Let it stay there three or four days and nights, and when you go back, take ahold of some hair stickin' out and pull. You can tell when it's a'gonna' come.",
+   "grade": 3,
+   "needs": [
+    "n4"
+   ],
+   "note": "Ash-on-the-flesh-side method with a pull check; then scrape the hair off and work it dry."
+  },
+  {
+   "link": "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Traditional Ways (3).pdf#page=59",
+   "title": "Foxfire 3: Hide Tanning",
+   "source": "Post Disaster Resource Library (PDF)",
+   "section": "Removing the hair",
+   "quote": "Jess Rickman remembers that you could shortcut the whole ash process by simply taking the lye that came out of the ash hopper and wetting the hide down with that.",
+   "grade": 2,
+   "needs": [
+    "n4"
+   ],
+   "note": "Faster lye dehairing; warns not to leave the hide in longer than needed or it is damaged."
+  },
+  {
+   "link": "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Traditional Ways (3).pdf#page=53",
+   "title": "Foxfire 3: Hide Tanning",
+   "source": "Post Disaster Resource Library (PDF)",
+   "section": "Equipment",
+   "quote": "One also needed some sort of knife or scraper for scraping the flesh and fat off the flesh side of the hide prior to and after hairing and tanning.",
+   "grade": 2,
+   "needs": [
+    "n5"
+   ],
+   "note": "What to scrape with, plus a worked example of a fleshing tool and a log for working the hide."
+  },
+  {
+   "link": "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Traditional Ways (3).pdf#page=61",
+   "title": "Foxfire 3: Hide Tanning",
+   "source": "Post Disaster Resource Library (PDF)",
+   "section": "Banjo heads",
+   "quote": "He sizes up the deer hide and estimates that he will be able to get three good heads out of it—a good use for a hide that most hunters would simply toss away.",
+   "grade": 1,
+   "needs": [
+    "n6"
+   ],
+   "note": "A dehaired deer hide used as drum or banjo heads (stiff, dried skin); a concrete use."
+  },
+  {
+   "link": "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Traditional Ways (3).pdf#page=62",
+   "title": "Foxfire 3: Hide Tanning",
+   "source": "Post Disaster Resource Library (PDF)",
+   "section": "Removing the hair",
+   "quote": "Builder's lime was another possibility. Harry Brown, Sr., said, \"Use about a quart of lime to a gallon of water.",
+   "grade": 1,
+   "needs": [
+    "n4"
+   ],
+   "note": "Lime alternative to ash for loosening hair; checking until the hair slips."
+  },
+  {
+   "link": "/kiwix/content/gutenberg_en_lcc-s_2026-11a/Woodcraft.34773",
+   "title": "Woodcraft (snowshoe chapter)",
+   "source": "Gutenberg: Agriculture",
+   "section": "Snowshoes: filling",
+   "quote": "The green hide should be placed under running water for a week or more, until the hair can be pulled out easily. The hair should then be pulled, or scraped off",
+   "grade": 3,
+   "needs": [
+    "n4"
+   ],
+   "note": "Hair-off rawhide: soak until hair pulls out, pull or scrape it, stretch and dry in shade."
+  },
+  {
+   "link": "/kiwix/content/gutenberg_en_lcc-s_2026-11a/Woodcraft.34773",
+   "title": "Woodcraft (snowshoe chapter)",
+   "source": "Gutenberg: Agriculture",
+   "section": "Snowshoes: filling",
+   "quote": "Except that the hair is removed from the hide it undergoes no other preparation for snowshoe filling, no oiling nor tanning being permissible.",
+   "grade": 2,
+   "needs": [
+    "n6",
+    "n4"
+   ],
+   "note": "Snowshoe webbing is plain dehaired rawhide, no tanning step; a use for the sound skin."
+  },
+  {
+   "link": "/kiwix/content/gutenberg_en_lcc-s_2026-11a/Woodcraft.34773",
+   "title": "Woodcraft (snowshoe chapter)",
+   "source": "Gutenberg: Agriculture",
+   "section": "Snowshoes: care",
+   "quote": "Being strung with rawhide, this material is very susceptible to heat and moisture. If the shoes are not dried thoroughly after becoming damp or wet the stringing will rot",
+   "grade": 1,
+   "needs": [
+    "n6"
+   ],
+   "note": "Rawhide webbing keeps only if kept dry; useful caveat for the finished product."
+  },
+  {
+   "link": "/kiwix/content/gutenberg_en_lcc-s_2026-11a/Steel%20Traps.34229",
+   "title": "Steel Traps (How to Tan Skins)",
+   "source": "Gutenberg: Agriculture",
+   "section": "Miscellaneous: How to Tan Skins",
+   "quote": "Remove all flesh from a skin before putting thru the tanning process by laying it over what is called a fleshing beam and scraping with a dull knife",
+   "grade": 2,
+   "needs": [
+    "n5"
+   ],
+   "note": "Fleshing over a peeled log with a dull knife."
+  },
+  {
+   "link": "/kiwix/content/gutenberg_en_lcc-s_2026-11a/Steel%20Traps.34229",
+   "title": "Steel Traps (How to Tan Skins)",
+   "source": "Gutenberg: Agriculture",
+   "section": "Miscellaneous: How to Tan Skins",
+   "quote": "First remove the hair from the hide by putting in 5 gallons of water, 2 gallons of slacked lime, 2 quarts of wood ashes and 3 ounces of soda.",
+   "grade": 1,
+   "needs": [
+    "n4"
+   ],
+   "note": "A lime-and-ash dehairing bath; warns the mixture irritates skin, so gloves are sensible."
+  },
+  {
+   "link": "/kiwix/content/gutenberg_en_lcc-s_2026-11a/How%20to%20Make%20and%20Set%20Traps.50600",
+   "title": "How to Make and Set Traps (Dressing Skins)",
+   "source": "Gutenberg: Agriculture",
+   "section": "Dressing and Tanning Skins and Furs: Without the Wool or Hair",
+   "quote": "hung in a warm room until they begin to give a slight smell of hartshorn. The wool or fur then comes off rapidly.",
+   "grade": 2,
+   "needs": [
+    "n1",
+    "n4"
+   ],
+   "note": "Old tawing practice lets hide begin to slip on purpose to take hair off; shows slipped skin is dehaired for leather, not discarded."
+  },
+  {
+   "link": "/kiwix/content/gutenberg_en_lcc-s_2026-11a/How%20to%20Make%20and%20Set%20Traps.50600",
+   "title": "How to Make and Set Traps (Dressing Skins)",
+   "source": "Gutenberg: Agriculture",
+   "section": "Dressing and Tanning Skins and Furs",
+   "quote": "If it is simply desired to preserve skins until they are sold, it is only necessary to dry them thoroughly. If the weather should be damp and warm, salt the flesh side slightly with fine salt.",
+   "grade": 2,
+   "needs": [
+    "n8"
+   ],
+   "note": "Simple preservation of a fresh skin: dry it, salt lightly only if damp and warm."
+  },
+  {
+   "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/Back_Yard_and_Commercial_Rabbit_Production/Simplified_tanning",
+   "title": "Simplified tanning (rabbit skins)",
+   "source": "Appropedia",
+   "section": "3. Dehairing",
+   "quote": "If you desire rabbit hide without the fur, by-pass the procedure No. 2 \"Curing the Skin\" (salting) and follow the steps enumerated below",
+   "grade": 1,
+   "needs": [
+    "n4",
+    "n1"
+   ],
+   "note": "Dehairing with lime or ash for skin without fur; salting is only for keeping the fur. Small-skin recipe, so scale is off."
+  },
+  {
+   "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/Back_Yard_and_Commercial_Rabbit_Production/Simplified_tanning",
+   "title": "Simplified tanning (rabbit skins)",
+   "source": "Appropedia",
+   "section": "2. Curing the skin",
+   "quote": "Salt thoroughly the flesh side of the skins (1 k salt per pelt, Fig. 37).",
+   "grade": 1,
+   "needs": [
+    "n8"
+   ],
+   "note": "Salting amount for curing a small pelt; shows salt is the curing step for fresh skins."
+  },
+  {
+   "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/15211/if-in-a-survival-situation-how-can-one-preserve-a-hide-of-an-animal-with-a-min",
+   "title": "Preserving an animal hide in a survival situation",
+   "source": "The Great Outdoors Q&A",
+   "section": "Answer by ShemSeger",
+   "quote": "If it's below freezing, then you don't need to do much more to it apart from take it off of the animal. The Inuit in Northern Canada wear raw caribou hides, and keep them in the freezer over the summer months.",
+   "grade": 1,
+   "needs": [
+    "n2"
+   ],
+   "note": "Freezing keeps a raw hide; weak support for the cold-storage step."
+  },
+  {
+   "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/15211/if-in-a-survival-situation-how-can-one-preserve-a-hide-of-an-animal-with-a-min",
+   "title": "Preserving an animal hide in a survival situation",
+   "source": "The Great Outdoors Q&A",
+   "section": "Answer by fgysin",
+   "quote": "there is not really a need to further 'preserve' it except for drying it. This can be done using salt or, more likely in a survival situation, over a fire.",
+   "grade": 1,
+   "needs": [
+    "n8"
+   ],
+   "note": "Scrape fat and flesh, then dry, with salt or fire."
+  },
+  {
+   "link": "/files/docs/survival/ATP 3-50.21 Survival.pdf#page=190",
+   "title": "ATP 3-50.21 Survival (FM 21-76 successor)",
+   "source": "Survival manuals (PDF)",
+   "section": "Lashing material: rawhide",
+   "quote": "After skinning the animal, remove any excess fat and any pieces of meat from the skin. Dry the skin completely.",
+   "grade": 2,
+   "needs": [
+    "n5",
+    "n6"
+   ],
+   "note": "Rawhide for lashing: clear fat and meat, dry, cut a spiral strip, soak and use wet. Says hair need not be removed, which is fine for lashing but not for a skin already slipping."
+  },
+  {
+   "link": "/files/docs/survival/ATP 3-50.21 Survival.pdf#page=190",
+   "title": "ATP 3-50.21 Survival (FM 21-76 successor)",
+   "source": "Survival manuals (PDF)",
+   "section": "Lashing material: rawhide",
+   "quote": "Start from the center of the hide and make one continuous circular cut, working clockwise to the hide's outer edge. Soak the rawhide for 2 to 4 hours or until it is soft.",
+   "grade": 2,
+   "needs": [
+    "n6"
+   ],
+   "note": "How a dried skin becomes lacing: one spiral cut, soak, use wet; strong and durable when dry."
+  },
+  {
+   "link": "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Hunting Trapping (13).pdf#page=95",
+   "title": "Whitetail deer hunting guide",
+   "source": "Post Disaster Resource Library (PDF)",
+   "section": "Field dressing",
+   "quote": "Because of the possibility of contracting diseases, it is advisable to use rubber gloves when field dressing deer, especially if you have a cut on your hands.",
+   "grade": 2,
+   "needs": [
+    "n7"
+   ],
+   "note": "Gloves for handling deer, especially with a cut on the hands (about field dressing, applied by analogy to a rotting hide)."
+  },
+  {
+   "link": "/kiwix/content/zimgit-post-disaster_en_2024-05/files/Hunting Trapping (4).pdf#page=25",
+   "title": "Deer hunt basics (state guide)",
+   "source": "Post Disaster Resource Library (PDF)",
+   "section": "Recommendations for hunters",
+   "quote": "Bones, hides and waste should be double bagged in strong garbage bags and disposed of at a landfill with an approved dead animal pit, or buried.",
+   "grade": 1,
+   "needs": [
+    "n7"
+   ],
+   "note": "Disposal of hides and waste by bagging or burying; no landfill here, so burying is the usable part."
+  }
+ ],
+ "gaps": [
+  {
+   "need": "n1",
+   "note": "Nothing states that slipped hair is rot at the hair roots and cannot be reattached, or that salt or borax will not hold it. Only indirect support (old tawing deliberately slips hair off; hair-off is how rawhide is made). Not found after many searches including rg across all PDF and Gutenberg text."
+  },
+  {
+   "need": "n2",
+   "note": "No source says chilling or freezing halts decay in a hide that is already slipping; only a Q&A remark that raw hides keep when below freezing or in a freezer. Not found in any wildlife-agency guide."
+  },
+  {
+   "need": "n3",
+   "note": "No pinch-and-pull test, no description of rotten skin (tears like wet paper, green, putrid), and no mention that thin belly edges rot first. Searched rot, putrid, tainted, decay, hair slip stems across all PDFs and books."
+  },
+  {
+   "need": "n6",
+   "note": "Nothing on soft buckskin from a slipped hide, and no Richards or Missouri Dept of Conservation guide in the library; Wikipedia Buckskin and Tanning articles are generic and left out."
+  },
+  {
+   "need": "n7",
+   "note": "Gloves with a cut is covered only by a deer field-dressing guide; nothing on handling decayed hides, handwashing afterwards, or keeping them from food and children."
+  },
+  {
+   "need": "n8",
+   "note": "Only old guidance (dry thoroughly, salt lightly if damp and warm); no modern salting rate or same-day cooling/freezing advice for a deer hide."
+  }
+ ],
+ "searches": [
+  "text: hair slip deer hide; rawhide; hide rot bacteria hair slip; deer hide care freeze; tanning hide dehair wood ash lye",
+  "find: Rawhide; Buckskin; Tanning (leather); Brain tanning; Hide (skin); Leather; Parchment; Hide glue; Fleshing; Deer hide; Tanning; Skinning",
+  "text -in outdoors/qa-home/survival/practical/appropedia/reference: deer hide hair slipping; hide tanning hair removal; salt hide preserve; rawhide make; hide rotten smell",
+  "text -in lowtech-magazine: hide tanning",
+  "text: hide pelt tainted decay hair loose slip; text -in medical: wear gloves handling dead animal carcass",
+  "docs: hide, tan, leather, survival, hunting, Traditional, whitetail",
+  "rg pdf-text: hair slip|rawhide|dehair; tanning|buckskin|deerskin|fleshing; hide near freez|chill|cool; hide near spoil|rot|putref|decay; glove near deer",
+  "rg book-text: hair slip/falls/loosens patterns; tanning deer/rawhide; hide with ashes/lye; green hide with rot/decay/taint; hide near freez/frozen",
+  "ragkit grep on Wikipedia Tanning (leather), Hide (skin), Leather production processes, Leather for rot/hair/rawhide"
+ ]
+}

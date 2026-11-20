@@ -1,0 +1,315 @@
+{
+  "id": "W-FIX-0022",
+  "case": "benchmarks/weeks/FIX/W-FIX-0022-silicone-tent-fly-patch.md",
+  "title": "Patching and sealing a torn rainfly when the shop stocks the wrong sealers",
+  "opening_message": "ok so a branch came down on our tent fly and tore an L shaped rip about 6in long. were living in the tent rn bc the house is gutted so i need it fixed like today or tomorrow, storms every afternoon. i work at my uncles canvas shop so i can sew a patch no problem. we have urethane seam sealer, some clear repair tape, and alex plus caulk. whats the best way to do the patch + seal so it actually holds",
+  "needs": [
+    {"id": "n1", "question": "How can I tell whether my tent fly is coated with silicone or with polyurethane (a label, how it feels), and does it matter for what I glue or seal it with?", "weight": 3},
+    {"id": "n2", "question": "Will my urethane seam sealer or clear repair tape stick to a silicone-coated tent fly, and what sealer does stick?", "weight": 3},
+    {"id": "n3", "question": "How do I make regular 100% silicone sealant thin enough to brush on a tent patch and its stitching, and how much mineral spirits goes in?", "weight": 3},
+    {"id": "n4", "question": "The caulk tube says 'plus silicone' on it. Is that silicone, and can I use it to seal the patch edges?", "weight": 3},
+    {"id": "n5", "question": "How should I sew a patch over an L-shaped rip in thin slippery tent fabric so it holds (overlap, corners, stitching, sealing)?", "weight": 2},
+    {"id": "n6", "question": "How long does the sealant need to dry before it can get rained on, and what can I do about leaks in the meantime?", "weight": 2},
+    {"id": "n7", "question": "If the fly turns out to be polyurethane coated instead, is urethane seam sealer the right product?", "weight": 1}
+  ],
+  "relevant": [
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/8896/what-is-the-best-way-to-re-waterproof-a-nylon-tarp",
+      "title": "What is the best way to re-waterproof a nylon tarp?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer: silicone or PU coating",
+      "quote": "Shelters made out of cuben fabric never need re-coating. All other fabrics do have a coating which will degrade over their lifespan",
+      "grade": 1,
+      "needs": ["n1"],
+      "note": "Start of the answer that says there are two coatings and you must know which one."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/8896/what-is-the-best-way-to-re-waterproof-a-nylon-tarp",
+      "title": "What is the best way to re-waterproof a nylon tarp?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer: silicone or PU coating",
+      "quote": "Tent floors usually have a PU-coating while tent flysheets usually have a silicone coating. However, a PU-coating is still used by some manufacturers on their tent flysheets. It is important to know which kind of coating has been applied to your shelter as each of these two kind of coatings need another product and solvent for re-coating.",
+      "grade": 3,
+      "needs": ["n1", "n2"],
+      "note": "Flies are usually silicone, floors PU; you must identify the coating because each needs a different product."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/8896/what-is-the-best-way-to-re-waterproof-a-nylon-tarp",
+      "title": "What is the best way to re-waterproof a nylon tarp?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer: silicone or PU coating",
+      "quote": "Some tents like for example those of MSR even have a different coating on each side of the fabric of the tent fly, a silicone coating on the outside and a PU-coating along the inside. If you’re not sure about the type of coating, try to contact the manufacturer.",
+      "grade": 2,
+      "needs": ["n1"],
+      "note": "Warns coatings can differ per side; suggests asking maker if unsure."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/8896/what-is-the-best-way-to-re-waterproof-a-nylon-tarp",
+      "title": "What is the best way to re-waterproof a nylon tarp?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer: silicone coating steps",
+      "quote": "Pour white spirits(15) and silicone(1) into a jar (weighing) the components so that there is a 15:1 ratio.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "A very dilute 15:1 recipe for re-coating a whole shelter (much thinner than for sealing patch edges)."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/8896/what-is-the-best-way-to-re-waterproof-a-nylon-tarp",
+      "title": "What is the best way to re-waterproof a nylon tarp?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Comment: user report",
+      "quote": "I diluted the silicone with odorless mineral spirits in a 1:3 ratio (by weight). For those who are curious, I used a total of 360 grams of solution -- 270 grams mineral spirits plus 90 grams GE silicone sealant",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Worked example with GE silicone sealant and odorless mineral spirits, 1:3."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/8896/what-is-the-best-way-to-re-waterproof-a-nylon-tarp",
+      "title": "What is the best way to re-waterproof a nylon tarp?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Comments: cure report and PU warning",
+      "quote": "I gave the tarp a once-over after being allowed to cure for two days, and the sealant is firmly attached.",
+      "grade": 1,
+      "needs": ["n6"],
+      "note": "Reported cure time (two days) for thinned silicone on a silnylon tarp."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/8896/what-is-the-best-way-to-re-waterproof-a-nylon-tarp",
+      "title": "What is the best way to re-waterproof a nylon tarp?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Comment: PU on silicone",
+      "quote": "PU won't stick on silicon (PU foam + acetone). I tried, you can remove the coating with the finger.",
+      "grade": 2,
+      "needs": ["n2"],
+      "note": "First-hand report that polyurethane does not bond to silicone-coated fabric."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/8896/what-is-the-best-way-to-re-waterproof-a-nylon-tarp",
+      "title": "What is the best way to re-waterproof a nylon tarp?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer: silicone coating steps",
+      "quote": "Make sure that fabric is completely dry before attempting to recoat.",
+      "grade": 1,
+      "needs": ["n6"],
+      "note": "Fabric must be dry before applying the silicone mix."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/9840/repairing-down-stuff",
+      "title": "Repairing down stuff?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer: Six Moon Designs sealant guide",
+      "quote": "silnylon use McNett's SilNet Polyester Fabric use McNett's Seam Grip or McNett's Seam Sure Cuben Fiber use McNett's SilNet or McNett's Seam Grip",
+      "grade": 3,
+      "needs": ["n2", "n7"],
+      "note": "Which sealant goes with which fabric: silnylon takes SilNet (silicone); polyester takes Seam Grip (urethane)."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/9840/repairing-down-stuff",
+      "title": "Repairing down stuff?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer: DIY seam sealant",
+      "quote": "GE Silicone II clear tub and sink caulk - The small tube will make enough to seal several tents. The large tube will make enough to seal everything you own and then some.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Names GE Silicone II as the base for homemade silnylon sealer (matches the dad's tube)."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/9840/repairing-down-stuff",
+      "title": "Repairing down stuff?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer: DIY seam sealant",
+      "quote": "Mineral Spirits - Commonly used for cleaning paint brushes. Preferably the odorless kind.",
+      "grade": 2,
+      "needs": ["n3"],
+      "note": "Thinner for the silicone: mineral spirits, odorless preferred."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/9840/repairing-down-stuff",
+      "title": "Repairing down stuff?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer: DIY seam sealant",
+      "quote": "In a glass jar, mix one part mineral spirits with one part silicone caulk (1 ounce of mineral spirits and 1 ounce of silicone should be enough). When mixture is the right consistency, it will be smooth and milky, and flow evenly when applied.",
+      "grade": 3,
+      "needs": ["n3"],
+      "note": "The 1:1 mix and the right consistency."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/9840/repairing-down-stuff",
+      "title": "Repairing down stuff?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer: repair tape and patches",
+      "quote": "To improve the lifetime of your repair cut your tape/patch into a circle or lozenge as the corners peeling up if generally what causes the repair to fail.",
+      "grade": 2,
+      "needs": ["n5"],
+      "note": "Rounded patch shape so corners do not peel."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/9840/repairing-down-stuff",
+      "title": "Repairing down stuff?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer: repair tape and patches",
+      "quote": "If you do so use a reasonably strong thread and as thin a needle as possible to minimize further damage to the fabric.",
+      "grade": 1,
+      "needs": ["n5"],
+      "note": "Strong thread, thin needle on thin nylon."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/9840/repairing-down-stuff",
+      "title": "Repairing down stuff?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer: field repairs seen",
+      "quote": "most of the repairs I've seen in the wild have either been gaffer tape or a patch of fabric stuck on with seam sealant.",
+      "grade": 1,
+      "needs": ["n5"],
+      "note": "Patch of fabric stuck on with seam sealant is the usual field repair."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/8584/which-glue-to-use-to-repair-a-tent-outer",
+      "title": "Which glue to use to repair a tent outer?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Comment on answer",
+      "quote": "Nota: SilNet is for silicon-coated fabrics only. For PU, use seam grip.",
+      "grade": 3,
+      "needs": ["n2", "n7"],
+      "note": "States the silicone/PU split of sealers in one line."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/8584/which-glue-to-use-to-repair-a-tent-outer",
+      "title": "Which glue to use to repair a tent outer?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer",
+      "quote": "SilNet Seam Sealer is designed to seal the seams on nylon flysheets and can also be used glue to repair the same.",
+      "grade": 1,
+      "needs": ["n2"],
+      "note": "A silicone sealer can also glue a flysheet repair."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/9607/seam-tape-on-tent-fly",
+      "title": "Seam tape on tent fly",
+      "source": "The Great Outdoors Q&A",
+      "section": "Comment",
+      "quote": "Start by making sure what waterproofing is used on your tent. Since it is tape-sealed, it is probably PU, so seam grip should be fine. But it could also be silicone, in which case you need sil-net or equivalent.",
+      "grade": 3,
+      "needs": ["n1", "n2", "n7"],
+      "note": "Check the coating first; PU takes Seam Grip, silicone needs Sil-Net or equivalent."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/27450/silicone-waterproof-treatment-on-former-pu-treated-tent",
+      "title": "Silicone waterproof treatment on former PU treated tent",
+      "source": "The Great Outdoors Q&A",
+      "section": "Comment",
+      "quote": "There should be a label somewhere on the tent/bag.",
+      "grade": 1,
+      "needs": ["n1"],
+      "note": "Fabric label is on the tent or its bag (the same comment notes old tents may have lost it)."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/1580/how-often-should-i-waterproof-a-tent",
+      "title": "How often should I waterproof a tent?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Comment",
+      "quote": "Silnylon that is coated on both sides should not require treatment (except for seam sealant) for example. Fabric coated with polyurethane shouldn't leak either unless damaged or worn out",
+      "grade": 1,
+      "needs": ["n1"],
+      "note": "Silnylon is coated on both sides, which fits a fly slick on both faces."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/593/what-to-look-for-in-a-quality-tarp",
+      "title": "What to look for in a quality tarp?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer",
+      "quote": "Silicone impregnated (aka silnylon or sil-nylon) is lighter than polyurethane-coated, and is supposed to be equally waterproof",
+      "grade": 1,
+      "needs": ["n1"],
+      "note": "Says silnylon is silicone impregnated and PU coatings are always on the underside."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/3420/repairing-a-north-face-tent-rain-cover",
+      "title": "Repairing a North Face Tent rain cover",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer",
+      "quote": "just stitch some silnylon over it with a sewing machine and seam seal it. I would recommend sewing two rows as they did, one in the middle of their two, and one an equal distance to the outside of the two existing.",
+      "grade": 2,
+      "needs": ["n5"],
+      "note": "Sew a silnylon patch with two rows of stitching, then seam seal."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/3420/repairing-a-north-face-tent-rain-cover",
+      "title": "Repairing a North Face Tent rain cover",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answer",
+      "quote": "Make sure you use some fabric on the back side as well to help prevent tearing along the new seam.",
+      "grade": 1,
+      "needs": ["n5"],
+      "note": "Back the new seam with fabric on the other side."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/16569/can-i-waterproof-a-tent-just-before-it-rains",
+      "title": "Can I waterproof a tent just before it rains?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answers",
+      "quote": "Most products require 24-48 hours of dry time. Some also recommend multiple coats, with some time (i.e. 4 hours) between coats.",
+      "grade": 2,
+      "needs": ["n6"],
+      "note": "Allow 24 to 48 hours of dry time for waterproofing products."
+    },
+    {
+      "link": "/kiwix/content/outdoors.stackexchange.com_en_all_2026-10/questions/16569/can-i-waterproof-a-tent-just-before-it-rains",
+      "title": "Can I waterproof a tent just before it rains?",
+      "source": "The Great Outdoors Q&A",
+      "section": "Answers",
+      "quote": "If one were to discover a leaking section of fabric during a rainstorm, a highly effective solution is to rub wax (candle, ski wax, paraffin, etc.) on the fabric. No need to heat it: rubbing cold works fine.",
+      "grade": 1,
+      "needs": ["n6"],
+      "note": "Stopgap for a leak during a storm: rub wax on the fabric."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/25214/is-it-normal-for-acrylic-caulk-to-dissolve",
+      "title": "Is it normal for acrylic caulk to dissolve?",
+      "source": "Home Improvement Q&A",
+      "section": "Answer",
+      "quote": "Acrylic caulks and paints, etc. are water-based. If you can clean them up easily with water than that's a pretty good sign that they are water-soluble.",
+      "grade": 2,
+      "needs": ["n4"],
+      "note": "Acrylic caulk is water-based and not silicone; water-soluble, so poor for a wet-weather seal."
+    },
+    {
+      "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/25214/is-it-normal-for-acrylic-caulk-to-dissolve",
+      "title": "Is it normal for acrylic caulk to dissolve?",
+      "source": "Home Improvement Q&A",
+      "section": "Answer",
+      "quote": "You should have used 100% silicone. If you can find an epoxy that is flexible, then that might also be an option.",
+      "grade": 1,
+      "needs": ["n4"],
+      "note": "For a wet joint where acrylic caulk dissolved, the fix was 100% silicone."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Caulk",
+      "title": "Caulk",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Types > Silicone",
+      "quote": "Silicone caulk or sealant is water-, mold-, and mildew-resistant. Technically, when a joint material is silicone-based, it is considered a sealant rather than caulk.",
+      "grade": 1,
+      "needs": ["n4"],
+      "note": "Distinguishes true silicone sealant from acrylic latex caulk (listed as a separate type)."
+    }
+  ],
+  "gaps": [
+    {"need": "n4", "note": "Nothing in the library says outright that 'siliconized' or 'plus silicone' acrylic latex caulk will not bond to silicone-coated tent fabric; only that acrylic caulk is water-based, not silicone, and weak in wet use."},
+    {"need": "n2", "note": "No Gear Aid / Sailrite / manufacturer data on urethane or adhesive tape failing on silnylon; only forum statements (Q&A comment, PU report). No Wikipedia Silnylon article in the library."},
+    {"need": "n6", "note": "No specific cure time for thinned silicone on a patch; only general 24-48 h advice and one 2-day report."},
+    {"need": "n1", "note": "No source gives the slick-on-both-sides or test-dab-and-peel tests for identifying the coating; only label and 'ask the manufacturer'."},
+    {"need": "n5", "note": "No sailmaker or Sailrite patching guide in the library; patch overlap size is not given anywhere (only rounded corners and stitching)."}
+  ],
+  "searches": [
+    "text: silnylon; tent seam sealing; silicone sealant mineral spirits; tent repair patch; seam sealer urethane",
+    "find: silnylon; tent",
+    "text: siliconized acrylic caulk; acrylic latex caulk silicone additive; silicone coated nylon how to tell; tent fabric coating polyurethane or silicone; Tenacious Tape silnylon; tape peel silicone fabric; dab test sealer bond fabric; silicone cure time hours; stuff sack patch silnylon; patch rounded corners peel",
+    "text: seam grip; Gear Aid; McNett; sailmaker repair tent; Sunbrella patch; awning canvas repair; waterproof tent canvas; silicone spray fabric waterproof; silicone caulk thin mineral spirits waterproof fabric",
+    "text -in qa-home: silnylon; silicone fabric tent sealant; tent fabric repair",
+    "text -in appropedia: silicone fabric waterproof; text -in survival: tent patch seal",
+    "rg whole pdf-text and book-text: silnylon, seam seal, seam grip, silnet, mineral spirits, silicone-coated, siliconi, rainfly, tent fly/repair/patch (no relevant hits)",
+    "ragkit docs: tent; canvas; repair (no relevant manual)",
+    "grep Wikipedia Caulk, Tent, Tarpaulin; read outdoors SE answers 9798, 9840, 9607, 8584, 3420, 8896, 5908, 27450, 28038, 18169, 28460, 951, 16569, 29005, 14605, 15431; diy SE 25214"
+  ]
+}

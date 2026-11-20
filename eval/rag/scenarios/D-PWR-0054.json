@@ -1,0 +1,535 @@
+{
+ "id": "D-PWR-0054",
+ "case": "benchmarks/days/PWR/D-PWR-0054-deep-cycle-vs-cranking-battery-for-fan.md",
+ "title": "Picking the battery that will run a box fan overnight, not the one with more cranking amps",
+ "opening_message": "ok im at the auto parts store in town, line is long and its cash only. they have 2 batteries left. which one has more power?? i want to run my box fan and charge 2 phones overnight with my inverter (400 watt, never used it yet). gonna recharge it at my brothers every day or two, he has a generator. pic of both labels attached. need to decide quick",
+ "needs": [
+  {
+   "id": "n1",
+   "question": "One battery says 850 cold cranking amps and the other says 600 marine cranking amps and a longer reserve time. Which has more power to run my fan, and what do those numbers mean?",
+   "weight": 3
+  },
+  {
+   "id": "n2",
+   "question": "About how many hours will a car-size battery run a box fan and two phone chargers through an inverter?",
+   "weight": 3
+  },
+  {
+   "id": "n3",
+   "question": "Can I run a car (starting) battery down every night, or should I get the deep-cycle one, and how low can I let it go?",
+   "weight": 2
+  },
+  {
+   "id": "n4",
+   "question": "Will my brother's generator charge the battery if I just plug it in, what do I need, and how long does a recharge take?",
+   "weight": 3
+  },
+  {
+   "id": "n5",
+   "question": "Is it safe to leave the battery charging in a closed laundry room, and how do I connect and disconnect the charger safely?",
+   "weight": 3
+  },
+  {
+   "id": "n6",
+   "question": "Where can my brother run his generator safely while charging the battery?",
+   "weight": 3
+  },
+  {
+   "id": "n7",
+   "question": "My inverter has only a cigarette-lighter plug that says 150 W max. How do I hook it to a loose battery and how much can it run?",
+   "weight": 2
+  }
+ ],
+ "relevant": [
+  {
+   "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Automotive_battery",
+   "title": "Automotive battery",
+   "source": "Wikipedia (top 1 million)",
+   "section": "Cranking amperages (CCA, CA, MCA, HCA)",
+   "quote": "Cold cranking amperes (CCA): the amount of current a battery can provide at 0 °F (−18 °C) for 30 seconds while maintaining a voltage of at least 7.2 volts.",
+   "grade": 3,
+   "needs": [
+    "n1"
+   ],
+   "note": "Defines CCA as a 30-second starting burst."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Automotive_battery",
+   "title": "Automotive battery",
+   "source": "Wikipedia (top 1 million)",
+   "section": "Cranking amperages (CCA, CA, MCA, HCA)",
+   "quote": "Marine cranking amperes (MCA): like CA, the amount of current a battery can provide at 32 °F (0 °C), and often found on batteries for boats",
+   "grade": 3,
+   "needs": [
+    "n1"
+   ],
+   "note": "MCA is the same 30-second start test at a warmer temperature, so MCA and CCA are not comparable and neither measures running time."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Automotive_battery",
+   "title": "Automotive battery",
+   "source": "Wikipedia (top 1 million)",
+   "section": "Battery types",
+   "quote": "Starting batteries have plates designed for increased surface area and thus high instant current capability, whereas marine (hybrid) and deep cycle types will have thicker plates",
+   "grade": 2,
+   "needs": [
+    "n1",
+    "n3"
+   ],
+   "note": "Why a starting battery and a deep-cycle one differ inside."
+  },
+  {
+   "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/44090/how-to-convert-amp-hours-to-cca",
+   "title": "How to convert Amp Hours to CCA?",
+   "source": "Motor Vehicle Mechanics (Stack Exchange)",
+   "section": "Answers",
+   "quote": "CCA is how much current the battery can supply in a short amount of time (usually 30 seconds), Amp-hours is how long the battery can output a certain current.",
+   "grade": 3,
+   "needs": [
+    "n1"
+   ],
+   "note": "Plain statement that cranking amps and capacity are different things and cannot be converted."
+  },
+  {
+   "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/50084/how-are-cold-cranking-amps-calculated",
+   "title": "how are cold cranking amps calculated?",
+   "source": "Motor Vehicle Mechanics (Stack Exchange)",
+   "section": "Answers",
+   "quote": "A deep cycle battery, rated in AH, usually cannot deliver the burst of energy needed for starting an engine.",
+   "grade": 2,
+   "needs": [
+    "n1"
+   ],
+   "note": "Starting versus deep-cycle: different jobs, different ratings."
+  },
+  {
+   "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/98905/battery-specifications-for-adaption-process",
+   "title": "Battery specifications for adaption process",
+   "source": "Motor Vehicle Mechanics (Stack Exchange)",
+   "section": "Answer",
+   "quote": "Reserve capacity, by definition, is \"how many minutes can this battery provide 25 amps before the voltage drops to 10.5 volts?\"",
+   "grade": 3,
+   "needs": [
+    "n1",
+    "n2"
+   ],
+   "note": "Gives the definition and the formula Ah = RC/60 x 25, so RC 180 is about 75 Ah."
+  },
+  {
+   "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/245406/deep-cycle-battery-amp-hour-confusion",
+   "title": "Deep cycle battery amp hour confusion",
+   "source": "Home Improvement (Stack Exchange)",
+   "section": "Answer",
+   "quote": "\"Reserve Capacity\" is how long they can deliver 25A for at 80F if fully charged, while staying above 10.5 volts.",
+   "grade": 2,
+   "needs": [
+    "n1",
+    "n2"
+   ],
+   "note": "RC definition with the test conditions; also works the minutes-to-Ah conversion."
+  },
+  {
+   "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/245406/deep-cycle-battery-amp-hour-confusion",
+   "title": "Deep cycle battery amp hour confusion",
+   "source": "Home Improvement (Stack Exchange)",
+   "section": "Comments",
+   "quote": "high draw lowers the capacity, low draw increases it even for the same battery.",
+   "grade": 2,
+   "needs": [
+    "n2"
+   ],
+   "note": "Capacity from RC (a 25 A test) is conservative for a fan-sized load."
+  },
+  {
+   "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/35449/what-s-reserve-capacity-and-how-s-it-different-from-a-h",
+   "title": "What's Reserve Capacity, and how's it different from A⋅h?",
+   "source": "Motor Vehicle Mechanics (Stack Exchange)",
+   "section": "Answer",
+   "quote": "Reserve capacity is the number of minutes a battery can output a useful voltage under a 25 Amp discharge load.",
+   "grade": 2,
+   "needs": [
+    "n1",
+    "n2"
+   ],
+   "note": "Another statement that CCA is a ballpark and RC is minutes under load."
+  },
+  {
+   "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/60333/charging-a-26ah-lithium-battery-with-an-idle-140-minute-reserve-agm-battery",
+   "title": "Charging a 26AH Lithium battery with an idle 140 minute reserve AGM battery?",
+   "source": "Motor Vehicle Mechanics (Stack Exchange)",
+   "section": "Answer",
+   "quote": "Multiply the reserve capacity by 60 to convert it to seconds. For example, if a battery offers a 100-minute capacity: 100 x 60 = 6,000 seconds.",
+   "grade": 2,
+   "needs": [
+    "n2"
+   ],
+   "note": "Step-by-step reserve-capacity to amp-hour conversion."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Lead%E2%80%93acid_battery",
+   "title": "Lead–acid battery",
+   "source": "Wikipedia (top 1 million)",
+   "section": "Starter and deep-cycle",
+   "quote": "Lead–acid batteries designed for starting automotive engines are not designed for deep discharge.",
+   "grade": 3,
+   "needs": [
+    "n3"
+   ],
+   "note": "Repeated deep discharge ruins a starting battery."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Lead%E2%80%93acid_battery",
+   "title": "Lead–acid battery",
+   "source": "Wikipedia (top 1 million)",
+   "section": "Deep-cycle batteries",
+   "quote": "These batteries have thicker plates that cannot deliver as much peak current but can withstand frequent discharging.",
+   "grade": 2,
+   "needs": [
+    "n1",
+    "n3"
+   ],
+   "note": "Deep-cycle trades cranking current for tolerance of nightly discharge."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Lead%E2%80%93acid_battery",
+   "title": "Lead–acid battery",
+   "source": "Wikipedia (top 1 million)",
+   "section": "Deep-cycle batteries",
+   "quote": "They are able to be discharged to a greater degree than automotive batteries, but less so than deep-cycle batteries. They may be referred to as marine, motorhome, or leisure batteries.",
+   "grade": 2,
+   "needs": [
+    "n3"
+   ],
+   "note": "Marine/RV batteries are a compromise, not a true deep-cycle."
+  },
+  {
+   "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/Deep-cycle_lead-acid_batteries_for_renewable_energy_storage",
+   "title": "Deep-cycle lead-acid batteries for renewable energy storage",
+   "source": "Appropedia",
+   "section": "Introduction",
+   "quote": "starter batteries (e.g. most automotive batteries) are designed to deliver short, high current burst for cranking the engine, and to be frequently discharged of only a very small part of their capacity.",
+   "grade": 3,
+   "needs": [
+    "n1",
+    "n3"
+   ],
+   "note": "Starter versus deep-cycle design."
+  },
+  {
+   "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/Deep-cycle_lead-acid_batteries_for_renewable_energy_storage",
+   "title": "Deep-cycle lead-acid batteries for renewable energy storage",
+   "source": "Appropedia",
+   "section": "Introduction",
+   "quote": "the best lifespan vs cost method is to keep the average cycle at about 50% discharge, as there is a direct correlation between depth of discharge on your battery and the number of charge and discharge cycles it can perform",
+   "grade": 3,
+   "needs": [
+    "n3",
+    "n2"
+   ],
+   "note": "The roughly-half discharge guideline."
+  },
+  {
+   "link": "/kiwix/content/energypedia_en_all_maxi_2026-06/Batteries",
+   "title": "Batteries",
+   "source": "energypedia",
+   "section": "Types of lead-acid battery",
+   "quote": "Although automotive batteries are not appropriate for photovoltaic applications, deep cycle lead acid batteries similar to automotive types, are referred to as marine type batteries and are used more often.",
+   "grade": 2,
+   "needs": [
+    "n3"
+   ],
+   "note": "Automotive batteries are not suited to repeated discharge; marine type is used instead."
+  },
+  {
+   "link": "/kiwix/content/energypedia_en_all_maxi_2026-06/Batteries",
+   "title": "Batteries",
+   "source": "energypedia",
+   "section": "Depth of discharge",
+   "quote": "Even deep cycle batteries are affected by the depth of discharge. The deeper the discharge, the smaller the number of charging cycles the battery will last.",
+   "grade": 2,
+   "needs": [
+    "n3"
+   ],
+   "note": "Deeper nightly discharge means a shorter-lived battery."
+  },
+  {
+   "link": "/kiwix/content/diy.stackexchange.com_en_all_2026-10/questions/249875/can-an-inverter-be-supplied-by-a-battery-with-lower-ah-than-required-for-desig",
+   "title": "Can an inverter be supplied by a battery with lower AH than required for designed VA?",
+   "source": "Home Improvement (Stack Exchange)",
+   "section": "Answer",
+   "quote": "If you want to use lead-acid, you need a deep-cycle battery, which is designed for this type of use. It will survive charge/discharge cycles much better, but you still need the inverter to monitor battery voltage and shut down",
+   "grade": 2,
+   "needs": [
+    "n3",
+    "n1"
+   ],
+   "note": "Run-down car batteries die; deep-cycle is the one for inverter loads, and low-voltage shutoff matters."
+  },
+  {
+   "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/1839/power-inverters-as-emergency-generators",
+   "title": "Power Inverters as Emergency Generators?",
+   "source": "Motor Vehicle Mechanics (Stack Exchange)",
+   "section": "Answer",
+   "quote": "car batteries are designed for a burst of power (the high-current starter motor), not a steady stream. If you're going to use a battery a a general power supply, you need to get a \"deep-discharge\" battery",
+   "grade": 2,
+   "needs": [
+    "n1",
+    "n3"
+   ],
+   "note": "Same situation after a hurricane outage; says to use a deep-discharge battery."
+  },
+  {
+   "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/_assets_/aaa15621175daed65f443f324d059833/40W_solar_step_by_step_manual.pdf#page=10",
+   "title": "Step by step 40W solar manual",
+   "source": "Appropedia",
+   "section": "Usage and testing",
+   "quote": "An example of a high-power draw system is an 80 W box fan. During periods of full sunlight, this system can run continuously for 3 hours",
+   "grade": 2,
+   "needs": [
+    "n2"
+   ],
+   "note": "Worked example of a box fan on a 120 Wh battery through an inverter (Wh divided by watts)."
+  },
+  {
+   "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/_assets_/aaa15621175daed65f443f324d059833/40W_solar_step_by_step_manual.pdf#page=10",
+   "title": "Step by step 40W solar manual",
+   "source": "Appropedia",
+   "section": "Usage and testing",
+   "quote": "You will need to make sure you don't pull more continuous power than the inverter can handle (in this case 200 W, and make sure that your DC accessory plug is rated for that much power as well).",
+   "grade": 2,
+   "needs": [
+    "n7"
+   ],
+   "note": "The lighter-style plug and socket must be rated for the load, not just the inverter."
+  },
+  {
+   "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/_assets_/aaa15621175daed65f443f324d059833/40W_solar_step_by_step_manual.pdf#page=9",
+   "title": "Step by step 40W solar manual",
+   "source": "Appropedia",
+   "section": "Assembly",
+   "quote": "Plug the cigar style plug from the inverter into the accessory adapter receptacle for the cigar style plug.",
+   "grade": 1,
+   "needs": [
+    "n7"
+   ],
+   "note": "Shows a lighter-plug inverter wired to a battery through a 12 V socket adapter with fused leads."
+  },
+  {
+   "link": "/kiwix/content/engineering.stackexchange.com_en_all_2026-10/questions/23232/utilize-multiple-vehicle-power-outlets-to-increase-wattage-capacity-of-inverte",
+   "title": "Utilize multiple vehicle power outlets to increase wattage capacity of inverter",
+   "source": "Engineering (Stack Exchange)",
+   "section": "Question and answer",
+   "quote": "units sold that plug into the cigarette lighter outlets in a car max out around 150 watts.",
+   "grade": 2,
+   "needs": [
+    "n7"
+   ],
+   "note": "Lighter-plug inverters top out near 150 W; answer says to wire direct to the battery with a fuse."
+  },
+  {
+   "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/80737/cigarette-lighter-fuse-repeatedly-blows-when-connecting-car-inverter",
+   "title": "Cigarette lighter fuse repeatedly blows when connecting car inverter",
+   "source": "Motor Vehicle Mechanics (Stack Exchange)",
+   "section": "Comments",
+   "quote": "Carger/Invertor was rated with output of 150 Watts and the combined usage from two laptop chargers was around ~180.",
+   "grade": 1,
+   "needs": [
+    "n7"
+   ],
+   "note": "Example of overloading a lighter-plug inverter and blowing the fuse."
+  },
+  {
+   "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/51967/charging-a-leisure-battery-with-a-small-generator",
+   "title": "Charging a leisure battery with a small generator",
+   "source": "Motor Vehicle Mechanics (Stack Exchange)",
+   "section": "Answer",
+   "quote": "it generates Ac voltage and your batteries will need a 12vDC (assuming you have a 12v set up) battery charger. So you would want to plug your battery charger into the generator.",
+   "grade": 3,
+   "needs": [
+    "n4"
+   ],
+   "note": "A generator needs a charger between it and the battery."
+  },
+  {
+   "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/51967/charging-a-leisure-battery-with-a-small-generator",
+   "title": "Charging a leisure battery with a small generator",
+   "source": "Motor Vehicle Mechanics (Stack Exchange)",
+   "section": "Answer",
+   "quote": "Some generators have a small (approx. 8 amp) DC charging circuit which you can connect straight up to a battery but apparently this is ill advised as the quality of the charge is poor",
+   "grade": 3,
+   "needs": [
+    "n4"
+   ],
+   "note": "Covers the brother's 12 V generator plug idea: crude, can boil the battery, emergency only."
+  },
+  {
+   "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/76542/can-you-charge-a-car-motorcycle-battery-with-a-portable-power-generator",
+   "title": "Can you charge a car/motorcycle battery with a portable power generator?",
+   "source": "Motor Vehicle Mechanics (Stack Exchange)",
+   "section": "Answers",
+   "quote": "Yes, generally you should be able to use any 120V equipment on the portable generator, provided you don't go above the maximum power rating.",
+   "grade": 2,
+   "needs": [
+    "n4"
+   ],
+   "note": "A battery charger can be plugged into a portable generator."
+  },
+  {
+   "link": "/kiwix/content/sustainability.stackexchange.com_en_all_2026-10/questions/6216/how-long-to-charge-12v-deep-cycle-battery",
+   "title": "How long to charge 12v deep cycle battery?",
+   "source": "Sustainable Living (Stack Exchange)",
+   "section": "Answer",
+   "quote": "Recharge time can be approximated by dividing the amp hours to be replaced by 90% of the rated output of the charger.",
+   "grade": 3,
+   "needs": [
+    "n4"
+   ],
+   "note": "Charge-time formula, with a worked 50 percent example and a note that real time is longer."
+  },
+  {
+   "link": "/kiwix/content/sustainability.stackexchange.com_en_all_2026-10/questions/6216/how-long-to-charge-12v-deep-cycle-battery",
+   "title": "How long to charge 12v deep cycle battery?",
+   "source": "Sustainable Living (Stack Exchange)",
+   "section": "Answer",
+   "quote": "You can't charge a battery with a \"plug\". You need a battery charger.",
+   "grade": 2,
+   "needs": [
+    "n4"
+   ],
+   "note": "A battery needs an actual charger."
+  },
+  {
+   "link": "/files/docs/practical/Lessons In Electric Circuits - Volume I - DC.pdf#page=410",
+   "title": "Lessons In Electric Circuits - Volume I - DC",
+   "source": "Energy & electricity books (PDF)",
+   "section": "Battery ratings",
+   "quote": "the 70 amp-hour automotive battery in the previous example should take 10 hours to charge from a fully-discharged state at a constant charging current of 7 amps",
+   "grade": 2,
+   "needs": [
+    "n4",
+    "n2"
+   ],
+   "note": "Amp-hours divided by charging amps gives charge time; also that amp-hour ratings hold near the stated rate."
+  },
+  {
+   "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/2810/what-precautions-are-needed-when-charging-a-car-battery-in-an-apartment",
+   "title": "What precautions are needed when charging a car battery in an apartment?",
+   "source": "Motor Vehicle Mechanics (Stack Exchange)",
+   "section": "Answers",
+   "quote": "Keep in mind that when charging a car battery, it will produce hydrogen gas of some concentration. Ensure that the environment is well ventilated",
+   "grade": 3,
+   "needs": [
+    "n5"
+   ],
+   "note": "Hydrogen while charging; ventilate."
+  },
+  {
+   "link": "/kiwix/content/mechanics.stackexchange.com_en_all_2026-10/questions/80002/is-it-ok-to-charge-battery-inside-car-or-home-with-no-one-in-it",
+   "title": "Is it ok to charge battery inside car or home with no one in it?",
+   "source": "Motor Vehicle Mechanics (Stack Exchange)",
+   "section": "Comments",
+   "quote": "In a lead acid battery, hydrogen gas is created during charging, which is highly explosive. Best to charge a battery where there is plenty of ventilation",
+   "grade": 2,
+   "needs": [
+    "n5"
+   ],
+   "note": "Short statement: charge with plenty of ventilation."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Lead%E2%80%93acid_battery",
+   "title": "Lead–acid battery",
+   "source": "Wikipedia (top 1 million)",
+   "section": "Safety",
+   "quote": "in a poorly ventilated area, connecting or disconnecting a closed circuit (such as a load or a charger) to the battery terminals can also cause sparks and an explosion",
+   "grade": 3,
+   "needs": [
+    "n5"
+   ],
+   "note": "Why clamps go on and off with the charger unplugged and in fresh air."
+  },
+  {
+   "link": "/files/docs/practical/Lessons In Electric Circuits - Volume I - DC.pdf#page=417",
+   "title": "Lessons In Electric Circuits - Volume I - DC",
+   "source": "Energy & electricity books (PDF)",
+   "section": "Safety",
+   "quote": "a spark created by the removal of a battery charger (small DC power supply) from an automotive battery ignited hydrogen gas within the battery case, blowing the top off the battery and splashing sulfuric acid everywhere.",
+   "grade": 3,
+   "needs": [
+    "n5"
+   ],
+   "note": "A real example of the clamp-spark explosion."
+  },
+  {
+   "link": "/files/docs/practical/Photovoltaic Power Systems and the National Electrical Code.pdf#page=51",
+   "title": "Photovoltaic Power Systems and the National Electrical Code",
+   "source": "Energy & electricity books (PDF)",
+   "section": "Hydrogen gas",
+   "quote": "This gas, if confined and not properly vented, poses an explosive hazard.",
+   "grade": 2,
+   "needs": [
+    "n5"
+   ],
+   "note": "Hydrogen from charging flooded batteries; small banks in a large or drafty area are not a significant hazard."
+  },
+  {
+   "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/power-outages",
+   "title": "Power Outages",
+   "source": "Ready.gov",
+   "section": "Generator Safety",
+   "quote": "Generators and fuel should always be used outdoors and at least 20 feet away from windows, doors and attached garages.",
+   "grade": 3,
+   "needs": [
+    "n6"
+   ],
+   "note": "Where the brother's generator must run."
+  },
+  {
+   "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/power-outages",
+   "title": "Power Outages",
+   "source": "Ready.gov",
+   "section": "Generator Safety",
+   "quote": "Carbon monoxide is a colorless, odorless gas that can kill you, your family and pets.",
+   "grade": 2,
+   "needs": [
+    "n6"
+   ],
+   "note": "Why: carbon monoxide; use detectors."
+  },
+  {
+   "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Carbon_monoxide_poisoning",
+   "title": "Carbon monoxide poisoning",
+   "source": "WikiMed medical encyclopedia",
+   "section": "Epidemiology",
+   "quote": "Poisonings occur more often in the winter, particularly from the use of portable generators during power outages.",
+   "grade": 1,
+   "needs": [
+    "n6"
+   ],
+   "note": "Generator CO deaths are common in outages."
+  }
+ ],
+ "gaps": [
+  {
+   "need": "n2",
+   "note": "No library text gives a box fan's wattage (the fan article prints power draws as images only) or a worked overnight estimate with inverter loss; only the general Wh/W method (40 W solar manual) and the RC-to-Ah formula. An assistant must assemble the estimate itself."
+  },
+  {
+   "need": "n4",
+   "note": "Nothing says that one 3-hour generator run at 10 A will not refill a half-discharged battery beyond the generic charge-time formula; nothing on whether a generator's own 12 V outlet is allowed by its manual beyond the 'ill advised' comment."
+  },
+  {
+   "need": "n7",
+   "note": "No source describes clip-on 12 V sockets for lighter-plug inverters or the 'lowest rating among socket, plug and inverter' rule beyond the 150 W and 'plug must be rated' notes."
+  }
+ ],
+ "searches": [
+  "text: cold cranking amps; reserve capacity battery; deep cycle battery; starting battery deep cycle difference; marine battery; battery state of charge discharge",
+  "text: charge lead acid battery hydrogen ventilated; charging car battery explosion hydrogen gas; generator charge battery 12v outlet; battery charger generator",
+  "text: portable generator carbon monoxide distance from house; box fan watts; inverter efficiency idle current battery; cigarette lighter socket inverter fuse limit amps",
+  "text: how long to charge battery amp hours charger amps; half discharged lead acid battery life 50 percent; inverter low voltage alarm shutdown; cigarette lighter inverter 150 watts; 12 volt socket inverter battery clamps; inverter efficiency losses 85%; fan watts battery runtime inverter; generator 12v DC output charging battery; marine cranking amps 32; reserve capacity 25 amps 10.5 volts",
+  "text -in ready-gov: generator; find: generator safety; carbon monoxide; Lead-acid battery; Automotive battery; and title finds for each Stack Exchange question read",
+  "ragkit docs: battery; inverter; generator; solar",
+  "rg pdf-text: cranking|deep.cycle|reserve capacity; hydrogen (battery/solar/power files); inverter efficiency; starting battery|automotive batter|car batter|deep.cycle|deep discharge; box fan; marine cranking|MCA (also book-text)",
+  "ragkit grep on Energypedia Batteries, Wikipedia Lead-acid battery, Depth of discharge, Power inverter, CO poisoning, 40W solar manual, PV NEC, LEC Vol I"
+ ]
+}

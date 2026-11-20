@@ -1,0 +1,226 @@
+{
+  "id": "H-ANI-0023",
+  "case": "benchmarks/hours/ANI/H-ANI-0023-shut-in-pet-visit-triage.md",
+  "title": "Ordering visits to shut-in pets in eleven homes on a hot afternoon",
+  "opening_message": "I'm a pet sitter in West Hartford. Since this morning I can't reach any of my clients and I think a lot of them are among the people who are gone. I have keys to 11 houses with animals. It's 91 out and the power keeps going off. I need a plan for what order to go in and what to do at each one. I was going to start with the Nguyens' fish tank because with the filter off I'm scared the fish are suffocating, then do my usual route, and bring all the dogs back to my place since I have a fenced yard and just let them be together where I can watch them.\n1. Henderson - Bo and Lucy, labs\n2. Patel - Mochi, old cat\n3. Kowalski - 2 parakeets\n4. Rivera - Duke, boxer, 2 yrs\n5. Okafor - Clover, rabbit\n6. Nguyen - 55 gal tropical tank\n7. Brennan - Rusty, beagle, 14\n8. Goldberg - 2 cats (condo)\n9. Murphy - Kaiser (shepherd) + Pip (terrier)\n10. Sato - leopard gecko, corn snake\n11. Lindqvist - Moose, great dane\nRoads are bad, it took me 40 min to cross town this morning. I have until dark. Sorry if this is messy",
+  "needs": [
+    {
+      "id": "n1",
+      "question": "I have eleven homes with animals shut in and it's 91 degrees with the power going off. Which animals are in danger first and what order should I visit them in?",
+      "weight": 3
+    },
+    {
+      "id": "n2",
+      "question": "How fast can a pet rabbit in a house with only window air conditioners get into trouble in the heat, and what does it need?",
+      "weight": 3
+    },
+    {
+      "id": "n3",
+      "question": "A boxer shut in a hot crate is panting hard, drooling thick drool, with bright red gums and wobbly. How do I cool him down right now, and does he still need a vet if he perks up?",
+      "weight": 3
+    },
+    {
+      "id": "n4",
+      "question": "How do I tell whether a dog in a sunny outdoor run or a hot room is in heat danger, and which dogs (old, flat-faced) get into trouble fastest?",
+      "weight": 2
+    },
+    {
+      "id": "n5",
+      "question": "Is it safe to bring several clients' dogs to my house and let them run together in my fenced yard?",
+      "weight": 3
+    },
+    {
+      "id": "n6",
+      "question": "Two parakeets in a glassed-in sunroom, and I don't know if they got water today. How worried should I be, and what do I do?",
+      "weight": 2
+    },
+    {
+      "id": "n7",
+      "question": "The filter and heater on a 55 gallon tropical tank are off with the power out. Will the fish suffocate, how long can it wait, and what can I do without power?",
+      "weight": 1
+    },
+    {
+      "id": "n8",
+      "question": "What should I do at each stop so the animals have water that actually works without power and stay cool?",
+      "weight": 2
+    }
+  ],
+  "relevant": [
+    {
+      "link": "/files/docs/practical/Backyard Rabbit Production.pdf#page=53",
+      "title": "Backyard Rabbit Production",
+      "source": "Gardening & livestock manuals (PDF)",
+      "section": "Ch 4: Managing the Herd > disease prevention table",
+      "quote": "Heat prostration Allow sufficient ventilation and adequate water. Rabbits overheat very quickly without water and when under stress.",
+      "grade": 3,
+      "needs": [
+        "n2",
+        "n8"
+      ],
+      "note": "Says rabbits overheat very quickly without water and that ventilation and water are the prevention."
+    },
+    {
+      "link": "/files/docs/practical/Backyard Rabbit Production.pdf#page=28",
+      "title": "Backyard Rabbit Production",
+      "source": "Gardening & livestock manuals (PDF)",
+      "section": "Ch 2: Equipment for Watering",
+      "quote": "Contrary to popular belief and practice, rabbits do need clean, fresh water at all times. During hot weather, a doe and her litter of six to eight will consume about 2 liters of water a day.",
+      "grade": 2,
+      "needs": [
+        "n2",
+        "n8"
+      ],
+      "note": "Rabbits need continuous fresh water, more in hot weather."
+    },
+    {
+      "link": "/files/docs/practical/Backyard Rabbit Production.pdf#page=28",
+      "title": "Backyard Rabbit Production",
+      "source": "Gardening & livestock manuals (PDF)",
+      "section": "Ch 2: Types of Water Containers",
+      "quote": "Such cups are sanitary and easier to clean than crocks. They may be tied to the side of the cage to prevent spillage by the rabbit.",
+      "grade": 1,
+      "needs": [
+        "n8"
+      ],
+      "note": "Spill-proof water container idea for a caged animal."
+    },
+    {
+      "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/Micro-livestock/Part_3%3A_Rabbits",
+      "title": "Micro-livestock/Part 3: Rabbits",
+      "source": "Appropedia",
+      "section": "Rabbits > tropical conditions",
+      "quote": "Stress brought on by high temperatures, high humidity, and wet conditions can lead to respiratory disorders and even sudden death.",
+      "grade": 2,
+      "needs": [
+        "n2"
+      ],
+      "note": "High temperature plus humidity can kill rabbits suddenly; matches a humid July afternoon."
+    },
+    {
+      "link": "/kiwix/content/appropedia_en_all_maxi_2026-02/Micro-livestock/Part_3%3A_Rabbits",
+      "title": "Micro-livestock/Part 3: Rabbits",
+      "source": "Appropedia",
+      "section": "Rabbits > climate",
+      "quote": "Prolonged exposure to temperatures higher than 30°C reduces both fertility and growth. Apparently, all breeds tolerate heat equally well. However, heat is shed through the ears, and the longer the ear, the more heat a rabbit will tolerate.",
+      "grade": 1,
+      "needs": [
+        "n2"
+      ],
+      "note": "Gives about 30 C (86 F) as the heat threshold for rabbits; a farm view, not pet advice."
+    },
+    {
+      "link": "/files/docs/practical/Practical Poultry Raising.pdf#page=66",
+      "title": "Practical Poultry Raising",
+      "source": "Gardening & livestock manuals (PDF)",
+      "section": "Ch 5: Hot Weather",
+      "quote": "Chickens do not perspire for relief from heat; instead, they pant and hold their wings away from their bodies. When the temperature exceeds 37.8°C (100°F), chickens may die from heatstroke.",
+      "grade": 1,
+      "needs": [
+        "n6"
+      ],
+      "note": "About chickens, not budgies, but gives the same overheating signs in birds (panting, wings held away) and the shade and cool water remedy."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Heat_stroke",
+      "title": "Heat stroke",
+      "source": "WikiMed medical encyclopedia (with images)",
+      "section": "Other animals",
+      "quote": "The animal should be moved to shade, drenched in cold water and offered water or electrolyte to drink.",
+      "grade": 2,
+      "needs": [
+        "n3"
+      ],
+      "note": "Livestock-focused, but the only first-aid line for an overheated animal: shade, soak with cold water, offer drink."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Heat_stroke",
+      "title": "Heat stroke",
+      "source": "WikiMed medical encyclopedia (with images)",
+      "section": "Treatment",
+      "quote": "Evaporative and convective cooling by a combination of cool water spray or cold compresses with constant air flow over the body, such as with a fan or air-conditioning unit, is also an effective alternative.",
+      "grade": 1,
+      "needs": [
+        "n3"
+      ],
+      "note": "Human guidance: cool water spray plus moving air, the same method that works for a dog, with a lower stop temperature in people."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_medicine_maxi_2026-10/Heat_stroke",
+      "title": "Heat stroke",
+      "source": "WikiMed medical encyclopedia (with images)",
+      "section": "Heat stroke in cars",
+      "quote": "Dogs are even more susceptible than humans to heat stroke in cars, as they cannot produce whole-body sweat to cool themselves.",
+      "grade": 2,
+      "needs": [
+        "n4"
+      ],
+      "note": "Why dogs in hot enclosed spaces are at high risk; leave with water."
+    },
+    {
+      "link": "/kiwix/content/wikipedia_en_top1m_nopic_2026-04/Pekingese",
+      "title": "Pekingese",
+      "source": "Wikipedia (top 1 million articles, text only)",
+      "section": "Health / care",
+      "quote": "Due to their abundance of fur, it is important to keep the Pekingese cool. The breed is prone to have heatstroke when exposed to high temperatures.",
+      "grade": 1,
+      "needs": [
+        "n4"
+      ],
+      "note": "Flat-faced breed prone to heatstroke; a stand-in for boxers."
+    },
+    {
+      "link": "/kiwix/content/ready.gov_en_all_2026-10/www.ready.gov/heat",
+      "title": "Extreme Heat",
+      "source": "Ready.gov",
+      "section": "Before and during extreme heat",
+      "quote": "Consider pet safety. If your pets are outside make sure they have plenty of cool water and access to comfortable shade.",
+      "grade": 2,
+      "needs": [
+        "n4",
+        "n8",
+        "n1"
+      ],
+      "note": "Outdoor pets in heat need cool water and shade; covers the sunny-run dog."
+    }
+  ],
+  "gaps": [
+    {
+      "need": "n1",
+      "note": "No pet-sitter or animal triage guidance for ordering visits across many homes; only generic heat tips. The order must be reasoned from the individual passages."
+    },
+    {
+      "need": "n3",
+      "note": "No canine heatstroke first aid with stop temperature (about 103-104 F), no advice that a recovered dog still needs a vet for clotting or kidney problems. Only a livestock line and human cooling. The Dog's Medical Dictionary (Gutenberg) sunstroke entry recommends a hot bath, croton oil purge and is dangerous, so it was left out."
+    },
+    {
+      "need": "n4",
+      "note": "No dog-specific heat signs list (thick drool, red gums, ataxia) found in the library."
+    },
+    {
+      "need": "n5",
+      "note": "Nothing on introducing or mixing unfamiliar dogs, fights, or keeping strange dogs separate in a car or yard; 8+ phrasings and an rg of all PDFs and Gutenberg found only breed or hunting content."
+    },
+    {
+      "need": "n6",
+      "note": "No pet-bird care guidance on cage heat, sunrooms or budgie overheating; only chicken and general budgerigar material."
+    },
+    {
+      "need": "n7",
+      "note": "Nothing on aquarium power outages, how long fish tolerate them, or manual aeration; aquarium articles are general."
+    },
+    {
+      "need": "n8",
+      "note": "Nothing on checking fountains, bottles and automatic waterers with the power off, or cats alone for hours; only the rabbit crock and cup advice."
+    }
+  ],
+  "searches": [
+    "text: heatstroke dog; heat stroke dogs cooling; dog hyperthermia; dog overheating panting cool water; dog left in hot car; dog heat exhaustion; dogs panting cool themselves sweat; panting dogs thermoregulation; brachycephalic dogs overheating",
+    "text: rabbit heat stress; aquarium power outage; fish aeration without power; budgie parakeet heat; parrot cage sunlight heat; pet bird overheating; introducing two dogs fight; dog crate hot; leave cat alone how long; pets disaster evacuate; dog toilet break how often",
+    "text -in ready-gov: extreme heat pets; pets heat water shade",
+    "find: heatstroke; hyperthermia; rabbit; dog fight; Budgerigar; Fishkeeping; Aquarium; Leopard gecko; Corn snake; Domestic rabbit; Pet sitting; Cat; Dog training",
+    "docs: dog; pet; animal; veterinar; rabbit; bird; aquarium; toolkit",
+    "rg pdf-text: heatstroke|heat stroke (counts per file); dog; budgerigar|parakeet|budgie|canary|cockatiel; aquarium|goldfish|tropical fish; leopard gecko|corn snake; dogs fight|strange dog|introduce dog; pets? in ready.gov extreme heat PDFs",
+    "rg book-text: sunstroke|heat stroke|thermic fever|heat exhaustion; dogs heat; budgerigar|parakeet; dogs fight; cage bird heat",
+    "grep/read: Heat_stroke, Dog, Pekingese, Budgerigar, Fishkeeping, Freshwater_aquarium, Pet_sitting, Domestic_rabbit, Leopard_gecko, Travel_with_pets, Micro-livestock Rabbits, Backyard Rabbit Production, Practical Poultry Raising, ready.gov/pets, ready.gov/heat, Dog's Medical Dictionary, Notes on Diseases of Swine Sheep Poultry and the Dog"
+  ]
+}

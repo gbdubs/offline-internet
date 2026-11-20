@@ -90,6 +90,12 @@ type Settings struct {
 	AutoUpdate bool `json:"autoUpdate,omitempty"`
 	// NoDeepIndex keeps the search index to names, skipping section headings.
 	NoDeepIndex bool `json:"noDeepIndex,omitempty"`
+	// PassageIndex is "off" while building and downloading passage indexes
+	// for the assistant is paused.
+	PassageIndex string `json:"passageIndex,omitempty"`
+	// PassageItems are the library items, by ID, whose passages are indexed
+	// on this computer ("documents" for the library's own PDFs).
+	PassageItems []string `json:"passageItems,omitempty"`
 }
 
 // Platform is the current OS/arch in the form used for tool directories.
@@ -351,8 +357,10 @@ func (l *Library) TrackChild(name string, pid int) {
 
 // ReapChildren stops helpers orphaned by a previous session.
 func (l *Library) ReapChildren() {
-	for _, name := range []string{"kiwix-serve", "llama-server"} {
-		path := l.Path("run-" + name + ".pid")
+	// The passage models run in llama-server too, each with its own record.
+	for _, child := range [][2]string{{"kiwix-serve", "kiwix-serve"}, {"llama-server", "llama-server"}, {"llama-embed", "llama-server"}, {"llama-embed-2", "llama-server"}, {"llama-rerank", "llama-server"}} {
+		name := child[1]
+		path := l.Path("run-" + child[0] + ".pid")
 		b, err := os.ReadFile(path)
 		if err != nil {
 			continue
