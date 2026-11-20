@@ -112,7 +112,7 @@ const assumedModelRate = 250e6
 
 func (s *Server) apiActivity(w http.ResponseWriter, r *http.Request) (any, error) {
 	items := s.activities(time.Now())
-	return map[string]any{"items": items, "count": len(items)}, nil
+	return map[string]any{"items": items, "count": len(items), "unreadChats": s.Chats.Unread()}, nil
 }
 
 func (s *Server) activities(now time.Time) []Activity {
@@ -125,6 +125,9 @@ func (s *Server) activities(now time.Time) []Activity {
 	}
 	s.activityState.mu.Unlock()
 
+	if n := s.Chats.Waiting(); n > 0 {
+		out = append(out, Activity{ID: "chat-queue", Kind: "assistant", Title: fmt.Sprintf("%d %s waiting to be answered", n, map[bool]string{true: "question", false: "questions"}[n == 1]), State: "queued", Link: "#/ask"})
+	}
 	out = append(out, s.downloadActivities()...)
 	out = append(out, s.jobActivities(now)...)
 	out = append(out, s.indexActivity(now)...)

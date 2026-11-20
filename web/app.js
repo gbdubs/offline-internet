@@ -173,6 +173,7 @@ async function render() {
   main.className = "";
   main.onclick = null;
   stopPolling();
+  unwatchChat();
   try { await fn(params, returning); } catch (e) { if (seq === navSeq) main.innerHTML = `<div class="notice error">${esc(e.message)}</div>`; }
   if (seq !== navSeq) return; // another screen has taken over
   if (main.className !== "full") main.insertAdjacentHTML("afterbegin", noticesHTML());
@@ -262,6 +263,7 @@ async function pollActivity() {
     const r = await api("/api/activity");
     if (activity.items.length && !r.items.length) activity.doneAt = Date.now();
     activity.items = r.items || [];
+    if (currentRoute !== "ask") $("#ask-dot").hidden = !r.unreadChats; // Ask keeps it up to date itself
     drawActivity();
   } catch (e) {}
   const open = !$("#act-panel").hidden;
@@ -1196,7 +1198,7 @@ async function saved(params) {
       <div class="grow marks-main">${open ? `<div class="row"><h2 class="ttl" style="margin:0">${ic("folder")}${esc(pathOf(open.id).join(" / "))}</h2><span class="spacer"></span><button class="btn small" id="subf">New folder inside</button><button class="btn small" id="renf">Rename</button><button class="btn small" id="delf">Delete</button></div>` : ""}
       ${shown.length ? `<div class="card">${shown.map(b => `<div class="res mark" draggable="true" data-id="${esc(b.id)}">${ic("file", "sm")}<div class="grow">${b.available ? `<a href="${readHref(b)}"><b>${esc(b.title)}</b></a>` : `<b class="muted">${esc(b.title)}</b>`}<div class="small muted">${esc([b.book, ...place(b), whenText(b.at), b.note, b.available ? "" : "Not in this library"].filter(Boolean).join(" · "))}</div></div>
         <select class="mv" aria-label="Move to folder"><option value="">${folders.length ? "No folder" : "No folders yet"}</option>${opts(b.folder || "")}</select><button class="icon-btn" data-del="${esc(b.id)}" title="Remove">${ic("x", "sm")}</button></div>`).join("")}</div>` : `<div class="card muted">${items.length ? "Nothing in this folder yet. Drag a bookmark here, or use the menu beside it." : "Open any article and press Bookmark to save your place."}</div>`}</div></div>`;
-    const ask = async (title, value) => { let name = null; const ok = await modal({ title, ok: "Save", body: `<label class="fld">Name<input id="fn" value="${esc(value)}"></label>`, onOk: r => { name = $("#fn", r).value; } }); return ok === true ? name?.trim() : ""; };
+    const ask = askName;
     const addIn = async parent => { const name = await ask("New folder", ""); if (name) { const f = await api("/api/saved/folders", { name, parent }); location.hash = `#/saved?tab=bookmarks&f=${f.id}`; } };
     $("#newf").onclick = () => addIn("");
     if (open) {
@@ -1221,8 +1223,8 @@ async function saved(params) {
     $("#hc").onclick = async () => { if (await modal({ title: "Clear all history?", body: "This also forgets your place in every article. Bookmarks and conversations stay.", ok: "Clear", danger: true })) { await api("/api/saved/history/clear", {}); saved(params); } };
     box.onclick = async e => { const b = e.target.closest("[data-del]"); if (b) { await api("/api/saved/history/remove", { id: b.dataset.del }); saved(params); } };
   } else {
-    const { items } = await api("/api/conversations");
-    box.innerHTML = items.length ? `<div class="card">${items.map(c => row(`#/ask?c=${c.id}`, c.title, `${whenText(c.updated)} · ${c.messages} messages`, c.id)).join("")}</div>` : `<div class="card muted">Conversations from Ask will appear here.</div>`;
+    const { items, folders } = await api("/api/conversations");
+    box.innerHTML = items.length ? `<div class="card">${items.map(c => row(`#/ask?c=${c.id}`, c.title, [chatFolderPath(folders, c.folder).join(" / "), chatStateText(c.state), c.unread ? "New answer" : "", whenText(c.updated), `${c.messages} messages`].filter(Boolean).join(" · "), c.id)).join("")}</div>` : `<div class="card muted">Conversations from Ask will appear here.</div>`;
     box.onclick = async e => { const b = e.target.closest("[data-del]"); if (b) { await api(`/api/conversations/${b.dataset.del}/delete`, {}); saved(params); } };
   }
 }
@@ -1553,19 +1555,29 @@ async function maps(params) {
 }
 
 // ---------- Ask ----------
-let chatAbort = null;
+// On this Mac, the server answers in the background, one question at a time
+// across all conversations (internal/server/chats.go): the screen only watches
+// a conversation, so answers carry on when the person leaves, and questions
+// sent meanwhile wait their turn. Phones answer in the page instead.
+let chatAbort = null; // a phone's answer being written
+let chatRedraw = null; // the Ask screen's drawing, while it's showing
+let chatEvents = null;
 function newConversationId() { return `c-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`; }
-async function persistChat() {
-  sessionStorage.setItem("ark.convId", state.convId || "");
-  if (!state.status?.local) { sessionStorage.setItem("ark.chat", JSON.stringify(state.chat.slice(-30))); return; }
-  if (!state.chat.length) return;
-  state.convId ||= newConversationId();
-  sessionStorage.setItem("ark.convId", state.convId);
-  const first = state.chat.find(m => m.role === "user");
-  const title = (first?.text || "Conversation").replace(/^\(I'm reading[^\n]*\n+/, "").slice(0, 80);
-  let photos = 0;
-  const chat = state.chat.map(m => { const c = { ...m }; delete c.pending; for (const i of c.images || []) photos += i.length; if (photos > 4e6) delete c.images; return c; });
-  await api(`/api/conversations/${state.convId}`, { title, chat }).catch(() => {});
+function watchChat(id, on) {
+  chatEvents?.close();
+  chatEvents = new EventSource(`/api/conversations/events${id ? `?c=${encodeURIComponent(id)}` : ""}`);
+  chatEvents.onmessage = e => on(JSON.parse(e.data));
+}
+function unwatchChat() { chatEvents?.close(); chatEvents = null; }
+let chatMarking = false;
+function markChatRead() {
+  if (!state.chatUnread || !state.convId || document.hidden || currentRoute !== "ask" || chatMarking) return;
+  chatMarking = true;
+  api(`/api/conversations/${state.convId}/read`, {}).catch(() => {}).finally(() => { chatMarking = false; });
+}
+document.addEventListener("visibilitychange", markChatRead);
+function persistChat() { // phones keep their conversation in the page
+  sessionStorage.setItem("ark.chat", JSON.stringify(state.chat.slice(-30).map(m => { const c = { ...m }; delete c.pending; return c; })));
 }
 
 async function copyText(text) {
@@ -1591,9 +1603,13 @@ function messageText(m) {
 const conversationText = chat => chat.filter(m => m.text).map(m => `**${m.role === "user" ? "You" : "Ark"}**\n\n${messageText(m)}`).join("\n\n---\n\n");
 
 function msgHTML(m, i) {
-  const copy = i === undefined || !m.text || m.pending ? "" : `<div class="msg-actions"><button class="msg-copy" data-copy-msg="${i}">${ic("file", "xs")}Copy</button></div>`;
+  const local = state.status?.local, last = i === state.chat.length - 1;
+  const retry = local && last && m.role === "assistant" && !m.pending && !state.chatState && (m.error || !m.text) ? `<button class="msg-copy" data-retry>${ic("refresh", "xs")}Ask again</button>` : "";
+  const copy = i === undefined || !m.text || m.pending ? "" : `<button class="msg-copy" data-copy-msg="${i}">${ic("file", "xs")}Copy</button>`;
+  const acts = copy || retry ? `<div class="msg-actions">${copy}${retry}</div>` : "";
   if (m.role === "user") {
-    return `<div class="msg user"><div class="bubble">${esc(m.text)}${(m.images || []).map(i => `<img src="${i}">`).join("")}</div>${copy}</div>`;
+    const wait = m.queued ? `<div class="msg-queued small muted">${ic("clock", "xs")}Waiting to be answered<button class="msg-copy" data-unqueue="${i}">${ic("x", "xs")}Remove</button></div>` : "";
+    return `<div class="msg user${m.queued ? " queued" : ""}"><div class="bubble">${esc(m.text)}${(m.images || []).map(i => `<img src="${i}">`).join("")}</div>${wait || acts}</div>`;
   }
   const steps = (m.steps || []).map(s => `<div>${esc(s)}</div>`).join("");
   const think = m.thinking ? `<details class="think" ${m.pending && !m.text ? "open" : ""}><summary>Reasoning</summary><div class="thinking">${esc(m.thinking)}</div></details>` : "";
@@ -1602,10 +1618,58 @@ function msgHTML(m, i) {
   const consulted = !srcs.length && !m.pending;
   if (consulted) srcs = (m.sources || []).slice(0, 5);
   return `<div class="msg assistant">${steps ? `<div class="steps">${steps}</div>` : ""}${think}
-    <div class="bubble">${m.text ? renderMarkdown(m.text, m.sources) : (m.pending ? `<span class="muted">…</span>` : "")}</div>${copy}
-    ${m.error ? `<div class="notice error">${esc(m.error)}</div>` : ""}
+    <div class="bubble">${m.text ? renderMarkdown(m.text, m.sources) : (m.pending ? `<span class="muted">…</span>` : "")}</div>
+    ${m.error ? `<div class="notice error">${esc(m.error)}</div>` : ""}${acts}
     ${srcs.length ? `<div class="sources">${consulted ? `<span class="muted small">Consulted:</span>` : ""}${srcs.map(s => `<a href="${esc(resultHref(s))}" title="${esc(s.book)}">[${s.n}] ${esc(s.title)}</a>`).join("")}</div>` : ""}</div>`;
 }
+
+// The note about the AI's mistakes can be hidden for a few days at a time.
+const AI_NOTE_DAYS = 3;
+function aiNoteHTML(where) {
+  if (Date.now() - (+localStorage.getItem("ark.aiNoteHidden") || 0) < AI_NOTE_DAYS * 864e5) return "";
+  return `<div class="disclaimer ${where}">Answers come from a local AI and your offline library. The AI can make mistakes; check the cited sources, especially for medical decisions.<button type="button" class="icon-btn" data-ainote-x aria-label="Hide this note for ${AI_NOTE_DAYS} days" title="Hide for ${AI_NOTE_DAYS} days">${ic("x", "xs")}</button></div>`;
+}
+document.addEventListener("click", e => { if (e.target.closest("[data-ainote-x]")) { localStorage.setItem("ark.aiNoteHidden", Date.now()); $$(".disclaimer").forEach(d => d.remove()); } });
+
+// popMenu shows a small menu below a button: items are [label, action].
+function popMenu(anchor, items) {
+  $(".pop-menu")?.remove();
+  const m = document.createElement("div");
+  m.className = "ctx-menu pop-menu"; m.setAttribute("role", "menu");
+  m.innerHTML = items.map(([label], i) => `<button type="button" role="menuitem" data-i="${i}">${esc(label)}</button>`).join("");
+  document.body.append(m);
+  const a = anchor.getBoundingClientRect(), r = m.getBoundingClientRect();
+  m.style.left = `${Math.max(6, Math.min(a.left, innerWidth - r.width - 6))}px`;
+  m.style.top = `${a.bottom + 4 + r.height > innerHeight - 6 ? Math.max(6, a.top - r.height - 4) : a.bottom + 4}px`;
+  const close = () => { m.remove(); document.removeEventListener("mousedown", away, true); document.removeEventListener("keydown", key, true); };
+  const away = e => { if (!m.contains(e.target)) close(); };
+  const key = e => { if (e.key === "Escape") { e.stopPropagation(); close(); anchor.focus(); } };
+  document.addEventListener("mousedown", away, true);
+  document.addEventListener("keydown", key, true);
+  m.onclick = e => { const b = e.target.closest("[data-i]"); if (b) { close(); items[+b.dataset.i][1](); } };
+  m.querySelector("button")?.focus();
+}
+// askName asks for a name in a dialog; it returns "" if cancelled.
+async function askName(title, value = "") {
+  let name = "";
+  const done = modal({ title, ok: "Save", body: `<label class="fld">Name<input id="fn" value="${esc(value)}"></label>`, onOk: r => { name = $("#fn", r).value; } });
+  const input = $("#modal-root #fn");
+  input.focus(); input.select();
+  input.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $('#modal-root [data-a="1"]').click(); } };
+  return (await done) === true ? name.trim() : "";
+}
+// chooseFolder asks which folder to move something to: "" for none, null if
+// cancelled. A folder being moved (skip) can't go inside itself.
+async function chooseFolder(title, folders, current = "", skip = "") {
+  const kids = id => folders.filter(f => (f.parent || "") === id && f.id !== skip);
+  const walk = (id, d) => kids(id).map(f => `<option value="${esc(f.id)}" ${f.id === current ? "selected" : ""}>${"\u00a0\u00a0\u00a0".repeat(d)}${esc(f.name)}</option>` + walk(f.id, d + 1)).join("");
+  let to = null;
+  const ok = await modal({ title, ok: "Move", body: `<label class="fld">Folder<select id="fm"><option value="">Not in a folder</option>${walk("", 0)}</select></label>`, onOk: r => { to = $("#fm", r).value; } });
+  return ok === true ? to : null;
+}
+function chatFolderPath(folders, id) { const f = folders.find(x => x.id === id); return f ? [...chatFolderPath(folders, f.parent), f.name] : []; }
+
+function chatStateText(st) { return st === "answering" ? "Answering…" : st === "queued" ? "Waiting its turn" : ""; }
 
 async function ask(params) {
   const live = onScreen(); // see render()
@@ -1632,14 +1696,15 @@ async function ask(params) {
   const chosen = localStorage.getItem("ark.model") || llm.default;
   const local = state.status?.local, wanted = params.get("c") || (params.get("q") || params.get("ctx") ? "" : sessionStorage.getItem("ark.convId") || "");
   if (local) {
-    state.chat = []; state.convId = "";
-    if (wanted) { const c = await api(`/api/conversations/${wanted}`).catch(() => null); if (c) { state.chat = c.chat || []; state.convId = c.id; } }
-  }
-  main.innerHTML = `<div class="chat-wrap">${local ? `<aside class="convs" data-resize="right" data-resize-key="chat-list" data-resize-min="160" data-resize-max="40%" data-resize-label="Drag to change the width of the conversation list"><button class="btn small" id="newchat2">${ic("plus", "sm")}New conversation</button><div id="convlist"></div></aside>` : ""}<div class="chat">
-    <div class="chat-head"><b>Ask</b>
-      <select id="model">${models.map(m => `<option value="${esc(m.id)}" ${m.id === chosen ? "selected" : ""}>${esc(m.title)}${m.fits ? "" : " — needs " + m.minRamGB + " GB"}</option>`).join("")}</select>
-      <span class="muted small" id="llmstate">${llm.running ? "Ready" : "Starts when you ask"}</span>
-      <span class="spacer"></span><button class="btn small" id="copychat">${ic("file", "sm")}Copy conversation</button><button class="btn small" id="newchat">New conversation</button></div>
+    state.chat = []; state.convId = ""; state.chatState = ""; state.chatUnread = false; state.newFolder = "";
+    if (wanted) {
+      const c = await api(`/api/conversations/${encodeURIComponent(wanted)}`).catch(() => null);
+      if (!live()) return;
+      if (c) { state.chat = c.chat || []; state.convId = c.id; state.chatState = c.state; }
+    }
+    sessionStorage.setItem("ark.convId", state.convId);
+  } else state.chatState = chatAbort ? "answering" : "";
+  main.innerHTML = `<div class="chat-wrap${local ? " has-list" : ""}">${local ? `<aside class="convs" data-resize="right" data-resize-key="chat-list" data-resize-min="160" data-resize-max="40%" data-resize-label="Drag to change the width of the conversation list"><div class="convs-top"><button class="btn small" id="newchat2">${ic("plus", "sm")}New conversation</button><button class="icon-btn" id="newfold" title="New folder" aria-label="New folder">${ic("folder")}</button></div><div id="convlist"></div>${aiNoteHTML("in-list")}</aside>` : ""}<div class="chat">
     <div class="msgs" id="msgs"></div>
     <div class="composer">
       <form class="cbox" id="cf" data-resize="top" data-resize-key="chat-input" data-resize-min="76" data-resize-max="65vh" data-resize-label="Drag to change the height of the message box">
@@ -1647,43 +1712,168 @@ async function ask(params) {
         <textarea id="ci" rows="1" aria-label="Message" placeholder="Ask anything — e.g. “How do I purify water from a stream?”"></textarea>
         <div class="cbox-bar">
           <label class="cbox-btn tip-up" data-tip="Attach a photo" aria-label="Attach a photo, such as a plant, a rash or a part">${ic("paperclip")}<input type="file" accept="image/*" id="img" hidden></label>
-          <span class="cbox-hint">Enter to send · Shift-Enter for a new line</span>
+          <select id="model" class="cbox-model" aria-label="AI model" title="AI model">${models.map(m => `<option value="${esc(m.id)}" ${m.id === chosen ? "selected" : ""}>${esc(m.title)}${m.fits ? "" : " — needs " + m.minRamGB + " GB"}</option>`).join("")}</select>
+          <span class="cbox-hint" id="chint"></span>
+          <button type="button" class="cbox-btn tip-up cbox-more" id="chatmore" data-tip="More" aria-label="More: new conversation, copy conversation">${ic("more")}</button>
+          <button type="button" class="cbox-btn tip-up" id="stop" data-tip="Stop this answer" aria-label="Stop this answer" hidden>${ic("x")}</button>
           <button class="cbox-send tip-up" id="send" data-tip="Send" aria-label="Send">${ic("send")}</button>
         </div>
       </form>
-      <div class="disclaimer">Answers come from a local AI and your offline library. The AI can make mistakes; check the cited sources, especially for medical decisions.</div>
+      ${aiNoteHTML(local ? "in-composer has-list" : "in-composer")}
     </div></div></div>`;
+  // The conversation list: folders, which open and close, then conversations.
+  let convData = { items: [], folders: [] };
+  const openFolds = new Set(JSON.parse(localStorage.getItem("ark.chatFolds") || "[]"));
+  const saveFolds = () => localStorage.setItem("ark.chatFolds", JSON.stringify([...openFolds]));
   const drawConvs = async () => {
     const box = $("#convlist"); if (!box) return;
-    const { items } = await api("/api/conversations").catch(() => ({ items: [] }));
-    box.innerHTML = items.slice(0, 60).map(c => `<a class="conv ${c.id === state.convId ? "on" : ""}" href="#/ask?c=${c.id}" title="${esc(c.title)}">${esc(c.title)}<span class="small muted">${esc(whenText(c.updated))}</span></a>`).join("");
+    const data = await api("/api/conversations").catch(() => null);
+    if (!box.isConnected || !data) return;
+    convData = { items: data.items || [], folders: data.folders || [] };
+    renderConvs();
   };
-  drawConvs();
+  const renderConvs = () => {
+    const box = $("#convlist"), { items, folders } = convData;
+    if (!box) return;
+    const known = new Set(folders.map(f => f.id)), home = c => known.has(c.folder) ? c.folder : "";
+    const kids = id => folders.filter(f => (f.parent || "") === id);
+    const under = id => [id, ...kids(id).flatMap(f => under(f.id))];
+    const cur = items.find(c => c.id === state.convId);
+    for (let f = cur && folders.find(x => x.id === home(cur)); f; f = folders.find(x => x.id === f.parent)) openFolds.add(f.id); // keep the open conversation in view
+    const pad = d => `style="padding-left:${9 + d * 14}px"`;
+    const conv = (c, d) => `<a class="conv${c.id === state.convId ? " on" : ""}${c.unread ? " unread" : ""}" draggable="true" data-conv="${esc(c.id)}" ${pad(d)} href="#/ask?c=${esc(c.id)}" title="${esc(c.title)}">${esc(c.title)}<span class="small ${c.state ? "conv-busy" : "muted"}">${esc(chatStateText(c.state) || (c.unread ? "New answer · " : "") + whenText(c.updated))}</span><button type="button" class="conv-more" data-more-conv="${esc(c.id)}" aria-label="More actions for this conversation">${ic("more", "sm")}</button></a>`;
+    const folder = (f, d) => {
+      const ids = new Set(under(f.id)), inside = items.filter(c => ids.has(home(c))), open = openFolds.has(f.id);
+      return `<div class="cfold${open ? " open" : ""}${inside.some(c => c.unread) ? " unread" : ""}" draggable="true" data-fold="${esc(f.id)}" ${pad(d)} role="button" tabindex="0" aria-expanded="${open}" title="${esc(f.name)}">${ic("chevron", "xs")}${ic("folder", "sm")}<span class="grow">${esc(f.name)}</span><span class="small muted">${inside.length || ""}</span><button type="button" class="conv-more" data-more-fold="${esc(f.id)}" aria-label="More actions for this folder">${ic("more", "sm")}</button></div>`
+        + (open ? level(f.id, d + 1) || `<div class="small muted conv-empty" ${pad(d + 1)}>Empty</div>` : "");
+    };
+    const level = (id, d) => kids(id).map(f => folder(f, d)).join("") + items.filter(c => home(c) === id).map(c => conv(c, d)).join("");
+    box.innerHTML = level("", 0) || `<p class="small muted conv-empty">Your conversations will appear here.</p>`;
+    $("#ask-dot").hidden = !items.some(c => c.unread && c.id !== state.convId);
+  };
+  const findConv = id => convData.items.find(c => c.id === id), findFold = id => convData.folders.find(f => f.id === id);
+  const act = p => p.catch(e => toast(e.message)).then(drawConvs);
+  const moveConv = (id, folder) => { if ((findConv(id)?.folder || "") !== folder) act(api(`/api/conversations/${id}/move`, { folder })); };
+  const moveFold = (id, parent) => { const f = findFold(id); if (f && id !== parent && (f.parent || "") !== parent) act(api("/api/conversations/folders", { ...f, parent })); };
+  const toggleFold = id => { if (!openFolds.delete(id)) openFolds.add(id); saveFolds(); renderConvs(); };
+  const newFolder = async (parent = "") => {
+    const name = await askName("New folder");
+    if (!name) return;
+    if (parent) { openFolds.add(parent); saveFolds(); }
+    act(api("/api/conversations/folders", { name, parent }));
+  };
+  const convMenu = (btn, id) => { const c = findConv(id); if (c) popMenu(btn, [
+    ["Rename…", async () => { const title = await askName("Rename conversation", c.title); if (title) act(api(`/api/conversations/${id}/rename`, { title })); }],
+    ["Copy conversation", () => copyChat(id)],
+    ["Move to folder…", async () => { const to = await chooseFolder("Move conversation", convData.folders, c.folder || ""); if (to !== null) moveConv(id, to); }],
+    ["Delete…", async () => {
+      if (!await modal({ title: `Delete “${c.title}”?`, body: "The conversation is removed from this Ark. This can't be undone.", ok: "Delete", danger: true })) return;
+      await act(api(`/api/conversations/${id}/delete`, {}));
+      if (id === state.convId) startNew();
+    }]]); };
+  const foldMenu = (btn, id) => { const f = findFold(id); if (f) popMenu(btn, [
+    ["New conversation here", () => startNew(id)],
+    ["New folder inside…", () => newFolder(id)],
+    ["Rename…", async () => { const name = await askName("Rename folder", f.name); if (name) act(api("/api/conversations/folders", { ...f, name })); }],
+    ["Move to folder…", async () => { const to = await chooseFolder(`Move “${f.name}”`, convData.folders, f.parent || "", id); if (to !== null) moveFold(id, to); }],
+    ["Delete folder…", async () => { if (await modal({ title: `Delete “${f.name}”?`, body: "Its conversations and folders move up one level. No conversation is deleted.", ok: "Delete", danger: true })) act(api("/api/conversations/folders/remove", { id })); }]]); };
+  const convBox = $("#convlist");
+  if (convBox) {
+    convBox.onclick = e => {
+      const more = e.target.closest(".conv-more");
+      if (more) { e.preventDefault(); return more.dataset.moreConv ? convMenu(more, more.dataset.moreConv) : foldMenu(more, more.dataset.moreFold); }
+      const f = e.target.closest("[data-fold]"); if (f) toggleFold(f.dataset.fold);
+    };
+    convBox.onkeydown = e => { if (e.target.dataset?.fold && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleFold(e.target.dataset.fold); } };
+    // Drag a conversation or folder onto a folder to file it there, or onto the list to take it out.
+    const target = e => e.target.closest?.(".cfold") || convBox;
+    const clear = () => $$(".over", convBox.parentNode).forEach(x => x.classList.remove("over"));
+    convBox.ondragstart = e => { const c = e.target.closest?.("[data-conv]"), f = e.target.closest?.("[data-fold]"); if (c) e.dataTransfer.setData("text/ark-conv", c.dataset.conv); else if (f) e.dataTransfer.setData("text/ark-cfold", f.dataset.fold); };
+    convBox.ondragover = e => { if (![...e.dataTransfer.types].some(t => t.startsWith("text/ark-c"))) return; e.preventDefault(); clear(); target(e).classList.add("over"); };
+    convBox.ondragleave = e => { if (!convBox.contains(e.relatedTarget)) clear(); };
+    convBox.ondragend = clear;
+    convBox.ondrop = e => {
+      clear();
+      const to = target(e).dataset.fold || "", c = e.dataTransfer.getData("text/ark-conv"), f = e.dataTransfer.getData("text/ark-cfold");
+      if (!c && !f) return;
+      e.preventDefault();
+      if (to) { openFolds.add(to); saveFolds(); }
+      if (c) moveConv(c, to); else moveFold(f, to);
+    };
+    $("#newfold").onclick = () => newFolder();
+  }
   const msgs = $("#msgs"), ci = $("#ci");
-  let images = [];
-  const draw = () => {
-    msgs.innerHTML = state.chat.length ? state.chat.map(msgHTML).join("") : `<div class="msg"><h2 style="text-align:center">What would you like to know?</h2>
+  let images = [], drawn = -1; // drawn: how many messages are showing, -1 for the welcome
+  const showState = () => {
+    const st = state.chatState;
+    $("#stop").hidden = st !== "answering";
+    $("#send").disabled = !local && !!st;
+    $("#chint").textContent = st && local ? `${chatStateText(st)} · Enter queues a follow-up` : st ? chatStateText(st) : "Enter to send · Shift-Enter for a new line";
+  };
+  // Redraws from message `from` on, since earlier ones haven't changed.
+  const draw = (from = 0) => {
+    if (!msgs.isConnected) return;
+    if (!state.chat.length) {
+      drawn = -1;
+      const inFolder = state.newFolder && chatFolderPath(convData.folders, state.newFolder).join(" / ");
+      msgs.innerHTML = `<div class="msg"><h2 style="text-align:center">What would you like to know?</h2>${inFolder ? `<p class="muted small" style="text-align:center">${ic("folder", "xs")} This conversation will be kept in ${esc(inFolder)}</p>` : ""}
       <div class="suggest">${["How do I treat a deep cut without a hospital?", "How can I make stream water safe to drink?", "What vegetables grow fastest from seed?", "How do I size a small solar battery system?"]
         .map(q => `<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div></div>`;
-    msgs.scrollTop = msgs.scrollHeight;
-    arkLinks.mark(document);
+      showState();
+      return;
+    }
+    const atEnd = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 80;
+    if (drawn < 0 || from === 0 || from > drawn) msgs.innerHTML = state.chat.map(msgHTML).join("");
+    else {
+      from -= 1; // the one before, which may lose its Ask again button
+      while (msgs.children.length > from) msgs.lastElementChild.remove();
+      msgs.insertAdjacentHTML("beforeend", state.chat.slice(from).map((m, k) => msgHTML(m, from + k)).join(""));
+    }
+    if (atEnd || drawn < 0 || from === 0) msgs.scrollTop = msgs.scrollHeight;
+    drawn = state.chat.length;
+    arkLinks.mark(msgs);
+    showState();
   };
+  chatRedraw = draw;
   draw();
+  const onEvent = ev => {
+    if (ev.type === "list") { drawConvs(); return; }
+    if (ev.type !== "chat" || ev.id !== state.convId || !msgs.isConnected) return;
+    state.chat = state.chat.slice(0, ev.from).concat(ev.chat || []);
+    state.chatState = ev.state; state.chatUnread = ev.unread;
+    draw(ev.from);
+    markChatRead();
+  };
+  if (local) watchChat(state.convId, onEvent);
   msgs.onclick = async e => {
     const q = e.target.dataset?.q; if (q) { ci.value = q; send(); return; }
     const code = e.target.closest("[data-copy-code]"), one = e.target.closest("[data-copy-msg]");
     if (code && await copyText(code.closest(".code-block").querySelector("code").textContent)) flashCopied(code);
     if (one && await copyText(messageText(state.chat[+one.dataset.copyMsg]))) flashCopied(one);
+    const un = e.target.closest("[data-unqueue]");
+    if (un) api(`/api/conversations/${state.convId}/unqueue`, { index: +un.dataset.unqueue }).catch(err => toast(err.message));
+    if (e.target.closest("[data-retry]")) api(`/api/conversations/${state.convId}/retry`, { model: $("#model").value }).catch(err => toast(err.message));
   };
-  $("#copychat").onclick = async e => {
-    const b = e.currentTarget, text = conversationText(state.chat);
+  const copyChat = async id => {
+    // The open conversation is copied at once, while the click still allows it.
+    const chat = !id || id === state.convId ? state.chat : (await api(`/api/conversations/${encodeURIComponent(id)}`).catch(() => null))?.chat || [];
+    const text = conversationText(chat);
     if (!text) return toast("Nothing to copy yet");
-    if (await copyText(text)) flashCopied(b);
+    if (await copyText(text)) toast("Copied the conversation");
   };
+  // Without the conversation list (on a phone or in a narrow window), these are here.
+  $("#chatmore").onclick = e => popMenu(e.currentTarget, [["New conversation", () => startNew()], ["Copy conversation", () => copyChat()]]);
   $("#model").onchange = e => { localStorage.setItem("ark.model", e.target.value); };
-  const startNew = () => { chatAbort?.abort(); state.chat = []; state.convId = ""; sessionStorage.removeItem("ark.chat"); sessionStorage.setItem("ark.convId", ""); history.replaceState(null, "", "#/ask"); draw(); drawConvs(); ci.focus(); };
-  $("#newchat").onclick = startNew;
-  if ($("#newchat2")) $("#newchat2").onclick = startNew;
+  $("#stop").onclick = () => { if (local) api(`/api/conversations/${state.convId}/stop`, {}).catch(() => {}); else chatAbort?.abort(); };
+  // A new conversation leaves any answer being written to finish on its own.
+  const startNew = (folder = "") => {
+    if (!local) { chatAbort?.abort(); sessionStorage.removeItem("ark.chat"); }
+    state.chat = []; state.convId = ""; state.chatState = ""; state.chatUnread = false; state.newFolder = folder;
+    sessionStorage.setItem("ark.convId", ""); history.replaceState(null, "", "#/ask");
+    if (local) watchChat("", onEvent);
+    draw(); renderConvs(); ci.focus();
+  };
+  if ($("#newchat2")) $("#newchat2").onclick = () => startNew();
   $("#img").onchange = async e => {
     for (const f of e.target.files) images.push(await resizeImage(f, 1024));
     $("#ap").innerHTML = images.map(i => `<img src="${i}">`).join("") + (images.length ? ` <button class="icon-btn" id="clrimg">${ic("x", "sm")}</button>` : "");
@@ -1701,63 +1891,75 @@ async function ask(params) {
   async function send() {
     const text = ci.value.trim();
     if (!text && !images.length) return;
-    if (chatAbort) return;
+    if (!local && chatAbort) return;
     let full = text || "What is in this photo?";
     if (params.get("ctx")) {
       full = `(I'm reading “${params.get("ctxt")}” at library path ${params.get("ctx")} — read it with read_article using that path.)\n\n` + full;
       history.replaceState(null, "", "#/ask");
       params.delete("ctx");
     }
-    state.chat.push({ role: "user", text: full, images });
-    const reply = { role: "assistant", text: "", steps: [], sources: [], thinking: "", pending: true };
-    state.chat.push(reply);
+    const sent = images;
     ci.value = ""; images = []; $("#ap").innerHTML = ""; ci.oninput();
-    draw();
-    $("#send").disabled = true;
-    $("#llmstate").textContent = "Working…";
-    chatAbort = new AbortController();
-    const history_ = state.chat.slice(0, -1).map(m => ({ role: m.role, text: m.text, images: m.images }));
-    // Only the newest message keeps its photos.
-    history_.forEach((m, i) => { if (i < history_.length - 1) delete m.images; });
-    try {
-      const r = await fetch("/api/chat", { method: "POST", signal: chatAbort.signal, headers: { "Content-Type": "application/json", "X-Ark": "1" },
-        body: JSON.stringify({ model: $("#model").value, messages: history_ }) });
-      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
-      const reader = r.body.getReader();
-      const dec = new TextDecoder();
-      let buf = "", last = 0;
-      for (;;) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buf += dec.decode(value, { stream: true });
-        let i;
-        while ((i = buf.indexOf("\n\n")) >= 0) {
-          const line = buf.slice(0, i); buf = buf.slice(i + 2);
-          if (!line.startsWith("data:")) continue;
-          const ev = JSON.parse(line.slice(5));
-          if (ev.type === "status" || ev.type === "tool") reply.steps.push(ev.text);
-          else if (ev.type === "thinking") reply.thinking += ev.text;
-          else if (ev.type === "delta") reply.text += ev.text;
-          else if (ev.type === "sources" || ev.type === "done") { if (ev.sources) reply.sources = ev.sources; }
-          else if (ev.type === "error") reply.error = ev.text;
-        }
-        if (Date.now() - last > 80) { last = Date.now(); const el = msgs.lastElementChild; if (el) el.outerHTML = msgHTML(reply); msgs.scrollTop = msgs.scrollHeight; }
-      }
-    } catch (e) {
-      if (e.name !== "AbortError") reply.error = e.message;
+    if (!local) return answerHere(full, sent, $("#model").value);
+    if (!state.convId) {
+      state.convId = newConversationId();
+      sessionStorage.setItem("ark.convId", state.convId);
+      history.replaceState(null, "", `#/ask?c=${state.convId}`);
+      watchChat(state.convId, onEvent);
     }
-    reply.pending = false;
-    chatAbort = null;
-    await persistChat();
-    if (state.convId) history.replaceState(null, "", `#/ask?c=${state.convId}`);
-    drawConvs();
-    draw();
-    $("#send").disabled = false;
-    $("#llmstate").textContent = "Ready";
+    try { await api(`/api/conversations/${state.convId}/send`, { model: $("#model").value, text: full, images: sent, folder: state.newFolder || "" }); state.newFolder = ""; }
+    catch (e) { toast(e.message); if (!ci.value) ci.value = text; }
   }
   if (params.get("q")) { ci.value = params.get("q"); history.replaceState(null, "", "#/ask"); send(); }
   else if (params.get("ctx")) { ci.placeholder = `Ask about “${params.get("ctxt")}”…`; ci.focus(); }
   else ci.focus();
+}
+
+// answerHere streams a phone's answer into the page. It carries on while the
+// phone visits other screens, and shows again on returning to Ask.
+async function answerHere(full, images, model) {
+  state.chat.push({ role: "user", text: full, images });
+  const reply = { role: "assistant", text: "", steps: [], sources: [], thinking: "", pending: true };
+  state.chat.push(reply);
+  state.chatState = "answering";
+  chatAbort = new AbortController();
+  const redraw = (from = state.chat.length - 1) => { if (currentRoute === "ask") chatRedraw?.(from); };
+  redraw(0);
+  const history_ = state.chat.slice(0, -1).map(m => ({ role: m.role, text: m.text, images: m.images }));
+  // Only the newest message keeps its photos.
+  history_.forEach((m, i) => { if (i < history_.length - 1) delete m.images; });
+  try {
+    const r = await fetch("/api/chat", { method: "POST", signal: chatAbort.signal, headers: { "Content-Type": "application/json", "X-Ark": "1" },
+      body: JSON.stringify({ model, messages: history_ }) });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
+    const reader = r.body.getReader();
+    const dec = new TextDecoder();
+    let buf = "", last = 0;
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf("\n\n")) >= 0) {
+        const line = buf.slice(0, i); buf = buf.slice(i + 2);
+        if (!line.startsWith("data:")) continue;
+        const ev = JSON.parse(line.slice(5));
+        if (ev.type === "status" || ev.type === "tool") reply.steps.push(ev.text);
+        else if (ev.type === "thinking") reply.thinking += ev.text;
+        else if (ev.type === "delta") reply.text += ev.text;
+        else if (ev.type === "sources" || ev.type === "done") { if (ev.sources) reply.sources = ev.sources; }
+        else if (ev.type === "error") reply.error = ev.text;
+      }
+      if (Date.now() - last > 80) { last = Date.now(); redraw(); }
+    }
+  } catch (e) {
+    if (e.name !== "AbortError") reply.error = e.message;
+  }
+  reply.pending = false;
+  chatAbort = null;
+  state.chatState = "";
+  persistChat();
+  redraw();
 }
 
 function resizeImage(file, max) {
