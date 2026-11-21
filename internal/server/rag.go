@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/gbdubs/offline-internet/internal/docsearch"
@@ -308,7 +309,35 @@ func (s *Server) findPassages(ctx context.Context, q string, names []string, lim
 		Near: func(ctx context.Context, question string, k int) []rag.Located {
 			return s.Passages.Near(ctx, question, k, only)
 		}}
-	return r.Search(ctx, q, articles, limit)
+	hits, err := r.Search(ctx, q, articles, limit)
+	s.anchorSections(ctx, hits)
+	return hits, err
+}
+
+// anchorSections finds where each hit's section starts in its page, so its
+// link opens the page there. Pages are read once each, side by side.
+func (s *Server) anchorSections(ctx context.Context, hits []rag.Hit) {
+	byLink := map[string][]int{}
+	for i, h := range hits {
+		if h.Section != "" && h.Page == 0 && strings.HasPrefix(h.Link, kiwix.Root+"/") && !strings.HasSuffix(strings.ToLower(h.Link), ".pdf") {
+			byLink[h.Link] = append(byLink[h.Link], i)
+		}
+	}
+	var wg sync.WaitGroup
+	for link, at := range byLink {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			b, ctype, err := s.Kiwix.Fetch(ctx, link)
+			if err != nil || !strings.Contains(ctype, "html") {
+				return
+			}
+			for _, i := range at {
+				hits[i].Anchor = kiwix.HeadingID(b, hits[i].Section)
+			}
+		}()
+	}
+	wg.Wait()
 }
 
 // apiPassagesSearch finds passages for a question, as the assistant's search

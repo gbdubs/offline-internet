@@ -3,6 +3,7 @@ package rag
 import (
 	"context"
 	"math"
+	"net/url"
 	"sort"
 	"strconv"
 	"strings"
@@ -25,12 +26,17 @@ type Hit struct {
 	Position int     // which passage of the article
 	Page     int     // for a document with pages, the page it is on
 	Score    float64 // the reranker's, higher is better
+	Anchor   string  // the id of its section's heading in the page, if known
 }
 
-// Href is the link that opens the hit: its article, or its page of a document.
+// Href is the link that opens the hit: its article at its section, or its
+// page of a document.
 func (h Hit) Href() string {
 	if h.Page > 0 {
 		return h.Link + "#page=" + strconv.Itoa(h.Page)
+	}
+	if h.Anchor != "" {
+		return h.Link + "#" + url.PathEscape(h.Anchor)
 	}
 	return h.Link
 }

@@ -116,3 +116,20 @@ func TestStem(t *testing.T) {
 		}
 	}
 }
+
+// A hit opens its document's page, or else its article at its section.
+func TestHitHref(t *testing.T) {
+	for _, c := range []struct {
+		h    Hit
+		want string
+	}{
+		{Hit{Article: Article{Link: "/kiwix/content/w/Go"}}, "/kiwix/content/w/Go"},
+		{Hit{Article: Article{Link: "/kiwix/content/w/Go"}, Anchor: "Concurrency:_goroutines_and_channels"}, "/kiwix/content/w/Go#Concurrency:_goroutines_and_channels"},
+		{Hit{Article: Article{Link: "/kiwix/content/w/Go"}, Anchor: "100%_safe"}, "/kiwix/content/w/Go#100%25_safe"},
+		{Hit{Article: Article{Link: "/files/a.pdf"}, Page: 3, Anchor: "x"}, "/files/a.pdf#page=3"},
+	} {
+		if got := c.h.Href(); got != c.want {
+			t.Errorf("Href() = %q, want %q", got, c.want)
+		}
+	}
+}

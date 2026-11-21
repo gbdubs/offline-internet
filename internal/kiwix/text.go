@@ -16,6 +16,9 @@ var skipTags = map[string]bool{
 	"header": true, "svg": true, "button": true, "form": true, "iframe": true, "template": true,
 }
 
+// skipClasses mark page furniture, not the article.
+var skipClasses = []string{"mw-editsection", "navbox", "reference", "reflist", "metadata", "noprint", "mw-references-wrap"}
+
 var blockTags = map[string]bool{
 	"p": true, "div": true, "section": true, "article": true, "br": true, "tr": true,
 	"table": true, "ul": true, "ol": true, "dl": true, "dd": true, "dt": true, "blockquote": true,
@@ -38,7 +41,7 @@ func HTMLToText(b []byte) (title, text string) {
 				title = strings.TrimSpace(n.FirstChild.Data)
 				return
 			}
-			if skipTags[tag] || hasClass(n, "mw-editsection", "navbox", "reference", "reflist", "metadata", "noprint", "mw-references-wrap") {
+			if skipTags[tag] || hasClass(n, skipClasses...) {
 				return
 			}
 			switch {
@@ -98,4 +101,109 @@ func tidy(s string) string {
 		out = append(out, l)
 	}
 	return strings.TrimSpace(strings.Join(out, "\n"))
+}
+
+// HeadingID finds the id of the heading a section names, so a link can open
+// the page there. Section is as rag.Split writes it: the headings above a
+// passage, outermost first and without the title, joined by " > ". It
+// prefers the heading at that exact place and otherwise takes the first
+// heading with the innermost name. It returns "" when there is none.
+func HeadingID(b []byte, section string) string {
+	if section == "" {
+		return ""
+	}
+	doc, err := html.Parse(bytes.NewReader(b))
+	if err != nil {
+		return ""
+	}
+	parts := strings.Split(section, " > ")
+	last := parts[len(parts)-1]
+	var heads []string // heads[i] is the current heading of level i+1
+	exact, named := "", ""
+	var walk func(n *html.Node) bool
+	walk = func(n *html.Node) bool {
+		if n.Type == html.ElementNode {
+			if skipTags[n.Data] || hasClass(n, skipClasses...) {
+				return false
+			}
+			if level := headingLevel(n.Data); level > 0 {
+				text := headingText(n)
+				for len(heads) < level {
+					heads = append(heads, "")
+				}
+				heads = heads[:level]
+				heads[level-1] = text
+				if text == last {
+					id := nodeID(n)
+					if id != "" && named == "" {
+						named = id
+					}
+					var path []string
+					for _, h := range heads[min(1, len(heads)):] {
+						if h != "" {
+							path = append(path, h)
+						}
+					}
+					if id != "" && strings.Join(path, " > ") == section {
+						exact = id
+						return true
+					}
+				}
+				return false
+			}
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			if walk(c) {
+				return true
+			}
+		}
+		return false
+	}
+	walk(doc)
+	if exact != "" {
+		return exact
+	}
+	return named
+}
+
+func headingLevel(tag string) int {
+	if len(tag) == 2 && tag[0] == 'h' && tag[1] >= '1' && tag[1] <= '6' {
+		return int(tag[1] - '0')
+	}
+	return 0
+}
+
+// headingText is a heading's words as HTMLToText writes them.
+func headingText(n *html.Node) string {
+	var sb strings.Builder
+	var walk func(n *html.Node)
+	walk = func(n *html.Node) {
+		if n.Type == html.ElementNode && (skipTags[n.Data] || hasClass(n, skipClasses...)) {
+			return
+		}
+		if n.Type == html.TextNode {
+			sb.WriteString(n.Data)
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			walk(c)
+		}
+	}
+	walk(n)
+	return strings.Join(strings.Fields(sb.String()), " ")
+}
+
+// nodeID is an element's id, or else the first id inside it, as older pages
+// put it on a span within the heading.
+func nodeID(n *html.Node) string {
+	for _, a := range n.Attr {
+		if a.Key == "id" && a.Val != "" {
+			return a.Val
+		}
+	}
+	for c := n.FirstChild; c != nil; c = c.NextSibling {
+		if id := nodeID(c); id != "" {
+			return id
+		}
+	}
+	return ""
 }

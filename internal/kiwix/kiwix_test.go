@@ -84,3 +84,28 @@ func TestStatusAnswersWhileStarting(t *testing.T) {
 		t.Fatal("stopped")
 	}
 }
+
+// HeadingID finds a section's heading as rag.Split names it, preferring the
+// one at that place in the outline, and the id inside older headings.
+func TestHeadingID(t *testing.T) {
+	page := []byte(`<html><body><h1 id="title">Go</h1>
+	<h2 id="History">History</h2><h3 id="Concurrency">Concurrency</h3>
+	<h2 id="Design">Design<span class="mw-editsection">[edit]</span></h2>
+	<h3 id="Concurrency:_goroutines_and_channels">Concurrency: goroutines and channels</h3>
+	<h3><span class="mw-headline" id="Types_2">Types</span></h3>
+	<h2 id="Notes">Notes</h2></body></html>`)
+	for section, want := range map[string]string{
+		"Design > Concurrency: goroutines and channels": "Concurrency:_goroutines_and_channels",
+		"Design":                "Design",
+		"Design > Types":        "Types_2",
+		"Other > Concurrency":   "Concurrency", // not at that place: the first of that name
+		"Design > Concurrency":  "Concurrency",
+		"History > Concurrency": "Concurrency",
+		"Missing":               "",
+		"":                      "",
+	} {
+		if got := HeadingID(page, section); got != want {
+			t.Errorf("HeadingID(%q) = %q, want %q", section, got, want)
+		}
+	}
+}
