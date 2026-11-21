@@ -25,6 +25,7 @@ func TestResolveLinks(t *testing.T) {
 	}
 	books := []ArchiveInfo{
 		{Path: write("wikipedia_en_test_2026-01", page("Photosynthesis", "Photosynthesis"), page("Pride_and_Prejudice", "Pride and Prejudice")), Book: "wikipedia_en_test_2026-01", Item: "Wikipedia", Category: "reference"},
+		{Path: write("wiktionary_en-simple_test_2026-01", page("happy", "happy")), Book: "wiktionary_en-simple_test_2026-01", Item: "Simple Wiktionary", Category: "reference"},
 		{Path: write("gutenberg_en_test_2026-01", page("Pride and Prejudice_cover.1342.html", "Pride and Prejudice"), page("Pride and Prejudice.1342.html", "Pride and Prejudice")), Book: "gutenberg_en_test_2026-01", Item: "Project Gutenberg", Category: "books"},
 		{Path: write("diy.stackexchange.com_en_all_2026-01", page("questions/123/how-to-fix-a-door", "How to fix a door?")), Book: "diy.stackexchange.com_en_all_2026-01", Item: "DIY Stack Exchange", Category: "qa"},
 		{Path: write("ready.gov_en_all_2026-01", page("www.ready.gov/plan", "Make a plan")), Book: "ready.gov_en_all_2026-01", Item: "Ready.gov", Category: "survival"},
@@ -47,6 +48,8 @@ func TestResolveLinks(t *testing.T) {
 		"https://diy.stackexchange.com/questions/123":                    "/kiwix/content/diy.stackexchange.com_en_all_2026-01/questions/123/how-to-fix-a-door",
 		"https://www.ready.gov/plan":                                     "/kiwix/content/ready.gov_en_all_2026-01/www.ready.gov/plan",
 		"https://ready.gov/plan/":                                        "/kiwix/content/ready.gov_en_all_2026-01/www.ready.gov/plan",
+		"https://simple.wiktionary.org/wiki/happy":                       "/kiwix/content/wiktionary_en-simple_test_2026-01/happy",
+		"https://en.wiktionary.org/wiki/happy":                           "",
 		"https://de.wikipedia.org/wiki/Photosynthesis":                   "",
 		"https://en.wikipedia.org/wiki/Special:Random":                   "",
 		"https://en.wikipedia.org/wiki/Mitochondrion":                    "",

@@ -1,8 +1,10 @@
 package install
 
 import (
+	"archive/zip"
 	"bytes"
 	"context"
+	"fmt"
 	"image"
 	"image/png"
 	"net/http"
@@ -13,6 +15,7 @@ import (
 	"github.com/gbdubs/offline-internet/catalog"
 	"github.com/gbdubs/offline-internet/internal/jobs"
 	"github.com/gbdubs/offline-internet/internal/library"
+	"github.com/gbdubs/offline-internet/internal/moby"
 	"github.com/gbdubs/offline-internet/internal/shelf"
 	"github.com/gbdubs/offline-internet/internal/terrain"
 	"github.com/gbdubs/offline-internet/internal/zim"
@@ -106,5 +109,42 @@ func TestInstallShelf(t *testing.T) {
 	}
 	if _, err := (&Installer{Lib: lib}).resolve(context.Background(), it, catalog.Source{Shelf: "nowhere", Name: "x.zim"}); err == nil {
 		t.Fatal("an unknown shelf is an error")
+	}
+}
+
+// Adding the Moby Thesaurus downloads Gutenberg's zip and builds one archive.
+func TestInstallMoby(t *testing.T) {
+	var zipped bytes.Buffer
+	zw := zip.NewWriter(&zipped)
+	w, _ := zw.Create("files/mthesaur.txt")
+	for i := 0; i < 20000; i++ {
+		fmt.Fprintf(w, "word%d,word%d,other\n", i, i+1)
+	}
+	zw.Close()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write(zipped.Bytes()) }))
+	defer srv.Close()
+	old := moby.Mirrors
+	moby.Mirrors = []string{srv.URL + "/files.zip"}
+	defer func() { moby.Mirrors = old }()
+	lib, err := library.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	it := &catalog.Item{ID: "moby-thesaurus", Title: "Moby", Kind: catalog.KindZIM, Sources: []catalog.Source{{Moby: true, Name: moby.Name + ".zim", Size: 1 << 20}}}
+	job := &jobs.Job{}
+	if err := (&Installer{Lib: lib}).Install(context.Background(), it, job); err != nil {
+		t.Fatal(err)
+	}
+	rec := lib.Get(it.ID)
+	if rec == nil || len(rec.Files) != 1 || rec.Files[0].Path != "content/zim/"+moby.Name+".zim" || rec.Files[0].Size == 0 || rec.Version == "" || job.Done != job.Total {
+		t.Fatalf("installed: %+v; progress %d of %d", rec, job.Done, job.Total)
+	}
+	a, err := zim.Open(lib.Path(rec.Files[0].Path))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.Close()
+	if a.Metadata("Name") != moby.Name {
+		t.Errorf("archive name %q", a.Metadata("Name"))
 	}
 }

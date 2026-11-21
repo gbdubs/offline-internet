@@ -1962,6 +1962,47 @@
      "section": "In translation"
     }
    ]
+  },
+  {
+   "id": "wordbooks",
+   "name": "ark_en_word-books",
+   "title": "Thesaurus and rhyming dictionaries",
+   "description": "Roget's Thesaurus, a dictionary of synonyms and two rhyming dictionaries",
+   "intro": "Books for finding the right word: Roget's Thesaurus, Soule's Dictionary of English Synonymes, and two old rhyming dictionaries that come with guides to writing verse. They are Project Gutenberg's public-domain editions, kept as text without their pictures. For definitions, add Wiktionary.",
+   "sections": [
+    "Thesauruses and synonyms",
+    "Rhyming dictionaries"
+   ],
+   "books": [
+    {
+     "id": 10681,
+     "title": "Roget's Thesaurus of English Words and Phrases",
+     "author": "Peter Mark Roget",
+     "year": 1852,
+     "section": "Thesauruses and synonyms"
+    },
+    {
+     "id": 38390,
+     "title": "A Dictionary of English Synonymes",
+     "author": "Richard Soule",
+     "year": 1871,
+     "section": "Thesauruses and synonyms"
+    },
+    {
+     "id": 51873,
+     "title": "A Practical Guide to English Versification, with a Compendious Dictionary of Rhymes",
+     "author": "Tom Hood",
+     "year": 1877,
+     "section": "Rhyming dictionaries"
+    },
+    {
+     "id": 35094,
+     "title": "The Art of English Poetry, with a Dictionary of Rhymes",
+     "author": "Edward Bysshe",
+     "year": 1708,
+     "section": "Rhyming dictionaries"
+    }
+   ]
   }
  ]
 }

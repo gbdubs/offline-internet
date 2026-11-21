@@ -95,6 +95,10 @@ type Source struct {
 	// downloaded one by one and built into one archive (internal/shelf).
 	Shelf string `json:"shelf,omitempty"`
 
+	// Moby is the Moby Thesaurus, downloaded from Project Gutenberg and built
+	// into one archive of word pages (internal/moby).
+	Moby bool `json:"moby,omitempty"`
+
 	GitHub  string `json:"github,omitempty"`  // owner/repo whose latest release holds the asset
 	DirList string `json:"dirlist,omitempty"` // HTTP directory listing to search
 	Asset   string `json:"asset,omitempty"`   // regexp for asset/file name (GitHub, DirList)
