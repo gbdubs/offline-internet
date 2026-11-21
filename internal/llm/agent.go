@@ -499,7 +499,8 @@ func (e *Engine) complete(ctx context.Context, base string, msgs []chatMsg, tool
 		body["tools"] = toolDefs
 	}
 	if direct {
-		body["chat_template_kwargs"] = map[string]any{"enable_thinking": false}
+		// Qwen and Gemma read enable_thinking; Inkling reads reasoning_effort.
+		body["chat_template_kwargs"] = map[string]any{"enable_thinking": false, "reasoning_effort": "none"}
 		body["max_tokens"] = 900
 	}
 	b, _ := json.Marshal(body)

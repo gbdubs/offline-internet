@@ -2,6 +2,7 @@ package llm
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -132,5 +133,32 @@ func TestModelReportsRunningOutOfRoom(t *testing.T) {
 	_, _, _, err = e.complete(context.Background(), srv.URL, msgs, nil, false, func(Event) {})
 	if err != (ctxFullError{3010, 2048}) {
 		t.Errorf("full: %v", err)
+	}
+}
+
+// A direct turn turns reasoning down in both ways chat templates ask for it:
+// Qwen and Gemma read enable_thinking, Inkling reads reasoning_effort.
+func TestDirectTurnTurnsReasoningDown(t *testing.T) {
+	var got map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		json.NewDecoder(r.Body).Decode(&got)
+		io.WriteString(w, "data: {\"choices\":[{\"finish_reason\":\"stop\",\"delta\":{\"content\":\"Yes.\"}}]}\n\ndata: [DONE]\n\n")
+	}))
+	defer srv.Close()
+	e := &Engine{}
+	msgs := []chatMsg{{Role: "user", Content: "hi"}}
+	if _, _, _, err := e.complete(context.Background(), srv.URL, msgs, nil, true, func(Event) {}); err != nil {
+		t.Fatal(err)
+	}
+	kw, _ := got["chat_template_kwargs"].(map[string]any)
+	if kw["enable_thinking"] != false || kw["reasoning_effort"] != "none" {
+		t.Errorf("direct turn kwargs: %v", kw)
+	}
+	got = nil
+	if _, _, _, err := e.complete(context.Background(), srv.URL, msgs, nil, false, func(Event) {}); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := got["chat_template_kwargs"]; ok {
+		t.Errorf("a full turn should leave reasoning to the model: %v", got["chat_template_kwargs"])
 	}
 }

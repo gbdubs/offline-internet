@@ -3174,6 +3174,37 @@
    }
   },
   {
+   "id": "llm-inkling-mini",
+   "title": "Large assistant (Inkling 2 Mini 26B MoE)",
+   "category": "ai",
+   "description": "Thinking Machines' newest open model, strong at reasoning and code for its size. 32 GB+ memory. Can look at photos.",
+   "kind": "model",
+   "license": "Apache-2.0",
+   "sources": [
+    {
+     "url": "https://huggingface.co/ggml-org/Inkling-2-Mini-GGUF/resolve/main/Inkling-2-Mini-IQ4_NL.gguf",
+     "name": "Inkling-2-Mini-IQ4_NL.gguf",
+     "role": "weights",
+     "size": 17627940768,
+     "sha256": "cbdf3fa9dc50a4124977980f37da4f1fa764b0cfe800d275cd43d26ce2a81af4"
+    },
+    {
+     "url": "https://huggingface.co/ggml-org/Inkling-2-Mini-GGUF/resolve/main/mmproj-Inkling-2-Mini-Q8_0.gguf",
+     "name": "mmproj.gguf",
+     "role": "mmproj",
+     "size": 345910944,
+     "sha256": "233287272ec5ac39b4168677aba54a4c024f202410f5629fac1830e1059f8abb"
+    }
+   ],
+   "model": {
+    "minRamGB": 32,
+    "context": 32768,
+    "vision": true,
+    "params": "26B (3.4B active)",
+    "notes": ""
+   }
+  },
+  {
    "id": "passage-models",
    "title": "Passage finder",
    "category": "ai",
