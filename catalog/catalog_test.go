@@ -60,6 +60,9 @@ func TestItemsWellFormed(t *testing.T) {
 			if it.Kind == KindTerrain && (s.Terrain == "" || s.Name != it.ID+".dem" || s.Size == 0) {
 				t.Errorf("%s: elevation sources name an area, a file %s.dem and its expected size", it.ID, it.ID)
 			}
+			if s.Moby && (it.Kind != KindZIM || s.Name != "ark_en_moby-thesaurus.zim" || s.Size == 0) {
+				t.Errorf("%s: the Moby Thesaurus source is a file ark_en_moby-thesaurus.zim and its expected size", it.ID)
+			}
 			if s.Shelf != "" && (it.Kind != KindZIM || shelves[s.Shelf] == nil || s.Name != shelves[s.Shelf].Name+".zim" || s.Size == 0) {
 				t.Errorf("%s: shelf sources name a shelf in shelves.json, a file <shelf name>.zim and its expected size", it.ID)
 			}

@@ -697,7 +697,13 @@ func HashFile(ctx context.Context, path string, cb func(Progress)) (string, erro
 
 // GetSmall fetches a small resource (catalog pages, metadata) into memory.
 func GetSmall(ctx context.Context, url string) ([]byte, error) {
-	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
+	return GetWithin(ctx, url, 60*time.Second, 64<<20)
+}
+
+// GetWithin fetches a resource into memory, giving up after timeout and
+// refusing more than limit bytes.
+func GetWithin(ctx context.Context, url string, timeout time.Duration, limit int64) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	resp, err := Client.Do(newReq(ctx, "GET", url))
 	if err != nil {
@@ -707,5 +713,9 @@ func GetSmall(ctx context.Context, url string) ([]byte, error) {
 	if resp.StatusCode != 200 {
 		return nil, fmt.Errorf("%s: HTTP %d", url, resp.StatusCode)
 	}
-	return io.ReadAll(io.LimitReader(resp.Body, 64<<20))
+	b, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	if err == nil && int64(len(b)) > limit {
+		err = fmt.Errorf("%s: more than %d bytes", url, limit)
+	}
+	return b, err
 }

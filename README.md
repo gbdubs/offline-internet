@@ -206,11 +206,17 @@ through Ark's own index.
 The ZIM writer (`internal/zim/writer.go`) is small: version 6.1, every
 entry in the C namespace, a front-article listing, zstd clusters and an MD5 checksum.
 
-**Classic poetry and novels** (`catalog/shelves.json`, `internal/shelf`): hand-picked lists of
+**Classic poetry, novels and word books** (`catalog/shelves.json`, `internal/shelf`): hand-picked lists of
 Project Gutenberg ebook numbers. A catalog source with `"shelf"` is built on the Mac when it is
 added: each book's HTML edition is fetched from a Gutenberg mirror, its pictures are stripped and
 the books are written with the same ZIM writer into one text-only archive (about 18 MB of poetry,
-47 MB of novels), with a main page by period and an index by author.
+47 MB of novels, 2 MB of thesauruses and rhyming dictionaries), with a main page by period and an index by author.
+
+**Moby Thesaurus** (`internal/moby`): a source with `"moby": true` is built on the Mac when it is added.
+Ark downloads Grady Ward's public-domain Moby Thesaurus II (`mthesaur.txt`, in Project Gutenberg's
+`files.zip` for ebook 3202: one line per headword, then its synonyms) and writes one page per
+headword, with each word that has its own page linked, into a ZIM of about 15 MB. The pages that
+aren't words start with an underscore (`_index`, `_letter-a`) so no word can share their paths.
 
 **Music** (`music` category, `music()` and `player` in `web/app.js`): public-domain recordings are
 ordinary pinned files saved as `Artist - Title (Year).mp3`. The Music screen groups them by

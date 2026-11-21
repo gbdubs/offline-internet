@@ -197,7 +197,26 @@
      "flavour": "nopic"
     }
    ],
-   "license": "CC BY-SA"
+   "license": "CC BY-SA",
+   "group": "wiktionary",
+   "covers": [
+    "wiktionary-simple"
+   ]
+  },
+  {
+   "id": "wiktionary-simple",
+   "title": "Wiktionary (Simple English, small)",
+   "category": "reference",
+   "description": "A small dictionary, about 31 MB, with about 55,000 entries: Wiktionary written with simple words and grammar. The complete English Wiktionary has over 12 million entries (and is about 15 GB), so this one has far fewer words, but the common ones are covered.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "wiktionary_en-simple_all",
+     "flavour": "nopic"
+    }
+   ],
+   "license": "CC BY-SA",
+   "group": "wiktionary"
   },
   {
    "id": "wikivoyage-maxi",
@@ -1188,6 +1207,36 @@
    "license": "Public domain (Project Gutenberg)"
   },
   {
+   "id": "word-books",
+   "title": "Thesaurus and rhyming dictionaries",
+   "category": "books",
+   "description": "Roget's Thesaurus, Soule's Dictionary of English Synonymes, and two old rhyming dictionaries (Tom Hood's and Edward Bysshe's) for finding the right word or the rhyme. Text only, so it's tiny. Built from Project Gutenberg when you add it. For definitions, add Wiktionary.",
+   "kind": "zim",
+   "sources": [
+    {
+     "shelf": "wordbooks",
+     "name": "ark_en_word-books.zim",
+     "size": 2127557
+    }
+   ],
+   "license": "Public domain (Project Gutenberg)"
+  },
+  {
+   "id": "moby-thesaurus",
+   "title": "Moby Thesaurus",
+   "category": "books",
+   "description": "Grady Ward's Moby Thesaurus II: about 30,000 words with 2.5 million synonyms and related terms, with every word linked to its own page. Built from Project Gutenberg when you add it.",
+   "kind": "zim",
+   "sources": [
+    {
+     "moby": true,
+     "name": "ark_en_moby-thesaurus.zim",
+     "size": 15244799
+    }
+   ],
+   "license": "Public domain (by grant from the author, via Project Gutenberg)"
+  },
+  {
    "id": "gutenberg-all",
    "title": "Gutenberg: complete English library",
    "category": "books",
@@ -1216,7 +1265,8 @@
     "gutenberg-ps",
     "gutenberg-pz",
     "classic-poetry",
-    "classic-novels"
+    "classic-novels",
+    "word-books"
    ]
   },
   {
@@ -3605,6 +3655,8 @@
     "gutenberg-r",
     "classic-poetry",
     "classic-novels",
+    "word-books",
+    "moby-thesaurus",
     "qa-home",
     "qa-repair",
     "devdocs",
@@ -3672,6 +3724,8 @@
     "gutenberg-ps",
     "classic-poetry",
     "classic-novels",
+    "word-books",
+    "moby-thesaurus",
     "wikibooks-nopic",
     "libretexts-science",
     "libretexts-k12",

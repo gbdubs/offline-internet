@@ -70,6 +70,9 @@ func captureFor(a *archiveIndex) *capture {
 	name := a.info.Book
 	first, rest, _ := strings.Cut(name, "_")
 	lang, _, _ := strings.Cut(rest, "_")
+	if lang == "en-simple" { // the Simple English wikis are at simple.<project>.org
+		lang = "simple"
+	}
 	switch {
 	case wikiProjects[first] != "":
 		c.kind = capWiki
