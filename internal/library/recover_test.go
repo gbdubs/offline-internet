@@ -250,6 +250,36 @@ func TestRebuildFindsUnpackedModels(t *testing.T) {
 	}
 }
 
+func TestRebuildFindsCompletedWebCollection(t *testing.T) {
+	lib, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	cat, snap := catalogForTest.load(t)
+	item := cat.Item("papergames")
+	dir := filepath.Join(lib.ContentDir(catalog.KindWeb), item.ID)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range []string{"game.js", "index.html", item.Sources[0].Name} {
+		if err := os.WriteFile(filepath.Join(dir, file), []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n, err := lib.Reconcile(cat, snap); n != 0 || err != nil {
+		t.Fatalf("recovered %d items during unpacking: %v", n, err)
+	}
+	if err := os.Remove(filepath.Join(dir, item.Sources[0].Name)); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := lib.Reconcile(cat, snap); n != 1 || err != nil {
+		t.Fatalf("recovered %d completed items: %v", n, err)
+	}
+	if in := lib.Get(item.ID); in == nil || len(in.Files) != 2 {
+		t.Fatalf("collection recovered as %+v", in)
+	}
+}
+
 // Removing an unpacked model leaves no empty folders behind, but keeps the
 // models folder itself.
 func TestRemoveUnpackedModel(t *testing.T) {

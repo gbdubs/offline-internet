@@ -27,6 +27,7 @@ const (
 	KindModel   = "model"   // GGUF language model (+ optional vision projector), or a speech model (Item.Speech)
 	KindTool    = "tool"    // helper binaries (kiwix-serve, llama-server)
 	KindFile    = "file"    // standalone document (PDF, EPUB...)
+	KindWeb     = "web"     // offline HTML collection, opened at index.html
 	KindApp     = "app"     // installers for other devices (Android APKs)
 	KindPlaces  = "places"  // named points shown on maps, distilled from public data
 	KindTerrain = "terrain" // ground elevation for maps: contours, shaded relief, profiles

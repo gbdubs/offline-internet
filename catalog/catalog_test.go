@@ -51,8 +51,11 @@ func TestItemsWellFormed(t *testing.T) {
 			t.Errorf("%s: unknown size", it.ID)
 		}
 		for _, s := range it.Sources {
-			if (it.Kind == KindModel || it.Kind == KindFile) && (s.SHA256 == "" || s.Size == 0 || s.Name == "") {
+			if (it.Kind == KindModel || it.Kind == KindFile || it.Kind == KindWeb) && (s.SHA256 == "" || s.Size == 0 || s.Name == "") {
 				t.Errorf("%s: %s sources need name, size and sha256", it.ID, it.Kind)
+			}
+			if it.Kind == KindWeb && (len(it.Sources) != 1 || s.Unpack != "tar.gz") {
+				t.Errorf("%s: web collections need one tar.gz source", it.ID)
 			}
 			if ext := path.Ext(s.Name); it.Kind == KindPlaces && ((ext != ".places" && ext != ".lands") || s.Bundled != "places/"+it.ID+ext || s.Name != it.ID+ext || s.Size == 0) {
 				t.Errorf("%s: places sets ship inside Ark as places/%s.places (or .lands), with a size", it.ID, it.ID)

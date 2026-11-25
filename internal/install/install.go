@@ -19,6 +19,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -109,7 +110,11 @@ func (in *Installer) Install(ctx context.Context, it *catalog.Item, job *jobs.Jo
 		base += r.size
 		if r.src.Unpack != "" {
 			job.SetMessage("Unpacking " + filepath.Base(r.dest) + "…")
-			files, err := in.unpackArchive(r, func(done int64) { job.Update(b+done, total, "unpacking") })
+			entry := ""
+			if it.Kind == catalog.KindWeb {
+				entry = "index.html"
+			}
+			files, err := in.unpackArchive(r, entry, func(done int64) { job.Update(b+done, total, "unpacking") })
 			if err != nil {
 				return err
 			}
@@ -231,7 +236,7 @@ func (in *Installer) resolve(ctx context.Context, it *catalog.Item, s catalog.So
 		name = path.Base(r.urls[0])
 	}
 	switch it.Kind {
-	case catalog.KindModel:
+	case catalog.KindModel, catalog.KindWeb:
 		r.dest = filepath.Join(in.Lib.ContentDir(it.Kind), it.ID, name)
 	case catalog.KindFile:
 		r.dest = filepath.Join(in.Lib.ContentDir(it.Kind), it.Category, name)
@@ -444,7 +449,7 @@ func (in *Installer) unpackTool(it *catalog.Item, r *resolved) ([]library.File, 
 // unpackArchive extracts a downloaded archive beside it, dropping the
 // archive's top folder and the paths its source skips, then deletes it.
 // The archive's checksum was verified when it was downloaded.
-func (in *Installer) unpackArchive(r *resolved, progress func(done int64)) ([]library.File, error) {
+func (in *Installer) unpackArchive(r *resolved, entry string, progress func(done int64)) ([]library.File, error) {
 	f, err := os.Open(r.dest)
 	if err != nil {
 		return nil, err
@@ -467,6 +472,12 @@ func (in *Installer) unpackArchive(r *resolved, progress func(done int64)) ([]li
 	files, err := UnpackTar(raw, filepath.Dir(r.dest), r.src.Skip, in.Lib.Dir)
 	if err != nil {
 		return nil, fmt.Errorf("unpacking %s: %w", filepath.Base(r.dest), err)
+	}
+	if entry != "" {
+		p, _ := filepath.Rel(in.Lib.Dir, filepath.Join(filepath.Dir(r.dest), entry))
+		if !slices.ContainsFunc(files, func(file library.File) bool { return file.Path == p }) {
+			return nil, fmt.Errorf("%s is missing %s", filepath.Base(r.dest), entry)
+		}
 	}
 	f.Close()
 	os.Remove(r.dest)

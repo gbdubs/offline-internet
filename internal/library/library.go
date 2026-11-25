@@ -10,6 +10,7 @@
 //	<root>/ark/content/zim/     Kiwix archives
 //	<root>/ark/content/models/  AI models
 //	<root>/ark/content/docs/    PDFs and other documents
+//	<root>/ark/content/web/     offline websites
 //	<root>/ark/content/apps/    installers for other devices
 //	<root>/ark/downloads/       partial downloads
 package library
@@ -185,6 +186,8 @@ func (l *Library) ContentDir(kind string) string {
 		return l.Path("content", "models")
 	case catalog.KindFile:
 		return l.Path("content", "docs")
+	case catalog.KindWeb:
+		return l.Path("content", "web")
 	case catalog.KindApp:
 		return l.Path("content", "apps")
 	case catalog.KindPlaces:
