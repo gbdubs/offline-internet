@@ -1039,6 +1039,7 @@ async function read(params, returning) {
   const u = params.get("u");
   if (!u || !(u.startsWith("/kiwix/") || u.startsWith("/files/"))) { location.hash = "#/"; return; }
   const at = parseFloat(params.get("at") || ""), page = +params.get("page") || 0, isDoc = u.startsWith("/files/"), local = state.status?.local;
+  const isWeb = u.startsWith("/files/web/");
   const spot = mapSpotFromLink(u);
   if (spot) { goReplace("#/maps?" + new URLSearchParams({ ...spot, label: params.get("t") || "" })); return; }
   main.className = "full";
@@ -1065,7 +1066,7 @@ async function read(params, returning) {
   } catch { frame = null; }
   if (!frame) {
     stale = null;
-    main.innerHTML = `<div class="reader"><iframe id="frame" title="Page" src="${esc(page ? `${u}#page=${page}` : u)}"></iframe></div>`;
+    main.innerHTML = `<div class="reader"><iframe id="frame" title="Page" ${isWeb ? 'sandbox="allow-scripts"' : ""} src="${esc(page ? `${u}#page=${page}` : u)}"></iframe></div>`;
     frame = $("#frame");
   }
   const backTo = returning ? savedScroll().frac || 0 : 0;
@@ -1138,7 +1139,7 @@ async function read(params, returning) {
     const kids = (id, d) => folders.filter(f => (f.parent || "") === id).map(f => `<option value="${esc(f.id)}" ${f.id === folder ? "selected" : ""}>${"\u00a0\u00a0".repeat(d)}${esc(f.name)}</option>` + kids(f.id, d + 1)).join("");
     const r = await modal({ title: existing ? "Edit bookmark" : "Save bookmark", ok: "Save", extra: existing ? "Remove" : "",
       body: `<p><b>${esc(cur.title)}</b>${place.section ? `<br>${esc(place.section)}` : ""}${place.fraction ? `<br>${Math.round(place.fraction * 100)}% through` : ""}</p>
-        ${isDoc ? `<label class="fld">Page you're on<input type="number" min="1" id="bm-page" value="${esc(pg)}"></label>` : ""}
+        ${isDoc && !isWeb ? `<label class="fld">Page you're on<input type="number" min="1" id="bm-page" value="${esc(pg)}"></label>` : ""}
         <label class="fld">Folder<select id="bm-folder"><option value="">No folder</option>${kids("", 0)}</select></label>
         <label class="fld">Note (optional)<textarea id="bm-note" rows="2">${esc(note)}</textarea></label>`,
       onOk: root => { note = $("#bm-note", root).value; pg = +($("#bm-page", root)?.value || 0); folder = $("#bm-folder", root).value; } });

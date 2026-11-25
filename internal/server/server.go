@@ -479,7 +479,18 @@ func (s *Server) guard(next http.Handler) http.Handler {
 
 func (s *Server) serveFile(w http.ResponseWriter, r *http.Request) {
 	rel := filepath.Clean("/" + r.URL.Path)[1:]
-	if !strings.HasPrefix(rel, "docs/") && !strings.HasPrefix(rel, "apps/") {
+	if itemPath, web := strings.CutPrefix(rel, "web/"); web {
+		id, _, _ := strings.Cut(itemPath, "/")
+		in := s.Lib.Get(id)
+		if in == nil || in.Item == nil || in.Item.Kind != catalog.KindWeb {
+			http.NotFound(w, r)
+			return
+		}
+		// The collection can run scripts but cannot access the reader's origin,
+		// register service workers, or fetch other websites' assets.
+		w.Header().Set("Content-Security-Policy", "sandbox allow-scripts; default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'none'")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+	} else if !strings.HasPrefix(rel, "docs/") && !strings.HasPrefix(rel, "apps/") {
 		http.NotFound(w, r)
 		return
 	}

@@ -2789,6 +2789,24 @@
    "license": "CC BY-SA"
   },
   {
+   "id": "papergames",
+   "title": "PaperGames",
+   "category": "learning",
+   "description": "46 offline board, card and puzzle games with rules, including Chess, Backgammon, Checkers, Go, Sudoku and Solitaire.",
+   "kind": "web",
+   "license": "MIT; artwork under BSD, CC BY 3.0, CC BY 4.0 and CC BY-SA 4.0 (see NOTICE and README)",
+   "sources": [
+    {
+     "url": "https://codeload.github.com/YourChaosChris/PaperGames/tar.gz/b87666d5b2c305bb9ab81cbace35d333c3de56a0",
+     "name": "papergames.tar.gz",
+     "size": 2123855,
+     "sha256": "5b7e354a09700f47fe406a74891c19e3e4f850f8257f3aeaafa3938605733fdc",
+     "unpack": "tar.gz",
+     "skip": [".claude/", ".gitignore", "tests/", "screenshot.png", "og-image.png", "sw.js", "sw-register.js", "update-banner.js", "confirm-actions.js"]
+    }
+   ]
+  },
+  {
    "id": "docs-survival-manuals",
    "title": "Survival manuals (PDF)",
    "category": "survival",

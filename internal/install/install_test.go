@@ -29,8 +29,11 @@ func TestInstallTerrain(t *testing.T) {
 		img.Pix[i], img.Pix[i+1], img.Pix[i+3] = 0x85, 0xe8, 255 // 0x85e8 - 32768: 1,512 m everywhere
 	}
 	png.Encode(&flat, img)
-	served := 0
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { served++; w.Write(flat.Bytes()) }))
+	var served atomic.Int64
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		served.Add(1)
+		w.Write(flat.Bytes())
+	}))
 	defer srv.Close()
 	old := terrain.TileURL
 	terrain.TileURL = srv.URL + "/%d/%d/%d.png"
@@ -51,8 +54,8 @@ func TestInstallTerrain(t *testing.T) {
 	if rec == nil || len(rec.Files) != 1 || rec.Files[0].Path != "content/terrain/terrain-test.dem" || rec.Files[0].Size == 0 || rec.Version == "" {
 		t.Fatalf("installed: %+v", rec)
 	}
-	if served != terrain.Count(terrain.Sets["test"]) || job.Done != job.Total {
-		t.Fatalf("%d tiles fetched; progress %d of %d", served, job.Done, job.Total)
+	if got := int(served.Load()); got != terrain.Count(terrain.Sets["test"]) || job.Done != job.Total {
+		t.Fatalf("%d tiles fetched; progress %d of %d", got, job.Done, job.Total)
 	}
 	d, err := terrain.Open(lib.Path(rec.Files[0].Path))
 	if err != nil {

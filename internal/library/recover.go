@@ -68,7 +68,16 @@ func (l *Library) Reconcile(cat *catalog.Catalog, snap *catalog.Snapshot) (added
 		version, complete := it.Updated, len(it.Sources) > 0
 		for _, s := range it.Sources {
 			if s.Unpack != "" { // unpacked into the item's folder; the archive is gone
-				found := unpackedFiles(l, filepath.Join("content", "models", it.ID))
+				dir, _ := filepath.Rel(l.Dir, filepath.Join(l.ContentDir(it.Kind), it.ID))
+				if it.Kind == catalog.KindWeb {
+					_, hasEntry := stat(filepath.Join(dir, "index.html"))
+					// An archive left next to the files means unpacking did not finish.
+					if _, err := os.Stat(l.Path(dir, s.Name)); !os.IsNotExist(err) || !hasEntry {
+						complete = false
+						break
+					}
+				}
+				found := unpackedFiles(l, dir)
 				if len(found) == 0 {
 					complete = false
 					break

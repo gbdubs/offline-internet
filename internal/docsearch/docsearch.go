@@ -38,7 +38,23 @@ func IsAudio(name string) bool {
 func List(lib *library.Library) []Doc {
 	var out []Doc
 	for _, in := range lib.List() {
-		if in.Item == nil || in.Item.Kind != catalog.KindFile {
+		if in.Item == nil {
+			continue
+		}
+		if in.Item.Kind == catalog.KindWeb {
+			rel := filepath.Join("content", "web", in.ID, "index.html")
+			for _, f := range in.Files {
+				if f.Path == rel {
+					out = append(out, Doc{
+						ItemID: in.ID, Item: in.Item.Title, Category: in.Item.Category, Size: in.Size,
+						Title: in.Item.Title, Link: "/files/web/" + in.ID + "/", path: lib.Path(rel),
+					})
+					break
+				}
+			}
+			continue
+		}
+		if in.Item.Kind != catalog.KindFile {
 			continue
 		}
 		for _, f := range in.Files {
