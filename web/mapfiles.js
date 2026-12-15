@@ -14,8 +14,8 @@ const MAP_MIN_ZOOMS = [[0, "Always"], [8, "Region (zoom 8)"], [11, "Town (zoom 1
 // mapFiles runs the Maps panel and the views. ctx comes from mapTools.
 function mapFiles(ctx, panel) {
   const lib = ctx.lib;
-  const open = new Set(JSON.parse(localStorage.getItem("ark.mapOpenFolders") || "[]"));
-  const saveOpen = () => localStorage.setItem("ark.mapOpenFolders", JSON.stringify([...open]));
+  const open = new Set(JSON.parse(profileLocal.getItem("ark.mapOpenFolders") || "[]"));
+  const saveOpen = () => profileLocal.setItem("ark.mapOpenFolders", JSON.stringify([...open]));
   const expanded = new Set(); // view entries whose settings show in Layers
   let filter = "";
 
@@ -36,12 +36,13 @@ function mapFiles(ctx, panel) {
   }
   const same = (l, ref) => ref.map ? l.map === ref.map : l.folder === ref.folder;
   const entry = ref => active()?.show.find(l => same(l, ref));
-  let viewTimer = 0;
+  let viewTimer = 0, viewFailed = false;
   function saveViews(now = false) {
-    clearTimeout(viewTimer);
+    clearTimeout(viewTimer); viewTimer = 0;
     const go = async () => {
       const sent = JSON.stringify(lib.views);
       const r = await api("/api/maps/views", lib.views).catch(e => (toast(e.message, 5000), null));
+      viewFailed = !r;
       if (!r) return;
       // A reply to an older save mustn't undo a change made since; that change saves next.
       if (JSON.stringify(lib.views) === sent) lib.views = r.views;
@@ -49,7 +50,7 @@ function mapFiles(ctx, panel) {
       ctx.closuresChanged();
     };
     if (now) return go();
-    viewTimer = setTimeout(go, 400);
+    viewTimer = setTimeout(() => { viewTimer = 0; go(); }, 400);
   }
   // Something about what shows changed: draw it now, and save it.
   async function changed({ panelToo = true } = {}) {
@@ -315,7 +316,7 @@ function mapFiles(ctx, panel) {
     ctx.load();
   });
 
-  return { render, computeShown, active, ensureShown, setShown, viewBar, layersSection, layersEvent, saveViews, newMap };
+  return { render, computeShown, active, ensureShown, setShown, viewBar, layersSection, layersEvent, saveViews, async flushViews() { if (viewTimer || viewFailed) await saveViews(true); return !viewFailed; }, newMap };
 }
 
 // menu shows a list of choices in a dialog. It resolves to the chosen key, or

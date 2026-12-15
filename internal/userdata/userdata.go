@@ -154,20 +154,19 @@ func (s *Store) newID(prefix string) string {
 // Flush writes reading history. It is batched so scrolling doesn't wear a drive.
 func (s *Store) Flush() error {
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	if !s.dirty {
-		s.mu.Unlock()
 		return nil
 	}
-	s.dirty = false
 	data := struct {
 		Visits []Visit          `json:"visits"`
 		Places map[string]Place `json:"places"`
-	}{append([]Visit(nil), s.history...), map[string]Place{}}
-	for k, v := range s.places {
-		data.Places[k] = v
+	}{s.history, s.places}
+	if err := writeJSON(filepath.Join(s.dir, "history.json"), data); err != nil {
+		return err
 	}
-	s.mu.Unlock()
-	return writeJSON(filepath.Join(s.dir, "history.json"), data)
+	s.dirty = false
+	return nil
 }
 
 // Visit records opening a page; revisiting the latest page just refreshes it.

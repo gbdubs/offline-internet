@@ -93,7 +93,7 @@ func (s *Server) downloadSpace(free int64) map[string]any {
 		}
 	}
 	held := s.Lib.PartialBytes()
-	return map[string]any{"pending": pending, "held": held, "promised": promised, "available": spaceForNew(free, held, promised)}
+	return map[string]any{"pending": pending, "held": held, "promised": promised, "available": max(int64(0), spaceForNew(free, held, promised)-s.routingReserve.Load())}
 }
 
 func (s *Server) apiCatalog(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -273,12 +273,16 @@ func (s *Server) apiLibrary(w http.ResponseWriter, r *http.Request) (any, error)
 	if docs == nil {
 		docs = []docsearch.Doc{}
 	}
+	licenses := map[string]string{}
 	apps := []map[string]any{}
 	_, apkSize := androidAPK()
 	if apkSize > 0 {
 		apps = append(apps, map[string]any{"title": "Kiwix for Android", "description": "Install this on an Android phone to read the archives directly.", "link": "/android/Kiwix-Android.apk", "size": apkSize})
 	}
 	for _, in := range s.Lib.List() {
+		if in.Item != nil && in.Item.License != "" {
+			licenses[in.ID] = in.Item.License
+		}
 		if in.Item != nil && in.Item.Kind == catalog.KindApp && !(apkSize > 0 && in.ID == "android-kiwix") {
 			for _, f := range in.Files {
 				apps = append(apps, map[string]any{"title": in.Item.Title, "description": in.Item.Description,
@@ -286,7 +290,7 @@ func (s *Server) apiLibrary(w http.ResponseWriter, r *http.Request) (any, error)
 			}
 		}
 	}
-	return map[string]any{"books": books, "docs": docs, "apps": apps, "categories": s.catalog().Categories}, nil
+	return map[string]any{"books": books, "docs": docs, "licenses": licenses, "apps": apps, "categories": s.catalog().Categories}, nil
 }
 
 func (s *Server) apiSearch(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -496,7 +500,7 @@ func (s *Server) apiLand(w http.ResponseWriter, r *http.Request) (any, error) {
 			if err := clone.LandApp(ctx, landed, j); err != nil {
 				return err
 			}
-			_ = s.Saved.Flush() // history, bookmarks and conversations come along
+			s.flushProfiles() // history, bookmarks and conversations come along
 			if err := userdata.CopyIfMissing(s.Lib.Path("user"), landed.Path("user")); err != nil {
 				return err
 			}

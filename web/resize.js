@@ -37,7 +37,7 @@ const arkResize = (() => {
     el.classList.add("rz-sized");
     t.classList.add("rz-sized");
     el._rzHandle?.setAttribute("aria-valuenow", size);
-    if (save && stored(el)) localStorage.setItem(stored(el), size);
+    if (save && stored(el)) profileLocal.setItem(stored(el), size);
     el.dispatchEvent(new CustomEvent("ark-resize", { detail: { size } }));
     return size;
   }
@@ -47,7 +47,7 @@ const arkResize = (() => {
     for (const p of [dim, dim === "width" ? "maxWidth" : "maxHeight", "flexBasis", "flex"]) t.style[p] = "";
     el.classList.remove("rz-sized");
     t.classList.remove("rz-sized");
-    if (stored(el)) localStorage.removeItem(stored(el));
+    if (stored(el)) profileLocal.removeItem(stored(el));
     el.dispatchEvent(new CustomEvent("ark-resize", { detail: { size: 0 } }));
   }
 
@@ -67,7 +67,7 @@ const arkResize = (() => {
     h.title = (el.dataset.resizeLabel || "Drag to resize") + ". Double-click to reset.";
     el._rzHandle = h;
     el.append(h);
-    const saved = stored(el) && +localStorage.getItem(stored(el));
+    const saved = stored(el) && +profileLocal.getItem(stored(el));
     if (saved) requestAnimationFrame(() => apply(el, saved, false)); // once laid out, so limits are known
     const current = () => sized(el).getBoundingClientRect()[dim];
 

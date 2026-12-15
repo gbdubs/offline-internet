@@ -31,6 +31,7 @@ type Collection struct {
 	Intro       string   // a paragraph at the top of the main page
 	Sections    []string // in the order the main page lists them
 	Start       string   // an article to point to first, or ""
+	Printable   bool     // include cut list, drawing and print styles and a reader print control
 }
 
 // WithoutPower is the collection of articles in catalog/without-power.
@@ -44,6 +45,17 @@ var WithoutPower = Collection{
 		"News, phones and staying in touch", "Light", "Backup power and generators", "Health and medical needs", "Money, fuel and getting around",
 		"Family, pets and long outages", "Before an outage", "When the power comes back"},
 	Start: "first-hour",
+}
+
+// Construction is the collection in catalog/construction.
+var Construction = Collection{
+	Name:        "ark_en_construction",
+	Title:       "Construction guides and FAQs",
+	Description: "Six small projects, workshop skills and answers for beginners",
+	Intro:       "Choose a project or look up a problem. Each plan includes its own drawing, cut list and checks. These original designs have been reviewed on paper only and need field testing. Source links are optional further reading online.",
+	Sections:    []string{"Projects", "Skills", "Frequently asked questions"},
+	Start:       "choose-a-project",
+	Printable:   true,
 }
 
 // Load reads every .md file in dir.
@@ -139,12 +151,17 @@ func Build(arts []Article, c Collection, out string, date time.Time) error {
 	for _, a := range arts {
 		slugs[a.Slug] = true
 	}
-	items := []zim.Item{{Path: "style.css", Mime: "text/css", Data: []byte(style)}}
+	css, printSlot := style, ""
+	if c.Printable {
+		css += projectStyle
+		printSlot = `<span data-ark-print></span>`
+	}
+	items := []zim.Item{{Path: "style.css", Mime: "text/css", Data: []byte(css)}}
 	for _, a := range arts {
 		body, _ := render(a.Body, slugs)
-		page := fmt.Sprintf(`<nav class="crumbs"><a href="index">%s</a> › <a href="index#%s">%s</a></nav>
+		page := fmt.Sprintf(`<nav class="crumbs"><a href="index">%s</a> › <a href="index#%s">%s</a>%s</nav>
 <main><h1>%s</h1>
-%s</main>`, esc(c.Title), anchor(a.Section), esc(a.Section), esc(a.Title), body)
+%s</main>`, esc(c.Title), anchor(a.Section), esc(a.Section), printSlot, esc(a.Title), body)
 		items = append(items, zim.Item{Path: a.Slug, Title: a.Title, Mime: "text/html", Data: []byte(doc(a.Title, a.Summary, page)), Front: true})
 	}
 	items = append(items, zim.Item{Path: "index", Title: c.Title, Mime: "text/html", Data: []byte(doc(c.Title, c.Description, indexPage(arts, c))), Front: true})
@@ -253,7 +270,9 @@ func render(md string, slugs map[string]bool) (string, []string) {
 			list = kind
 		}
 	}
-	for _, raw := range strings.Split(md, "\n") {
+	lines := strings.Split(md, "\n")
+	for i := 0; i < len(lines); i++ {
+		raw := lines[i]
 		line := strings.TrimRight(raw, " \t")
 		t := strings.TrimSpace(line)
 		switch {
@@ -286,7 +305,29 @@ func render(md string, slugs map[string]bool) (string, []string) {
 		case olRE.MatchString(t):
 			startList("ol")
 			b.WriteString("<li>" + inline(olRE.ReplaceAllString(t, ""), slugs, &bad) + "</li>\n")
-		case strings.HasPrefix(t, "|") || strings.HasPrefix(t, "```") || strings.HasPrefix(t, "<") || strings.HasPrefix(t, "!["):
+		case t == "```text":
+			flush()
+			start := i + 1
+			i++
+			for i < len(lines) && strings.TrimSpace(lines[i]) != "```" {
+				i++
+			}
+			if i == len(lines) {
+				bad = append(bad, "unclosed drawing")
+			}
+			b.WriteString("<pre>" + esc(strings.Join(lines[start:i], "\n")) + "</pre>\n")
+		case strings.HasPrefix(t, "|"):
+			flush()
+			start := i
+			for i+1 < len(lines) && strings.HasPrefix(strings.TrimSpace(lines[i+1]), "|") {
+				i++
+			}
+			table, err := renderTable(lines[start : i+1])
+			if err != nil {
+				bad = append(bad, err.Error()+": "+t)
+			}
+			b.WriteString(table)
+		case strings.HasPrefix(t, "```") || strings.HasPrefix(t, "<") || strings.HasPrefix(t, "!["):
 			flush()
 			bad = append(bad, "unsupported syntax: "+t)
 			para = append(para, t)
@@ -300,6 +341,49 @@ func render(md string, slugs map[string]bool) (string, []string) {
 	}
 	flush()
 	return b.String(), bad
+}
+
+// Cut lists use plain text cells, outer pipes and a row of --- below the header.
+func renderTable(lines []string) (string, error) {
+	if len(lines) < 3 {
+		return "", errors.New("unsupported or incomplete table")
+	}
+	var b strings.Builder
+	b.WriteString("<table><thead>")
+	columns := 0
+	for i, line := range lines {
+		row := strings.TrimSpace(line)
+		if len(row) < 2 || !strings.HasSuffix(row, "|") {
+			return "", errors.New("missing closing pipe")
+		}
+		cells := strings.Split(row[1:len(row)-1], "|")
+		if i == 0 {
+			columns = len(cells)
+		}
+		if len(cells) != columns {
+			return "", errors.New("uneven table")
+		}
+		if i == 1 {
+			for _, cell := range cells {
+				if strings.TrimSpace(cell) != "---" {
+					return "", errors.New("missing table separator")
+				}
+			}
+			b.WriteString("</thead><tbody>")
+			continue
+		}
+		tag := "td"
+		if i == 0 {
+			tag = "th"
+		}
+		b.WriteString("<tr>")
+		for _, cell := range cells {
+			fmt.Fprintf(&b, "<%s>%s</%s>", tag, esc(strings.TrimSpace(cell)), tag)
+		}
+		b.WriteString("</tr>")
+	}
+	b.WriteString("</tbody></table>\n")
+	return b.String(), nil
 }
 
 func inline(s string, slugs map[string]bool, bad *[]string) string {
@@ -348,3 +432,20 @@ a.ext{word-break:break-word}
 .start a{font-weight:600}
 .toc{display:flex;flex-wrap:wrap;gap:.3rem .9rem;font-size:.92rem;margin:1rem 0}
 .list{list-style:none;padding:0}.list li{margin:.65rem 0}.list span{display:block;font-size:.9rem;color:var(--muted)}`
+
+const projectStyle = `
+.crumbs button{font:inherit;color:var(--accent);background:none;border:1px solid var(--line);border-radius:6px;padding:.2rem .6rem;cursor:pointer}
+[data-ark-print]{display:block;margin:.5rem 0}
+pre{overflow:auto;font:clamp(12px,2.5vw,16px)/1.2 Menlo,monospace;padding:.9em;background:rgba(127,127,127,.06);border:1px solid var(--line);border-radius:6px}
+table{width:100%;border-collapse:collapse;font-size:.95em;line-height:1.4}
+th,td{text-align:left;padding:.4em;border:1px solid var(--line)}
+th{background:rgba(127,127,127,.08)}
+@media print{
+ html:root{filter:none!important;--bg:white;--ink:black;--muted:#333;--line:#999;--accent:black;--warn:white;--danger:white}
+ body{padding:0;max-width:none;font-size:11pt;line-height:1.35}
+ .crumbs,.toc{display:none}
+ h1,h2,h3{break-after:avoid;margin:.8em 0 .3em}
+ h1{font-size:17pt}h2{font-size:13pt}h3{font-size:12pt}
+ pre{overflow:visible;font-size:10pt;border:0;padding:.3em}
+ table,pre,li,.note,#sources+ul{break-inside:avoid}
+}`

@@ -15,12 +15,12 @@ import (
 // --- maps people make ---
 
 func (s *Server) apiMaps(w http.ResponseWriter, r *http.Request) (any, error) {
-	maps, folders, views := s.Saved.Maps()
-	return map[string]any{"maps": maps, "folders": folders, "views": views, "shown": s.Saved.ShownMaps(), "icons": userdata.PointIcons}, nil
+	maps, folders, views := person(r).saved.Maps()
+	return map[string]any{"maps": maps, "folders": folders, "views": views, "shown": person(r).saved.ShownMaps(), "icons": userdata.PointIcons}, nil
 }
 
 func (s *Server) apiMap(w http.ResponseWriter, r *http.Request) (any, error) {
-	return s.Saved.Map(r.URL.Query().Get("id"))
+	return person(r).saved.Map(r.URL.Query().Get("id"))
 }
 
 func (s *Server) apiMapSave(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -28,7 +28,7 @@ func (s *Server) apiMapSave(w http.ResponseWriter, r *http.Request) (any, error)
 	if err := decode(r, &m); err != nil {
 		return nil, err
 	}
-	return s.Saved.SaveMap(m)
+	return person(r).saved.SaveMap(m)
 }
 
 func (s *Server) apiMapCopy(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -39,7 +39,7 @@ func (s *Server) apiMapCopy(w http.ResponseWriter, r *http.Request) (any, error)
 	if err := decode(r, &req); err != nil {
 		return nil, err
 	}
-	m, err := s.Saved.CopyMap(req.ID, req.Name, nil)
+	m, err := person(r).saved.CopyMap(req.ID, req.Name, nil)
 	return m.MapInfo, err
 }
 
@@ -50,7 +50,7 @@ func (s *Server) apiMapsRemove(w http.ResponseWriter, r *http.Request) (any, err
 	if err := decode(r, &req); err != nil {
 		return nil, err
 	}
-	return map[string]bool{"ok": true}, s.Saved.RemoveMaps(req.IDs)
+	return map[string]bool{"ok": true}, person(r).saved.RemoveMaps(req.IDs)
 }
 
 func (s *Server) apiMapsMove(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -61,7 +61,7 @@ func (s *Server) apiMapsMove(w http.ResponseWriter, r *http.Request) (any, error
 	if err := decode(r, &req); err != nil {
 		return nil, err
 	}
-	return map[string]bool{"ok": true}, s.Saved.MoveMaps(req.IDs, req.Folder)
+	return map[string]bool{"ok": true}, person(r).saved.MoveMaps(req.IDs, req.Folder)
 }
 
 func (s *Server) apiMapFolderSave(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -69,7 +69,7 @@ func (s *Server) apiMapFolderSave(w http.ResponseWriter, r *http.Request) (any, 
 	if err := decode(r, &f); err != nil {
 		return nil, err
 	}
-	return s.Saved.SaveMapFolder(f)
+	return person(r).saved.SaveMapFolder(f)
 }
 
 func (s *Server) apiMapFolderRemove(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -79,7 +79,7 @@ func (s *Server) apiMapFolderRemove(w http.ResponseWriter, r *http.Request) (any
 	if err := decode(r, &req); err != nil {
 		return nil, err
 	}
-	return map[string]bool{"ok": true}, s.Saved.RemoveMapFolder(req.ID)
+	return map[string]bool{"ok": true}, person(r).saved.RemoveMapFolder(req.ID)
 }
 
 func (s *Server) apiMapFolderCopy(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -89,7 +89,7 @@ func (s *Server) apiMapFolderCopy(w http.ResponseWriter, r *http.Request) (any, 
 	if err := decode(r, &req); err != nil {
 		return nil, err
 	}
-	return s.Saved.CopyMapFolder(req.ID)
+	return person(r).saved.CopyMapFolder(req.ID)
 }
 
 func (s *Server) apiMapViews(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -97,11 +97,11 @@ func (s *Server) apiMapViews(w http.ResponseWriter, r *http.Request) (any, error
 	if err := decode(r, &v); err != nil {
 		return nil, err
 	}
-	saved, err := s.Saved.SaveMapViews(v)
+	saved, err := person(r).saved.SaveMapViews(v)
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"views": saved, "shown": s.Saved.ShownMaps()}, nil
+	return map[string]any{"views": saved, "shown": person(r).saved.ShownMaps()}, nil
 }
 
 // chooseFile asks with the Mac's own dialog. Tests pass a path instead.
@@ -114,8 +114,8 @@ func chooseFile(ctx context.Context, script string) (string, bool) {
 }
 
 // mapsIn lists the maps given, and every map inside the folder given.
-func (s *Server) mapsIn(ids []string, folder string) []*userdata.Map {
-	all, folders, _ := s.Saved.Maps()
+func (s *Server) mapsIn(r *http.Request, ids []string, folder string) []*userdata.Map {
+	all, folders, _ := person(r).saved.Maps()
 	inside := func(id string) bool {
 		for hops := 0; id != "" && hops <= len(folders); hops++ {
 			if id == folder {
@@ -134,7 +134,7 @@ func (s *Server) mapsIn(ids []string, folder string) []*userdata.Map {
 	var out []*userdata.Map
 	for _, m := range all {
 		if containsString(ids, m.ID) || (folder != "" && inside(m.Folder)) {
-			if mm, err := s.Saved.Map(m.ID); err == nil {
+			if mm, err := person(r).saved.Map(m.ID); err == nil {
 				out = append(out, mm)
 			}
 		}
@@ -156,7 +156,7 @@ func (s *Server) apiMapExport(w http.ResponseWriter, r *http.Request) (any, erro
 		return nil, err
 	}
 	var features []userdata.Feature
-	for _, m := range s.mapsIn(req.IDs, req.Folder) {
+	for _, m := range s.mapsIn(r, req.IDs, req.Folder) {
 		features = append(features, m.Features...)
 	}
 	if len(features) == 0 {
@@ -231,7 +231,7 @@ func (s *Server) apiMapImport(w http.ResponseWriter, r *http.Request) (any, erro
 	}
 	var m userdata.Map
 	if req.Into != "" {
-		cur, err := s.Saved.Map(req.Into)
+		cur, err := person(r).saved.Map(req.Into)
 		if err != nil {
 			return nil, err
 		}
@@ -240,7 +240,7 @@ func (s *Server) apiMapImport(w http.ResponseWriter, r *http.Request) (any, erro
 		m.Name, m.Folder = strings.TrimSuffix(filepath.Base(req.Path), filepath.Ext(req.Path)), req.Folder
 	}
 	m.Features = append(m.Features, features...)
-	saved, err := s.Saved.SaveMap(m)
+	saved, err := person(r).saved.SaveMap(m)
 	if err != nil {
 		return nil, err
 	}

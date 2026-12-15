@@ -42,18 +42,18 @@ function mapLayers({ map, own, panel, overlays, reload, local, views }) {
     return st;
   };
   let state = blank();
-  try { state = clean(JSON.parse(localStorage.getItem(KEY) || "{}")); } catch {}
+  try { state = clean(JSON.parse(profileLocal.getItem(KEY) || "{}")); } catch {}
   // With views, the view keeps the state; phones keep it here.
-  const save = () => views ? views.save(JSON.parse(JSON.stringify(state))) : localStorage.setItem(KEY, JSON.stringify(state));
+  const save = () => views ? views.save(JSON.parse(JSON.stringify(state))) : profileLocal.setItem(KEY, JSON.stringify(state));
   // Ark's earlier one-button toggles carry over. They go where the state was
   // kept before views, and the first view takes them from there.
   for (const [k, id] of [["ark.mapOutdoors", "outdoors"], ["ark.mapArticles", "articles"], ["ark.mapLands", "lands"]]) {
-    if (localStorage.getItem(k) === null) continue;
-    if (localStorage.getItem(k) === "off" && !state.ark[id]) state.ark[id] = "off";
-    localStorage.removeItem(k);
-    localStorage.setItem(KEY, JSON.stringify(state));
+    if (profileLocal.getItem(k) === null) continue;
+    if (profileLocal.getItem(k) === "off" && !state.ark[id]) state.ark[id] = "off";
+    profileLocal.removeItem(k);
+    profileLocal.setItem(KEY, JSON.stringify(state));
   }
-  const available = new Set(["outdoors", "services"]);
+  const available = new Set(["outdoors", "services", "drinking-water"]);
   let terrain = null; // { maxZoom } once the elevation source is known to be installed
   const open = new Set(); // overlays whose kinds are listed
 
@@ -82,11 +82,10 @@ function mapLayers({ map, own, panel, overlays, reload, local, views }) {
   }
   // Old-style filters (["==", "class", "rail"]) can't be mixed with expressions.
   const legacy = f => Array.isArray(f) && (["all", "any", "none"].includes(f[0]) ? f.slice(1).every(legacy) : typeof f[1] === "string" && !Array.isArray(f[1]));
-  function without(f, classes) {
-    if (!classes.length) return f;
-    if (!f) return ["!", ["in", ["get", "class"], ["literal", classes]]];
-    if (legacy(f)) return ["all", f, ["!in", "class", ...classes]];
-    return ["all", f, ["!", ["in", ["get", "class"], ["literal", classes]]]];
+  function without(f, values, property = "class") {
+    if (!values.length) return f;
+    const exclude = legacy(f) ? ["!in", property, ...values] : ["!", ["in", ["get", property], ["literal", values]]];
+    return f ? ["all", f, exclude] : exclude;
   }
   const set = (fn, ...a) => { try { fn(...a); } catch (e) { console.warn("map layers:", e.message); } };
   // The first base layer drawn above a test: where Ark's own drawing goes.
@@ -119,7 +118,10 @@ function mapLayers({ map, own, panel, overlays, reload, local, views }) {
       const o = remember(m, l), sl = l["source-layer"] || "";
       const hidden = hiddenLayers.has(sl) || (!state.labels && l.type === "symbol");
       set(m.setLayoutProperty.bind(m), l.id, "visibility", hidden ? "none" : o.visibility);
-      if (hiddenClasses[sl] || JSON.stringify(m.getFilter(l.id)) !== JSON.stringify(o.filter)) set(m.setFilter.bind(m), l.id, without(o.filter, hiddenClasses[sl] || []));
+      // The drinking-water overlay owns this POI, including its base-map fallback.
+      const f = without(o.filter, hiddenClasses[sl] || []);
+      const filter = sl === "poi" ? without(f, ["drinking_water"], "subclass") : f;
+      if (JSON.stringify(m.getFilter(l.id)) !== JSON.stringify(filter)) set(m.setFilter.bind(m), l.id, filter);
       for (const p of Object.keys(o.paint)) {
         const v = o.paint[p];
         set(m.setPaintProperty.bind(m), l.id, p, scale(v, fade));
@@ -147,7 +149,8 @@ function mapLayers({ map, own, panel, overlays, reload, local, views }) {
         // Points for when the areas are too small to see, or not in the tiles yet.
         if (g.dots) set(m.addLayer.bind(m), own({ id: ids[3], type: "circle", ...src, "source-layer": g.dots, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 5, 14, 8], "circle-color": color, "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } }));
       } else {
-        set(m.addLayer.bind(m), own({ id: ids[0], type: "circle", ...src, "source-layer": g.layers[0], paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 3, 14, 6], "circle-color": color, "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } }));
+        set(m.addLayer.bind(m), own({ id: ids[0], type: "circle", ...src, "source-layer": g.layers[0], ...(g.id === "poi" ? { filter: without(null, ["drinking_water"], "subclass") } : {}),
+          paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 3, 14, 6], "circle-color": color, "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } }));
       }
     }
     // Ark's own drawing that belongs to a base group, such as trails.

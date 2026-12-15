@@ -96,16 +96,100 @@ func TestBuildMakesAReadableArchive(t *testing.T) {
 	}
 }
 
-// The articles shipped with Ark must all build.
+// Exercise the same archives and front-article lists that ship in Ark.app.
 func TestShippedArticles(t *testing.T) {
-	arts, err := Load("../../catalog/without-power")
-	if err != nil {
-		t.Fatal(err)
+	for _, tc := range []struct {
+		dir        string
+		collection Collection
+		min        int
+	}{
+		{"without-power", WithoutPower, 100},
+		{"construction", Construction, 20},
+	} {
+		t.Run(tc.dir, func(t *testing.T) {
+			c := tc.collection
+			arts, err := Load(filepath.Join("../../catalog", tc.dir))
+			if err != nil || len(arts) < tc.min {
+				t.Fatalf("loading %d articles: %v", len(arts), err)
+			}
+			out := filepath.Join(t.TempDir(), c.Name+".zim")
+			if err := Build(arts, c, out, time.Now()); err != nil {
+				t.Fatal(err)
+			}
+			book, err := zim.Open(out)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer book.Close()
+			if book.Metadata("Name") != "ark_en_"+tc.dir || book.Metadata("Title") != c.Title || len(book.FrontArticles()) != len(arts)+1 {
+				t.Fatal("wrong collection metadata or front article count")
+			}
+			read := func(slug string) string {
+				t.Helper()
+				e, err := book.Find('C', slug)
+				if err != nil {
+					t.Fatal(err)
+				}
+				page, err := book.Content(e)
+				if err != nil {
+					t.Fatal(err)
+				}
+				return string(page)
+			}
+			index := read("index")
+			for _, art := range arts {
+				if !strings.Contains(index, `href="`+art.Slug+`"`) {
+					t.Errorf("missing link to %s", art.Slug)
+				}
+			}
+			if tc.dir != "construction" {
+				return
+			}
+			if !strings.Contains(read("style.css"), "@media print") {
+				t.Error("missing print styles")
+			}
+			chooser := read(c.Start)
+			for _, slug := range []string{"window-screen", "storage-crate", "drying-rack", "work-surface", "weather-cover", "handwashing-stand"} {
+				if strings.Count(chooser, `href="`+slug+`"`) < 3 {
+					t.Errorf("%s missing from a project chooser list", slug)
+				}
+				page := read(slug)
+				for _, want := range []string{"<pre>", "<table>", "<th>mm</th>", "<th>in</th>", "data-ark-print", "Troubleshooting", "Final inspection", "field testing"} {
+					if !strings.Contains(page, want) {
+						t.Errorf("%s missing %q", slug, want)
+					}
+				}
+			}
+		})
 	}
-	if len(arts) < 100 {
-		t.Fatalf("only %d articles", len(arts))
+}
+
+func TestDrawingAndCutList(t *testing.T) {
+	md := "```text\n  |<--- 30 --->| & **wood**\n```\n" +
+		"| Part | Qty |\n| --- | --- |\n| <script> | 2 |\n\nCheck fit."
+	page, bad := render(md, nil)
+	if len(bad) != 0 {
+		t.Fatal(bad)
 	}
-	for _, p := range Check(arts, WithoutPower) {
-		t.Error(p)
+	for _, want := range []string{
+		"<pre>  |&lt;--- 30 ---&gt;| &amp; **wood**</pre>",
+		"<table><thead><tr><th>Part</th><th>Qty</th></tr></thead>",
+		"<tbody><tr><td>&lt;script&gt;</td><td>2</td></tr></tbody></table>",
+		"<p>Check fit.</p>",
+	} {
+		if !strings.Contains(page, want) {
+			t.Errorf("missing %q in %s", want, page)
+		}
+	}
+	for _, broken := range []string{
+		"```text\nmissing end",
+		"| a |\n| --- |",
+		"| a |\n| b |\n| c |",
+		"| a |\n| --- |\n| c | 2 |",
+		"| a |\n| --- |\n| c",
+	} {
+		if _, bad := render(broken, nil); len(bad) == 0 {
+			t.Errorf("accepted %q", broken)
+		}
 	}
 }

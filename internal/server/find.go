@@ -21,6 +21,7 @@ import (
 	"github.com/gbdubs/offline-internet/internal/library"
 	"github.com/gbdubs/offline-internet/internal/places"
 	"github.com/gbdubs/offline-internet/internal/sysinfo"
+	"github.com/gbdubs/offline-internet/internal/userdata"
 )
 
 func (s *Server) newFinder() *findex.Manager {
@@ -208,9 +209,18 @@ func (s *Server) apiFindMap(w http.ResponseWriter, r *http.Request) (any, error)
 		opt.Near = &[2]float64{lat, lon}
 	}
 	resp := s.Find.SearchMap(r.Context(), raw, opt)
+	if !opt.Live && len(raw) >= 2 {
+		s.packPins(r.Context(), raw, opt, resp)
+	}
+	if resp.DrinkingWater == "install" && s.Lib.Get(places.DrinkingWaterSet) != nil {
+		resp.DrinkingWater = "indexing"
+	}
 	out := map[string]any{"pins": resp.Pins, "outside": resp.Outside, "total": resp.Total, "corrections": resp.Corrections, "understood": resp.Understood,
 		"relaxed": resp.Relaxed, "streets": book == "" || s.Find.HasStreets(book), "millis": resp.Millis}
-	if len(resp.Pins) == 0 && raw != "" && !opt.Live {
+	if resp.DrinkingWater != "" {
+		out["drinkingWater"] = resp.DrinkingWater
+	}
+	if len(resp.Pins) == 0 && raw != "" && !opt.Live && resp.DrinkingWater == "" {
 		out["elsewhere"] = s.mapElsewhere(r.Context(), raw, book)
 	}
 	return out, nil
@@ -219,25 +229,15 @@ func (s *Server) apiFindMap(w http.ResponseWriter, r *http.Request) (any, error)
 // apiMapRoute finds a way along roads and trails: points=lat,lon;lat,lon
 func (s *Server) apiMapRoute(w http.ResponseWriter, r *http.Request) (any, error) {
 	v := r.URL.Query()
-	var stops [][2]float64
-	for _, p := range strings.Split(v.Get("points"), ";") {
-		a, b, ok := strings.Cut(p, ",")
-		lat, e1 := strconv.ParseFloat(a, 64)
-		lon, e2 := strconv.ParseFloat(b, 64)
-		if !ok || e1 != nil || e2 != nil || lat < -85 || lat > 85 || lon < -180 || lon > 180 {
-			return nil, errors.New("those map positions aren't valid")
-		}
-		stops = append(stops, [2]float64{lat, lon})
-	}
-	return s.Find.Route(r.Context(), v.Get("book"), v.Get("mode"), stops, s.mapClosures())
+	return s.offlineRoute(r, v)
 }
 
 // mapClosures are the roads and areas marked closed on the maps the map
 // view shows. Hiding one, or the map it is on, is how to route as if it were
 // open again.
-func (s *Server) mapClosures() []findex.RouteClosure {
+func mapClosures(saved *userdata.Store) []findex.RouteClosure {
 	var out []findex.RouteClosure
-	for _, f := range s.Saved.Closures() {
+	for _, f := range saved.Closures() {
 		out = append(out, findex.RouteClosure{Lat: f.Points[0][0], Lon: f.Points[0][1], Meters: f.Meters})
 	}
 	return out
@@ -249,7 +249,7 @@ func (s *Server) apiPlacesView(w http.ResponseWriter, r *http.Request) (any, err
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"places": s.Find.PlacesIn(b[0], b[1], b[2], b[3], zoom, 700)}, nil
+	return map[string]any{"places": s.Find.PlacesIn(b[0], b[1], b[2], b[3], zoom, 700), "drinkingWater": s.Find.DrinkingWaterAvailable()}, nil
 }
 
 // mapView reads a map's view from bbox=south,west,north,east and zoom.

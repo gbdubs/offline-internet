@@ -61,9 +61,9 @@ function mapEditor(ctx, data, { select = "" } = {}) {
   let drawing = null, drag = null, cursor = null, other = null, filter = "";
   const undoStack = [], redoStack = [];
   let lastKey = "", lastAt = 0, dirty = false, saving = null, saveTimer = 0, status = "Saved", closed = false;
-  const snapTo = { mine: true, roads: true, other: false, ...JSON.parse(localStorage.getItem("ark.mapSnapTo") || "{}") };
-  const last = (k, d) => localStorage.getItem(`ark.mapEdit.${k}`) || d;
-  const remember = (k, v) => localStorage.setItem(`ark.mapEdit.${k}`, v);
+  const snapTo = { mine: true, roads: true, other: false, ...JSON.parse(profileLocal.getItem("ark.mapSnapTo") || "{}") };
+  const last = (k, d) => profileLocal.getItem(`ark.mapEdit.${k}`) || d;
+  const remember = (k, v) => profileLocal.setItem(`ark.mapEdit.${k}`, v);
 
   const selF = () => features.find(f => f.id === sel);
   const snapshot = () => JSON.stringify({ features, name });
@@ -239,18 +239,18 @@ function mapEditor(ctx, data, { select = "" } = {}) {
   }
   function cancelDrawing() { drawing = null; cursor = null; redraw(false); }
   function addTrackPoint(p) {
-    const d = drawing;
-    d.waypoints.push(p);
-    if (d.waypoints.length === 1) { d.points = [p]; return; }
-    const a = d.waypoints.at(-2), idx = d.waypoints.length - 2;
-    d.busy++;
-    d.pending = (d.pending || Promise.resolve()).then(async () => {
-      const r = await ctx.leg(a, p, d.mode);
-      d.busy--;
-      if (d.waypoints[idx] !== a || d.waypoints[idx + 1] !== p) return; // removed meanwhile
-      d.legs[idx] = r;
-      d.points = joinLegs(d.legs.filter(Boolean).map(l => l.points));
-      if (drawing === d) { drawHandles(); renderBar(); }
+    drawing.waypoints.push(p);
+    updateTrack(drawing);
+  }
+  function updateTrack(d) {
+    const points = d.waypoints.slice(), mode = d.mode;
+    if (points.length < 2) { d.points = points; d.busy = 0; d.pending = null; return; }
+    d.busy = 1;
+    const pending = d.pending = ctx.trackLegsFor(points, mode).then(legs => {
+      if (drawing !== d || d.pending !== pending) return;
+      d.busy = 0;
+      d.points = joinLegs(legs.map(l => l.points));
+      drawHandles(); renderBar();
     });
   }
   async function mapClick(e) {
@@ -269,7 +269,7 @@ function mapEditor(ctx, data, { select = "" } = {}) {
     }
     if (tool === "line" || tool === "area" || tool === "track") {
       if (!drawing) {
-        drawing = { kind: tool, points: [], waypoints: [], legs: [], busy: 0, mode: last("follow", localStorage.getItem("ark.mapFollow") || "trail") };
+        drawing = { kind: tool, points: [], waypoints: [], busy: 0, mode: last("follow", profileLocal.getItem("ark.mapFollow") || "trail") };
         if (tool === "track") addTrackPoint(p); else drawing.points.push(p);
         redraw(false); return true;
       }
@@ -301,36 +301,25 @@ function mapEditor(ctx, data, { select = "" } = {}) {
       w.splice(i, 1);
       if (i === 0) legs.shift(); else if (end) legs.pop(); else legs.splice(i - 1, 2, [w[i - 1], w[i]]);
       change(() => { f.waypoints = w; f.points = joinLegs(legs); vtx = -1; });
-      return routeLegs(f, legs, i === 0 || end ? [] : [i - 1]);
+      return routeLegs(f, legs);
     }
     change(() => { f.points.splice(i, 1); f.meters = f.kind === "line" ? Math.round(lengthM(f.points)) : f.meters; vtx = -1; });
   }
-  // Finds the way again for some legs of a track (by number), after its
-  // waypoints changed. They are drawn straight meanwhile.
-  async function routeLegs(f, legs, ks) {
+  // One query across the track keeps the incoming way at every shaping point.
+  async function routeLegs(f, legs) {
     f.points = joinLegs(legs); f.meters = Math.round(lengthM(f.points));
-    const mode = f.mode && f.mode !== "gps" ? f.mode : "straight", w = f.waypoints;
-    if (mode === "straight" || !ks.length) return;
-    setStatus("Finding the way…");
-    const asked = ks.map(k => [w[k], w[k + 1]]);
-    const res = await Promise.all(asked.map(([a, b]) => ctx.leg(a, b, mode)));
-    if (closed || !features.includes(f) || f.mode !== mode) return;
-    // Each leg whose ends haven't moved since takes its way, even if others did.
-    const now = trackLegs(f) || [f.points];
-    let any = false;
-    asked.forEach(([a, b], j) => { const k = f.waypoints.indexOf(a); if (k >= 0 && f.waypoints[k + 1] === b) { now[k] = res[j].points; any = true; } });
-    if (!any) return;
-    f.points = joinLegs(now); f.meters = Math.round(lengthM(f.points));
-    dirty = true; scheduleSave(); redraw();
+    if (!f.mode || f.mode === "gps" || f.mode === "straight") return;
+    await reroute(f, true);
   }
-  async function reroute(f) {
-    const w = f.waypoints || [], mode = f.mode;
+  async function reroute(f, editing = false) {
+    const w = f.waypoints?.slice() || [], mode = f.mode;
     if (w.length < 2) return;
     setStatus("Finding the way…");
-    const legs = [];
-    for (let k = 1; k < w.length; k++) legs.push((await ctx.leg(w[k - 1], w[k], mode)).points);
-    if (closed || !features.includes(f) || f.mode !== mode || f.waypoints !== w) return; // changed meanwhile
-    change(() => { f.points = joinLegs(legs); f.meters = Math.round(lengthM(f.points)); }, "route");
+    const legs = await ctx.trackLegsFor(w, mode);
+    if (closed || !features.includes(f) || f.mode !== mode || f.waypoints?.length !== w.length || w.some((p, i) => f.waypoints[i] !== p)) return;
+    const apply = () => { f.points = joinLegs(legs.map(l => l.points)); f.meters = Math.round(lengthM(f.points)); };
+    if (!editing) return change(apply, "route");
+    apply(); dirty = true; scheduleSave(); redraw();
   }
 
   // --- pointer: dragging handles, previewing what is drawn ---
@@ -380,7 +369,7 @@ function mapEditor(ctx, data, { select = "" } = {}) {
     if (!d.moved) { drawHandles(); return; }
     undoStack.push(d.before); redoStack.length = 0; lastKey = "";
     const f = d.f;
-    if (f.kind === "track") routeLegs(f, d.legs, [d.i - 1, d.i].filter(k => k >= 0 && k < f.waypoints.length - 1));
+    if (f.kind === "track") routeLegs(f, d.legs);
     if (f.kind === "line") f.meters = Math.round(lengthM(f.points));
     dirty = true; scheduleSave(); redraw();
   }
@@ -429,7 +418,7 @@ function mapEditor(ctx, data, { select = "" } = {}) {
     if (e.key === "Backspace" || e.key === "Delete") {
       e.preventDefault();
       if (drawing) {
-        if (drawing.kind === "track") { drawing.waypoints.pop(); drawing.legs.length = Math.max(0, drawing.waypoints.length - 1); drawing.points = drawing.waypoints.length > 1 ? joinLegs(drawing.legs.filter(Boolean).map(l => l.points)) : drawing.waypoints.slice(); }
+        if (drawing.kind === "track") { drawing.waypoints.pop(); updateTrack(drawing); }
         else drawing.points.pop();
         if (!(drawing.kind === "track" ? drawing.waypoints : drawing.points).length) drawing = null;
         drawHandles(); renderBar(); return true;
@@ -486,8 +475,8 @@ function mapEditor(ctx, data, { select = "" } = {}) {
     }
   }, own);
   bar.addEventListener("change", e => {
-    if (e.target.dataset.b === "mode" && drawing) { drawing.mode = e.target.value; remember("follow", e.target.value); }
-    if (e.target.dataset.b === "closed") { localStorage.setItem("ark.mapClosedSize", e.target.value); drawHandles(); }
+    if (e.target.dataset.b === "mode" && drawing) { drawing.mode = e.target.value; remember("follow", e.target.value); updateTrack(drawing); }
+    if (e.target.dataset.b === "closed") { profileLocal.setItem("ark.mapClosedSize", e.target.value); drawHandles(); }
   }, own);
 
   // --- the panel ---
@@ -568,7 +557,7 @@ function mapEditor(ctx, data, { select = "" } = {}) {
     const t = e.target.closest("[data-tool], [data-e], [data-snap], [data-icon], [data-dash]"); if (!t) return;
     const f = selF();
     if (t.dataset.tool) return setTool(t.dataset.tool);
-    if (t.dataset.snap) { snapTo[t.dataset.snap] = !snapTo[t.dataset.snap]; localStorage.setItem("ark.mapSnapTo", JSON.stringify(snapTo)); return renderPanel(); }
+    if (t.dataset.snap) { snapTo[t.dataset.snap] = !snapTo[t.dataset.snap]; profileLocal.setItem("ark.mapSnapTo", JSON.stringify(snapTo)); return renderPanel(); }
     if (t.dataset.icon && f) { change(() => { f.icon = t.dataset.icon; remember("icon", f.icon); }); return; }
     if (t.dataset.dash !== undefined && f) { change(() => { f.dash = t.dataset.dash; }); return; }
     const a = t.dataset.e;

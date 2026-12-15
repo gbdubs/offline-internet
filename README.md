@@ -107,7 +107,7 @@ hides it). Results appear in a panel only after a search, as numbered, color-cod
 matched to a list. `geo:` links in Wikipedia, Wikivoyage and assistant replies open here,
 on the smallest installed map that covers the spot.
 
-Map search (`internal/findex/mapsearch.go`) works from three thin sources: street names and
+Base map search (`internal/findex/mapsearch.go`) works from three thin sources: street names and
 towns read from the map's tiles, and coordinates read from encyclopedia articles. It:
 
 - reduces addresses to what the map can answer, setting aside house and unit numbers, ZIP
@@ -126,10 +126,11 @@ search such as `water` or `campsites near Estes Park` reads the nearby tiles dir
 also finds unnamed water sources and toilets.
 
 **Drawing and routes** (`web/maptools.js`, `internal/findex/maproute.go`): markers and paths
-are saved in folders under My maps and exported or imported as GPX. A path can follow trails,
-streets on foot or roads by car. Routes are worked out from the same detailed tiles the map
-draws, by finding where lines meet and searching them with A*, so no routing data is
-downloaded. Turn restrictions, closures and traffic are unknown, so routes are suggestions.
+are saved in folders under My maps and exported or imported as GPX. Drawing tiles alone give
+estimates with inferred crossings and no turn restrictions. **Maps → Offline coverage**
+adds optional BRouter walking, trail and cycling networks, or local OSM packs with driving,
+turn directions and address search. Trip options compares routes and finds stops along
+the way. See [offline routing](ROUTING.md) for installation, limitations and the Colorado pilot.
 
 **Public lands** (`internal/lands`): outlines of public lands from PAD-US 4.1 (USGS, which
 gathers federal, state, tribal and local managers' boundaries; parcels of 40 acres or more) and
@@ -205,6 +206,14 @@ like any other collection; because it has no Kiwix full-text index, the assistan
 through Ark's own index.
 The ZIM writer (`internal/zim/writer.go`) is small: version 6.1, every
 entry in the C namespace, a front-article listing, zstd clusters and an MD5 checksum.
+
+**Construction guides and FAQs** (`catalog/construction/`) uses the same builder.
+Run `ark articles construction catalog/construction ark_en_construction.zim`.
+The app build names each collection explicitly. The original two-argument form still
+builds Without Power. A fenced `text` block preserves a drawing, and a pipe table
+with outer pipes and a row of `---` cells makes a cut list. Both use plain text.
+FAQ titles are searchable through Ark’s name index. The six original designs have
+been checked on paper only and need field testing.
 
 **Classic poetry, novels and word books** (`catalog/shelves.json`, `internal/shelf`): hand-picked lists of
 Project Gutenberg ebook numbers. A catalog source with `"shelf"` is built on the Mac when it is

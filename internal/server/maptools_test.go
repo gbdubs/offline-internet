@@ -34,7 +34,7 @@ func TestRoutesAvoidShownClosures(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := s.mapClosures(); len(got) != 2 {
+	if got := mapClosures(s.Saved); len(got) != 2 {
 		t.Fatalf("closures on both shown maps are avoided: %+v", got)
 	}
 	_, _, v := s.Saved.Maps()
@@ -46,7 +46,7 @@ func TestRoutesAvoidShownClosures(t *testing.T) {
 	if _, err := s.Saved.SaveMapViews(v); err != nil {
 		t.Fatal(err)
 	}
-	got := s.mapClosures()
+	got := mapClosures(s.Saved)
 	if len(got) != 1 || got[0].Lat != 34.1 || got[0].Meters != 40 {
 		t.Fatalf("only closures shown on the map are avoided: %+v", got)
 	}

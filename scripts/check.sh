@@ -13,6 +13,11 @@ js_check() {
 }
 fmt_check() { out=$(gofmt -l catalog cmd internal web); [ -z "$out" ] || { echo "Run gofmt on: $out"; return 1; }; }
 step "JavaScript syntax" js_check
+if command -v node >/dev/null 2>&1; then step "Manual editor" node scripts/test-manuals.js; fi
+if command -v node >/dev/null 2>&1; then step "Map navigation" node scripts/navigation-test.cjs; fi
+if command -v node >/dev/null 2>&1 && node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 18 ? 0 : 1)'; then
+  step "Calculator math" node --test scripts/calculators.test.js
+fi
 step "Go formatting" fmt_check
 step "Go vet" go vet ./...
 step "Go tests" go test ./...
