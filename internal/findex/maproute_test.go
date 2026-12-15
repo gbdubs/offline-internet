@@ -267,7 +267,7 @@ func TestLongRoutesKeepToMainRoads(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := distanceKM(at(600)[0], at(600)[1], at(603)[0], at(603)[1]) * 1000
-	if len(r.Gaps) != 0 || math.Abs(r.Meters-want) > want*0.02 || r.Parts[0].Name != "Test Motorway" {
+	if r.Guidance != "overview" || len(r.Gaps) != 0 || math.Abs(r.Meters-want) > want*0.02 || r.Parts[0].Name != "Test Motorway" {
 		t.Fatalf("a long way follows the highway through the overview tiles: %.0f m, want %.0f: %+v", r.Meters, want, r)
 	}
 	if r.Millis > 5000 {
@@ -305,17 +305,23 @@ func TestClosedRoads(t *testing.T) {
 		}
 		return strings.Join(out, ", ")
 	}
-	if r := route(); names(r) != "North Street" || r.Avoided != 0 {
+	if r := route(); r.Guidance != "shape" || names(r) != "North Street" || r.Avoided != 0 {
 		t.Fatalf("open: %s %+v", names(r), r)
 	}
-	if r := route(closure(2000, 1000, 30)); names(r) != "North Street, West Street, South Street, East Street, North Street" || r.Avoided != 1 || len(r.Gaps) != 0 {
+	r := route(closure(2000, 1000, 30))
+	if names(r) != "North Street, West Street, South Street, East Street, North Street" || r.Avoided != 1 || len(r.Gaps) != 0 {
 		t.Fatalf("around a closed road: %s %+v", names(r), r)
 	}
+	for i, point := range [][2]float64{stops[0], ll(500, 1000), ll(500, 3000), ll(3500, 3000), ll(3500, 1000)} {
+		if got := r.Points[r.Parts[i].Index]; got != point {
+			t.Fatalf("part %d begins at %v, want %v", i, got, point)
+		}
+	}
 	// Starting inside a closed area, the way leaves it rather than being blocked.
-	if r := route(closure(1000, 1000, 400)); len(r.Gaps) != 0 || r.Inside != 1 || r.Avoided != 0 {
+	if r := route(closure(1000, 1000, 400)); len(r.Gaps) != 0 || r.Guidance != "none" || r.Inside != 1 || r.Avoided != 0 {
 		t.Fatalf("from inside a closed area: %+v", r)
 	}
-	if r := route(closure(2000, 1000, 30), closure(2000, 3000, 30)); len(r.Blocked) != 1 || len(r.Gaps) != 1 {
+	if r := route(closure(2000, 1000, 30), closure(2000, 3000, 30)); r.Guidance != "none" || len(r.Blocked) != 1 || len(r.Gaps) != 1 {
 		t.Fatalf("no way left: %+v", r)
 	}
 }

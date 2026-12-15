@@ -1014,6 +1014,57 @@ mark.misheard { background: var(--warn-bg); color: var(--warn); border-radius: 3
 .ml-zoom { display: flex; align-items: center; gap: 4px; }
 .ml-zoom select { width: auto; flex: 1; min-width: 0; }
 
+/* Navigation takes over the map without changing the saved layer view. */
+.mapview.navigating > :not(.map-stage, .map-nav) { display: none !important; }
+.mapview.nav-static .map-stage { visibility: hidden; }
+.map-nav { position: absolute; inset: 0; z-index: 7; pointer-events: none; display: flex; align-items: center; flex-direction: column; justify-content: space-between; padding: 16px; font-variant-numeric: tabular-nums; }
+.nav-top, .nav-foot { position: relative; z-index: 1; width: min(100%, 500px); border-radius: 18px; background: var(--panel); color: var(--text); box-shadow: var(--shadow); overflow: hidden; }
+.nav-cue, .nav-summary, .nav-controls { display: flex; align-items: center; gap: 12px; }
+.nav-cue { background: var(--accent); color: var(--panel); padding: 16px 22px; line-height: 1.2; gap: 20px; }
+.nav-cue strong { font-size: clamp(24px, 3.5vw, 36px); letter-spacing: -.035em; }
+.nav-symbol .icon { width: 54px; height: 54px; stroke-width: 2.4; }
+.nav-instruction { font-weight: 550; font-size: 18px; overflow-wrap: anywhere; margin-top: 3px; }
+.nav-then { padding: 8px 22px; font-weight: 550; }
+.nav-then:empty { display: none; }
+.nav-position { position: absolute; top: 0; left: 0; display: grid; place-items: center; height: 44px; width: 44px; border-radius: 50%; color: var(--accent); background: var(--panel); box-shadow: var(--shadow); border: 2px solid var(--accent); }
+.nav-position[hidden] { display: none; }
+.nav-position .icon { height: 32px; width: 32px; fill: currentColor; stroke-width: 1; }
+.map-nav.interrupted .nav-cue { background: var(--warn-bg); color: var(--warn); }
+.map-nav.interrupted .nav-position { color: var(--warn); border-color: currentColor; }
+.nav-foot { pointer-events: auto; padding: 14px 18px 10px; }
+.nav-summary { justify-content: space-between; line-height: 1.3; }
+.nav-summary > div:first-child { min-width: 0; }
+.nav-time, .nav-left { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav-time { font-size: 21px; letter-spacing: -.02em; }
+.nav-left { color: var(--muted); }
+.nav-speed { font-size: 19px; font-weight: 600; white-space: nowrap; }
+.nav-progress { border-radius: 3px; overflow: hidden; height: 4px; background: var(--line); margin: 12px 0; }
+.nav-progress div { background: var(--accent); height: 100%; width: 0; }
+.nav-controls { gap: 6px; flex-wrap: wrap; }
+.nav-controls select, .nav-controls button { padding: 8px 10px; min-height: 40px; font-size: 14px; }
+.nav-controls select { flex: 1; }
+.nav-note { text-align: center; color: var(--muted); margin-top: 8px; font-size: 13px; }
+.map-nav[data-display="cues"], .map-nav[data-display="audio"] { background: var(--bg); }
+.map-nav[data-display="cues"] .nav-top { margin: auto; box-shadow: none; background: transparent; text-align: center; }
+.map-nav[data-display="cues"]:not(.interrupted) .nav-cue { flex-direction: column; color: var(--text); background: transparent; gap: 8px; }
+.map-nav[data-display="cues"]:not(.interrupted) .nav-symbol .icon { width: min(24vh, 165px); height: min(24vh, 165px); color: var(--accent); }
+.map-nav[data-display="cues"] strong { font-size: clamp(34px, 7vh, 72px); }
+.map-nav[data-display="cues"] .nav-instruction { font-size: clamp(20px, 3vh, 32px); }
+.map-nav[data-display="audio"]:not(.interrupted) { justify-content: flex-end; }
+.map-nav[data-display="audio"]:not(.interrupted) :is(.nav-top, .nav-summary, .nav-progress) { display: none; }
+.map-nav[data-display="audio"]:not(.interrupted)::before { content: "Voice guidance is on"; margin: auto; color: var(--muted); }
+@media (max-height: 650px), (max-width: 570px) {
+  .map-nav { padding: 8px; }
+  .nav-cue { padding: 10px 14px; gap: 12px; }
+  .nav-symbol .icon { width: 36px; height: 36px; }
+  .nav-foot { padding: 9px; }
+  .nav-controls select, .nav-controls button { padding: 6px; min-height: 36px; }
+  .nav-progress { margin: 7px 0; }
+  .nav-note { margin-top: 4px; font-size: 12px; }
+  .nav-time, .nav-speed { font-size: 16px; }
+  .map-nav[data-display="cues"]:not(.interrupted) .nav-symbol .icon { width: 64px; height: 64px; }
+}
+
 /* NOAA Weather Radio */
 #weather-radio { max-width: 760px; }
 .nwr-lookup > .fld, .nwr-selectors .fld { margin-top: 0; }
