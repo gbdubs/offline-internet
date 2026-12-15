@@ -9,7 +9,7 @@
    "linkLabel": "Open the Library",
    "text": [
     "Ark is an offline library for Macs. It keeps useful parts of the internet on a drive or on the Mac itself, so they still work with no connection: Wikipedia, medical references, survival and repair guides, books, poetry and novels, public-domain music, maps, programming documentation and a private AI assistant.",
-    "The bar across the top has Back and Forward, a search box, and icons for Search, Ask (the assistant), Learn (guided study paths), Library, Saved and Maps, and Music once music has been added. Point at an icon to see its name. More, the ⋯ button, holds Get Content, Storage, Downloads, Copy to Drive, Phone, Workshop, Care & Updates, Help and About, along with light and dark appearance. When you read a page, its own buttons, such as Bookmark and Open in new window, appear in the top bar too. Press / or Command-K to jump to search.",
+    "The bar across the top has Back and Forward, a search box, and icons for Search, Ask (the assistant), Learn (guided study paths), Library, Manuals, Saved and Maps, and Music once music has been added. Point at an icon to see its name. More, the ⋯ button, holds Get Content, Storage, Downloads, Copy to Drive, Phone, Workshop, Care & Updates, Help and About, along with light and dark appearance. When you read a page, its own buttons, such as Bookmark and Open in new window, appear in the top bar too. Press / or Command-K to jump to search.",
     "Ark belongs to whoever has the copy. There is no account, administrator or online service behind it."
    ]
   },
@@ -25,7 +25,7 @@
     "Most content is stored as ZIM archives, which are compressed copies of websites. A bundled program called kiwix-serve reads them. Ark also builds its own small search index for names, headings and streets.",
     "The assistant is a language model running on this Mac through llama.cpp. It starts when you first ask something and unloads after 20 idle minutes. It searches the library, reads articles and cites what it used.",
     "Reading aloud and dictation use two small programs from sherpa-onnx, which run a voice or dictation model once for each request and then exit. Without one, Ark reads aloud with the Mac's own voices.",
-    "On the drive, Ark.app holds the program and the ark folder holds your library: ark/content for archives, documents and models, ark/index for search indexes, ark/user for history, bookmarks and conversations, and ark/workshop for your Workshop projects."
+    "On the drive, Ark.app holds the program and the ark folder holds your library: ark/content for archives, documents and models, ark/index for search indexes, ark/user for profiles, manuals, attachments, maps, history, bookmarks and conversations, and ark/workshop for your Workshop projects."
    ]
   },
   {
@@ -186,7 +186,7 @@
    "link": "#/copy",
    "linkLabel": "Open Copy to Drive",
    "text": [
-    "Plug in another drive and open Copy to Drive. Ark copies itself and whichever items you choose that fit, without needing internet. Your history, bookmarks and conversations are not included.",
+    "Plug in another drive and open Copy to Drive. Ark copies itself and whichever items you choose that fit, without needing internet. Your profiles, manuals, attachments, maps, history, bookmarks and conversations stay on the original Ark.",
     "Format drives as exFAT, or APFS if they will only be used with Macs. FAT32 can't hold files over 4 GB, and Ark warns you about that."
    ]
   },
@@ -378,6 +378,22 @@
     "iPhones, iPads and Android phones can all read this Ark by cable. Open Phone on the Mac, turn on Allow a phone connected by cable and connect the phone. On an iPhone or iPad, open Settings, then Personal Hotspot, and turn on Allow Others to Join. On Android, turn on USB tethering in Settings.",
     "Ark then shows an address to type into the phone's web browser. The phone can search, read, use maps and ask the assistant, and listen to pages read aloud, while the Mac stays on and connected. Ark doesn't use Wi-Fi for this.",
     "An Android phone can also keep collections for use away from the Mac. An iPhone can't do this through Ark. Open Phone in Ark on the phone, install Kiwix, save collections, then open them from the Download folder in Kiwix. Maps and the assistant aren't included."
+   ]
+  },
+  {
+   "id": "manuals",
+   "title": "Personal manuals and printing",
+   "summary": "Collect excerpts, notes, equipment details, PDF pages, images and tables, then print them together offline.",
+   "keywords": "profile switch household manuals print printer save PDF page range spreadsheet formula table grid notes Markdown selection excerpt equipment attachments folders autosave draft recovery",
+   "link": "#/manuals",
+   "linkLabel": "Open Manuals",
+   "text": [
+    "On the Mac, click the profile name in the top bar to switch, create or rename a profile. Each window chooses independently. Existing saved files belong to Default. Profiles share installed content and keep separate records, print settings, bookmarks, history, conversations and maps. Anyone on this Mac can switch without a password. Phones cannot open personal files.",
+    "In Manuals, create folders, notes, equipment records or a new manual. Search across folders by name, model, spare part or text. Attach files or import a PDF, then use Insert pages to choose pages such as 1, 3-5. Files can be up to 128 MB each. Ark stores a copy with your profile.",
+    "While reading, Print sends the article text straight to the print dialog. Add to manual saves an editable copy with its source. Select text first for an excerpt, pick a heading for a section or use the entire article. You can also add a Learn guide. If a viewer hides its text, choose PDF pages or paste text. Removing an archive leaves saved excerpts intact.",
+    "Use Writing for Markdown. Command-B, Command-I and Command-K add bold, italic and link markup. Add JPEG or PNG images, insert a copy of another record, move sections up or down, or add a page break. In a table, paste tab-separated cells and try =A2*B2 or =SUM(C2:C5). Use range includes just the cells you choose, such as A1:C6, and keeps the rest for calculations. The first included row is the table heading.",
+    "Preview lets you choose a font, size, margins, Letter or A4 paper, orientation and low ink. Print / Save PDF opens the system dialog for the whole document. Choose Save as PDF to keep a single file. Fixed PDF pages print as images.",
+    "Wait for Saved before closing the window. If a save fails, retry it or recover changed records as copies. If another window edits the same collection, Ark keeps its saved version and offers recovery for your draft. Browser drafts are local to that browser and profile."
    ]
   },
   {

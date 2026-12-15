@@ -7,9 +7,9 @@ const main = $("#main");
 const state = {
   status: null,
   catalog: null,
-  selection: new Set(JSON.parse(localStorage.getItem("ark.selection") || "[]")),
-  openCats: new Set(JSON.parse(localStorage.getItem("ark.openCats") || '["reference","maps","medical","survival"]')),
-  chat: JSON.parse(sessionStorage.getItem("ark.chat") || "[]"),
+  selection: new Set(JSON.parse(profileLocal.getItem("ark.selection") || "[]")),
+  openCats: new Set(JSON.parse(profileLocal.getItem("ark.openCats") || '["reference","maps","medical","survival"]')),
+  chat: JSON.parse(profileSession.getItem("ark.chat") || "[]"),
   jobs: [],
 };
 
@@ -33,8 +33,13 @@ function fmtDuration(s) {
   if (s < 172800) return (s / 3600).toFixed(1) + " hours";
   return Math.round(s / 86400) + " days";
 }
-async function api(path, body) {
+function api(path, body) {
+  const result = requestJSON(path, body);
+  return body === undefined ? result : trackWrite(result);
+}
+async function requestJSON(path, body) {
   const opts = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json", "X-Ark": "1" }, body: JSON.stringify(body) };
+  opts.headers = { ...opts.headers, "X-Ark-Profile": profileID };
   const r = await fetch(path, opts);
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data.error || r.statusText);
@@ -71,11 +76,11 @@ function speakButton(btn, start) {
   btn.onclick = () => { if (btn.classList.contains("on")) arkSpeech.stop(); else start(paint); };
   paint(false);
 }
-function saveSelection() { localStorage.setItem("ark.selection", JSON.stringify([...state.selection])); }
+function saveSelection() { profileLocal.setItem("ark.selection", JSON.stringify([...state.selection])); }
 function catInfo(id) { return (state.catalog?.categories || []).find(c => c.id === id) || { id, title: id, icon: "folder" }; }
 
 // ---------- router ----------
-const routes = { "": home, ask, learn, library, music, maps, manage, storage, downloads, copy, land, care, phone, saved, about, help, read, related, browse, workshop, search: home };
+const routes = { "": home, ask, learn, library, music, maps, manage, storage, downloads, copy, land, care, phone, saved, manuals, about, help, read, related, browse, workshop, search: home };
 let currentRoute = null;
 function parseHash() {
   const h = location.hash.replace(/^#\/?/, "");
@@ -84,7 +89,7 @@ function parseHash() {
 }
 // Every screen is one entry in the browser's history, so Back and Forward work
 // across the whole app. Entries are numbered to know when either is possible.
-let histAt = 0, histMax = +sessionStorage.getItem("ark.histMax") || 0, replacingEntry = false;
+let histAt = 0, histMax = +profileSession.getItem("ark.histMax") || 0, replacingEntry = false;
 const nativeReplace = history.replaceState.bind(history);
 history.replaceState = (s, t, u) => nativeReplace({ ...(history.state || {}), ...(s || {}) }, t, u);
 function goReplace(hash) { replacingEntry = true; location.replace(hash); }
@@ -97,7 +102,7 @@ function trackHistory() {
   }
   replacingEntry = false;
   histMax = Math.max(histMax, histAt);
-  sessionStorage.setItem("ark.histMax", histMax);
+  profileSession.setItem("ark.histMax", histMax);
   $("#h-back").disabled = histAt <= 1;
   $("#h-fwd").disabled = histAt >= histMax;
   return !!known;
@@ -114,9 +119,9 @@ function rememberScroll() {
   if (!histAt) return;
   let frac = 0;
   try { const d = $("#frame")?.contentDocument; if (d?.body) frac = readingPlace(d).fraction; } catch {}
-  sessionStorage.setItem(scrollKey(), JSON.stringify({ y: document.scrollingElement.scrollTop, m: main.scrollTop, frac }));
+  profileSession.setItem(scrollKey(), JSON.stringify({ y: document.scrollingElement.scrollTop, m: main.scrollTop, frac }));
 }
-function savedScroll() { try { return JSON.parse(sessionStorage.getItem(scrollKey())) || {}; } catch { return {}; } }
+function savedScroll() { try { return JSON.parse(profileSession.getItem(scrollKey())) || {}; } catch { return {}; } }
 
 // ---------- Appearance ----------
 const themeChoice = () => localStorage.getItem("ark.theme") || "auto";
@@ -355,7 +360,7 @@ setInterval(async () => {
 // ---------- Landed / Floating ----------
 function floatingBanner() {
   const s = state.status;
-  if (!s?.local || s.mode?.state !== "floating" || sessionStorage.getItem("ark.floatingDismissed")) return "";
+  if (!s?.local || s.mode?.state !== "floating" || profileSession.getItem("ark.floatingDismissed")) return "";
   const m = s.mode;
   const body = m.landedExists
     ? `<b>This Ark is floating, and a landed copy is already on this computer.</b> The landed copy runs much faster.`
@@ -389,7 +394,7 @@ document.addEventListener("click", async e => {
   if (e.target.closest("[data-mode]")) return explainMode();
   if (e.target.closest("[data-eject]")) return ejectThisDrive();
   if (e.target.closest("[data-dismiss-floating]")) {
-    sessionStorage.setItem("ark.floatingDismissed", "1");
+    profileSession.setItem("ark.floatingDismissed", "1");
     e.target.closest(".floating-banner").remove();
   }
   if (e.target.closest("[data-open-landed]")) {
@@ -562,7 +567,7 @@ const SORTS = [["best", "Best match"], ["az", "Title A to Z"], ["za", "Title Z t
 const WHY_LABEL = { alias: "Also known by this name", typo: "Similar spelling", begins: "Starts with your search", section: "Matches a section" };
 const OPERATOR_RE = /(^|\s)(-?)(in|source|from|not|type|kind|is|cat|category|sort|match|scope|lang|language):("[^"]*"|\S+)/gi;
 const csv = v => (v || "").split(",").map(x => x.trim()).filter(Boolean);
-const searchDefaults = () => { try { return JSON.parse(localStorage.getItem("ark.search.keep") || "null"); } catch { return null; } };
+const searchDefaults = () => { try { return JSON.parse(profileLocal.getItem("ark.search.keep") || "null"); } catch { return null; } };
 
 function searchFromParams(p) {
   const s = { q: p.get("q") || "", in: csv(p.get("in")), not: csv(p.get("not")), type: csv(p.get("type")), xtype: csv(p.get("xtype")),
@@ -733,7 +738,7 @@ async function searchPage(st, lib) {
     if (cur !== "en" && cur !== "all" && !counts[cur]) others.push({ id: cur, title: cur });
     return `<option value="" ${cur === "en" ? "selected" : ""}>English${c("en")}</option><option value="all" ${cur === "all" ? "selected" : ""}>All languages</option>${others.map(l => `<option value="${esc(l.id)}" ${cur === l.id ? "selected" : ""}>${esc(l.title)}${c(l.id)}</option>`).join("")}`;
   }
-  const setLang = v => change(() => { st.lang = v; v ? localStorage.setItem("ark.lang", v) : localStorage.removeItem("ark.lang"); });
+  const setLang = v => change(() => { st.lang = v; v ? profileLocal.setItem("ark.lang", v) : profileLocal.removeItem("ark.lang"); });
   function drawTools() {
     const tc = Object.fromEntries(run.facets.types.map(t => [t.id, t.count]));
     const all = !st.type.length;
@@ -793,7 +798,7 @@ async function searchPage(st, lib) {
       box.onchange = e => {
         if (e.target.name === "m") change(() => st.match = e.target.value);
         else if (e.target.name === "sc") change(() => st.scope = e.target.value);
-        else if (e.target.id === "s-keep") { if (e.target.checked) { const { q, ...f } = st; localStorage.setItem("ark.search.keep", JSON.stringify(f)); toast("New searches will start with these filters"); } else localStorage.removeItem("ark.search.keep"); }
+        else if (e.target.id === "s-keep") { if (e.target.checked) { const { q, ...f } = st; profileLocal.setItem("ark.search.keep", JSON.stringify(f)); toast("New searches will start with these filters"); } else profileLocal.removeItem("ark.search.keep"); }
       };
       box.oninput = null; box.onclick = null;
       return;
@@ -1046,6 +1051,7 @@ async function read(params, returning) {
   // The article's controls live in the header, beside its title.
   const shellLink = (link, title) => `/#/read?${new URLSearchParams({ u: link, t: title || "" })}`;
   pageBar(`<span class="tb-title" id="rt">${esc(params.get("t") || "")}</span><button class="btn small tb-pill" id="resume" hidden>Continue where you left off</button><span class="grow"></span>
+    ${local ? manualActions() : ""}
     ${isDoc ? "" : `<a class="tb-icon" id="rel" data-tip="Related pages" aria-label="Related pages">${ic("graph")}</a><a class="tb-icon" id="srcb" data-tip="Browse this source" aria-label="Browse this source">${ic("list")}</a>`}
     ${canSpeak() && !isDoc ? `<button class="tb-icon" id="speak"></button>` : ""}
     ${local ? `<button class="tb-icon" id="mark" data-tip="Bookmark" aria-label="Bookmark">${ic("bookmark")}</button>` : ""}
@@ -1128,13 +1134,14 @@ async function read(params, returning) {
   watchLoad();
   frame.onload = () => { prepare(); onFrame(); };
   if (!stale && frame.contentDocument?.readyState === "complete" && frame.contentWindow.location.href !== "about:blank") onFrame();
+  if (local) readerManualActions(frame, cur, page, () => stale);
   const mb = $("#mark");
   if (mb) mb.onclick = async () => {
     const existing = markFor(); let place = { fraction: 0, section: "" };
     try { if (!isDoc) place = readingPlace(frame.contentDocument); } catch (e) {}
     let note = existing?.note || "", pg = existing?.page || page || "";
     const { folders = [] } = await api("/api/saved/bookmarks").catch(() => ({}));
-    let folder = existing?.folder ?? (localStorage.getItem("ark.lastFolder") || "");
+    let folder = existing?.folder ?? (profileLocal.getItem("ark.lastFolder") || "");
     if (!folders.some(f => f.id === folder)) folder = "";
     const kids = (id, d) => folders.filter(f => (f.parent || "") === id).map(f => `<option value="${esc(f.id)}" ${f.id === folder ? "selected" : ""}>${"\u00a0\u00a0".repeat(d)}${esc(f.name)}</option>` + kids(f.id, d + 1)).join("");
     const r = await modal({ title: existing ? "Edit bookmark" : "Save bookmark", ok: "Save", extra: existing ? "Remove" : "",
@@ -1146,7 +1153,7 @@ async function read(params, returning) {
     if (r === "extra") { await api("/api/saved/bookmarks/remove", { id: existing.id }); marks = marks.filter(m => m !== existing); toast("Bookmark removed"); }
     else if (r === true) {
       const saved = await api("/api/saved/bookmarks", { id: existing?.id || "", link: cur.link, title: cur.title, section: place.section, fraction: place.fraction, page: pg || 0, note, folder });
-      localStorage.setItem("ark.lastFolder", folder);
+      profileLocal.setItem("ark.lastFolder", folder);
       marks = [saved, ...marks.filter(m => m !== existing)]; toast("Bookmark saved");
     }
     paintMark();
@@ -1161,7 +1168,7 @@ async function read(params, returning) {
 }
 
 // ---------- Related articles and browsing ----------
-const preferredLang = () => localStorage.getItem("ark.lang") || "";
+const preferredLang = () => profileLocal.getItem("ark.lang") || "";
 // The icon of the source a result comes from: the collection's own icon, or its category's.
 function sourceIcon(r, icons) {
   const tip = esc(r.source || "Ark");
@@ -1198,8 +1205,8 @@ async function related(params) {
     { id: "near", head: `Next to it in ${l.source}`, items: l.nearby, after: `<a class="btn small" style="margin-top:8px" href="#/browse?book=${encodeURIComponent(l.book)}&at=${encodeURIComponent(title)}">${ic("list", "sm")}Browse all of ${esc(l.source)}</a>` },
   ];
   const notice = l.found && !l.linksKnown ? `<div class="notice" style="margin-top:12px">Links between pages are still being indexed for this collection.</div>` : "";
-  const closed = new Set(JSON.parse(localStorage.getItem("ark.relClosed") || "[]"));
-  const saveClosed = () => localStorage.setItem("ark.relClosed", JSON.stringify([...closed]));
+  const closed = new Set(JSON.parse(profileLocal.getItem("ark.relClosed") || "[]"));
+  const saveClosed = () => profileLocal.setItem("ark.relClosed", JSON.stringify([...closed]));
   const kw = $("#relq"), from = $("#relfrom"), sort = $("#relsort"), toggle = $("#reltoggle"), tools = $(".rel-tools");
   // One name per collection: mentions come from the full-text search, which names collections differently.
   const keyOf = x => x.book || x.source || "Ark", names = {};
@@ -1345,8 +1352,8 @@ async function library() {
   for (const d of lib.docs) (groups[d.category || "extra"] ||= { books: [], docs: [] }).docs.push(d);
   const order = (lib.categories || []).map(c => c.id);
   const keys = Object.keys(groups).sort((a, b) => order.indexOf(a) - order.indexOf(b));
-  const closed = new Set(JSON.parse(localStorage.getItem("ark.libClosed") || "[]"));
-  const saveClosed = () => localStorage.setItem("ark.libClosed", JSON.stringify([...closed]));
+  const closed = new Set(JSON.parse(profileLocal.getItem("ark.libClosed") || "[]"));
+  const saveClosed = () => profileLocal.setItem("ark.libClosed", JSON.stringify([...closed]));
   const st = state.status;
   const bookCard = b => `<div class="book-wrap" data-find="${esc(`${b.title} ${b.summary} ${b.tags || ""} ${b.name}`.toLowerCase())}"><a class="card book" href="#/read?u=${encodeURIComponent(b.link + "/")}&t=${encodeURIComponent(b.title)}">
       <img src="${esc(b.icon)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><h3>${esc(b.title)}</h3><p>${esc(b.summary)}</p></div></a>
@@ -1426,7 +1433,7 @@ function musicAlbums(docs) {
 const player = (() => {
   const audio = new Audio(), bar = $("#player");
   audio.preload = "metadata";
-  let queue = [], order = [], at = -1, shuffle = localStorage.getItem("ark.shuffle") === "1", dragging = false, errors = 0, savedAt = 0;
+  let queue = [], order = [], at = -1, shuffle = profileLocal.getItem("ark.shuffle") === "1", dragging = false, errors = 0, savedAt = 0;
   const cur = () => queue[order[at]];
   const clock = s => isFinite(s) && s > 0 ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` : "0:00";
   const shuffled = (n, first) => {
@@ -1444,7 +1451,7 @@ const player = (() => {
   const seek = $("input", bar);
   const save = () => {
     savedAt = Date.now();
-    if (cur()) localStorage.setItem("ark.player", JSON.stringify({ queue, order, at, t: audio.currentTime || 0 }));
+    if (cur()) profileLocal.setItem("ark.player", JSON.stringify({ queue, order, at, t: audio.currentTime || 0 }));
   };
   const drawTime = () => {
     $(".pl-t", bar).textContent = clock(audio.currentTime);
@@ -1485,14 +1492,14 @@ const player = (() => {
   const toggle = () => { if (!cur()) return; audio.paused ? audio.play().catch(() => {}) : audio.pause(); };
   const setShuffle = on => {
     shuffle = on;
-    localStorage.setItem("ark.shuffle", on ? "1" : "0");
+    profileLocal.setItem("ark.shuffle", on ? "1" : "0");
     if (cur()) { const i = order[at]; order = on ? shuffled(queue.length, i) : [...queue.keys()]; at = order.indexOf(i); }
     draw(); save();
   };
   const close = () => {
     audio.pause(); audio.removeAttribute("src"); audio.load();
     queue = []; order = []; at = -1;
-    localStorage.removeItem("ark.player");
+    profileLocal.removeItem("ark.player");
     draw();
   };
   bar.addEventListener("click", e => {
@@ -1519,12 +1526,12 @@ const player = (() => {
     on("seekto", d => { if (d.seekTime != null) audio.currentTime = d.seekTime; });
   }
   try { // pick up where the last visit stopped, paused
-    const s = JSON.parse(localStorage.getItem("ark.player") || "null");
+    const s = JSON.parse(profileLocal.getItem("ark.player") || "null");
     if (s?.queue?.length && s.order?.[s.at] != null) { queue = s.queue; order = s.order; at = s.at; load(false, s.t); }
   } catch {}
   return {
     play(tracks, start = 0, opts = {}) {
-      if (opts.shuffle != null) { shuffle = opts.shuffle; localStorage.setItem("ark.shuffle", shuffle ? "1" : "0"); }
+      if (opts.shuffle != null) { shuffle = opts.shuffle; profileLocal.setItem("ark.shuffle", shuffle ? "1" : "0"); }
       queue = tracks.slice(); order = shuffle ? shuffled(queue.length, start) : [...queue.keys()]; at = shuffle ? 0 : start;
       load();
     },
@@ -1727,9 +1734,9 @@ async function maps(params) {
   if (!live()) return;
   const lat = parseFloat(params.get("lat")), lon = parseFloat(params.get("lon")), hasSpot = isFinite(lat) && isFinite(lon);
   const covering = hasSpot ? books.filter(b => boxHas(b.box, lat, lon)).sort((a, b) => boxArea(a.box) - boxArea(b.box)) : [];
-  const saved = localStorage.getItem("ark.map");
+  const saved = profileLocal.getItem("ark.map");
   const book = books.find(b => b.name === params.get("book")) || covering[0] || books.find(b => b.name === saved) || books[0];
-  localStorage.setItem("ark.map", book.name);
+  profileLocal.setItem("ark.map", book.name);
   const covered = hasSpot && boxHas(book.box, lat, lon) !== false;
   const zoom = Math.min(+params.get("zoom") || 13, 14);
   const spot = hasSpot && covered ? { lat, lon, zoom, title: params.get("label") || fmtCoords({ lat, lon }), link: `${book.link}/index.html#lat=${lat}&lon=${lon}&zoom=${zoom}` } : null;
@@ -1764,7 +1771,7 @@ async function maps(params) {
   function showPanel(on) { panel.hidden = !on; if (on) folded = false; layout(); }
   function showBar(on, focus) {
     float.hidden = !on; opener.hidden = on;
-    localStorage.setItem("ark.mapBar", on ? "" : "hidden");
+    profileLocal.setItem("ark.mapBar", on ? "" : "hidden");
     layout();
     if (on && focus) input.focus();
   }
@@ -1850,9 +1857,9 @@ async function maps(params) {
     if (e.key === "/" && !e.metaKey && !e.ctrlKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "")) { e.preventDefault(); showBar(true, true); }
   };
   document.addEventListener("keydown", onKey);
-  if ($("#mbook")) $("#mbook").onchange = e => { localStorage.setItem("ark.map", e.target.value); location.hash = "#/maps?" + new URLSearchParams({ book: e.target.value, ...(input.value.trim() ? { q: input.value.trim() } : {}) }); };
+  if ($("#mbook")) $("#mbook").onchange = e => { profileLocal.setItem("ark.map", e.target.value); location.hash = "#/maps?" + new URLSearchParams({ book: e.target.value, ...(input.value.trim() ? { q: input.value.trim() } : {}) }); };
   const wanted = input.value.trim();
-  showBar(!!wanted || !!spot || localStorage.getItem("ark.mapBar") !== "hidden", !wanted && !hasSpot);
+  showBar(!!wanted || !!spot || profileLocal.getItem("ark.mapBar") !== "hidden", !wanted && !hasSpot);
   if (wanted) { count.textContent = "Searching…"; showPanel(true); await view.ready; if ($("#mq") === input) search(); }
   if (params.get("edit") && state.status?.local) tools.edit(params.get("edit"));
 }
@@ -1868,7 +1875,7 @@ let chatEvents = null;
 function newConversationId() { return `c-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`; }
 function watchChat(id, on) {
   chatEvents?.close();
-  chatEvents = new EventSource(`/api/conversations/events${id ? `?c=${encodeURIComponent(id)}` : ""}`);
+  chatEvents = new EventSource("/api/conversations/events?" + new URLSearchParams({ profile: profileID, c: id || "" }));
   chatEvents.onmessage = e => on(JSON.parse(e.data));
 }
 function unwatchChat() { chatEvents?.close(); chatEvents = null; }
@@ -1881,8 +1888,8 @@ function markChatRead() {
 document.addEventListener("visibilitychange", markChatRead);
 function persistChat() { // phones keep their conversation in the page
   const recent = state.chat.slice(-30).map(m => { const c = { ...m }; delete c.pending; return c; });
-  try { sessionStorage.setItem("ark.chat", JSON.stringify(recent)); }
-  catch { sessionStorage.setItem("ark.chat", JSON.stringify(recent.map(m => m.files ? { ...m, files: m.files.map(f => ({ name: f.name, text: "" })) } : m))); } // too big to keep: names only
+  try { profileSession.setItem("ark.chat", JSON.stringify(recent)); }
+  catch { profileSession.setItem("ark.chat", JSON.stringify(recent.map(m => m.files ? { ...m, files: m.files.map(f => ({ name: f.name, text: "" })) } : m))); } // too big to keep: names only
 }
 
 async function copyText(text) {
@@ -1933,10 +1940,10 @@ function msgHTML(m, i) {
 // The note about the AI's mistakes can be hidden for a few days at a time.
 const AI_NOTE_DAYS = 3;
 function aiNoteHTML(where) {
-  if (Date.now() - (+localStorage.getItem("ark.aiNoteHidden") || 0) < AI_NOTE_DAYS * 864e5) return "";
+  if (Date.now() - (+profileLocal.getItem("ark.aiNoteHidden") || 0) < AI_NOTE_DAYS * 864e5) return "";
   return `<div class="disclaimer ${where}">Answers come from a local AI and your offline library. The AI can make mistakes; check the cited sources, especially for medical decisions.<button type="button" class="icon-btn" data-ainote-x aria-label="Hide this note for ${AI_NOTE_DAYS} days" title="Hide for ${AI_NOTE_DAYS} days">${ic("x", "xs")}</button></div>`;
 }
-document.addEventListener("click", e => { if (e.target.closest("[data-ainote-x]")) { localStorage.setItem("ark.aiNoteHidden", Date.now()); $$(".disclaimer").forEach(d => d.remove()); } });
+document.addEventListener("click", e => { if (e.target.closest("[data-ainote-x]")) { profileLocal.setItem("ark.aiNoteHidden", Date.now()); $$(".disclaimer").forEach(d => d.remove()); } });
 
 // popMenu shows a small menu below a button: items are [label, action].
 function popMenu(anchor, items) {
@@ -2000,8 +2007,8 @@ async function ask(params) {
       ${state.status?.local ? `<a class="btn primary" href="#/manage?cat=ai">Choose a model</a>` : ""}</div>`;
     return;
   }
-  const chosen = localStorage.getItem("ark.model") || llm.default;
-  const local = state.status?.local, wanted = params.get("c") || (params.get("q") || params.get("ctx") ? "" : sessionStorage.getItem("ark.convId") || "");
+  const chosen = profileLocal.getItem("ark.model") || llm.default;
+  const local = state.status?.local, wanted = params.get("c") || (params.get("q") || params.get("ctx") ? "" : profileSession.getItem("ark.convId") || "");
   if (local) {
     state.chat = []; state.convId = ""; state.chatState = ""; state.chatUnread = false; state.newFolder = "";
     if (wanted) {
@@ -2009,7 +2016,7 @@ async function ask(params) {
       if (!live()) return;
       if (c) { state.chat = c.chat || []; state.convId = c.id; state.chatState = c.state; }
     }
-    sessionStorage.setItem("ark.convId", state.convId);
+    profileSession.setItem("ark.convId", state.convId);
   } else state.chatState = chatAbort ? "answering" : "";
   main.innerHTML = `<div class="chat-wrap${local ? " has-list" : ""}">${local ? `<aside class="convs" data-resize="right" data-resize-key="chat-list" data-resize-min="160" data-resize-max="40%" data-resize-label="Drag to change the width of the conversation list"><div class="convs-top"><button class="btn small" id="newchat2">${ic("plus", "sm")}New conversation</button><button class="icon-btn" id="newfold" title="New folder" aria-label="New folder">${ic("folder")}</button></div><div id="convlist"></div>${aiNoteHTML("in-list")}</aside>` : ""}<div class="chat">
     <div class="msgs" id="msgs"></div>
@@ -2032,8 +2039,8 @@ async function ask(params) {
     </div></div></div>`;
   // The conversation list: folders, which open and close, then conversations.
   let convData = { items: [], folders: [] };
-  const openFolds = new Set(JSON.parse(localStorage.getItem("ark.chatFolds") || "[]"));
-  const saveFolds = () => localStorage.setItem("ark.chatFolds", JSON.stringify([...openFolds]));
+  const openFolds = new Set(JSON.parse(profileLocal.getItem("ark.chatFolds") || "[]"));
+  const saveFolds = () => profileLocal.setItem("ark.chatFolds", JSON.stringify([...openFolds]));
   const drawConvs = async () => {
     const box = $("#convlist"); if (!box) return;
     const data = await api("/api/conversations").catch(() => null);
@@ -2178,13 +2185,13 @@ async function ask(params) {
   };
   // Without the conversation list (on a phone or in a narrow window), these are here.
   $("#chatmore").onclick = e => popMenu(e.currentTarget, [["New conversation", () => startNew()], ["Copy conversation", () => copyChat()]]);
-  $("#model").onchange = e => { localStorage.setItem("ark.model", e.target.value); };
+  $("#model").onchange = e => { profileLocal.setItem("ark.model", e.target.value); };
   $("#stop").onclick = () => { if (local) api(`/api/conversations/${state.convId}/stop`, {}).catch(() => {}); else chatAbort?.abort(); };
   // A new conversation leaves any answer being written to finish on its own.
   const startNew = (folder = "") => {
-    if (!local) { chatAbort?.abort(); sessionStorage.removeItem("ark.chat"); }
+    if (!local) { chatAbort?.abort(); profileSession.removeItem("ark.chat"); }
     state.chat = []; state.convId = ""; state.chatState = ""; state.chatUnread = false; state.newFolder = folder;
-    sessionStorage.setItem("ark.convId", ""); history.replaceState(null, "", "#/ask");
+    profileSession.setItem("ark.convId", ""); history.replaceState(null, "", "#/ask");
     if (local) watchChat("", onEvent);
     draw(); renderConvs(); ci.focus();
   };
@@ -2198,14 +2205,14 @@ async function ask(params) {
     arkSpeech.readElement(bubble, { onState: paint });
   }
   // Read answers aloud: each answer is read when it finishes, while Ask is showing.
-  const autosay = $("#autosay"), speakAnswers = () => localStorage.getItem("ark.speakAnswers") === "1";
+  const autosay = $("#autosay"), speakAnswers = () => profileLocal.getItem("ark.speakAnswers") === "1";
   const paintAutosay = () => {
     if (!autosay) return;
     const on = speakAnswers();
     autosay.classList.toggle("on", on); autosay.setAttribute("aria-pressed", on ? "true" : "false");
     autosay.dataset.tip = on ? "Reading answers aloud: on" : "Read answers aloud"; autosay.setAttribute("aria-label", autosay.dataset.tip);
   };
-  if (autosay) autosay.onclick = () => { localStorage.setItem("ark.speakAnswers", speakAnswers() ? "0" : "1"); paintAutosay(); if (!speakAnswers()) arkSpeech.stop(); };
+  if (autosay) autosay.onclick = () => { profileLocal.setItem("ark.speakAnswers", speakAnswers() ? "0" : "1"); paintAutosay(); if (!speakAnswers()) arkSpeech.stop(); };
   paintAutosay();
   answered = () => {
     const i = state.chat.length - 1, m = state.chat[i];
@@ -2259,7 +2266,7 @@ async function ask(params) {
     if (!local) return answerHere(full, sent, sentFiles, $("#model").value);
     if (!state.convId) {
       state.convId = newConversationId();
-      sessionStorage.setItem("ark.convId", state.convId);
+      profileSession.setItem("ark.convId", state.convId);
       history.replaceState(null, "", `#/ask?c=${state.convId}`);
       watchChat(state.convId, onEvent);
     }
@@ -2402,7 +2409,7 @@ async function manage(params) {
   drawCats();
   drawStorage();
   drawJobs();
-  $("#expand").onclick = () => { const all = $$(".cat").every(c => c.classList.contains("open")); $$(".cat").forEach(c => { c.classList.toggle("open", !all); all ? state.openCats.delete(c.dataset.cat) : state.openCats.add(c.dataset.cat); }); localStorage.setItem("ark.openCats", JSON.stringify([...state.openCats])); };
+  $("#expand").onclick = () => { const all = $$(".cat").every(c => c.classList.contains("open")); $$(".cat").forEach(c => { c.classList.toggle("open", !all); all ? state.openCats.delete(c.dataset.cat) : state.openCats.add(c.dataset.cat); }); profileLocal.setItem("ark.openCats", JSON.stringify([...state.openCats])); };
   $("#refresh").onclick = async e => {
     e.target.disabled = true; e.target.textContent = "Checking…";
     try { state.catalog = await api("/api/catalog/refresh", {}); drawCats(); drawStorage(); const n = state.catalog.items.filter(i => i.updateAvailable).length; toast(n ? `${n} update${n > 1 ? "s" : ""} available` : "Everything is up to date"); }
@@ -2514,7 +2521,7 @@ function drawCats() {
     if (head) {
       const c = head.parentElement; c.classList.toggle("open");
       c.classList.contains("open") ? state.openCats.add(c.dataset.cat) : state.openCats.delete(c.dataset.cat);
-      localStorage.setItem("ark.openCats", JSON.stringify([...state.openCats]));
+      profileLocal.setItem("ark.openCats", JSON.stringify([...state.openCats]));
       return;
     }
     const sample = e.target.closest("[data-sample]");
@@ -3115,7 +3122,7 @@ async function workshopProject(id) {
     return;
   }
   let base = first.base, shown = "", d = first;
-  const best = localStorage.getItem("ark.piModel") || ["llm-medium", "llm-large", "llm-small"].find(id => usable.some(m => m.id === id)); // the best coders in our tests
+  const best = profileLocal.getItem("ark.piModel") || ["llm-medium", "llm-large", "llm-small"].find(id => usable.some(m => m.id === id)); // the best coders in our tests
   main.innerHTML = `<a class="backlink" href="#/workshop">${ic("arrow-left", "sm")}Workshop</a><h1 style="margin-top:8px">${esc(p.name)}</h1><p class="muted small clip">${esc(p.path)}</p>
     <div class="card stack"><div class="row wrap"><button class="btn" id="wed">${ic("file", "sm")}Open in editor</button>${isArk ? `<button class="btn" id="wprev">${ic("search", "sm")}Preview interface</button><button class="btn" id="wchk">${ic("check", "sm")}Run checks</button><button class="btn" id="wbuild">${ic("wrench", "sm")}Build and run</button>` : ""}<button class="btn" id="wsave">${ic("bookmark", "sm")}Save checkpoint</button><button class="btn" id="wstop" hidden>${ic("x", "sm")}Stop</button></div>
       <p class="small muted">The editor is Vim, in Terminal. Pick a file and press Return. Press <b>i</b> to type, <b>Esc</b> to stop typing, then <b>:w</b> to save and <b>:q</b> to quit, each followed by Return.</p>
@@ -3161,7 +3168,7 @@ async function workshopProject(id) {
   run("#wchk", () => act("check"));
   run("#wbuild", () => act("build"));
   run("#wstop", () => act("stop"));
-  run("#wpi", async () => { const model = $("#wmodel").value; localStorage.setItem("ark.piModel", model); await act("pi", { model, internet: $("#wnet").checked }); toast("Pi is opening in Terminal"); });
+  run("#wpi", async () => { const model = $("#wmodel").value; profileLocal.setItem("ark.piModel", model); await act("pi", { model, internet: $("#wnet").checked }); toast("Pi is opening in Terminal"); });
   if (!live()) return;
   run("#wsave", async () => { let label = ""; if (await modal({ title: "Save checkpoint", ok: "Save", body: `<label class="fld">Name<input id="wl" placeholder="What works now?"></label>`, onOk: r => { label = $("#wl", r).value; } }) === true) await act("checkpoint", { label }); });
   if (!live()) return;
@@ -3268,7 +3275,7 @@ async function drawSpeechSettings() {
 }
 
 // ---------- Learn ----------
-function checked(key) { return localStorage.getItem("ark.learn." + key) === "1"; }
+function checked(key) { return profileLocal.getItem("ark.learn." + key) === "1"; }
 async function learn(params) {
   const live = onScreen(); // see render()
   await currentStatus();
@@ -3305,9 +3312,10 @@ function guideView(g) {
       <h4>Try it</h4>${st.do.map((x, j) => { const k = `${g.id}.${i}.${j}`; return `<label class="check"><input type="checkbox" data-step="${k}" ${checked(k) ? "checked" : ""}><span>${esc(x)}</span></label>`; }).join("")}
       <div class="ready"><b>You're ready to move on when:</b> ${esc(st.ready)}</div>
       ${hasAI ? `<a class="btn small" style="margin-top:10px" href="#/ask?q=${encodeURIComponent(`Teach me "${st.title}" from the subject ${g.title}. Use my offline library, start from the basics, and quiz me at the end.`)}">${ic("message", "sm")}Ask the assistant to teach this</a>` : ""}</div>`).join("")}`;
+  if (state.status.local) guideManualActions(g);
   if (planning) plannerView();
   if (g.scratchpad) scratchpadInit();
-  main.onchange = e => { const k = e.target.dataset.step; if (k) localStorage.setItem("ark.learn." + k, e.target.checked ? "1" : "0"); };
+  main.onchange = e => { const k = e.target.dataset.step; if (k) profileLocal.setItem("ark.learn." + k, e.target.checked ? "1" : "0"); };
   main.onclick = async e => {
     const id = e.target.dataset.get; if (!id) return;
     try { await api("/api/install", { ids: [id] }); e.target.outerHTML = `<a class="btn small" href="#/manage">Downloading…</a>`; } catch (err) { toast(err.message, 5000); }
@@ -3336,7 +3344,7 @@ const shortDate = iso => new Date(iso + "T12:00:00").toLocaleDateString(undefine
 const localToday = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 async function plannerView() {
   const box = $("#planner"), data = await api("/api/planner");
-  const p = { ...planDefaults, ...JSON.parse(localStorage.getItem("ark.plan") || "{}"), today: localToday() };
+  const p = { ...planDefaults, ...JSON.parse(profileLocal.getItem("ark.plan") || "{}"), today: localToday() };
   const sel = (key, label, opts) => `<label>${label}<select data-p="${key}">${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(p[key]) === String(v) ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
   const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   const form = () => {
@@ -3363,7 +3371,7 @@ async function plannerView() {
   };
   const crop = (s, line) => `<div class="crop"><b>${esc(s.name)}</b><div class="small">${esc(s.how)} ${line}</div><div class="small muted">${esc(s.why)}</div>${s.grocery ? `<div class="small muted">Source: ${esc(s.grocery)}</div>` : ""}</div>`;
   const run = async () => {
-    localStorage.setItem("ark.plan", JSON.stringify({ ...p, today: undefined }));
+    profileLocal.setItem("ark.plan", JSON.stringify({ ...p, today: undefined }));
     const out = $("#planout");
     try {
       const r = await api("/api/planner", { ...p, south: String(p.south) === "true", indoors: String(p.indoors) === "true", rainStart: +p.rainStart, rainMonths: +p.rainMonths });
@@ -3438,7 +3446,7 @@ async function drawSearchIndex() {
 }
 // The passage index lets the assistant find paragraphs by meaning. It is built on this Mac for the collections chosen here.
 const passageView = { sort: "area", flip: false };
-try { Object.assign(passageView, JSON.parse(localStorage.getItem("ark.passageSort") || "{}")); } catch {}
+try { Object.assign(passageView, JSON.parse(profileLocal.getItem("ark.passageSort") || "{}")); } catch {}
 async function drawPassageIndex() {
   const box = $("#cpassages"); if (!box) return;
   const p = await api("/api/passages").catch(() => null);
@@ -3492,7 +3500,7 @@ async function drawPassageIndex() {
   box.querySelectorAll("[data-px-sort]").forEach(el => el.onclick = () => {
     const id = el.dataset.pxSort; // a second click on a column turns its order around
     Object.assign(passageView, { sort: id, flip: passageView.sort === id && !passageView.flip });
-    try { localStorage.setItem("ark.passageSort", JSON.stringify(passageView)); } catch {}
+    try { profileLocal.setItem("ark.passageSort", JSON.stringify(passageView)); } catch {}
     box.dataset.h = ""; drawPassageIndex();
   });
   box.querySelectorAll("[data-px-remove]").forEach(el => el.onclick = () => api("/api/passages/remove", { id: el.dataset.pxRemove }).then(() => { toast("Removed that passage index"); drawPassageIndex(); }).catch(e => toast(e.message)));
@@ -3549,4 +3557,13 @@ async function drawCareJobs() {
 }
 
 // ---------- boot ----------
-loadStatus().then(render);
+loadStatus().then(async () => {
+  if (state.status?.local) {
+    try { await refreshProfiles(); }
+    catch (e) {
+      if (profileID !== "default" && e.message === "Unknown Ark profile") { sessionStorage.removeItem("ark.profile"); location.reload(); return; }
+      toast(e.message);
+    }
+  }
+  render();
+});

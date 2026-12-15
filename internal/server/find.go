@@ -21,6 +21,7 @@ import (
 	"github.com/gbdubs/offline-internet/internal/library"
 	"github.com/gbdubs/offline-internet/internal/places"
 	"github.com/gbdubs/offline-internet/internal/sysinfo"
+	"github.com/gbdubs/offline-internet/internal/userdata"
 )
 
 func (s *Server) newFinder() *findex.Manager {
@@ -229,15 +230,19 @@ func (s *Server) apiMapRoute(w http.ResponseWriter, r *http.Request) (any, error
 		}
 		stops = append(stops, [2]float64{lat, lon})
 	}
-	return s.Find.Route(r.Context(), v.Get("book"), v.Get("mode"), stops, s.mapClosures())
+	var closed []findex.RouteClosure
+	if isLoopback(r) {
+		closed = mapClosures(person(r).saved)
+	}
+	return s.Find.Route(r.Context(), v.Get("book"), v.Get("mode"), stops, closed)
 }
 
 // mapClosures are the roads and areas marked closed on the maps the map
 // view shows. Hiding one, or the map it is on, is how to route as if it were
 // open again.
-func (s *Server) mapClosures() []findex.RouteClosure {
+func mapClosures(saved *userdata.Store) []findex.RouteClosure {
 	var out []findex.RouteClosure
-	for _, f := range s.Saved.Closures() {
+	for _, f := range saved.Closures() {
 		out = append(out, findex.RouteClosure{Lat: f.Points[0][0], Lon: f.Points[0][1], Meters: f.Meters})
 	}
 	return out
