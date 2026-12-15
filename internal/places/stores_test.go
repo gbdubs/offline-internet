@@ -21,9 +21,9 @@ import (
 func TestGroupedFormatKeepsPositions(t *testing.T) {
 	var pts []Point
 	for i := range 500 {
-		pts = append(pts, Point{"Starbucks", 39.7 + float64(i%37)*0.013, -105 - float64(i%23)*0.021, "Coffee"})
+		pts = append(pts, Point{Name: "Starbucks", Lat: 39.7 + float64(i%37)*0.013, Lon: -105 - float64(i%23)*0.021, Type: "Coffee"})
 	}
-	pts = append(pts, Point{"Bus stop", -14.27, -170.7, "Bus station"}, Point{"Tiny", 13.47, 144.75, "Grocery"})
+	pts = append(pts, Point{Name: "Bus stop", Lat: -14.27, Lon: -170.7, Type: "Bus station"}, Point{Name: "Tiny", Lat: 13.47, Lon: 144.75, Type: "Grocery"})
 	for _, scale := range []int{100000, 20000} {
 		p := filepath.Join(t.TempDir(), "x"+Ext)
 		if err := WriteScaled(p, "Stores", pts, scale); err != nil {

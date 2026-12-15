@@ -17,7 +17,7 @@ const closedSizes = () => usesMiles
 const CLOSED_COLOR = "#c92a2a";
 // The size last chosen, as the nearest that the list offers in these units.
 const closedSize = () => {
-  const want = +localStorage.getItem("ark.mapClosedSize") || 30;
+  const want = +profileLocal.getItem("ark.mapClosedSize") || 30;
   return closedSizes().reduce((a, b) => Math.abs(b[0] - want) < Math.abs(a[0] - want) ? b : a)[0];
 };
 const closedLabel = m => m <= 40 ? "Closed road" : `Closed ${(closedSizes().find(s => s[0] === m)?.[1] || `${fmtDistance(m / 1000)} around`)}`;
@@ -44,12 +44,17 @@ function circleOf(center, meters) {
 }
 
 // mapTools adds the tools to a map screen. host is the element holding the map.
+function waterAccessText(details) {
+  return ({ public: "Mapped public access", permissive: "Permissive access (owner can withdraw it)" })[details?.access] || "Public access unknown";
+}
+
 function mapTools({ view, book, host, local }) {
   // The maps people make: the list, folders and views, and what is drawn on
   // each map shown, kept until the map changes.
   const lib = { maps: [], folders: [], views: { active: "", views: [] }, shown: {}, icons: [] };
   const mapCache = new Map();
   let editing = null;
+  let navigation = null, routeRun = 0;
   let tool = null, back = null, draft = null, gps = null, gpsTimer = 0, follow = false, recording = null, firstFix = true;
   host.insertAdjacentHTML("beforeend", `<div class="map-tools" role="toolbar" aria-label="Map tools">
       ${local ? `<button id="tgps" title="Where am I? (USB GPS receiver)" aria-label="Where am I">${ic("locate")}</button>` : ""}
@@ -74,6 +79,15 @@ function mapTools({ view, book, host, local }) {
     for (const l of m.getStyle().layers) if (l.type === "symbol" && Array.isArray(l.layout?.["text-font"])) return l.layout["text-font"];
     return ["Noto Sans Regular"];
   }
+  const drinkingWaterTypes = ["Drinking water", "Bottle filler", "Mapped drinking water"];
+  const waterInk = () => isDark() ? "#65cbd8" : "#086c7f";
+  let waterAvailable = false;
+  const allowedWaterAccess = key => ["in", ["coalesce", ["get", key], ""], ["literal", ["", "yes", "public", "designated", "permissive"]]];
+  const baseWaterFilter = () => waterAvailable ? ["==", 0, 1] : ["all",
+    ["==", ["get", "subclass"], "drinking_water"],
+    ["in", ["coalesce", ["get", "drinking_water"], ""], ["literal", ["", "yes"]]],
+    ...["access", "foot", "drinking_water:access"].map(allowedWaterAccess),
+    ...["access", "foot", "drinking_water"].map(key => ["!", ["has", key + ":conditional"]])];
   function addLayers() {
     const m = map();
     if (!m || m.getSource("ark-user")) return;
@@ -97,8 +111,8 @@ function mapTools({ view, book, host, local }) {
         layout: { visibility: vis, "text-field": ["case", ["has", "ele_ft"], ["concat", ["get", "name"], "\n", ["to-string", ["get", "ele_ft"]], " ft"], ["get", "name"]],
           "text-font": font, "text-size": 11, "text-offset": [0, 0.9], "text-anchor": "top" },
         paint: { "text-color": dark ? "#e0c9a6" : "#5a3d22", "text-halo-color": halo, "text-halo-width": 1.4 } }));
-      const outdoor = ["camp_site", "caravan_site", "shelter", "wilderness_hut", "alpine_hut", "drinking_water", "spring", "water_point", "toilets", "viewpoint", "waterfall", "hot_spring"];
-      const color = ["match", ["get", "subclass"], ["drinking_water", "spring", "water_point", "waterfall", "hot_spring"], "#1f6fd1", ["camp_site", "caravan_site"], "#1b8a4b",
+      const outdoor = ["camp_site", "caravan_site", "shelter", "wilderness_hut", "alpine_hut", "spring", "water_point", "toilets", "viewpoint", "waterfall", "hot_spring"];
+      const color = ["match", ["get", "subclass"], ["spring", "water_point", "waterfall", "hot_spring"], "#1f6fd1", ["camp_site", "caravan_site"], "#1b8a4b",
         ["shelter", "wilderness_hut", "alpine_hut"], "#8a5a2b", "viewpoint", "#9b3fc4", "#5b6472"];
       m.addLayer(own({ id: "ark-outdoor", type: "circle", source: "openmaptiles", "source-layer": "poi", minzoom: 12,
         filter: ["match", ["get", "subclass"], outdoor, true, false], layout: { visibility: vis },
@@ -106,7 +120,7 @@ function mapTools({ view, book, host, local }) {
       m.addLayer(own({ id: "ark-outdoor-names", type: "symbol", source: "openmaptiles", "source-layer": "poi", minzoom: 14,
         filter: ["match", ["get", "subclass"], outdoor, true, false],
         layout: { visibility: vis, "text-font": font, "text-size": 10.5, "text-offset": [0, 0.8], "text-anchor": "top", "text-optional": true,
-          "text-field": ["coalesce", ["get", "name"], ["match", ["get", "subclass"], ["drinking_water", "water_point"], "Water", "spring", "Spring", "toilets", "Toilet", "shelter", "Shelter", ["camp_site"], "Campsite", ""]] },
+          "text-field": ["coalesce", ["get", "name"], ["match", ["get", "subclass"], "water_point", "Water point", "spring", "Spring", "toilets", "Toilet", "shelter", "Shelter", ["camp_site"], "Campsite", ""]] },
         paint: { "text-color": color, "text-halo-color": halo, "text-halo-width": 1.4 } }));
     }
     for (const id of ["ark-user", "ark-closed", "ark-draft", "ark-gps", "ark-places", "ark-articles", "ark-lands", "ark-edit"]) m.addSource(id, own({ type: "geojson", data: { type: "FeatureCollection", features: [] } }));
@@ -129,9 +143,11 @@ function mapTools({ view, book, host, local }) {
       "store", TONE.store(), "food", TONE.food(), "health", TONE.health(), "toilet", "#c2277a", "#5b6472"];
     // Stores and restrooms show whether or not the outdoors are.
     const service = ["in", ["get", "group"], ["literal", SERVICE_GROUPS]];
-    m.addLayer(own({ id: "ark-places-dot", type: "circle", source: "ark-places", filter: ["!", service],
+    const drinking = ["==", ["get", "group"], "drinking-water"];
+    const outdoors = ["!", ["any", service, drinking]];
+    m.addLayer(own({ id: "ark-places-dot", type: "circle", source: "ark-places", filter: outdoors,
       paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 2.5, 14, 5], "circle-color": placeColor, "circle-stroke-color": halo, "circle-stroke-width": 1.2 } }));
-    m.addLayer(own({ id: "ark-places-name", type: "symbol", source: "ark-places", minzoom: 9, filter: ["!", service], layout: {
+    m.addLayer(own({ id: "ark-places-name", type: "symbol", source: "ark-places", minzoom: 9, filter: outdoors, layout: {
       "text-field": ["get", "name"], "text-font": font, "text-size": 10.5, "text-offset": [0, 0.75], "text-anchor": "top", "text-optional": true, "symbol-sort-key": ["-", 0, ["get", "rank"]] },
       paint: { "text-color": placeColor, "text-halo-color": halo, "text-halo-width": 1.5 } }));
     m.addLayer(own({ id: "ark-services-dot", type: "circle", source: "ark-places", filter: service,
@@ -139,6 +155,16 @@ function mapTools({ view, book, host, local }) {
     m.addLayer(own({ id: "ark-services-name", type: "symbol", source: "ark-places", minzoom: 14.5, filter: service,
       layout: { "text-field": ["get", "name"], "text-font": font, "text-size": 10, "text-offset": [0, 0.7], "text-anchor": "top", "text-optional": true, "symbol-sort-key": ["-", 0, ["get", "rank"]] },
       paint: { "text-color": placeColor, "text-halo-color": halo, "text-halo-width": 1.4 } }));
+    const waterDot = { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 4, 16, 6], "circle-color": waterInk(),
+      "circle-stroke-color": halo, "circle-stroke-width": 1.5 };
+    m.addLayer(own({ id: "ark-water-dot", type: "circle", source: "ark-places", filter: drinking, minzoom: 11, paint: waterDot }));
+    m.addLayer(own({ id: "ark-water-name", type: "symbol", source: "ark-places", filter: drinking, minzoom: 13, layout: {
+      "text-field": ["get", "name"], "text-font": font, "text-size": 11, "text-offset": [0, 0.9], "text-anchor": "top", "text-optional": true },
+      paint: { "text-color": waterInk(), "text-halo-color": halo, "text-halo-width": 1.5 } }));
+    if (m.getSource("openmaptiles")) {
+      m.addLayer(own({ id: "ark-water-base", type: "circle", source: "openmaptiles", "source-layer": "poi", minzoom: 12,
+        filter: baseWaterFilter(), paint: { ...waterDot, "circle-opacity": 0.68 } }));
+    }
     // Places that have an article: towns, landmarks, mountains, from installed encyclopedias.
     const artColor = TONE.article();
     m.addLayer(own({ id: "ark-articles-dot", type: "circle", source: "ark-articles",
@@ -210,8 +236,9 @@ function mapTools({ view, book, host, local }) {
     m.addSource("ark-probe", own({ type: "geojson", data: { type: "FeatureCollection", features: [] } }));
     m.addLayer(own({ id: "ark-probe", type: "circle", source: "ark-probe", paint: { "circle-radius": 6, "circle-color": "#d9480f", "circle-stroke-color": "#fff", "circle-stroke-width": 2.5 } }));
     layers.attach();
-    drawItems(); drawDraft(); drawGPS(); loadPlaces(); loadArticles(); loadLands();
-    if (!m._arkPlaces) { m._arkPlaces = true; m.on("moveend", () => { clearTimeout(placesTimer); placesTimer = setTimeout(() => { loadPlaces(); loadArticles(); loadLands(); layers.loadContours(); if (Object.values(lib.shown).some(x => x.minZoom)) drawItems(); }, 250); }); }
+    drawItems(); drawDraft(); drawGPS();
+    if (navigation) navigation.redraw(); else { loadPlaces(); loadArticles(); loadLands(); }
+    if (!m._arkPlaces) { m._arkPlaces = true; m.on("moveend", () => { if (navigation) return; clearTimeout(placesTimer); placesTimer = setTimeout(() => { loadPlaces(); loadArticles(); loadLands(); layers.loadContours(); if (Object.values(lib.shown).some(x => x.minZoom)) drawItems(); }, 250); }); }
   }
   // Fetches the places in view; the server decides which matter at this zoom.
   let placesTimer = 0, placesRun = 0;
@@ -222,7 +249,7 @@ function mapTools({ view, book, host, local }) {
     store: "Gas station Hardware Electronics Phone store Outdoor store Auto parts Car repair Farm supply Bank Post office Lodging Library Propane Pet store Veterinarian EV charging Clothing Bus station Laundry",
     toilet: "Toilet" };
   const SERVICE_GROUPS = ["store", "food", "health", "toilet"];
-  const groupOf = t => Object.keys(PLACE_GROUPS).find(g => ` ${PLACE_GROUPS[g]} `.includes(` ${t} `)) || "other";
+  const groupOf = t => drinkingWaterTypes.includes(t) ? "drinking-water" : Object.keys(PLACE_GROUPS).find(g => ` ${PLACE_GROUPS[g]} `.includes(` ${t} `)) || "other";
   async function loadPlaces() {
     const m = map(); if (!m) return;
     const id = ++placesRun;
@@ -230,7 +257,9 @@ function mapTools({ view, book, host, local }) {
     const b = m.getBounds();
     const r = await fetch(`/api/places/view?${new URLSearchParams({ bbox: [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(x => x.toFixed(5)).join(","), zoom: m.getZoom().toFixed(1) })}`).then(x => x.json()).catch(() => null);
     if (id !== placesRun || !r?.places) return;
-    setData("ark-places", r.places.map(p => ({ type: "Feature", properties: { name: p.name, type: p.type, source: p.source, lat: p.lat, lon: p.lon, group: groupOf(p.type), rank: p.rank || 0 }, geometry: ptOf([p.lat, p.lon]) })));
+    waterAvailable = !!r.drinkingWater;
+    if (m.getLayer("ark-water-base")) m.setFilter("ark-water-base", own(baseWaterFilter()));
+    setData("ark-places", r.places.map(p => ({ type: "Feature", properties: { name: p.name, type: p.type, source: p.source, lat: p.lat, lon: p.lon, group: groupOf(p.type), rank: p.rank || 0, ...(p.water ? { water: JSON.stringify(p.water) } : {}) }, geometry: ptOf([p.lat, p.lon]) })));
   }
   // Articles about places in view. The button shows only when an installed
   // encyclopedia has places with coordinates.
@@ -304,10 +333,30 @@ function mapTools({ view, book, host, local }) {
     if (!layers.contoursShown()) return showPlace(null);
     showPlace({ name: "This spot", type: "", source: "", lat: +at.lat.toFixed(5), lon: +at.lng.toFixed(5) });
   }
+  function waterInfo(p) {
+    if (!drinkingWaterTypes.includes(p.type) && !["Spring", "Hot spring", "Water point"].includes(p.type)) return [];
+    const d = p.water;
+    const notes = [];
+    if (d) {
+      notes.push(`© OpenStreetMap contributors · Snapshot ${d.date || "date unknown"}`);
+      notes.push(waterAccessText(d));
+      if (d.bottle === "yes") notes.push("Bottle filling mapped");
+      if (d.bottle === "no") notes.push("Mapped without bottle filling");
+      if (d.seasonal && d.seasonal !== "no") notes.push(d.seasonal === "yes" ? "Seasonal" : `Seasonal · ${d.seasonal}`);
+      if (d.fee) notes.push(({ yes: "Fee listed", no: "No fee listed" })[d.fee] || `Fee · ${d.fee}`);
+      if (d.hours) notes.push(`Mapped hours · ${d.hours}`);
+      if (d.wheelchair) notes.push(`Wheelchair access · ${d.wheelchair}`);
+    } else if (p.type === "Mapped drinking water") {
+      notes.push("Base map · Public access and snapshot date unknown");
+    }
+    notes.push("Check local advisories and signs before drinking. Contamination and outages can affect mapped sources.");
+    return notes;
+  }
   function renderCard(p) {
     const a = p.article;
     placeCard.innerHTML = `${a?.image ? `<img class="map-place-img" src="${esc(a.image)}" alt="">` : ""}<div class="grow"><b>${esc(p.name)}</b><div class="small muted">${esc([p.type, p.source, fmtCoords(p), p.elev ? `elevation ${p.elev}` : ""].filter(Boolean).join(" · "))}</div>
       ${p.land ? `<p class="small map-place-land">${esc(p.land)}</p>` : ""}
+      ${waterInfo(p).map(s => `<div class="small map-place-land">${esc(s)}</div>`).join("")}
       ${a?.snippet ? `<p class="map-place-lead">${esc(a.snippet)}</p>` : p.looking ? `<p class="small muted map-place-lead">Looking for an article…</p>` : ""}</div>
       <div class="map-gps-acts">${a ? `<a class="btn small" href="${esc(resultHref({ link: a.link, title: a.title }))}">${ic("book", "sm")}${a.chain ? `About ${esc(shortTitle(a.title))}` : "Read article"}</a>` : ""}${local ? `<button class="btn small" data-p="route">${ic("route", "sm")}Route here</button><button class="btn small" data-p="save">${ic("pin", "sm")}Save</button>` : ""}<button class="btn small" data-p="copy">${ic("file", "sm")}Copy</button><button class="map-x" data-p="close" aria-label="Close">${ic("x", "sm")}</button></div>`;
   }
@@ -334,7 +383,7 @@ function mapTools({ view, book, host, local }) {
   // near where they are, and not "Coffee" or "Restroom".
   function aboutPlace(p) {
     const g = groupOf(p.type);
-    if (g === "toilet" || p.name === p.type) return null;
+    if (["toilet", "drinking-water"].includes(g) || p.name === p.type) return null;
     return { chain: ["store", "food", "health"].includes(g) && !["Library", "Hospital", "Farmers market"].includes(p.type) };
   }
   // A label drawn by the map itself: a town, a peak, a park, a shop.
@@ -353,7 +402,7 @@ function mapTools({ view, book, host, local }) {
     if (a === "close") showPlace(null);
     if (a === "copy" && await copyText(fmtCoords(p))) flashCopied(e.target.closest("button"));
     if (a === "route") { showPlace(null); routeTo({ lat: p.lat, lon: p.lon, title: p.name }); }
-    if (a === "save") { showPlace(null); saveFeature({ kind: "point", title: p.name, note: [p.type, p.source].filter(Boolean).join(" · "), points: [[p.lat, p.lon]] }); }
+    if (a === "save") { showPlace(null); saveFeature({ kind: "point", title: p.name, note: [[p.type, p.source].filter(Boolean).join(" · "), ...waterInfo(p)].filter(Boolean).join("\n"), points: [[p.lat, p.lon]] }); }
   });
   function setData(id, features) { try { map()?.getSource(id)?.setData(own({ type: "FeatureCollection", features })); } catch {} }
   // Point icons, drawn white from web/icons.svg for the map's own engine.
@@ -418,7 +467,7 @@ function mapTools({ view, book, host, local }) {
     const list = [];
     for (const [id, s] of Object.entries(lib.shown)) if (!s.openClosures) for (const f of mapCache.get(id)?.features || []) if (f.kind === "closed" && !f.hidden) list.push([f.id, f.points, f.meters]);
     const sig = JSON.stringify(list);
-    if (closedSig !== null && sig !== closedSig && tool === "path" && draft?.waypoints.length > 1) reroute();
+    if (closedSig !== null && sig !== closedSig && tool === "path" && draft?.waypoints.length > 1) { navigation?.end(); reroute(); }
     closedSig = sig;
   }
 
@@ -449,7 +498,7 @@ function mapTools({ view, book, host, local }) {
     if (firstLoad) {
       // The base map's look moves into the view the first time, from where it was kept before views.
       const v = files.active();
-      if (v && !v.layers) { const old = localStorage.getItem("ark.mapLayers"); if (old) { try { v.layers = JSON.parse(old); files.saveViews(); } catch {} } }
+      if (v && !v.layers) { const old = profileLocal.getItem("ark.mapLayers"); if (old) { try { v.layers = JSON.parse(old); files.saveViews(); } catch {} } }
       layers.useState(v?.layers || null);
       const m = map(); if (m) addIcons(m);
     }
@@ -461,7 +510,7 @@ function mapTools({ view, book, host, local }) {
   async function saveFeature(f) {
     let out = null;
     const isPoint = f.kind === "point", closedF = f.kind === "closed";
-    const target = lib.maps.find(m => m.id === localStorage.getItem("ark.mapTarget")) || lib.maps.find(m => lib.shown[m.id]) || null;
+    const target = lib.maps.find(m => m.id === profileLocal.getItem("ark.mapTarget")) || lib.maps.find(m => lib.shown[m.id]) || null;
     const asked = modal({ title: isPoint ? "Save point" : "Save track", ok: "Save",
       body: `<label class="fld">Name<input id="mi-t" value="${esc(f.title || "")}" maxlength="200"></label>
         <label class="fld">Note<textarea id="mi-n" rows="2" maxlength="4000">${esc(f.note || "")}</textarea></label>
@@ -483,7 +532,7 @@ function mapTools({ view, book, host, local }) {
     const saved = await api("/api/maps/map", { ...cur, features: [...(cur.features || []), feature] }).catch(e => (toast(e.message, 5000), null));
     if (!saved) return null;
     cache(saved);
-    localStorage.setItem("ark.mapTarget", saved.id);
+    profileLocal.setItem("ark.mapTarget", saved.id);
     toast(`Saved to “${saved.name}”`);
     await load();
     files.ensureShown(saved.id);
@@ -543,7 +592,7 @@ function mapTools({ view, book, host, local }) {
       const s = await fetch(`/api/map/snap?${new URLSearchParams({ book, mode: "drive", lat: p[0], lon: p[1] })}`).then(x => x.json()).catch(() => null);
       if (s?.found && s.meters < 100) at = [s.lat, s.lon];
     }
-    const target = lib.maps.find(m => m.id === localStorage.getItem("ark.mapTarget") && lib.shown[m.id]) || lib.maps.find(m => lib.shown[m.id]);
+    const target = lib.maps.find(m => m.id === profileLocal.getItem("ark.mapTarget") && lib.shown[m.id]) || lib.maps.find(m => lib.shown[m.id]);
     const saved = await addToMap({ kind: "closed", title: "", points: [at], meters }, target?.id || null, "Closures");
     if (!saved) return;
     toast(`Marked closed on “${saved.name}”. Routes go around it. Click its red dot to change or reopen it.`, 5000);
@@ -641,6 +690,7 @@ function mapTools({ view, book, host, local }) {
 
   // --- drawing ---
   function drawDraft(preview, stops) {
+    if (navigation) return;
     if (!draft) { setData("ark-draft", []); return; }
     const f = (preview || draft.segs).map(s => ({ type: "Feature", properties: { gap: !!s.gap, color: draft.color }, geometry: lineOf(s.points) }));
     (stops || draft.waypoints).forEach(p => f.push({ type: "Feature", properties: {}, geometry: ptOf(p) }));
@@ -651,7 +701,7 @@ function mapTools({ view, book, host, local }) {
   function renderBar() {
     if (!tool) { bar.hidden = true; return; }
     bar.hidden = false;
-    const mode = localStorage.getItem("ark.mapFollow") || "trail";
+    const mode = profileLocal.getItem("ark.mapFollow") || "trail";
     const select = `<select id="dmode" aria-label="How lines follow the map">${FOLLOW_MODES.map(([id, t]) => `<option value="${id}" ${id === mode ? "selected" : ""}>${t}</option>`).join("")}</select>`;
     if (tool === "closed") {
       const size = closedSize();
@@ -661,15 +711,17 @@ function mapTools({ view, book, host, local }) {
       return;
     }
     if (tool === "marker") {
-      bar.innerHTML = `<span class="small"><b>Click the map</b> to place a marker.</span><label class="check small"><input type="checkbox" id="dsnap" ${localStorage.getItem("ark.mapSnap") === "on" ? "checked" : ""}><span>Snap to nearest trail or road</span></label><button class="btn small" data-d="cancel">Cancel</button>`;
+      bar.innerHTML = `<span class="small"><b>Click the map</b> to place a marker.</span><label class="check small"><input type="checkbox" id="dsnap" ${profileLocal.getItem("ark.mapSnap") === "on" ? "checked" : ""}><span>Snap to nearest trail or road</span></label><button class="btn small" data-d="cancel">Cancel</button>`;
       return;
     }
     const n = draft?.waypoints.length || 0, segs = draft?.segs || [];
     const blocked = segs.filter(s => s.blocked).length, gaps = segs.filter(s => s.gap && !s.blocked).length;
-    const notes = [draft?.error && esc(draft.error), segs[0]?.provider && esc(networkNames[segs[0].provider] + " · " + segs[0].guidance + " · © OpenStreetMap contributors, ODbL"), via(segs) && `via ${esc(via(segs))}`, segs.some(s => s.avoided) && "excludes marked closures", segs.some(s => s.inside) && "starts or ends inside a closed area, and leaves it the shortest way",
+    const problem = mode !== "straight" && n > 1 && !draft.busy ? navProblem(segs, draft.waypoints) : "";
+    const notes = [draft?.error ? esc(draft.error) : problem && esc(problem), segs[0]?.provider && esc(networkNames[segs[0].provider] + " · " + segs[0].guidance + " · © OpenStreetMap contributors, ODbL"), via(segs) && `via ${esc(via(segs))}`, segs.some(s => s.avoided) && "excludes marked closures", segs.some(s => s.inside) && "starts or ends inside a closed area, and leaves it the shortest way",
       blocked && `<span class="warn-text">closed roads block ${blocked === 1 ? "a stretch" : `${blocked} stretches`}, drawn straight</span>`,
       gaps && `<span class="warn-text">${gaps} straight where no connection was found</span>`].filter(Boolean);
     bar.innerHTML = `${select}<span class="small grow">${n < 2 ? "<b>Click the map</b> to add points." : `<b>${fmtDistance(meters() / 1000)}</b>${minutes() ? ` · about ${fmtMinutes(minutes())}` : ""}${notes.map(x => ` · ${x}`).join("")}`}${draft?.busy ? " <span class='muted'>Finding the way…</span>" : ""}</span>
+      ${mode !== "straight" && n > 1 && !draft.busy && !problem ? `<button class="btn small primary" data-d="navigate">${ic("compass", "sm")}Navigate</button>` : ""}
       ${mode !== "straight" ? `<button class="btn small" data-d="options">Trip options</button><button class="btn small" data-d="close" title="Mark a road or area closed, and route around it">${ic("block", "sm")}Closed road</button>` : ""}
       ${layers.terrain() && n > 1 ? `<button class="btn small" data-d="profile" title="Elevation along this path">${ic("mountain", "sm")}Elevation</button>` : ""}<button class="btn small" data-d="undo" ${n ? "" : "disabled"} title="Undo the last point">${ic("undo", "sm")}</button><button class="btn small" data-d="cancel">Cancel</button><button class="btn small primary" data-d="save" ${n > 1 ? "" : "disabled"}>Save</button>`;
   }
@@ -680,9 +732,6 @@ function mapTools({ view, book, host, local }) {
     else if (d.segs.some(s => s.gap)) toast("No connection for part of this track. Gaps are drawn straight.", 5000);
     return d.segs;
   }
-  async function leg(a, b, mode) {
-    return (await trackLegsFor([a, b], mode))[0];
-  }
   // The main named roads of a path, longest first: "via I 15, Las Vegas Freeway".
   function via(segs) {
     const by = new Map();
@@ -692,13 +741,15 @@ function mapTools({ view, book, host, local }) {
   }
   async function addWaypoint(p) {
     draft.waypoints.push(p);
+    if (draft.destination && draft.waypoints.length > 2) draft.destination = "";
     await reroute();
     if (draft && profDraft && !profBox.hidden) showProfile(draftPoints(), "This path", true);
   }
   async function reroute() {
     const d = draft;
     if (!d) return;
-    await routeDraft(d, book, localStorage.getItem("ark.mapFollow") || "trail", () => {
+    routeRun++;
+    await routeDraft(d, book, profileLocal.getItem("ark.mapFollow") || "trail", () => {
       if (draft === d) { drawDraft(); renderBar(); options.render(); }
     });
   }
@@ -711,7 +762,7 @@ function mapTools({ view, book, host, local }) {
     if (tool === "path" && t !== "path" && prof && !keep) showProfile(null);
     options.close(); if (coverage) coverage.close();
     tool = t;
-    if (!keep) { draft = t === "path" ? { waypoints: [], segs: [] } : null; back = null; }
+    if (!keep) { routeRun++; draft = t === "path" ? { waypoints: [], segs: [] } : null; back = null; }
     btn.mark?.classList.toggle("on", t === "marker");
     btn.path?.classList.toggle("on", t === "path");
     btn.close?.classList.toggle("on", t === "closed");
@@ -729,24 +780,26 @@ function mapTools({ view, book, host, local }) {
     else setTool("closed");
   }
   bar.addEventListener("change", e => {
-    if (e.target.id === "dclosed") localStorage.setItem("ark.mapClosedSize", e.target.value);
-    if (e.target.id === "dmode") { localStorage.setItem("ark.mapFollow", e.target.value); reroute(); }
-    if (e.target.id === "dsnap") localStorage.setItem("ark.mapSnap", e.target.checked ? "on" : "");
+    if (e.target.id === "dclosed") profileLocal.setItem("ark.mapClosedSize", e.target.value);
+    if (e.target.id === "dmode") { profileLocal.setItem("ark.mapFollow", e.target.value); reroute(); }
+    if (e.target.id === "dsnap") profileLocal.setItem("ark.mapSnap", e.target.checked ? "on" : "");
   });
   bar.addEventListener("click", async e => {
     const d = e.target.closest("[data-d]")?.dataset.d; if (!d) return;
+    if (d === "navigate") startNavigation();
     if (d === "options") options.open();
     if (d === "cancel") cancelTool();
     if (d === "close") closeTool();
     if (d === "profile" && draft?.waypoints.length > 1 && !draft.busy) showProfile(draftPoints(), "This path", true);
-    if (d === "undo" && draft?.waypoints.length) { draft.waypoints.pop(); reroute(); }
+    if (d === "undo" && draft?.waypoints.length) { draft.destination = ""; draft.waypoints.pop(); reroute(); }
     if (d === "save" && draft?.waypoints.length > 1 && !draft.busy) {
       const points = draftPoints();
-      const saved = await saveFeature({ kind: "track", title: "", points, waypoints: draft.waypoints, mode: localStorage.getItem("ark.mapFollow") || "trail", meters: Math.round(meters()) });
+      const saved = await saveFeature({ kind: "track", title: "", points, waypoints: draft.waypoints, mode: profileLocal.getItem("ark.mapFollow") || "trail", meters: Math.round(meters()) });
       if (saved) setTool(null);
     }
   });
   async function mapClick(e) {
+    if (navigation) return;
     if (coverage && coverage.click([e.lngLat.lat, e.lngLat.lng])) return;
     if (editing && await editing.click(e)) return;
     const p = [+e.lngLat.lat.toFixed(6), +e.lngLat.lng.toFixed(6)];
@@ -757,7 +810,7 @@ function mapTools({ view, book, host, local }) {
     if (tool === "closed") return markClosed(p);
     if (tool === "marker") {
       let at = p;
-      if (localStorage.getItem("ark.mapSnap") === "on") {
+      if (profileLocal.getItem("ark.mapSnap") === "on") {
         const s = await fetch(`/api/map/snap?${new URLSearchParams({ book, mode: "walk", lat: p[0], lon: p[1] })}`).then(x => x.json()).catch(() => null);
         if (s?.found) at = [s.lat, s.lon];
       }
@@ -772,11 +825,17 @@ function mapTools({ view, book, host, local }) {
     const box = [[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]];
     // Each dot carries what its card needs, so a click never depends on a list
     // that a reload has just replaced.
-    const ph = m?.queryRenderedFeatures(box, { layers: ["ark-articles-dot", "ark-places-dot", "ark-services-dot"].filter(id => m.getLayer(id)) })[0];
+    const ph = m?.queryRenderedFeatures(box, { layers: ["ark-articles-dot", "ark-places-dot", "ark-services-dot", "ark-water-dot", "ark-water-base", "ark-outdoor"].filter(id => m.getLayer(id)) })
+      .find(f => f.layer.id !== "ark-outdoor" || ["spring", "water_point", "hot_spring"].includes(f.properties.subclass));
     if (ph) {
       const x = ph.properties;
       if (ph.layer.id === "ark-articles-dot") return showPlace({ name: x.title, type: "Article", source: x.source, lat: x.lat, lon: x.lon, article: { link: x.link, title: x.title, source: x.source } });
-      const p = { name: x.name, type: x.type, source: x.source, lat: x.lat, lon: x.lon };
+      if (ph.layer.id === "ark-water-base" || ph.layer.id === "ark-outdoor") {
+        const [lon, lat] = ph.geometry.coordinates;
+        const type = ph.layer.id === "ark-water-base" ? "Mapped drinking water" : words(x.subclass);
+        return showPlace({ name: x.name || type, type, source: "Map", lat, lon });
+      }
+      const p = { name: x.name, type: x.type, source: x.source, lat: x.lat, lon: x.lon, water: x.water && JSON.parse(x.water) };
       return showPlace({ ...p, about: aboutPlace(p) });
     }
     const thing = m ? mapThing(m, box, e.lngLat) : null;
@@ -806,8 +865,47 @@ function mapTools({ view, book, host, local }) {
   });
   layPanel.addEventListener("ark-close", () => btn.lay.classList.remove("on"));
 
+  async function startNavigation() {
+    if (navigation || !local || !map() || !draft || draft.busy || navProblem(draft.segs, draft.waypoints)) return;
+    const run = routeRun, mode = profileLocal.getItem("ark.mapFollow") || "trail";
+    if (mode === "straight") return;
+    const overview = draft.segs.some(s => s.guidance === "overview");
+    const body = overview ? "This route uses simplified main roads. Ark will show progress without turn cues." :
+      navHasTurns(draft.segs) ? "Check the route and follow posted signs." :
+      "Ark estimates bends from the drawn route. It cannot check turn restrictions, traffic or road access. Follow posted signs.";
+    const ok = await modal({ title: "Start navigation?", body: `${esc(body)}<p>Keep Maps open and this Mac awake. A USB GPS receiver is required. Ark will try to reroute if you leave the path.</p>`, ok: "Start" });
+    if (!ok || !host.isConnected || run !== routeRun || !draft || tool !== "path") return;
+    options.close();
+    const startedGPS = !gpsTimer;
+    document.querySelector("#toast")?.classList.remove("show");
+    map().getCanvas().style.cursor = "";
+    clearTimeout(placesTimer);
+    setData("ark-gps", []);
+    navigation = mapNavigation({
+      host, map: map(), mode, segs: draft.segs, stops: draft.waypoints, destination: draft.destination, book,
+      draw(segs) {
+        setData("ark-draft", segs.flatMap(s => [
+          { type: "Feature", properties: { gap: false, color: MAP_COLORS[1] }, geometry: lineOf(s.points) },
+          { type: "Feature", properties: {}, geometry: ptOf(s.points.at(-1)) },
+        ]));
+      },
+      onEnd() {
+        navigation = null;
+        if (startedGPS) gpsOff();
+        if (!host.isConnected) return;
+        map().getCanvas().style.cursor = "crosshair";
+        drawDraft(); drawGPS(); renderGPS(); renderBar();
+        loadPlaces(); loadArticles(); loadLands(); layers.loadContours();
+        bar.querySelector('[data-d="navigate"]')?.focus();
+      },
+    });
+    navigation.tick(gps?.fix);
+    gpsOn();
+  }
+
   // --- GPS ---
   function drawGPS() {
+    if (navigation) return;
     const f = [];
     if (recording?.points.length > 1) f.push({ type: "Feature", properties: {}, geometry: lineOf(recording.points) });
     const x = gps?.fix;
@@ -824,6 +922,7 @@ function mapTools({ view, book, host, local }) {
     renderGPS();
   }
   function renderGPS() {
+    if (navigation) return;
     if (!gpsTimer) { gpsBox.hidden = true; return; }
     gpsBox.hidden = false;
     const s = gps || { state: "searching" }, x = s.fix;
@@ -836,17 +935,27 @@ function mapTools({ view, book, host, local }) {
       <button class="map-x" data-g="off" title="Turn off GPS" aria-label="Turn off GPS">${ic("x", "sm")}</button></div>`;
   }
   async function pollGPS() {
-    if (!host.isConnected) { clearInterval(gpsTimer); gpsTimer = 0; api("/api/gps/stop", {}).catch(() => {}); return; }
+    if (!host.isConnected) {
+      navigation?.end();
+      if (gpsTimer) { clearInterval(gpsTimer); gpsTimer = 0; api("/api/gps/stop", {}).catch(() => {}); }
+      return;
+    }
+    const timer = gpsTimer;
+    if (navigation && gps?.fix && !navFresh(gps.fix)) navigation.tick(null);
     const s = await api("/api/gps").catch(() => null);
-    if (!s || !gpsTimer) return;
+    if (timer !== gpsTimer || !host.isConnected) return;
+    if (!s) { navigation?.tick(null); return; }
+    if (s.fix && gps?.fix && Date.parse(s.fix.got) < Date.parse(gps.fix.got)) return;
     gps = s;
     const x = s.fix;
+    if (navigation && (!navFresh(x) || s.state === "searching")) { navigation.tick(null); return; }
     if (x) {
       const p = [x.lat, x.lon];
       if (recording) {
         const last = recording.points.at(-1);
         if (!last || haversineKm(last, p) * 1000 > Math.max(5, x.accuracy || 0)) { if (last) recording.meters += haversineKm(last, p) * 1000; recording.points.push(p); }
       }
+      if (navigation) { navigation.tick(x); return; }
       checkGPSLand(x);
       if (firstFix || follow) map()?.easeTo({ center: [x.lon, x.lat], zoom: firstFix ? Math.max(map().getZoom(), 15) : map().getZoom(), duration: firstFix ? 900 : 400 });
       firstFix = false;
@@ -880,10 +989,11 @@ function mapTools({ view, book, host, local }) {
 
   // A route to a place: from the GPS position when there is one, or from a point clicked first.
   function routeTo(p) {
-    if (!local) return;
+    if (!local || navigation) return;
     const far = gps?.fix && haversineKm([gps.fix.lat, gps.fix.lon], [p.lat, p.lon]) > 25;
-    if (far && !localStorage.getItem("ark.mapFollow") && tripOptions().provider !== "rd5") localStorage.setItem("ark.mapFollow", "drive");
+    if (far && !profileLocal.getItem("ark.mapFollow") && tripOptions().provider !== "rd5") profileLocal.setItem("ark.mapFollow", "drive");
     setTool("path");
+    draft.destination = p.title;
     if (gps?.fix) { draft.waypoints.push([gps.fix.lat, gps.fix.lon]); addWaypoint([p.lat, p.lon]); }
     else { draft.end = [p.lat, p.lon]; setData("ark-draft", [{ type: "Feature", properties: {}, geometry: ptOf(draft.end) }]); toast("Click where the route should start", 5000); }
   }
@@ -898,6 +1008,9 @@ function mapTools({ view, book, host, local }) {
     { id: "services", title: "Stores and services", color: TONE.store, layers: ["ark-services-dot", "ark-services-name"], paint: { "ark-services-dot": ["circle-color"], "ark-services-name": ["text-color"] },
       kinds: [["food", "Groceries and food", TONE.food], ["health", "Health care", TONE.health], ["store", "Stores and services", TONE.store], ["toilet", "Restrooms", "#c2277a"]],
       hi: { "ark-services-dot": { "circle-radius": zr(12, 4, 16, 7), "circle-stroke-width": 1.8 } } },
+    { id: "drinking-water", title: "Drinking water", color: waterInk, layers: ["ark-water-dot", "ark-water-name", "ark-water-base"],
+      paint: { "ark-water-dot": ["circle-color"], "ark-water-name": ["text-color"], "ark-water-base": ["circle-color"] },
+      hi: { "ark-water-dot": { "circle-radius": zr(11, 6, 16, 9) }, "ark-water-base": { "circle-radius": zr(12, 6, 16, 9) } } },
     { id: "articles", title: "Wikipedia articles", color: TONE.article, layers: ["ark-articles-dot", "ark-articles-name"], paint: { "ark-articles-dot": ["circle-color"], "ark-articles-name": ["text-color"] }, hi: { "ark-articles-dot": { "circle-radius": zr(4, 5, 14, 8) } } },
     { id: "lands", title: "Public lands", color: "#2f8f46", fade: true, layers: ["ark-lands-fill", "ark-lands-line", "ark-lands-name"], paint: { "ark-lands-fill": ["fill-color"], "ark-lands-line": ["line-color"], "ark-lands-name": ["text-color"] },
       kinds: [["forest", "National forests and grasslands", "#2f8f46"], ["park", "National parks and monuments", "#1b6e5a"], ["blm", "BLM land", "#c79a1b"], ["refuge", "Wildlife refuges", "#2a7fb8"], ["wild", "Wilderness", "#7a3fb0"],
@@ -910,7 +1023,7 @@ function mapTools({ view, book, host, local }) {
   const ctx = {
     map, own, setData, host, book, local, lib, editPanel, editBar,
     cached: id => mapCache.get(id), cache, fetchMap, load, refreshShown, draw: drawItems, fit: fitTo, fitBox, featureAt, mapColor,
-    leg, trackLegsFor, showProfile, layers: () => layers, editing: () => editing, edit: openEditor, editorClosed,
+    trackLegsFor, showProfile, layers: () => layers, editing: () => editing, edit: openEditor, editorClosed,
     openFiles: () => openFiles(true), closeFiles: () => openFiles(false), closuresChanged: noteClosures,
   };
   const files = mapFiles(ctx, panel);
@@ -918,12 +1031,18 @@ function mapTools({ view, book, host, local }) {
   view.onStyle(() => { addLayers(); const m = map(); if (m && !m._arkClick) { m._arkClick = true; m.on("click", mapClick); if (coverage) m.on("move", coverage.paint); } });
   load();
   // Leaving the map screen saves the map being edited.
-  const flush = () => { if (editing && !host.isConnected) editing.flush(); };
+  const flush = () => { navigation?.end(); if (editing && !host.isConnected) editing.flush(); };
   window.addEventListener("hashchange", flush);
   window.addEventListener("pagehide", () => editing?.flush());
   activeMapTools = {
-    host, routeTo, modalClick, hasFix: () => !!gps?.fix, edit: openEditor,
-    key: e => { if (editing?.key(e)) return true; if (e.key === "Escape" && tool) { cancelTool(); return true; } },
+    host, routeTo, modalClick, hasFix: () => !!gps?.fix, location: () => gps?.fix, edit: openEditor,
+    async flush() { return await files.flushViews() && editing?.flush(); },
+    showWater: p => showPlace({ ...p, name: p.title }),
+    key: e => {
+      if (navigation) { if (e.key === "Escape") navigation.end(); return e.key === "Escape" || e.key === "/"; }
+      if (editing?.key(e)) return true;
+      if (e.key === "Escape" && tool) { cancelTool(); return true; }
+    },
   };
   return activeMapTools;
 }

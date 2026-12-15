@@ -43,12 +43,12 @@ func TestActivitiesListStepsAndHideFromPhones(t *testing.T) {
 		t.Fatal(err)
 	}
 	done := s.track("startup", "Checking what's on the drive", "#/care")
-	got := s.activities(time.Now())
+	got := s.activities(time.Now(), s.house.open["default"])
 	if len(got) != 1 || got[0].Title != "Checking what's on the drive" || got[0].State != "running" || got[0].Fraction != nil {
 		t.Fatalf("%+v", got)
 	}
 	done()
-	if got := s.activities(time.Now()); len(got) != 0 {
+	if got := s.activities(time.Now(), s.house.open["default"]); len(got) != 0 {
 		t.Fatalf("finished steps go away: %+v", got)
 	}
 	h := s.Handler()

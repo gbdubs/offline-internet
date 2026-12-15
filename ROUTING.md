@@ -13,7 +13,7 @@ plan can keep just the local road and place packs. Check the hatched gaps.
 - **Inspect** shows network modes, dates and installation state at a point.
   **Layers and tile boundaries** lists physical files and separate catalog layers.
   A tile rectangle shows extent. Individual roads, addresses and entrances can be missing.
-- **Save plan** stores geometry, layers and budget in this browser. **Install or
+- **Save plan** stores geometry, layers and budget for this browser profile. **Install or
   update** activates the selected files on this drive. **Check for updates**
   explicitly fetches the BRouter directory. Review the new sizes before installing.
   Only directory refresh and BRouter installation in this workflow require internet.
@@ -149,7 +149,10 @@ silently bypass turn restrictions or closures with drawing data.
   on handled tags exclude the movement. Complex relations, very long via chains,
   lane connectivity, vehicle dimensions and temporary restrictions are incomplete.
   Surface and slope estimates depend on tags and available elevations. There is
-  no traffic, opening-status feed, spoken guidance or automatic GPS rerouting here.
+  no live traffic or opening-status feed. On a street map, **Navigate** uses the
+  selected route for GPS guidance and optional spoken cues. Off-route replans
+  keep the provider and remaining stops. Road packs and RD5 also receive up to
+  eight recent GPS samples locally to reconstruct the approach.
 
 ## Colorado replay, 15 December 2026
 

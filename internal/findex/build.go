@@ -27,7 +27,7 @@ import (
 )
 
 // SchemaVersion changes whenever existing indexes must be rebuilt.
-const SchemaVersion = 5
+const SchemaVersion = 6
 
 const (
 	maxShardDocs   = 4_000_000

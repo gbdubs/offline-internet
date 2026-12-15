@@ -9,11 +9,13 @@ import (
 	"bytes"
 	"cmp"
 	"encoding/binary"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"math"
 	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -27,14 +29,16 @@ const Ext = ".places"
 const (
 	magic  = "#ark-places 1" // one line per point: name, latitude, longitude, type
 	magic2 = "#ark-places 2" // grouped by name, positions as varint steps
+	magic3 = "#ark-places 3" // grouped by name, type and optional water details
 )
 
 // Point is one named place.
 type Point struct {
-	Name string
-	Lat  float64
-	Lon  float64
-	Type string // a label such as "Peak" or "Trailhead"
+	Name  string
+	Lat   float64
+	Lon   float64
+	Type  string // a label such as "Peak" or "Trailhead"
+	Water *WaterDetails
 }
 
 // Write stores a set at about a meter's precision.
@@ -45,29 +49,38 @@ func Write(path, title string, pts []Point) error { return WriteScaled(path, tit
 // sets the precision: 100000 is about a meter, 10000 about ten.
 func WriteScaled(path, title string, pts []Point, perDegree int) error {
 	type group struct {
-		name, typ string
-		at        [][2]int32
+		name, typ, details string
+		at                 [][2]int32
 	}
-	byKey := map[[2]string]*group{}
+	byKey := map[[3]string]*group{}
 	var groups []*group
+	version := magic2
 	for _, p := range pts {
-		k := [2]string{clean(p.Name), clean(p.Type)}
+		k := [3]string{clean(p.Name), clean(p.Type), ""}
 		if k[0] == "" {
 			continue
 		}
+		if p.Water != nil {
+			b, err := json.Marshal(p.Water)
+			if err != nil {
+				return err
+			}
+			k[2] = string(b)
+			version = magic3
+		}
 		g := byKey[k]
 		if g == nil {
-			g = &group{name: k[0], typ: k[1]}
+			g = &group{name: k[0], typ: k[1], details: k[2]}
 			byKey[k] = g
 			groups = append(groups, g)
 		}
 		g.at = append(g.at, [2]int32{int32(math.Round(p.Lat * float64(perDegree))), int32(math.Round(p.Lon * float64(perDegree)))})
 	}
 	slices.SortFunc(groups, func(a, b *group) int {
-		return cmp.Or(strings.Compare(a.name, b.name), strings.Compare(a.typ, b.typ))
+		return cmp.Or(strings.Compare(a.name, b.name), strings.Compare(a.typ, b.typ), strings.Compare(a.details, b.details))
 	})
 	var b bytes.Buffer
-	fmt.Fprintf(&b, "%s\t%s\t%d\n", magic2, clean(title), perDegree)
+	fmt.Fprintf(&b, "%s\t%s\t%d\n", version, clean(title), perDegree)
 	var tmp [binary.MaxVarintLen64]byte
 	put := func(v uint64) { b.Write(tmp[:binary.PutUvarint(tmp[:], v)]) }
 	for _, g := range groups {
@@ -78,6 +91,10 @@ func WriteScaled(path, title string, pts []Point, perDegree int) error {
 		b.WriteString(g.name)
 		put(uint64(len(g.typ)))
 		b.WriteString(g.typ)
+		if version == magic3 {
+			put(uint64(len(g.details)))
+			b.WriteString(g.details)
+		}
 		put(uint64(len(g.at)))
 		var prev [2]int32
 		for _, a := range g.at {
@@ -94,11 +111,20 @@ func WriteScaled(path, title string, pts []Point, perDegree int) error {
 	}
 	z := enc.EncodeAll(b.Bytes(), nil)
 	enc.Close()
-	tmpPath := path + ".tmp"
-	if err := os.WriteFile(tmpPath, z, 0o644); err != nil {
+	return writeAtomic(path, z)
+}
+
+func writeAtomic(path string, data []byte) error {
+	f, err := os.CreateTemp(filepath.Dir(path), ".places-*")
+	if err != nil {
 		return err
 	}
-	return os.Rename(tmpPath, path)
+	defer os.Remove(f.Name())
+	_, err = f.Write(data)
+	if err := errors.Join(err, f.Chmod(0o644), f.Close()); err != nil {
+		return err
+	}
+	return os.Rename(f.Name(), path)
 }
 
 // interleave orders positions along a Z-shaped curve.
@@ -149,7 +175,7 @@ func Read(path string, fn func(Point)) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("places file is damaged: %w", err)
 	}
-	if bytes.HasPrefix(b, []byte(magic2+"\t")) {
+	if bytes.HasPrefix(b, []byte(magic2+"\t")) || bytes.HasPrefix(b, []byte(magic3+"\t")) {
 		return readGrouped(b, fn)
 	}
 	sc := bufio.NewScanner(bytes.NewReader(b))
@@ -168,7 +194,7 @@ func Read(path string, fn func(Point)) (string, error) {
 		if e1 != nil || e2 != nil || math.Abs(lat) > 90 || math.Abs(lon) > 180 || f[0] == "" {
 			continue
 		}
-		fn(Point{f[0], lat, lon, f[3]})
+		fn(Point{Name: f[0], Lat: lat, Lon: lon, Type: f[3]})
 	}
 	return title, sc.Err()
 }
@@ -207,6 +233,13 @@ func readGrouped(b []byte, fn func(Point)) (string, error) {
 	for len(rest) > 0 {
 		name, ok1 := text()
 		typ, ok2 := text()
+		var water *WaterDetails
+		if f[0] == magic3 {
+			details, ok := text()
+			if !ok || details != "" && json.Unmarshal([]byte(details), &water) != nil {
+				return f[1], damaged
+			}
+		}
 		n, ok3 := next()
 		if !ok1 || !ok2 || !ok3 || n > uint64(len(rest)) {
 			return f[1], damaged
@@ -222,7 +255,7 @@ func readGrouped(b []byte, fn func(Point)) (string, error) {
 			}
 			lat, lon := float64(at[0])/float64(scale), float64(at[1])/float64(scale)
 			if name != "" && math.Abs(lat) <= 90 && math.Abs(lon) <= 180 {
-				fn(Point{name, lat, lon, typ})
+				fn(Point{Name: name, Lat: lat, Lon: lon, Type: typ, Water: water})
 			}
 		}
 	}

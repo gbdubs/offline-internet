@@ -2,9 +2,9 @@
 "use strict";
 const networkNames = { "": "Best available", roads: "OSM road pack", rd5: "BRouter", zim: "Drawing tiles" };
 function tripOptions() {
-  return { provider: localStorage.getItem("ark.network") || "", avoid: localStorage.getItem("ark.avoid") || "" };
+  return { provider: profileLocal.getItem("ark.network") || "", avoid: profileLocal.getItem("ark.avoid") || "" };
 }
-async function planTrip(book, mode, stops, extra = {}) {
+async function planTrip(book, mode, stops, extra = {}, signal) {
   if (mode === "straight")
     return {
       segments: stops
@@ -12,7 +12,7 @@ async function planTrip(book, mode, stops, extra = {}) {
         .map((p, i) => ({ points: [stops[i], p], meters: haversineKm(stops[i], p) * 1000, guidance: "none" })),
     };
   const params = new URLSearchParams({ book, mode, points: stops.join(";"), alternatives: 1, ...tripOptions(), ...extra });
-  return api("/api/map/route?" + params);
+  return requestJSON("/api/map/route?" + params, undefined, signal);
 }
 function tripSegments(r) {
   return (r.segments || [r]).map((s) => ({
@@ -134,9 +134,9 @@ function tripPanel(host, book, current, changed, draw, coverage) {
       };
   }
   panel.onchange = (e) => {
-    if (e.target.id === "network") localStorage.setItem("ark.network", e.target.value);
+    if (e.target.id === "network") profileLocal.setItem("ark.network", e.target.value);
     else if (e.target.type === "checkbox")
-      localStorage.setItem(
+      profileLocal.setItem(
         "ark.avoid",
         [...panel.querySelectorAll(":checked")]
           .filter((x) => x.type === "checkbox")

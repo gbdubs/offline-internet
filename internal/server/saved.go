@@ -7,14 +7,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gbdubs/offline-internet/internal/library"
 	"github.com/gbdubs/offline-internet/internal/userdata"
 )
 
 // flushSaved writes reading history periodically instead of on every scroll.
 func (s *Server) flushSaved() {
 	for range time.Tick(5 * time.Second) {
-		_ = s.Saved.Flush()
+		s.flushProfiles()
 	}
 }
 
@@ -74,12 +73,12 @@ func (s *Server) apiHistory(w http.ResponseWriter, r *http.Request) (any, error)
 		Available bool `json:"available"`
 	}
 	items := []row{}
-	for _, v := range s.Saved.History(r.URL.Query().Get("q"), limit) {
+	for _, v := range person(r).saved.History(r.URL.Query().Get("q"), limit) {
 		link, ok := s.currentLink(v.Link, stems)
 		v.Link = link
 		items = append(items, row{v, ok})
 	}
-	return map[string]any{"items": items, "keep": !s.Lib.Settings().NoHistory}, nil
+	return map[string]any{"items": items, "keep": !s.historyOff(r)}, nil
 }
 
 func (s *Server) apiVisit(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -87,13 +86,13 @@ func (s *Server) apiVisit(w http.ResponseWriter, r *http.Request) (any, error) {
 	if err := decode(r, &req); err != nil {
 		return nil, err
 	}
-	if s.Lib.Settings().NoHistory {
+	if s.historyOff(r) {
 		return map[string]bool{"ok": true}, nil
 	}
 	if req.Book == "" {
 		req.Book = s.bookTitle(req.Link)
 	}
-	return map[string]bool{"ok": true}, s.Saved.Visit(req.Link, req.Title, req.Book)
+	return map[string]bool{"ok": true}, person(r).saved.Visit(req.Link, req.Title, req.Book)
 }
 
 func (s *Server) apiSetPlace(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -106,14 +105,14 @@ func (s *Server) apiSetPlace(w http.ResponseWriter, r *http.Request) (any, error
 	if err := decode(r, &req); err != nil {
 		return nil, err
 	}
-	if !s.Lib.Settings().NoHistory {
-		s.Saved.SetPlace(req.Link, userdata.Place{Fraction: req.Fraction, Section: req.Section, Page: req.Page})
+	if !s.historyOff(r) {
+		person(r).saved.SetPlace(req.Link, userdata.Place{Fraction: req.Fraction, Section: req.Section, Page: req.Page})
 	}
 	return map[string]bool{"ok": true}, nil
 }
 
 func (s *Server) apiGetPlace(w http.ResponseWriter, r *http.Request) (any, error) {
-	p, ok := s.Saved.Place(r.URL.Query().Get("link"))
+	p, ok := person(r).saved.Place(r.URL.Query().Get("link"))
 	return map[string]any{"found": ok, "place": p}, nil
 }
 
@@ -122,12 +121,12 @@ func (s *Server) apiVisitRemove(w http.ResponseWriter, r *http.Request) (any, er
 	if err := decode(r, &req); err != nil {
 		return nil, err
 	}
-	s.Saved.RemoveVisit(req.ID)
+	person(r).saved.RemoveVisit(req.ID)
 	return map[string]bool{"ok": true}, nil
 }
 
 func (s *Server) apiHistoryClear(w http.ResponseWriter, r *http.Request) (any, error) {
-	return map[string]bool{"ok": true}, s.Saved.ClearHistory()
+	return map[string]bool{"ok": true}, person(r).saved.ClearHistory()
 }
 
 func (s *Server) apiHistorySettings(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -135,7 +134,14 @@ func (s *Server) apiHistorySettings(w http.ResponseWriter, r *http.Request) (any
 	if err := decode(r, &req); err != nil {
 		return nil, err
 	}
-	return map[string]bool{"ok": true}, s.Lib.UpdateSettings(func(st *library.Settings) { st.NoHistory = !req.Keep })
+	return map[string]bool{"ok": true}, s.updateProfiles(func(list *[]profile) error {
+		for i, p := range *list {
+			if p.ID == person(r).id {
+				(*list)[i].NoHistory = !req.Keep
+			}
+		}
+		return nil
+	})
 }
 
 func (s *Server) apiBookmarks(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -145,12 +151,12 @@ func (s *Server) apiBookmarks(w http.ResponseWriter, r *http.Request) (any, erro
 		Available bool `json:"available"`
 	}
 	items := []row{}
-	for _, b := range s.Saved.Bookmarks() {
+	for _, b := range person(r).saved.Bookmarks() {
 		link, ok := s.currentLink(b.Link, stems)
 		b.Link = link
 		items = append(items, row{b, ok})
 	}
-	return map[string]any{"items": items, "folders": s.Saved.Folders()}, nil
+	return map[string]any{"items": items, "folders": person(r).saved.Folders()}, nil
 }
 
 func (s *Server) apiFolderSave(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -158,7 +164,7 @@ func (s *Server) apiFolderSave(w http.ResponseWriter, r *http.Request) (any, err
 	if err := decode(r, &f); err != nil {
 		return nil, err
 	}
-	return s.Saved.SaveFolder(f)
+	return person(r).saved.SaveFolder(f)
 }
 
 func (s *Server) apiFolderRemove(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -166,7 +172,7 @@ func (s *Server) apiFolderRemove(w http.ResponseWriter, r *http.Request) (any, e
 	if err := decode(r, &req); err != nil {
 		return nil, err
 	}
-	return map[string]bool{"ok": true}, s.Saved.RemoveFolder(req.ID)
+	return map[string]bool{"ok": true}, person(r).saved.RemoveFolder(req.ID)
 }
 
 func (s *Server) apiBookmarkMove(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -177,7 +183,7 @@ func (s *Server) apiBookmarkMove(w http.ResponseWriter, r *http.Request) (any, e
 	if err := decode(r, &req); err != nil {
 		return nil, err
 	}
-	return map[string]bool{"ok": true}, s.Saved.MoveBookmarks(req.IDs, req.Folder)
+	return map[string]bool{"ok": true}, person(r).saved.MoveBookmarks(req.IDs, req.Folder)
 }
 
 func (s *Server) apiBookmarkSave(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -188,7 +194,7 @@ func (s *Server) apiBookmarkSave(w http.ResponseWriter, r *http.Request) (any, e
 	if b.Book == "" {
 		b.Book = s.bookTitle(b.Link)
 	}
-	return s.Saved.SaveBookmark(b)
+	return person(r).saved.SaveBookmark(b)
 }
 
 func (s *Server) apiBookmarkRemove(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -196,18 +202,18 @@ func (s *Server) apiBookmarkRemove(w http.ResponseWriter, r *http.Request) (any,
 	if err := decode(r, &req); err != nil {
 		return nil, err
 	}
-	return map[string]bool{"ok": true}, s.Saved.RemoveBookmark(req.ID)
+	return map[string]bool{"ok": true}, person(r).saved.RemoveBookmark(req.ID)
 }
 
 func (s *Server) apiConversations(w http.ResponseWriter, r *http.Request) (any, error) {
-	return map[string]any{"items": s.Chats.List(), "folders": s.Saved.ChatFolders()}, nil
+	return map[string]any{"items": person(r).chats.List(), "folders": person(r).saved.ChatFolders()}, nil
 }
 
 func (s *Server) apiConversation(w http.ResponseWriter, r *http.Request) (any, error) {
-	return s.Chats.View(r.PathValue("id"))
+	return person(r).chats.View(r.PathValue("id"))
 }
 
 func (s *Server) apiConversationDelete(w http.ResponseWriter, r *http.Request) (any, error) {
-	s.Chats.Forget(r.PathValue("id"))
-	return map[string]bool{"ok": true}, s.Saved.DeleteConversation(r.PathValue("id"))
+	person(r).chats.Forget(r.PathValue("id"))
+	return map[string]bool{"ok": true}, person(r).saved.DeleteConversation(r.PathValue("id"))
 }

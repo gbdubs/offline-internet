@@ -90,7 +90,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     drag,
     info = "",
     picked = [];
-  const saved = () => JSON.parse(localStorage.getItem("ark.coverage.plans") || "{}");
+  const saved = () => JSON.parse(profileLocal.getItem("ark.coverage.plans") || "{}");
   const remember = () => {
     undo.push(JSON.stringify(zones));
     if (undo.length > 40) undo.shift();
@@ -137,7 +137,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
   }
   function defaults(p, initial = false) {
     if (!initial) {
-      localStorage.setItem("ark.coverage.home", JSON.stringify(p));
+      profileLocal.setItem("ark.coverage.home", JSON.stringify(p));
       example = false;
     }
     if (zones.length) remember();
@@ -379,7 +379,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     }
     if (corridor) addTrip(true);
     else if (!zones.length) {
-      const home = JSON.parse(localStorage.getItem("ark.coverage.home") || "null");
+      const home = JSON.parse(profileLocal.getItem("ark.coverage.home") || "null");
       if (home) example = false;
       defaults(home || center(), true);
     } else render();
@@ -419,7 +419,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     if (!a) return;
     if (a === "close") return close();
     if (a === "reset" || a === "fit")
-      return defaults(JSON.parse(localStorage.getItem("ark.coverage.home") || "null") || zones[0]?.points[0] || center(), true);
+      return defaults(JSON.parse(profileLocal.getItem("ark.coverage.home") || "null") || zones[0]?.points[0] || center(), true);
     if (a === "undo") {
       zones = JSON.parse(undo.pop());
       selected = 0;
@@ -435,7 +435,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     if (a === "save") {
       const name = prompt("Name this coverage plan")?.trim();
       if (name) {
-        localStorage.setItem("ark.coverage.plans", JSON.stringify({ ...saved(), [name]: { zones, budget, preset } }));
+        profileLocal.setItem("ark.coverage.plans", JSON.stringify({ ...saved(), [name]: { zones, budget, preset } }));
         info = "Saved on this Mac.";
       }
     }

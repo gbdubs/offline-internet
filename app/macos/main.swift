@@ -117,7 +117,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
     // Messages from the page: dragging or zooming the window by its header.
     func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard let wv = message.webView, let w = wv.window, let kind = message.body as? String else { return }
+        guard let wv = message.webView, let w = wv.window else { return }
+        if message.frameInfo.isMainFrame, let body = message.body as? [String: Any],
+           let print = body["print"] as? [String: Any] {
+            let info = NSPrintInfo.shared.copy() as! NSPrintInfo
+            info.paperSize = print["paper"] as? String == "A4" ? NSSize(width: 595.28, height: 841.89) : NSSize(width: 612, height: 792)
+            info.orientation = print["landscape"] as? Bool == true ? .landscape : .portrait
+            let margin = CGFloat(min(25, max(10, print["margin"] as? Int ?? 15))) * 72 / 25.4
+            info.leftMargin = margin
+            info.rightMargin = margin
+            info.topMargin = margin
+            info.bottomMargin = margin
+            let operation = wv.printOperation(with: info)
+            operation.view?.frame = NSRect(origin: .zero, size: info.paperSize)
+            // WKWebView prepares its page range asynchronously. Keep the
+            // print document in place until the sheet finishes or is cancelled.
+            operation.canSpawnSeparateThread = true
+            operation.runModal(for: w, delegate: self, didRun: #selector(printFinished(_:success:context:)),
+                               contextInfo: Unmanaged.passRetained(wv).toOpaque())
+            return
+        }
+        guard let kind = message.body as? String else { return }
         switch kind {
         case "drag":
             if let e = (wv as? ArkWebView)?.lastMouseDown, NSEvent.pressedMouseButtons & 1 == 1 { w.performDrag(with: e) }
@@ -127,11 +147,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             case "None": break
             default: w.zoom(nil)
             }
+        case "printUnits":
+            guard message.frameInfo.isMainFrame, let url = wv.url, let serverURL,
+                  url.host == serverURL.host, url.port == serverURL.port,
+                  url.fragment?.hasPrefix("/calculators?") == true else { return }
+            let operation = wv.printOperation(with: .shared)
+            operation.runModal(for: w, delegate: nil, didRun: nil, contextInfo: nil)
         case "newWindow":
             newWindow(nil)
+        case "print":
+            guard message.frameInfo.isMainFrame, wv.url?.fragment?.split(separator: "?").first == "/weather-radio" else { break }
+            let operation = wv.printOperation(with: NSPrintInfo.shared)
+            operation.runModal(for: w, delegate: nil, didRun: nil, contextInfo: nil)
         default:
             break
         }
+    }
+
+    @objc func printFinished(_ operation: NSPrintOperation, success: Bool, context: UnsafeMutableRawPointer?) {
+        guard let context else { return }
+        let view = Unmanaged<WKWebView>.fromOpaque(context).takeRetainedValue()
+        view.evaluateJavaScript("window.dispatchEvent(new Event('ark-print-done'))")
     }
 
     /// shellURL opens library pages inside Ark's reader, so a new window has

@@ -49,7 +49,7 @@ func (d *distiller) health() ([]Point, error) {
 				}
 				name = kind
 			}
-			out = append(out, Point{storeNumber.ReplaceAllString(name, ""), lat, lon, kind})
+			out = append(out, Point{Name: storeNumber.ReplaceAllString(name, ""), Lat: lat, Lon: lon, Type: kind})
 		}
 	}
 	if len(out) == 0 {
@@ -109,7 +109,7 @@ func hrsaRow(col map[string]int, row []string) (Point, bool) {
 	if e1 != nil || e2 != nil || name == "" {
 		return Point{}, false
 	}
-	return Point{titleCase(name), lat, lon, "Community health center"}, true
+	return Point{Name: titleCase(name), Lat: lat, Lon: lon, Type: "Community health center"}, true
 }
 
 // Grocery stores and food markets: every retailer authorized to take SNAP
@@ -200,7 +200,7 @@ func snapRow(col map[string]int, row []string) (Point, bool) {
 	if e1 != nil || e2 != nil || name == "" {
 		return Point{}, false
 	}
-	return Point{name, lat, lon, kind}, true
+	return Point{Name: name, Lat: lat, Lon: lon, Type: kind}, true
 }
 
 func readCSV(path string, row func(map[string]int, []string) (Point, bool)) ([]Point, error) {

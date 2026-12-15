@@ -177,7 +177,7 @@ func nameStores(all []store) []Point {
 		case s.brand != "" && size[[2]string{s.brand, s.kind}] >= chainSize:
 			name = s.brand
 		}
-		out = append(out, Point{name, s.lat, s.lon, s.kind})
+		out = append(out, Point{Name: name, Lat: s.lat, Lon: s.lon, Type: s.kind})
 	}
 	return out
 }
@@ -503,7 +503,7 @@ func (d *distiller) restrooms() ([]Point, error) {
 				name = "Restroom"
 			}
 			if lat != 0 || lon != 0 {
-				out = append(out, Point{name, lat, lon, "Toilet"})
+				out = append(out, Point{Name: name, Lat: lat, Lon: lon, Type: "Toilet"})
 			}
 		}
 	}

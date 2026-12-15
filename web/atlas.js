@@ -13,7 +13,7 @@ async function routeAtlas(host, params) {
   const canvas = host.querySelector("canvas"),
     ctx = canvas.getContext("2d"),
     bar = host.querySelector(".map-draw");
-  const d = { waypoints: [], segs: [], mode: localStorage.getItem("ark.mapFollow") || "bike" };
+  const d = { waypoints: [], segs: [], mode: profileLocal.getItem("ark.mapFollow") || "bike" };
   let lat = +(params.get("lat") || 39.7411),
     lng = +(params.get("lon") || -104.986);
   if (!(Math.abs(lat) <= 85 && Math.abs(lng) <= 180)) {
@@ -170,7 +170,7 @@ async function routeAtlas(host, params) {
   );
   bar.onchange = (e) => {
     d.mode = e.target.value;
-    localStorage.setItem("ark.mapFollow", d.mode);
+    profileLocal.setItem("ark.mapFollow", d.mode);
     change();
   };
   bar.onclick = (e) => {

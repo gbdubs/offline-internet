@@ -601,7 +601,7 @@ func (s *Server) apiChatEvents(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(200)
 	seen := chatSeen{list: -1, ver: -1}
 	for {
-		list, view, next := s.Chats.watch(id, &seen)
+		list, view, next := person(r).chats.watch(id, &seen)
 		if list {
 			fmt.Fprint(w, "data: {\"type\":\"list\"}\n\n")
 		}
@@ -645,7 +645,7 @@ func (s *Server) apiChatSend(w http.ResponseWriter, r *http.Request) (any, error
 	if !validChatID(id) {
 		return nil, errors.New("bad conversation id")
 	}
-	return map[string]bool{"ok": true}, s.Chats.Send(id, req.Folder, req.Model, req.Text, req.Images, req.Files)
+	return map[string]bool{"ok": true}, person(r).chats.Send(id, req.Folder, req.Model, req.Text, req.Images, req.Files)
 }
 
 func (s *Server) apiChatRetry(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -655,7 +655,7 @@ func (s *Server) apiChatRetry(w http.ResponseWriter, r *http.Request) (any, erro
 	if err := decode(r, &req); err != nil {
 		return nil, err
 	}
-	return map[string]bool{"ok": true}, s.Chats.Retry(r.PathValue("id"), req.Model)
+	return map[string]bool{"ok": true}, person(r).chats.Retry(r.PathValue("id"), req.Model)
 }
 
 func (s *Server) apiChatUnqueue(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -665,16 +665,16 @@ func (s *Server) apiChatUnqueue(w http.ResponseWriter, r *http.Request) (any, er
 	if err := decode(r, &req); err != nil {
 		return nil, err
 	}
-	return map[string]bool{"ok": true}, s.Chats.Unqueue(r.PathValue("id"), req.Index)
+	return map[string]bool{"ok": true}, person(r).chats.Unqueue(r.PathValue("id"), req.Index)
 }
 
 func (s *Server) apiChatStop(w http.ResponseWriter, r *http.Request) (any, error) {
-	s.Chats.Stop(r.PathValue("id"))
+	person(r).chats.Stop(r.PathValue("id"))
 	return map[string]bool{"ok": true}, nil
 }
 
 func (s *Server) apiChatRead(w http.ResponseWriter, r *http.Request) (any, error) {
-	return map[string]bool{"ok": true}, s.Chats.Read(r.PathValue("id"))
+	return map[string]bool{"ok": true}, person(r).chats.Read(r.PathValue("id"))
 }
 
 func (s *Server) apiChatRename(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -684,7 +684,7 @@ func (s *Server) apiChatRename(w http.ResponseWriter, r *http.Request) (any, err
 	if err := decode(r, &req); err != nil {
 		return nil, err
 	}
-	return map[string]bool{"ok": true}, s.Chats.Rename(r.PathValue("id"), req.Title)
+	return map[string]bool{"ok": true}, person(r).chats.Rename(r.PathValue("id"), req.Title)
 }
 
 func (s *Server) apiChatMove(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -694,7 +694,7 @@ func (s *Server) apiChatMove(w http.ResponseWriter, r *http.Request) (any, error
 	if err := decode(r, &req); err != nil {
 		return nil, err
 	}
-	return map[string]bool{"ok": true}, s.Chats.Move(r.PathValue("id"), req.Folder)
+	return map[string]bool{"ok": true}, person(r).chats.Move(r.PathValue("id"), req.Folder)
 }
 
 // apiChatFolderSave creates, renames or moves a conversation folder.
@@ -703,9 +703,9 @@ func (s *Server) apiChatFolderSave(w http.ResponseWriter, r *http.Request) (any,
 	if err := decode(r, &f); err != nil {
 		return nil, err
 	}
-	f, err := s.Saved.SaveChatFolder(f)
+	f, err := person(r).saved.SaveChatFolder(f)
 	if err == nil {
-		s.Chats.listChanged()
+		person(r).chats.listChanged()
 	}
 	return f, err
 }
@@ -717,5 +717,5 @@ func (s *Server) apiChatFolderRemove(w http.ResponseWriter, r *http.Request) (an
 	if err := decode(r, &req); err != nil {
 		return nil, err
 	}
-	return map[string]bool{"ok": true}, s.Chats.RemoveFolder(req.ID)
+	return map[string]bool{"ok": true}, person(r).chats.RemoveFolder(req.ID)
 }

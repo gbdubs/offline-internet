@@ -46,8 +46,8 @@ type Server struct {
 	Speech *speech.Engine
 	Jobs   *jobs.Manager
 	Inst   *install.Installer
+	house  household
 	Saved  *userdata.Store
-	Chats  *chatRunner   // the assistant's answers on this Mac; see chats.go
 	GPS    gps.Manager   // a USB GPS receiver, while the map is open
 	Land   *jobs.Manager // landing runs one item at a time: USB drives are slow
 	Find   *findex.Manager
@@ -119,9 +119,9 @@ func New(lib *library.Library) (*Server, error) {
 		return nil, err
 	}
 	s.Land = jobs.NewManager(1)
-	s.Chats = newChatRunner(s.Saved, func(ctx context.Context, model string, history []llm.UIMessage, emit func(llm.Event)) error {
-		return s.LLM.Chat(ctx, &agentLibrary{s}, model, history, emit)
-	}, func(link string) func() { return s.track("assistant", "The assistant is answering", link) })
+	if err := s.initProfiles(); err != nil {
+		return nil, err
+	}
 	s.Land.Prefix = "l"
 	s.Find = s.newFinder()
 	s.newPassages()
@@ -359,6 +359,7 @@ func (s *Server) Handler() http.Handler {
 	api("POST /api/eject", s.apiEject)
 	api("POST /api/restart", s.apiRestart)
 	api("GET /api/guides", s.apiGuides)
+	api("GET /api/weather-radio", s.apiWeatherRadio)
 	api("GET /api/help", s.apiHelp)
 	api("GET /api/learn", s.apiLearn)
 	api("GET /api/planner", s.apiPlannerOptions)
@@ -368,6 +369,13 @@ func (s *Server) Handler() http.Handler {
 	api("POST /api/downloads/resume", s.apiDownloadsResume)
 	api("GET /api/phone", s.apiPhone)
 	api("POST /api/phone", s.apiPhoneSet)
+	api("GET /api/saved/manuals", s.apiManuals)
+	api("POST /api/saved/manuals", s.apiSaveManuals)
+	api("POST /api/saved/assets", s.apiManualUpload)
+	mux.HandleFunc("GET /api/saved/assets/{name}", s.manualAsset)
+	api("GET /api/saved/profiles", s.apiProfiles)
+	api("POST /api/saved/profiles", s.apiProfile)
+	api("POST /api/saved/flush", func(w http.ResponseWriter, r *http.Request) (any, error) { return true, person(r).saved.Flush() })
 	api("GET /api/saved/history", s.apiHistory)
 	api("POST /api/saved/history", s.apiVisit)
 	api("POST /api/saved/history/remove", s.apiVisitRemove)
@@ -439,7 +447,7 @@ var remoteAllowedPost = map[string]bool{"/api/chat": true, "/api/chat/attachment
 // phonePort is where a cabled phone reaches Ark.
 const phonePort = 8080
 
-var remoteBlockedGet = map[string]bool{"/api/gps": true, "/api/activity": true, "/api/volumes": true, "/api/land/plan": true, "/api/updates": true, "/api/health": true, "/api/downloads": true}
+var remoteBlockedGet = map[string]bool{"/api/gps": true, "/api/volumes": true, "/api/land/plan": true, "/api/updates": true, "/api/health": true, "/api/downloads": true}
 
 func (s *Server) guard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -465,6 +473,8 @@ func (s *Server) guard(next http.Handler) http.Handler {
 				return
 			}
 		}
+		path := r.URL.Path
+		private := strings.HasPrefix(path, "/api/saved/") || strings.HasPrefix(path, "/api/maps") || strings.HasPrefix(path, "/api/conversations") || path == "/api/activity"
 		if r.Method != "GET" && r.Method != "HEAD" {
 			// Custom header defeats cross-site form posts from other web pages.
 			if r.Header.Get("X-Ark") != "1" {
@@ -475,9 +485,27 @@ func (s *Server) guard(next http.Handler) http.Handler {
 				writeJSON(w, http.StatusForbidden, map[string]string{"error": "Changes can only be made on the Mac running Ark."})
 				return
 			}
-		} else if !local && (remoteBlockedGet[r.URL.Path] || strings.HasPrefix(r.URL.Path, "/api/saved/") || strings.HasPrefix(r.URL.Path, "/api/maps") || strings.HasPrefix(r.URL.Path, "/api/conversations") || strings.HasPrefix(r.URL.Path, "/api/workshop")) {
+		} else if !local && (private || remoteBlockedGet[path] || strings.HasPrefix(path, "/api/workshop")) {
 			writeJSON(w, http.StatusForbidden, map[string]string{"error": "Only available on the Mac running Ark."})
 			return
+		}
+		if private || (local && path == "/api/map/route") {
+			id := r.Header.Get("X-Ark-Profile")
+			if id == "" {
+				id = r.URL.Query().Get("profile")
+			}
+			if id == "" {
+				id = "default"
+			}
+			s.house.mu.Lock()
+			p := s.openPerson(id)
+			s.house.mu.Unlock()
+			w.Header().Set("Cache-Control", "no-store")
+			if p == nil {
+				writeJSON(w, 400, map[string]string{"error": "Unknown Ark profile"})
+				return
+			}
+			r = r.WithContext(context.WithValue(r.Context(), profileKey{}, p))
 		}
 		next.ServeHTTP(w, r)
 	})
@@ -539,7 +567,7 @@ func (s *Server) Done() <-chan struct{} { return s.quit }
 func (s *Server) Shutdown() {
 	s.Lib.ClearRunning()
 	s.stopTether()
-	_ = s.Saved.Flush()
+	s.flushProfiles()
 	s.Workshop.StopAll()
 	s.Find.Close()
 	s.Kiwix.Stop()

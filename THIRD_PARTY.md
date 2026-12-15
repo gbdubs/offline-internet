@@ -30,6 +30,9 @@ Public land outlines come from the USGS Protected Areas Database of the United S
 4.1) and the National Wilderness Preservation System boundaries published by Wilderness
 Connect (public domain).
 
+NOAA Weather Radio station and SAME code data is from the National Weather Service
+(public domain). See [the directory's sources and refresh instructions](internal/weatherradio/README.md).
+
 Elevation is downloaded, when that source is added, from the Terrain Tiles on AWS Open Data
 (https://registry.opendata.aws/terrain-tiles/), which combine the USGS 3D Elevation Program and
 National Elevation Dataset (public domain), NASA SRTM (public domain) and other open elevation
@@ -41,6 +44,11 @@ made by Ark with the voice models listed in its catalog.
 
 The without-power articles in `catalog/without-power/` were written for Ark, with AI help,
 from the public sources each one lists, and are released under the same license as Ark.
+
+The plans, text and diagrams in `catalog/construction/` are original work for Ark,
+drafted with AI assistance and released under Ark’s 0BSD license. The source links
+in each article credit technical and safety references. No third-party illustrations,
+plans or source documents are bundled with this collection.
 
 Downloaded archives, books, maps, AI models and voice and dictation models have their own terms, listed
 under **About** in Ark.

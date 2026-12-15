@@ -131,6 +131,9 @@ func (s *Server) packPins(ctx context.Context, q string, opt findex.MapOptions, 
 	ctx, cancel := context.WithTimeout(ctx, 2500*time.Millisecond)
 	defer cancel()
 	places, _ := routing.Places(ctx, dir, active, q, opt.Near, nil)
+	if len(places) == 0 {
+		return
+	}
 	var pins []findex.MapPin
 	for _, p := range places[:min(len(places), 20)] {
 		pin := findex.MapPin{Title: p.Name, Kind: "place", Type: p.Kind, Near: p.Source, Source: p.Source, Lat: p.Point[0], Lon: p.Point[1], Zoom: 17}
@@ -177,7 +180,10 @@ func (s *Server) offlineRoute(r *http.Request, v url.Values) (any, error) {
 			return nil, err
 		}
 	}
-	closed := s.mapClosures()
+	var closed []findex.RouteClosure
+	if isLoopback(r) {
+		closed = mapClosures(person(r).saved)
+	}
 	for _, c := range closed {
 		o.Closed = append(o.Closed, routing.Closure{Center: routing.Point{c.Lat, c.Lon}, Radius: c.Meters})
 	}
