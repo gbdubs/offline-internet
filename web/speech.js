@@ -42,7 +42,7 @@ const arkSpeech = (() => {
 
   // read speaks blocks of text in turn: [{ text, el }], where el (optional) is
   // shown as being read. onState(true/false) reports starting and stopping.
-  function read(blocks, { onState, onBlock, voice } = {}) {
+  function read(blocks, { onState, onBlock, voice, onError } = {}) {
     stop();
     const queue = [];
     blocks.forEach((b, i) => parts(b.text).forEach(t => queue.push({ text: t, block: i })));
@@ -64,7 +64,7 @@ const arkSpeech = (() => {
       onBlock?.(null);
       onState?.(false);
       ended();
-      if (err && err.name !== "AbortError") toast(err.message, 6000);
+      if (err && err.name !== "AbortError") { if (onError) onError(err); else toast(err.message, 6000); }
     };
     me.stop = () => finish();
     const play = async i => {

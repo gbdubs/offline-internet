@@ -40,7 +40,7 @@ func icons(t *testing.T) map[string]bool {
 func TestEveryIconExists(t *testing.T) {
 	have := icons(t)
 	js, _ := Files.ReadFile("app.js")
-	for _, f := range []string{"maptools.js", "maplayers.js", "mapfiles.js", "mapedit.js", "find.js", "links.js"} {
+	for _, f := range []string{"navigation.js", "maptools.js", "maplayers.js", "mapfiles.js", "mapedit.js", "find.js", "links.js"} {
 		more, _ := Files.ReadFile(f)
 		js = append(js, more...)
 	}
