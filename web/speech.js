@@ -121,14 +121,14 @@ const arkSpeech = (() => {
   const BLOCKS = "h1,h2,h3,h4,h5,h6,p,li,dt,dd,blockquote,figcaption";
   const SKIP = "nav,header,footer,table,pre,code,script,style,noscript,aside,.navbox,.infobox,.metadata,.mw-editsection,.reflist,.references,.mw-references-wrap,#toc,.toc,.noprint,[aria-hidden='true'],[hidden]";
   const STOP = /^(references|notes|citations|footnotes|external links|further reading|bibliography|sources)$/i;
-  function blocksOf(root, fromVisible) {
+  function blocksOf(root, fromVisible, asText = speakable) {
     const doc = root.ownerDocument || root, view = doc.defaultView;
     const out = [];
     for (const el of root.querySelectorAll(BLOCKS)) {
       if (el.parentElement?.closest(BLOCKS) || el.closest(SKIP)) continue;
-      if (/^H[1-6]$/.test(el.tagName) && out.length && STOP.test(el.textContent.trim())) break;
+      if (asText === speakable && /^H[1-6]$/.test(el.tagName) && out.length && STOP.test(el.textContent.trim())) break;
       if (view && view.getComputedStyle(el).display === "none") continue;
-      const text = speakable(el);
+      const text = asText(el);
       if (text) out.push({ text, el });
     }
     if (!fromVisible) return out;
@@ -161,13 +161,18 @@ const arkSpeech = (() => {
     };
   }
 
+  // Translation shares the article traversal but keeps the printed text.
+  function articleBlocks(doc, fromVisible, asText) {
+    const root = doc.querySelector("main, article, #content, #mw-content-text, .mw-body") || doc.body;
+    return blocksOf(root, fromVisible, asText);
+  }
+
   // readDocument reads a page: the selected text if there is some, otherwise
   // from the first paragraph on screen.
   function readDocument(doc, opts = {}) {
     const sel = doc.getSelection?.()?.toString().trim();
     if (sel) return read([{ text: sel }], opts);
-    const root = doc.querySelector("main, article, #content, #mw-content-text, .mw-body") || doc.body;
-    read(blocksOf(root, true), { ...opts, onBlock: follow(doc) });
+    read(articleBlocks(doc, true), { ...opts, onBlock: follow(doc) });
   }
 
   // readElement reads rendered text, such as an answer, marking each block.
@@ -297,5 +302,5 @@ const arkSpeech = (() => {
     return { cancel, get recording() { return !!rec; } };
   }
 
-  return { read, readDocument, readElement, play, stop, isReading, parts, canRecord, record, transcribe, dictateInto, wav };
+  return { read, articleBlocks, readDocument, readElement, play, stop, isReading, parts, canRecord, record, transcribe, dictateInto, wav };
 })();

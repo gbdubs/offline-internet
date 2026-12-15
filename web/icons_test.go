@@ -40,7 +40,7 @@ func icons(t *testing.T) map[string]bool {
 func TestEveryIconExists(t *testing.T) {
 	have := icons(t)
 	js, _ := Files.ReadFile("app.js")
-	for _, f := range []string{"maptools.js", "maplayers.js", "mapfiles.js", "mapedit.js", "find.js", "links.js"} {
+	for _, f := range []string{"maptools.js", "maplayers.js", "mapfiles.js", "mapedit.js", "find.js", "links.js", "translate.js"} {
 		more, _ := Files.ReadFile(f)
 		js = append(js, more...)
 	}
@@ -97,7 +97,7 @@ func TestEveryIconExists(t *testing.T) {
 // Symbols must come from the icon set, never from a system emoji font.
 func TestNoEmojiOrSymbolGlyphs(t *testing.T) {
 	bad := regexp.MustCompile("[\U0001F000-\U0001FAFF←↑↓-⇿⌀-⏿①-➿⤀-⯿️]")
-	for _, p := range []string{"app.js", "index.html", "style.css", "../catalog/catalog.json", "../catalog/guides.json", "../catalog/crops.json"} {
+	for _, p := range []string{"app.js", "translate.js", "index.html", "style.css", "../catalog/catalog.json", "../catalog/guides.json", "../catalog/crops.json"} {
 		b, err := os.ReadFile(p)
 		if err != nil {
 			t.Fatal(err)

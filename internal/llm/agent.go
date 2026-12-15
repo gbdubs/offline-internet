@@ -335,6 +335,10 @@ func (e *Engine) Chat(ctx context.Context, lib Library, modelID string, history 
 	if len(history) == 0 {
 		return fmt.Errorf("empty conversation")
 	}
+	if err := e.acquire(ctx, emit); err != nil {
+		return err
+	}
+	defer e.release()
 	st := e.Status()
 	if st.Unsupported != "" {
 		return errors.New(st.Unsupported)
@@ -342,7 +346,7 @@ func (e *Engine) Chat(ctx context.Context, lib Library, modelID string, history 
 	if !st.Running || (modelID != "" && st.Model != modelID) {
 		emit(Event{Type: "status", Text: "Loading the AI model (this can take a minute the first time)…"})
 	}
-	base, vision, err := e.Ensure(ctx, modelID)
+	base, vision, err := e.ensure(ctx, modelID)
 	if err != nil {
 		return err
 	}
@@ -503,12 +507,19 @@ func (e *Engine) complete(ctx context.Context, base string, msgs []chatMsg, tool
 		body["chat_template_kwargs"] = map[string]any{"enable_thinking": false, "reasoning_effort": "none"}
 		body["max_tokens"] = 900
 	}
+	text, calls, finish, err := streamCompletion(ctx, base, body, emit)
+	return text, calls, finish == "length", err
+}
+
+// streamCompletion reads one llama-server turn. A missing finish reason
+// lets translation distinguish a broken stream from a completed passage.
+func streamCompletion(ctx context.Context, base string, body map[string]any, emit func(Event)) (string, []toolCall, string, error) {
 	b, _ := json.Marshal(body)
 	req, _ := http.NewRequestWithContext(ctx, "POST", base+"/v1/chat/completions", bytes.NewReader(b))
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return "", nil, false, err
+		return "", nil, "", err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != 200 {
@@ -523,12 +534,12 @@ func (e *Engine) complete(ctx context.Context, base string, msgs []chatMsg, tool
 		}
 		json.Unmarshal(msg, &e)
 		if e.Error.Type == "exceed_context_size_error" {
-			return "", nil, false, ctxFullError{e.Error.Need, e.Error.Have}
+			return "", nil, "", ctxFullError{e.Error.Need, e.Error.Have}
 		}
 		if e.Error.Message != "" {
 			msg = []byte(e.Error.Message)
 		}
-		return "", nil, false, fmt.Errorf("model error (HTTP %d): %s", resp.StatusCode, msg)
+		return "", nil, "", fmt.Errorf("model error (HTTP %d): %s", resp.StatusCode, msg)
 	}
 	var text strings.Builder
 	var filter replyFilter
@@ -540,7 +551,7 @@ func (e *Engine) complete(ctx context.Context, base string, msgs []chatMsg, tool
 	}
 	calls := map[int]*toolCall{}
 	var order []int
-	cut := false
+	finish := ""
 	sc := bufio.NewScanner(resp.Body)
 	sc.Buffer(make([]byte, 1<<20), 16<<20)
 	for sc.Scan() {
@@ -562,11 +573,16 @@ func (e *Engine) complete(ctx context.Context, base string, msgs []chatMsg, tool
 				} `json:"delta"`
 			} `json:"choices"`
 		}
-		if json.Unmarshal([]byte(data), &chunk) != nil || len(chunk.Choices) == 0 {
+		if err := json.Unmarshal([]byte(data), &chunk); err != nil {
+			return "", nil, "", errors.New("the local model sent an unreadable response")
+		}
+		if len(chunk.Choices) == 0 {
 			continue
 		}
 		d := chunk.Choices[0].Delta
-		cut = cut || chunk.Choices[0].Finish == "length"
+		if reason := chunk.Choices[0].Finish; reason != "" {
+			finish = reason
+		}
 		if d.Reasoning != "" {
 			emit(Event{Type: "thinking", Text: d.Reasoning})
 		}
@@ -588,9 +604,12 @@ func (e *Engine) complete(ctx context.Context, base string, msgs []chatMsg, tool
 		}
 	}
 	if err := sc.Err(); err != nil {
-		return "", nil, false, err
+		return "", nil, "", err
 	}
 	say(filter.flush())
+	if filter.stopped && finish == "stop" {
+		finish = "tool_calls" // the filter discarded part of this reply
+	}
 	var out []toolCall
 	for i, idx := range order {
 		c := calls[idx]
@@ -599,5 +618,5 @@ func (e *Engine) complete(ctx context.Context, base string, msgs []chatMsg, tool
 		}
 		out = append(out, *c)
 	}
-	return text.String(), out, cut, nil
+	return text.String(), out, finish, nil
 }

@@ -9,7 +9,7 @@
    "linkLabel": "Open the Library",
    "text": [
     "Ark is an offline library for Macs. It keeps useful parts of the internet on a drive or on the Mac itself, so they still work with no connection: Wikipedia, medical references, survival and repair guides, books, poetry and novels, public-domain music, maps, programming documentation and a private AI assistant.",
-    "The bar across the top has Back and Forward, a search box, and icons for Search, Ask (the assistant), Learn (guided study paths), Library, Saved and Maps, and Music once music has been added. Point at an icon to see its name. More, the ⋯ button, holds Get Content, Storage, Downloads, Copy to Drive, Phone, Workshop, Care & Updates, Help and About, along with light and dark appearance. When you read a page, its own buttons, such as Bookmark and Open in new window, appear in the top bar too. Press / or Command-K to jump to search.",
+    "The bar across the top has Back and Forward, a search box, and icons for Search, Ask (the assistant), Learn (guided study paths), Library, Saved and Maps, and Music once music has been added. Point at an icon to see its name. More, the ⋯ button, holds Get Content, Storage, Downloads, Copy to Drive, Phone, Translate, Weather Radio, Workshop, Care & Updates, Help and About, along with light and dark appearance. When you read a page, its own buttons, such as Bookmark and Open in new window, appear in the top bar too. Press / or Command-K to jump to search.",
     "Ark belongs to whoever has the copy. There is no account, administrator or online service behind it."
    ]
   },
@@ -252,6 +252,21 @@
    "text": [
     "While you read a page, the graph button in the top bar, Related pages, opens this screen. It lists pages that link to the article, pages it links to, the same topic in other collections, its neighbors in the collection's alphabetical list, and pages whose text mentions it. The small graph button beside a result in a list opens that result's related pages.",
     "Each section folds away: click its heading, or use Collapse all. Ark remembers which sections you closed. Type in the filter box to keep only pages whose name, snippet or source contains your words, choose one source from the menu beside it, and sort by title or by source. Each page shows the icon of the collection it comes from; hover over the icon for the collection's name."
+   ]
+  },
+  {
+   "id": "translate",
+   "title": "Translate text and pages",
+   "summary": "Use an installed assistant model to translate pasted text, an article or a PDF page offline.",
+   "keywords": "translate translation translator languages foreign detect dictionary word phrase selected selection section article PDF page offline model swap copy",
+   "link": "#/translate",
+   "linkLabel": "Open Translate",
+   "text": [
+    "Choose More, then Translate. Type or paste text, choose the language to translate into and press Translate. Ark remembers that language separately from your search filter. For a single word, choose the source language or include a sentence to help the model tell meanings apart. With both languages set, you can swap them.",
+    "In an article, select text first or scroll to the section you want, then choose Translate in the top bar. You can also pick another section or the whole article. Next section adds to the translation. On a small screen, use Original and Show translation to switch views.",
+    "For a PDF, enter the page number counting from the first page of the file. Ark needs selectable text. It cannot read scanned pictures. Article translation skips tables and some side material. You can paste other text into Translate.",
+    "Translate runs on the Mac hosting Ark. On a phone, the text travels over your connection to that Mac. Ark uses a compatible running assistant model or prefers Small if one needs to start. Add a model under Get Content. Ask and Translate take turns. Copy anything you want to keep before leaving the page or closing the panel. Ark does not add translations to conversations or change the original.",
+    "Machine translations can leave things out or change the meaning. Check names, numbers, units and important instructions against the original. Ark points out differences in written numbers, including when a number may just be spelled out."
    ]
   },
   {

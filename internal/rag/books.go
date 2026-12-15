@@ -1,6 +1,7 @@
 package rag
 
 import (
+	"bytes"
 	"compress/gzip"
 	"context"
 	"crypto/sha1"
@@ -10,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -103,19 +105,53 @@ func (r *PDFReader) Bytes(ctx context.Context, key string, pdf []byte) (string, 
 	if t, ok := r.Cached(key); ok {
 		return t, nil
 	}
+	return withPDF(bytes.NewReader(pdf), func(path string) (string, error) { return r.File(ctx, key, path) })
+}
+
+// Page reads only the requested page, without adding a partial document
+// to the index cache. An archived PDF is supplied as a stream instead of a path.
+func (r *PDFReader) Page(ctx context.Context, path string, pdf io.Reader, page int) (string, error) {
+	if !r.Available() {
+		return "", errors.New("this Ark cannot read inside PDF documents")
+	}
+	read := func(path string) (string, error) {
+		ctx, cancel := context.WithTimeout(ctx, time.Minute)
+		defer cancel()
+		n := strconv.Itoa(page)
+		out, err := exec.CommandContext(ctx, r.Helper, path, n, n).Output()
+		if err != nil {
+			return "", errors.New("could not read this PDF. Try pasting the text into Translate")
+		}
+		text, ok := strings.CutPrefix(string(out), "\f[page "+n+"]\n")
+		if !ok {
+			return "", errors.New("that page was not found. Check the PDF page number")
+		}
+		text = strings.TrimSpace(strings.ToValidUTF8(text, ""))
+		if text == "" {
+			return "", errors.New("no readable text on this page. Scanned images cannot be translated")
+		}
+		return text, nil
+	}
+	if path != "" {
+		return read(path)
+	}
+	return withPDF(pdf, read)
+}
+
+func withPDF(pdf io.Reader, read func(string) (string, error)) (string, error) {
 	f, err := os.CreateTemp("", "ark-*.pdf")
 	if err != nil {
 		return "", err
 	}
 	defer os.Remove(f.Name())
-	_, err = f.Write(pdf)
+	_, err = io.Copy(f, pdf)
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}
 	if err != nil {
 		return "", err
 	}
-	return r.File(ctx, key, f.Name())
+	return read(f.Name())
 }
 
 // ArchiveBook is the articles of a ZIM archive and the PDFs inside it.

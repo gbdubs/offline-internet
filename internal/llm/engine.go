@@ -71,7 +71,7 @@ func (e *Engine) Unsupported() string {
 type Engine struct {
 	Lib *library.Library
 
-	startMu  sync.Mutex // serialises model starts
+	inUse    chan struct{} // one answer or translation chunk at a time
 	mu       sync.Mutex
 	cmd      *exec.Cmd
 	port     int
@@ -102,7 +102,7 @@ type Model struct {
 }
 
 func NewEngine(lib *library.Library) *Engine {
-	e := &Engine{Lib: lib}
+	e := &Engine{Lib: lib, inUse: make(chan struct{}, 1)}
 	go e.idleLoop()
 	return e
 }
@@ -192,8 +192,32 @@ func (e *Engine) binary() string {
 	return filepath.Join(e.Lib.RuntimeDir(), "llama", "llama-server")
 }
 
-// Ensure starts llama-server with the given model (or the default) and returns its base URL.
-func (e *Engine) Ensure(ctx context.Context, modelID string) (string, bool, error) {
+// Hold the model through inference. Switching models stops the old server.
+func (e *Engine) acquire(ctx context.Context, emit func(Event)) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	select {
+	case e.inUse <- struct{}{}:
+		return nil
+	default:
+		emit(Event{Type: "status", Text: "Waiting for the local model…"})
+	}
+	select {
+	case e.inUse <- struct{}{}:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func (e *Engine) release() {
+	e.Touch()
+	<-e.inUse
+}
+
+// ensure starts llama-server with the given model. The caller holds inUse.
+func (e *Engine) ensure(ctx context.Context, modelID string) (string, bool, error) {
 	if msg := e.Unsupported(); msg != "" {
 		return "", false, errors.New(msg)
 	}
@@ -203,8 +227,6 @@ func (e *Engine) Ensure(ctx context.Context, modelID string) (string, bool, erro
 	if modelID == "" {
 		return "", false, errors.New("no AI model is installed yet; add one under Manage → AI Assistant")
 	}
-	e.startMu.Lock()
-	defer e.startMu.Unlock()
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	e.lastUsed = time.Now()
@@ -332,7 +354,7 @@ func (e *Engine) Touch() {
 func (e *Engine) idleLoop() {
 	for range time.Tick(time.Minute) {
 		e.mu.Lock()
-		if e.cmd != nil && time.Since(e.lastUsed) > idleTimeout {
+		if e.cmd != nil && len(e.inUse) == 0 && time.Since(e.lastUsed) > idleTimeout {
 			e.stopLocked() // free the memory for other apps
 		}
 		e.mu.Unlock()

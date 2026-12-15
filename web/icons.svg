@@ -90,4 +90,6 @@
 <symbol id="i-polyline" viewBox="0 0 24 24"><path d="M6.9 16.1 8.7 12.5M11.1 10.1l2.4 2.6M16.1 13 17.7 9"/><circle cx="5.5" cy="18" r="2"/><circle cx="9.8" cy="9.5" r="2"/><circle cx="14.8" cy="14.3" r="2"/><circle cx="18.5" cy="6.5" r="2"/></symbol>
 <symbol id="i-polygon" viewBox="0 0 24 24"><path d="M12 4l8 5.8-3 9.7H7l-3-9.7z"/></symbol>
 <symbol id="i-magnet" viewBox="0 0 24 24"><path d="M5.5 4.5h4v7a2.5 2.5 0 0 0 5 0v-7h4v7a6.5 6.5 0 0 1-13 0z"/><path d="M5.5 8h4"/><path d="M14.5 8h4"/></symbol>
+<symbol id="i-translate" viewBox="0 0 24 24"><path d="M2.5 5.5h12M8.5 2.5v3M12 5.5C11 11 7.5 14 3 16M5 9c1 2.5 3.5 5 6 6M12 21.5l4.75-12 4.75 12M13.5 18h6.5"/></symbol>
+<symbol id="i-swap" viewBox="0 0 24 24"><path d="M3 8h17l-4-4M21 16H4l4 4"/></symbol>
 </svg>

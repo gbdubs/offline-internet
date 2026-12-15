@@ -104,7 +104,7 @@ func TestPreviewCannotChangeAnything(t *testing.T) {
 		method, path string
 		code         int
 		body         string
-	}{{"GET", "/index.html", 301, ""}, {"GET", "/", 200, "mine"}, {"GET", "/api/status", 200, "main"}, {"POST", "/api/remove", 403, "can't change"}, {"POST", "/api/saved/bookmarks", 403, "can't"}, {"POST", "/api/chat", 200, "main"}}
+	}{{"GET", "/index.html", 301, ""}, {"GET", "/", 200, "mine"}, {"GET", "/api/status", 200, "main"}, {"POST", "/api/remove", 403, "can't change"}, {"POST", "/api/saved/bookmarks", 403, "can't"}, {"POST", "/api/chat", 200, "main"}, {"POST", "/api/translate", 200, "main"}}
 	for _, c := range cases {
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, httptest.NewRequest(c.method, c.path, nil))
