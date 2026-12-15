@@ -9,8 +9,22 @@
    "linkLabel": "Open the Library",
    "text": [
     "Ark is an offline library for Macs. It keeps useful parts of the internet on a drive or on the Mac itself, so they still work with no connection: Wikipedia, medical references, survival and repair guides, books, poetry and novels, public-domain music, maps, programming documentation and a private AI assistant.",
-    "The bar across the top has Back and Forward, a search box, and icons for Search, Ask (the assistant), Learn (guided study paths), Library, Saved and Maps, and Music once music has been added. Point at an icon to see its name. More, the ⋯ button, holds Get Content, Storage, Downloads, Copy to Drive, Phone, Workshop, Care & Updates, Help and About, along with light and dark appearance. When you read a page, its own buttons, such as Bookmark and Open in new window, appear in the top bar too. Press / or Command-K to jump to search.",
+    "The bar across the top has Back and Forward, a search box, and icons for Search, Ask (the assistant), Learn (guided study paths), Library, Saved and Maps, and Music once music has been added. Point at an icon to see its name. More, the ⋯ button, holds Get Content, Storage, Downloads, Copy to Drive, Calculators, Phone, Weather Radio, Workshop, Care & Updates, Help and About, along with light and dark appearance. When you read a page, its own buttons, such as Bookmark and Open in new window, appear in the top bar too. Press / or Command-K to jump to search.",
     "Ark belongs to whoever has the copy. There is no account, administrator or online service behind it."
+   ]
+  },
+  {
+   "id": "calculators",
+   "title": "Offline calculators and unit conversions",
+   "summary": "Plan supplies, summarize readings or do arithmetic with units.",
+   "keywords": "calculator calculators pantry servings food shopping power battery solar runtime water storage health temperature elapsed time prescription blood pressure units conversion glossary print scratchpad",
+   "link": "#/calculators",
+   "linkLabel": "Open Calculators",
+   "text": [
+    "Open Calculators from Home, Learn or More on the Mac or a connected phone. Choose a tool, open How to use, then load an example or enter your own measurements. Results and arithmetic update as you edit. Reset restores the starting fields. Calculations run in the browser without an AI model. Ark does not save your entries when you leave a calculator.",
+    "Pantry compares servings and shopping needs for each staple. Keep dry and prepared quantities separate. Power estimates battery runtime and the solar balance, but cannot verify device compatibility. Water estimates storage needs, including a reserve. Check water safety separately.",
+    "Health converts thermometer readings, finds elapsed time, counts full days on an existing fixed prescription and summarizes blood pressure readings. It cannot diagnose conditions or choose a dose.",
+    "Use the converter for a single measurement or enter an expression like (12 V * 100 Ah * 0.85) / 60 W to h in the unit scratchpad. Match symbol case, specify US gal or imp gal, and use Δ°C or Δ°F for temperature differences. Search the glossary and print the displayed equivalence tables."
    ]
   },
   {

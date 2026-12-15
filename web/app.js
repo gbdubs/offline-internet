@@ -75,7 +75,7 @@ function saveSelection() { localStorage.setItem("ark.selection", JSON.stringify(
 function catInfo(id) { return (state.catalog?.categories || []).find(c => c.id === id) || { id, title: id, icon: "folder" }; }
 
 // ---------- router ----------
-const routes = { "": home, ask, learn, library, music, maps, manage, storage, downloads, copy, land, care, phone, saved, about, help, read, related, browse, workshop, "weather-radio": weatherRadio, search: home };
+const routes = { "": home, ask, learn, calculators, library, music, maps, manage, storage, downloads, copy, land, care, phone, saved, about, help, read, related, browse, workshop, "weather-radio": weatherRadio, search: home };
 let currentRoute = null;
 function parseHash() {
   const h = location.hash.replace(/^#\/?/, "");
@@ -653,6 +653,7 @@ async function home(params) {
            <div class="row" style="justify-content:center"><a class="btn primary big" href="#/land">Land this Ark</a><a class="btn big" href="#/manage">Download to this drive</a></div>`
         : `<a class="btn primary big" href="#/manage">Choose content</a>`}</div>`
       : `<div class="notice">This library has no content yet.</div>`;
+    $("#results").insertAdjacentHTML("beforeend", '<p style="text-align:center"><a href="#/calculators">Open offline calculators</a></p>');
     return;
   }
   const submit = () => { const v = $("#q").value.trim(); if (v) goSearch(freshSearch(v)); };
@@ -668,6 +669,7 @@ async function home(params) {
     ${tile("#/ask", "message", "Ask a question", s?.llm?.models?.length ? "Your AI assistant reads the library for you" : "Add an AI model to enable")}
     ${hasMaps ? tile("#/maps", "map", "Maps", "Offline street maps") : ""}
     ${lib.books.some(b => b.category === "medical") ? tile("#/learn?g=first-aid", "medical", "First aid", "What to do in the first minutes") : ""}
+    ${tile("#/calculators", "sliders", "Calculators", "Pantry, power, water, health and units")}
     ${tile("#/learn", "compass", "Learn something", "Guided paths for any subject")}
     ${s?.local ? tile("#/saved", "bookmark", "Saved", "Bookmarks, history and conversations") : ""}
     ${tile("#/library", "library", "Browse the library", `${lib.books.length} collections, ${lib.docs.length} documents`)}
@@ -718,6 +720,7 @@ async function searchPage(st, lib) {
   const run = { names: [], text: [], facets: { sources: [], types: [], langs: [] }, textOther: 0, nameTotal: 0, textTotal: 0, nameMore: false, offset: 0, textLoading: false, partial: false, notes: null, millis: 0, panel: false, options: false, filter: "", peeked: new Map() };
   main.innerHTML = `${floatingBanner()}
     <form class="searchbar s-top" id="sf"><div class="sb-field"><input type="search" id="q" value="${esc(st.q)}" autocomplete="off" spellcheck="false" aria-label="Search"><div class="suggest-box" id="sg" hidden></div></div><button class="btn primary">Search</button></form>
+    ${calculatorView.suggestions(st.q)}
     <div id="stools"></div><div id="spanel"></div><div id="smeta" class="s-meta"></div><div id="results"></div><div id="smore"></div>`;
   const submit = () => { const v = $("#q").value.trim(); if (v) { st.q = v; goSearch(st); } };
   $("#sf").onsubmit = e => { e.preventDefault(); closeSuggest(); submit(); };
@@ -3305,6 +3308,11 @@ async function drawSpeechSettings() {
   };
 }
 
+// ---------- Calculators ----------
+function calculators(params) {
+  calculatorView.open(params);
+}
+
 // ---------- Learn ----------
 function checked(key) { return localStorage.getItem("ark.learn." + key) === "1"; }
 async function learn(params) {
@@ -3323,6 +3331,7 @@ async function learn(params) {
   if (topic) return topicView(topic, guides);
   main.innerHTML = `<div class="hero"><h1>What do you want to learn?</h1><p class="muted">Pick a guided path, or name any subject and Ark will build a reading list from your library.</p></div>
     <form class="searchbar" id="lf"><input type="search" id="lq" placeholder="e.g. beekeeping, radio, first aid, bread" autocomplete="off"><button class="btn primary">Start</button></form>
+    <a class="card tile" href="#/calculators"><span class="ttl">${ic("sliders")}<span><b>Calculators</b> · Pantry, power, water, health and units</span></span></a>
     <h2>Guided paths</h2><div class="grid">${guides.map(g => {
       const steps = g.stages.flatMap((st, i) => st.do.map((_, j) => `${g.id}.${i}.${j}`)), done = steps.filter(checked).length;
       return `<a class="card tile" href="#/learn?g=${g.id}"><div class="t-icon">${ic(g.icon)}</div><h3>${esc(g.title)}</h3><div class="muted small">${esc(g.summary)}</div>
@@ -3332,9 +3341,11 @@ async function learn(params) {
 }
 function guideView(g) {
   const planning = g.planner;
+  const relatedTools = arkCalculators.tools.filter(t => t.guide === g.id);
   const hasAI = (state.status.llm?.models || []).length && !state.status.llm?.unsupported;
   main.innerHTML = `<a class="backlink" href="#/learn">${ic("arrow-left", "sm")}All paths</a><h1 class="ttl" style="margin-top:8px">${ic(g.icon, "lg")}${esc(g.title)}</h1><p class="muted">${esc(g.summary)} ${esc(g.time)}</p>
     <div class="notice warn"><b>Safety first</b><ul style="margin:6px 0 0;padding-left:1.2rem">${g.safety.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
+    ${relatedTools.length ? `<div class="row wrap notice"><a href="#/calculators"><b>Calculators</b></a>${relatedTools.map(t => `<a href="#/calculators?tool=${esc(t.id)}">${esc(t.title)}</a>`).join("")}</div>` : ""}
     ${planning ? `<div id="planner"></div>` : ""}${g.scratchpad ? scratchpadHTML() : ""}
     ${g.stages.map((st, i) => `<div class="card stage"><h2 style="margin:0"><span class="stage-num">${i + 1}</span>${esc(st.title)}</h2><p class="muted" style="margin-top:6px">${esc(st.goal)}</p>
       <h4>Understand</h4><ul>${st.learn.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
