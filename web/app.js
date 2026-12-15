@@ -1082,6 +1082,17 @@ async function read(params, returning) {
     if (doc && (doc === seenDoc || doc === stale)) return; // this page has already been set up, or is the one being left
     if (seenDoc) arkSpeech.stop(); // a link led to another page
     seenDoc = doc;
+    // Bundled articles opt in. Print just the document inside the reader.
+    const printSlot = doc?.querySelector(".crumbs [data-ark-print]");
+    if (printSlot) {
+      if (window.arkNative) printSlot.textContent = "To print, choose View → Open in Web Browser, then Print article.";
+      else {
+        const button = doc.createElement("button");
+        button.textContent = "Print article";
+        button.onclick = () => doc.defaultView.print();
+        printSlot.replaceChildren(button);
+      }
+    }
     if (doc?.title) { cur.title = doc.title; $("#rt").textContent = doc.title; }
     $("#newtab").href = shellLink(cur.link, cur.title);
     if (!isDoc) {

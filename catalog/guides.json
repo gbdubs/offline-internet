@@ -3187,6 +3187,13 @@
      ],
      "read": [
       {
+       "title": "Construction guides and FAQs",
+       "why": "Practice measuring, cutting and checking joints on six small projects before tackling repairs.",
+       "items": [
+        "howto-construction"
+       ]
+      },
+      {
        "title": "Q&A: home, garden & outdoors",
        "why": "Answers on roofs, plumbing and repairs.",
        "items": [

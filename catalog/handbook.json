@@ -126,6 +126,20 @@
    ]
   },
   {
+   "id": "construction",
+   "title": "Construction guides and FAQs",
+   "summary": "Six printable projects for beginners, with drawings, cut lists, workshop skills and common fixes.",
+   "keywords": "construction diy projects build hand tools window screen crate drying rack work surface weather cover handwashing stand wood crooked frame splitting screws pilot holes kerf",
+   "link": "#/manage?cat=practical",
+   "linkLabel": "Find it in Get Content",
+   "text": [
+    "In Get Content, open Repair, Home & Energy and add Construction guides and FAQs. It comes with Ark and installs offline. You can also find it in Learn under Shelter, fire & home repair, in Urgent home repairs.",
+    "Open the collection to browse projects or choose by tools, material and difficulty. Search Ark for a symptom such as crooked frame or board splitting to open an answer directly. The plans and drawings work offline. External sources need internet unless already archived.",
+    "For a paper copy, open a project. In the Mac app choose View → Open in Web Browser. In the browser select Print article to print just that page. Follow one dimension column throughout.",
+    "The original plans were drafted with AI help and reviewed on paper only. All six still need field testing. Check stock sizes, product directions and local rules. Leave structural, gas and mains work to qualified professionals."
+   ]
+  },
+  {
    "id": "without-power",
    "title": "Without power: how-to articles",
    "summary": "About 120 short articles on doing everyday things during a power outage, written for Ark and shipped with it.",
