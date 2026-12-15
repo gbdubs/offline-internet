@@ -28,6 +28,10 @@ func readLink(link, title string) string {
 
 func (s *Server) resolveResource(r catalog.GuideResource) resourceView {
 	v := resourceView{Title: r.Title, Why: r.Why}
+	if r.Link != "" {
+		v.Available, v.Link = true, r.Link
+		return v
+	}
 	cat := s.catalog()
 	var missing *catalog.Item
 	for _, id := range r.Items {

@@ -75,7 +75,7 @@ function saveSelection() { localStorage.setItem("ark.selection", JSON.stringify(
 function catInfo(id) { return (state.catalog?.categories || []).find(c => c.id === id) || { id, title: id, icon: "folder" }; }
 
 // ---------- router ----------
-const routes = { "": home, ask, learn, library, music, maps, manage, storage, downloads, copy, land, care, phone, saved, about, help, read, related, browse, workshop, search: home };
+const routes = { "": home, ask, learn, library, music, maps, manage, storage, downloads, copy, land, care, phone, saved, about, help, read, related, browse, workshop, "weather-radio": weatherRadio, search: home };
 let currentRoute = null;
 function parseHash() {
   const h = location.hash.replace(/^#\/?/, "");
@@ -1093,6 +1093,16 @@ async function read(params, returning) {
     if (local) api("/api/saved/history", { link: cur.link, title: cur.title }).catch(() => {});
     const textDoc = doc && doc.documentElement && !isDoc;
     if (textDoc) {
+      if (/^\/kiwix\/content\/ark_en_without-power(?:_[^/]+)?\/noaa-weather-radio(?:\.html)?$/.test(doc.location.pathname)) {
+        const link = doc.createElement("a");
+        link.href = "/#/weather-radio";
+        link.textContent = "Open Ark’s offline weather radio directory";
+        // Kiwix sandboxes its pages, so navigate from Ark's shell.
+        link.onclick = e => { e.preventDefault(); location.hash = "#/weather-radio"; };
+        const paragraph = doc.createElement("p");
+        paragraph.append(link);
+        doc.querySelector("h1")?.after(paragraph);
+      }
       const moveTo = f => { const el = scrollerOf(doc); el.scrollTop = f * (el.scrollHeight - el.clientHeight); };
       if (first && (at > 0 || backTo > 0)) setTimeout(() => moveTo(at || backTo), 60);
       else if (local) {

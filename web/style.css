@@ -954,3 +954,29 @@ mark.misheard { background: var(--warn-bg); color: var(--warn); border-radius: 3
 .ml-view label { flex: 1 1 0; }
 .ml-zoom { display: flex; align-items: center; gap: 4px; }
 .ml-zoom select { width: auto; flex: 1; min-width: 0; }
+
+/* NOAA Weather Radio */
+#weather-radio { max-width: 760px; }
+.nwr-lookup > .fld, .nwr-selectors .fld { margin-top: 0; }
+.nwr-selectors { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 14px; }
+.nwr-selectors select { width: 100%; min-width: 0; }
+.nwr-matches { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; }
+.nwr-selection { margin-top: 16px; }
+.nwr-selection h2 { margin: 0; }
+.nwr-code { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+.nwr-code strong { color: var(--accent); font-size: 1.7rem; }
+.nwr-digits { font-variant-numeric: tabular-nums; }
+.nwr-stations { padding-left: 1.3rem; }
+.nwr-stations li { margin: 0.4em 0; break-inside: avoid; }
+.nwr-help { margin-top: 24px; }
+.nwr-help li { margin-bottom: 0.4em; }
+.nwr-source { margin-bottom: 0; }
+
+@media print {
+  body:has(#weather-radio) { color: #000; background: #fff; }
+  body:has(#weather-radio) :is(#top, #player, #drive-lost, #toast, .linkstat, #main > .notice, .nwr-controls) { display: none !important; }
+  body:has(#weather-radio) :is(#app, #main) { display: block; padding: 0; }
+  .nwr-selection { color: #000; background: #fff; border: 0; padding: 0; margin: 0; }
+  .nwr-selection :is(.nwr-code strong, .muted, .notice) { color: #000; background: #fff; }
+  .nwr-selection h3 { break-after: avoid; }
+}

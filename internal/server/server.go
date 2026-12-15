@@ -353,6 +353,7 @@ func (s *Server) Handler() http.Handler {
 	api("POST /api/eject", s.apiEject)
 	api("POST /api/restart", s.apiRestart)
 	api("GET /api/guides", s.apiGuides)
+	api("GET /api/weather-radio", s.apiWeatherRadio)
 	api("GET /api/help", s.apiHelp)
 	api("GET /api/learn", s.apiLearn)
 	api("GET /api/planner", s.apiPlannerOptions)

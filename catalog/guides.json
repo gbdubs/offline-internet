@@ -2621,6 +2621,11 @@
      ],
      "read": [
       {
+       "title": "NOAA Weather Radio directory",
+       "why": "Find the transmitters and six-digit SAME code for your county, offline.",
+       "link": "#/weather-radio"
+      },
+      {
        "title": "NOAA Weather Radio",
        "why": "Stations, frequencies and alerts.",
        "items": [

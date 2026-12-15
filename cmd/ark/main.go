@@ -2,6 +2,7 @@
 //
 //	ark [--root DIR] [--port N] [--no-browser]   run the app (default)
 //	ark snapshot [--out FILE]                    refresh the bundled Kiwix listing
+//	ark weather-radio [--out FILE]               refresh the bundled NOAA Weather Radio directory
 //	ark install --root DIR ID...                 download items without the UI
 //	ark presets                                  print preset sizes
 package main
@@ -30,6 +31,7 @@ import (
 	"github.com/gbdubs/offline-internet/internal/server"
 	"github.com/gbdubs/offline-internet/internal/speech"
 	"github.com/gbdubs/offline-internet/internal/update"
+	"github.com/gbdubs/offline-internet/internal/weatherradio"
 	"github.com/gbdubs/offline-internet/internal/workshop"
 )
 
@@ -38,6 +40,18 @@ func main() {
 		switch os.Args[1] {
 		case "snapshot":
 			snapshot(os.Args[2:])
+			return
+		case "weather-radio":
+			f := flag.NewFlagSet("weather-radio", flag.ExitOnError)
+			out := f.String("out", "internal/weatherradio/directory.json", "path to the bundled directory")
+			f.Parse(os.Args[2:])
+			if f.NArg() != 0 {
+				log.Fatal("usage: ark weather-radio [--out FILE]")
+			}
+			if err := weatherradio.Refresh(context.Background(), *out); err != nil {
+				log.Fatal(err)
+			}
+			log.Printf("weather radio directory refreshed: %s", *out)
 			return
 		case "passages": // for whoever publishes Ark's passage indexes
 			passages(os.Args[2:])
