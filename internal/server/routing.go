@@ -1,0 +1,265 @@
+package server
+
+import (
+	"context"
+	"errors"
+	"math"
+	"net/http"
+	"net/url"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/gbdubs/offline-internet/internal/findex"
+	"github.com/gbdubs/offline-internet/internal/routing"
+	"github.com/gbdubs/offline-internet/internal/sysinfo"
+)
+
+func (s *Server) apiCoverage(w http.ResponseWriter, r *http.Request) (any, error) {
+	var req struct {
+		Action, Preset string
+		IDs, Selection []string
+		Budget         int64
+		Confirm        bool
+	}
+	if err := decode(r, &req); err != nil {
+		return nil, err
+	}
+	dir := s.Lib.Path("routing")
+	if req.Action != "" {
+		if !s.coverageMu.TryLock() {
+			return nil, errors.New("another routing update is running")
+		}
+		defer s.coverageMu.Unlock()
+	}
+	active, err := routing.Installed(dir)
+	if err != nil {
+		return nil, err
+	}
+	switch req.Action {
+	case "refresh":
+		ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+		defer cancel()
+		if err := routing.Refresh(ctx, dir); err != nil {
+			return nil, err
+		}
+	case "clear":
+		if !req.Confirm {
+			return nil, errors.New("confirm cleanup of unused routing files")
+		}
+		s.routeMu.Lock()
+		defer s.routeMu.Unlock()
+		_, err := routing.Retained(dir, active, true)
+		return true, err
+	case "remove":
+		if !req.Confirm {
+			return nil, errors.New("confirm routing data removal")
+		}
+		s.routeMu.Lock()
+		defer s.routeMu.Unlock()
+		return true, routing.Remove(dir, active, req.IDs)
+	case "", "install":
+	default:
+		return nil, errors.New("unknown coverage action")
+	}
+	tiles, err := routing.Available(dir)
+	if err != nil {
+		return nil, err
+	}
+	// Keep installed layers selectable for inspection and removal even
+	// when the publisher's inbox or a directory entry is gone.
+	listed := make(map[string]bool, len(tiles))
+	for _, t := range tiles {
+		listed[t.ID] = true
+	}
+	for _, t := range active {
+		if !listed[t.ID] {
+			tiles = append(tiles, t)
+		}
+	}
+	plan, err := routing.Quote(dir, active, tiles, req.IDs)
+	if err != nil {
+		return nil, err
+	}
+	disk, err := sysinfo.DiskAt(s.Lib.Root)
+	if err != nil {
+		return nil, err
+	}
+	space := s.downloadSpace(disk.Free)
+	pending := space["pending"].([]string)
+	free := space["available"].(int64)
+	cat := s.catalog()
+	var reserve []string
+	chosen := append(slices.Clone(req.Selection), pending...)
+	for _, item := range s.Lib.List() {
+		chosen = append(chosen, item.ID)
+	}
+	for _, id := range req.Selection {
+		if s.Lib.Get(id) == nil && !slices.Contains(pending, id) {
+			reserve = append(reserve, id)
+		}
+	}
+	free = max(0, free-cat.TotalSize(reserve))
+	limit := int64(math.MaxInt64)
+	if req.Preset != "" {
+		p := cat.Preset(req.Preset)
+		if p == nil {
+			return nil, errors.New("unknown preset")
+		}
+		limit = max(0, p.Budget-cat.TotalSize(append(chosen, p.Items...)))
+	}
+	if req.Action == "install" {
+		if !plan.Fits(free, min(limit, req.Budget)) {
+			return nil, errors.New("routing update exceeds your budget or available disk space")
+		}
+		s.routingReserve.Store(plan.Download)
+		defer s.routingReserve.Store(0)
+		return true, plan.Install(r.Context(), dir, active)
+	}
+	var layers []map[string]any
+	for _, it := range cat.Items {
+		if it.Category == "maps" {
+			layers = append(layers, map[string]any{"title": it.Title, "installed": s.Lib.Get(it.ID) != nil, "size": it.Size})
+		}
+	}
+	return map[string]any{"layers": layers, "tiles": tiles, "active": active, "providers": routing.Providers, "limit": limit, "free": free, "plan": plan}, nil
+}
+func (s *Server) packPins(ctx context.Context, q string, opt findex.MapOptions, resp *findex.MapResponse) {
+	dir := s.Lib.Path("routing")
+	active, _ := routing.Installed(dir)
+	ctx, cancel := context.WithTimeout(ctx, 2500*time.Millisecond)
+	defer cancel()
+	places, _ := routing.Places(ctx, dir, active, q, opt.Near, nil)
+	if len(places) == 0 {
+		return
+	}
+	var pins []findex.MapPin
+	for _, p := range places[:min(len(places), 20)] {
+		pin := findex.MapPin{Title: p.Name, Kind: "place", Type: p.Kind, Near: p.Source, Source: p.Source, Lat: p.Point[0], Lon: p.Point[1], Zoom: 17}
+		pin.SetMapLink(opt.Book)
+		pins = append(pins, pin)
+	}
+	resp.Pins = append(pins, resp.Pins...)
+	resp.Total += len(pins)
+}
+func positions(raw string) ([]routing.Point, error) {
+	var stops []routing.Point
+	if raw == "" {
+		return nil, nil
+	}
+	for _, p := range strings.Split(raw, ";") {
+		a, b, ok := strings.Cut(p, ",")
+		lat, e1 := strconv.ParseFloat(a, 64)
+		lon, e2 := strconv.ParseFloat(b, 64)
+		if !ok || e1 != nil || e2 != nil || math.IsNaN(lat) || math.IsNaN(lon) || math.Abs(lat) > 85 || math.Abs(lon) > 180 {
+			return nil, errors.New("those map positions aren't valid")
+		}
+		stops = append(stops, routing.Point{lat, lon})
+	}
+	return stops, nil
+}
+func (s *Server) offlineRoute(r *http.Request, v url.Values) (any, error) {
+	stops, err := positions(v.Get("points"))
+	if err != nil {
+		return nil, err
+	}
+	approach, err := positions(v.Get("approach"))
+	if err != nil {
+		return nil, err
+	}
+	o := routing.Options{Mode: v.Get("mode"), Provider: v.Get("provider"), Stops: stops, Approach: approach, Avoid: map[string]bool{}, Alternatives: v.Get("alternatives") == "1"}
+	for _, k := range strings.Split(v.Get("avoid"), ",") {
+		if k != "" {
+			o.Avoid[k] = true
+		}
+	}
+	if depart := v.Get("departure"); depart != "" {
+		o.Departure, err = time.Parse(time.RFC3339, depart)
+		if err != nil {
+			return nil, err
+		}
+	}
+	var closed []findex.RouteClosure
+	if isLoopback(r) {
+		closed = mapClosures(person(r).saved)
+	}
+	for _, c := range closed {
+		o.Closed = append(o.Closed, routing.Closure{Center: routing.Point{c.Lat, c.Lon}, Radius: c.Meters})
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
+	defer cancel()
+	dir := s.Lib.Path("routing")
+	active, err := routing.Installed(dir)
+	if err != nil {
+		return nil, err
+	}
+	q := strings.TrimSpace(v.Get("along"))
+	if len(q) > 0 && len(q) < 2 {
+		return nil, errors.New("enter a place or category")
+	}
+	if o.Provider != "zim" && len(active) > 0 {
+		s.routeMu.Lock()
+		defer s.routeMu.Unlock()
+		graph, trip, e := routing.Load(ctx, dir, active, o)
+		if e == nil {
+			if q == "" {
+				return trip, nil
+			}
+			if v.Get("alternative") == "1" && len(trip.Alternatives) > 0 {
+				trip = trip.Alternatives[0]
+			}
+			places, err := routing.Places(ctx, dir, active, q, nil, graph)
+			if err != nil {
+				return nil, err
+			}
+			return routing.Along(ctx, graph, trip, o, append(places, s.routePlaces(trip.Points)...), q), nil
+		}
+		if o.Provider != "" || v.Get("book") == "" || ctx.Err() != nil || o.Mode == "bike" || !errors.Is(e, routing.ErrMissing) {
+			return nil, e
+		}
+	}
+	if v.Get("book") == "" {
+		return nil, routing.ErrMissing
+	}
+	if o.Provider != "" && o.Provider != "zim" || o.Mode == "bike" || len(o.Avoid) > 0 || len(approach) > 0 {
+		return nil, errors.New("no compatible network for this mode, approach or avoidance")
+	}
+	result, err := s.Find.Route(ctx, v.Get("book"), o.Mode, stops, closed)
+	if err != nil {
+		return nil, err
+	}
+	if len(active) > 0 && o.Provider == "" {
+		result.Warnings = append(result.Warnings, "No single installed network covers these stops and mode. Using visual map estimates.")
+		for _, seg := range result.Segments {
+			seg.Warnings = result.Warnings
+		}
+	}
+	if q != "" {
+		trip := &routing.Result{}
+		for _, seg := range result.Segments {
+			trip.Segments = append(trip.Segments, routing.Segment{Points: seg.Points})
+		}
+		places, _ := routing.Places(ctx, dir, active, q, nil, nil)
+		return routing.Along(ctx, nil, trip, o, append(places, s.routePlaces(result.Points)...), q), nil
+	}
+	return result, nil
+}
+func (s *Server) routePlaces(path []routing.Point) []routing.Place {
+	var out []routing.Place
+	cells := map[[2]int]bool{}
+	for _, p := range path {
+		cell := [2]int{int(math.Floor(p[0] * 20)), int(math.Floor(p[1] * 20))}
+		if cells[cell] {
+			continue
+		}
+		cells[cell] = true
+		for _, v := range s.Find.PlacesIn(p[0]-.08, p[1]-.12, p[0]+.08, p[1]+.12, 18, 1500) {
+			out = append(out, routing.Place{Name: v.Name, Kind: v.Type, Point: routing.Point{v.Lat, v.Lon}, Source: v.Source + " • date unknown"})
+		}
+		if len(cells) >= 50 {
+			break
+		}
+	}
+	return out
+}

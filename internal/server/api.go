@@ -93,7 +93,7 @@ func (s *Server) downloadSpace(free int64) map[string]any {
 		}
 	}
 	held := s.Lib.PartialBytes()
-	return map[string]any{"pending": pending, "held": held, "promised": promised, "available": spaceForNew(free, held, promised)}
+	return map[string]any{"pending": pending, "held": held, "promised": promised, "available": max(int64(0), spaceForNew(free, held, promised)-s.routingReserve.Load())}
 }
 
 func (s *Server) apiCatalog(w http.ResponseWriter, r *http.Request) (any, error) {

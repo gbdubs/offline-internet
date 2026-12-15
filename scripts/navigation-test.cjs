@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 const ctx = vm.createContext({ document: { addEventListener() {} }, usesMiles: false });
-for (const file of ["maptools", "navigation"]) vm.runInContext(fs.readFileSync("web/" + file + ".js", "utf8"), ctx);
+for (const file of ["maptools", "navigation", "discovery"]) vm.runInContext(fs.readFileSync("web/" + file + ".js", "utf8"), ctx);
 const { navRoute, navProblem, navMatch, navFresh, navDistance } = ctx;
 const a = [0, 0], b = [.001, 0], c = [.001, .001], d = [.002, .001];
 const road = { points: [a, b, c], guidance: "shape", parts: [{ index: 1, name: "Pine Street" }] };
@@ -42,3 +42,32 @@ assert.ok(!navFresh({ ...fix(0, 0), accuracy: 100 }));
 assert.equal(navDistance(90, true), "90 meters");
 ctx.usesMiles = true;
 assert.equal(navDistance(90, true), "300 feet");
+
+async function testReplan() {
+  const controller = new AbortController(), requests = [];
+  ctx.URLSearchParams = URLSearchParams;
+  ctx.profileLocal = { getItem: key => key === "ark.avoid" ? "rough" : "" };
+  ctx.requestJSON = async (path, body, signal) => {
+    requests.push(new URL(path, "http://localhost").searchParams);
+    assert.equal(signal, controller.signal);
+    signal.throwIfAborted();
+    return { segments: [
+      { points: [b, c], guidance: "turns", maneuvers: [] },
+      { points: [c, d], guidance: "turns", maneuvers: [{ index: 0, type: "left", instruction: "Turn left" }] },
+    ] };
+  };
+  const replan = provider => ctx.navReplan("map", "bike", [b, c, d], provider, [a, b], controller.signal);
+  const next = navRoute(await replan("roads"));
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].get("points"), [b, c, d].join(";"));
+  assert.equal(requests[0].get("approach"), a.join(","));
+  assert.equal(requests[0].get("provider"), "roads");
+  assert.equal(requests[0].get("avoid"), "rough");
+  assert.equal(next.steps[0].at, next.ends[0]);
+  assert.equal(next.steps[0].text, "Turn left");
+  await replan("zim");
+  assert.equal(requests[1].has("approach"), false);
+  controller.abort();
+  await assert.rejects(replan("rd5"), { name: "AbortError" });
+}
+testReplan().catch(err => { console.error(err); process.exitCode = 1; });

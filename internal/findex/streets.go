@@ -1528,6 +1528,11 @@ type MapPin struct {
 	score float64
 }
 
+// SetMapLink gives the pin a bookmarkable location on the selected map.
+func (p *MapPin) SetMapLink(book string) {
+	p.Link = mapLink(book, p.Lat, p.Lon, p.Zoom)
+}
+
 // MapPins turns results into spots, favoring those around the map's center.
 // How strongly depends on zoom: a street nearby matters more the closer you look.
 func MapPins(r *Response, near *[2]float64, zoom float64, limit int) []MapPin {

@@ -52,3 +52,17 @@ plans or source documents are bundled with this collection.
 
 Downloaded archives, books, maps, AI models and voice and dictation models have their own terms, listed
 under **About** in Ark.
+
+The [BRouter](https://github.com/abrensch/brouter) segments4 reader and lookup subset
+in `internal/routing` adapt BRouter code and data under the
+[MIT license](internal/routing/BRouter-LICENSE), © 2019 BRouter contributors.
+The directory snapshot comes from https://brouter.de/brouter/segments4/.
+Ark downloads selected segments directly from the publisher.
+
+Routing networks and address packs use © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright),
+under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
+The pilot uses [Geofabrik](https://download.geofabrik.de/) extracts. See [ROUTING.md](ROUTING.md)
+before distributing derivative databases.
+
+The overview in `web/atlas.json` uses simplified [Natural Earth](https://www.naturalearthdata.com/)
+land and administrative lines (1:110m) and populated places (1:50m), public domain.

@@ -209,6 +209,9 @@ func (s *Server) apiFindMap(w http.ResponseWriter, r *http.Request) (any, error)
 		opt.Near = &[2]float64{lat, lon}
 	}
 	resp := s.Find.SearchMap(r.Context(), raw, opt)
+	if !opt.Live && len(raw) >= 2 {
+		s.packPins(r.Context(), raw, opt, resp)
+	}
 	if resp.DrinkingWater == "install" && s.Lib.Get(places.DrinkingWaterSet) != nil {
 		resp.DrinkingWater = "indexing"
 	}
@@ -226,21 +229,7 @@ func (s *Server) apiFindMap(w http.ResponseWriter, r *http.Request) (any, error)
 // apiMapRoute finds a way along roads and trails: points=lat,lon;lat,lon
 func (s *Server) apiMapRoute(w http.ResponseWriter, r *http.Request) (any, error) {
 	v := r.URL.Query()
-	var stops [][2]float64
-	for _, p := range strings.Split(v.Get("points"), ";") {
-		a, b, ok := strings.Cut(p, ",")
-		lat, e1 := strconv.ParseFloat(a, 64)
-		lon, e2 := strconv.ParseFloat(b, 64)
-		if !ok || e1 != nil || e2 != nil || lat < -85 || lat > 85 || lon < -180 || lon > 180 {
-			return nil, errors.New("those map positions aren't valid")
-		}
-		stops = append(stops, [2]float64{lat, lon})
-	}
-	var closed []findex.RouteClosure
-	if isLoopback(r) {
-		closed = mapClosures(person(r).saved)
-	}
-	return s.Find.Route(r.Context(), v.Get("book"), v.Get("mode"), stops, closed)
+	return s.offlineRoute(r, v)
 }
 
 // mapClosures are the roads and areas marked closed on the maps the map

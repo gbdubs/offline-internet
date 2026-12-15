@@ -1165,16 +1165,19 @@ type RoutePart struct {
 
 // RouteResult is a path through the map.
 type RouteResult struct {
-	Guidance string       `json:"guidance"` // shape (estimated bends), overview (progress only), or none
-	Points   [][2]float64 `json:"points"`   // latitude, longitude
-	Meters   float64      `json:"meters"`
-	Minutes  float64      `json:"minutes"`
-	Parts    []RoutePart  `json:"parts,omitempty"`
-	Gaps     []int        `json:"gaps,omitempty"`    // legs joined by a straight line
-	Blocked  []int        `json:"blocked,omitempty"` // of those, legs where closures left no way
-	Avoided  int          `json:"avoided,omitempty"` // closures the way had to go around
-	Inside   int          `json:"inside,omitempty"`  // closed areas the route starts or ends in, and so passes through
-	Millis   int          `json:"millis"`
+	Provider string         `json:"provider"`
+	Guidance string         `json:"guidance"` // shape (estimated bends), overview (progress only), or none
+	Warnings []string       `json:"warnings"`
+	Segments []*RouteResult `json:"segments,omitempty"`
+	Points   [][2]float64   `json:"points"` // latitude, longitude
+	Meters   float64        `json:"meters"`
+	Minutes  float64        `json:"minutes"`
+	Parts    []RoutePart    `json:"parts,omitempty"`
+	Gaps     []int          `json:"gaps,omitempty"`    // legs joined by a straight line
+	Blocked  []int          `json:"blocked,omitempty"` // of those, legs where closures left no way
+	Avoided  int            `json:"avoided,omitempty"` // closures the way had to go around
+	Inside   int            `json:"inside,omitempty"`  // closed areas the route starts or ends in, and so passes through
+	Millis   int            `json:"millis"`
 }
 
 // SnapResult is the nearest road or trail to a position.
@@ -1307,13 +1310,23 @@ func (m *Manager) Route(ctx context.Context, book, mode string, stops [][2]float
 	detail := newRouteGraph(load)
 	var main *routeGraph // built when a leg is long enough to need it
 	deadline := start.Add(routeBudget)
-	out := &RouteResult{Guidance: "shape"}
+	out := &RouteResult{Provider: "zim", Guidance: "shape", Warnings: []string{"Drawing tiles infer crossings and access. No turn rules. Check against signs."}}
+	var seg *RouteResult
 	add := func(p [2]float64) {
+		if n := len(seg.Points); n == 0 || seg.Points[n-1] != p {
+			seg.Points = append(seg.Points, p)
+		}
 		if n := len(out.Points); n == 0 || out.Points[n-1] != p {
 			out.Points = append(out.Points, p)
 		}
 	}
 	part := func(name string, meters float64) {
+		seg.Meters += meters
+		if n := len(seg.Parts); n > 0 && seg.Parts[n-1].Name == name {
+			seg.Parts[n-1].Meters += meters
+		} else {
+			seg.Parts = append(seg.Parts, RoutePart{len(seg.Points) - 1, name, meters})
+		}
 		if n := len(out.Parts); n > 0 && out.Parts[n-1].Name == name {
 			out.Parts[n-1].Meters += meters
 		} else {
@@ -1332,7 +1345,10 @@ func (m *Manager) Route(ctx context.Context, book, mode string, stops [][2]float
 		if speed == 0 {
 			speed = 40
 		}
-		minutes += d / 1000 / speed * 60
+		seg.Minutes = d / 1000 / speed * 60
+		minutes += seg.Minutes
+		seg.Gaps = []int{0}
+		seg.Guidance = "none"
 	}
 	snaps := make([]*routeSnap, len(stops))
 	for i, s := range stops {
@@ -1342,6 +1358,8 @@ func (m *Manager) Route(ctx context.Context, book, mode string, stops [][2]float
 	}
 	avoided, inside := map[int]bool{}, map[int]bool{}
 	for leg := 0; leg+1 < len(stops); leg++ {
+		seg = &RouteResult{Provider: "zim", Guidance: "shape", Warnings: out.Warnings}
+		out.Segments = append(out.Segments, seg)
 		a, b := snaps[leg], snaps[leg+1]
 		if a == nil || b == nil {
 			straight(leg)
@@ -1386,19 +1404,26 @@ func (m *Manager) Route(ctx context.Context, book, mode string, stops [][2]float
 		for i, c := range cl {
 			if c.hit && c.inside {
 				inside[i] = true
+				seg.Inside++
 			} else if c.hit {
 				avoided[i], blocked = true, true
+				seg.Avoided++
 			}
 		}
 		if pts == nil {
 			straight(leg)
 			if blocked {
 				out.Blocked = append(out.Blocked, leg)
+				seg.Blocked = []int{0}
 			}
 			continue
 		}
 		if from == main {
+			seg.Guidance = "overview"
 			out.Guidance = "overview"
+		}
+		if seg.Inside > 0 {
+			seg.Guidance = "none"
 		}
 		add(routeLatLon(pts[0]))
 		for i := range edges {
@@ -1410,6 +1435,7 @@ func (m *Manager) Route(ctx context.Context, book, mode string, stops [][2]float
 			if speed == 0 {
 				speed = md.speed[e.class]
 			}
+			seg.Minutes += float64(e.meters) / 1000 / speed * 60
 			minutes += float64(e.meters) / 1000 / speed * 60
 		}
 	}

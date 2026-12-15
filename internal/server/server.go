@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/gbdubs/offline-internet/catalog"
@@ -35,6 +36,10 @@ import (
 var Version = "0.1.0"
 
 type Server struct {
+	coverageMu     sync.Mutex
+	routingReserve atomic.Int64
+	routeMu        sync.Mutex
+
 	Lib    *library.Library
 	Kiwix  *kiwix.Server
 	LLM    *llm.Engine
@@ -289,6 +294,7 @@ func (s *Server) Handler() http.Handler {
 	api("POST /api/passages/remove", s.apiPassagesRemove)
 	api("GET /api/find/map", s.apiFindMap)
 	api("GET /api/map/route", s.apiMapRoute)
+	api("POST /api/map/coverage", s.apiCoverage)
 	api("GET /api/map/snap", s.apiMapSnap)
 	api("GET /api/places/view", s.apiPlacesView)
 	api("GET /api/map/articles", s.apiMapArticles)

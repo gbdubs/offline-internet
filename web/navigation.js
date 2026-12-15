@@ -105,7 +105,20 @@ function navFresh(x) {
   return x && Number.isFinite(x.lat) && Number.isFinite(x.lon) && Math.abs(Date.now() - Date.parse(x.got)) < 4000 && x.quality !== 0 && !(x.accuracy > 40);
 }
 
-function mapNavigation({ host, map, segs, stops, mode, destination, leg, draw, onEnd }) {
+// Recompute all remaining legs together so a new approach to a stop can
+// change the permitted turns beyond it. Drawing tiles have no turn history.
+async function navReplan(book, mode, remaining, provider, approach, signal) {
+  const options = { provider, alternatives: 0 };
+  if (provider === "roads" || provider === "rd5") {
+    const samples = approach.slice();
+    while (samples.length && navMeters(samples.at(-1), remaining[0]) < 15) samples.pop();
+    if (samples.length) options.approach = samples.join(";");
+  }
+  return tripSegments(await planTrip(book, mode, remaining, options, signal));
+}
+
+function mapNavigation({ host, map, segs, stops, mode, destination, book, draw, onEnd }) {
+  const approach = [];
   let route = navRoute(segs), match = null, fix = null, lastGot = "", misses = 0, offSince = 0;
   let ended = false, arrived = false, following = true, request = null, retryAt = 0;
   let heading = 0, cameraAt = 0, lastCue = "", speaking = false, spoken = "", step = 0;
@@ -256,18 +269,16 @@ function mapNavigation({ host, map, segs, stops, mode, destination, leg, draw, o
     put(".nav-note", route.overview ? "Overview only · No turn cues" : route.turns ? "Offline guidance · Follow posted signs" : "Estimated bends · Turn restrictions unknown");
   }
   async function reroute() {
-    // Rejoin at the first outstanding stop. Keep every subsequent leg.
     const index = route.ends.findIndex(end => end > (match?.along || 0));
     if (index < 0) return interrupt("Off route", "Check the end of the route.", "Check the end of the route.");
     const start = [fix.lat, fix.lon], remaining = [start, ...stops.slice(index + 1)];
     const controller = request = new AbortController();
     interrupt("Off route", "Finding a new route…", "Off route. Recalculating.");
-    const result = await leg(start, remaining[1], mode, controller.signal);
+    const next = await navReplan(book, mode, remaining, segs[0].provider, approach, controller.signal).catch(() => null);
     if (ended || request !== controller || !host.isConnected) return;
     request = null;
     if (!navFresh(fix)) return tick(null);
-    const next = [result, ...segs.slice(index + 1)];
-    if (!result || navProblem(next, remaining)) {
+    if (!next || navProblem(next, remaining)) {
       retryAt = Date.now() + 30000;
       interrupt("Off route", "No connected route found. Retrying shortly.", "No connected route found.");
       return;
@@ -279,6 +290,7 @@ function mapNavigation({ host, map, segs, stops, mode, destination, leg, draw, o
   function tick(x) {
     if (ended || arrived) return;
     if (!navFresh(x)) {
+      approach.length = 0;
       request?.abort(); request = null;
       const hadFix = !!lastGot;
       fix = null; misses = retryAt = 0; marker.hidden = true;
@@ -286,6 +298,11 @@ function mapNavigation({ host, map, segs, stops, mode, destination, leg, draw, o
       return;
     }
     if (lastGot && Date.parse(x.got) <= Date.parse(lastGot)) return;
+    if (fix) {
+      const previous = [fix.lat, fix.lon];
+      if (!approach.length || navMeters(approach.at(-1), previous) >= 15) approach.push(previous);
+      if (approach.length > 8) approach.shift();
+    }
     fix = x; lastGot = x.got;
     const candidate = navMatch(route, x, match);
     if (!candidate || candidate.distance > Math.max(mode === "drive" ? 28 : 18, (x.accuracy || 0) * 1.6) || candidate.diff > 120) {
