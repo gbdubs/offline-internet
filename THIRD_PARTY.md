@@ -45,5 +45,10 @@ made by Ark with the voice models listed in its catalog.
 The without-power articles in `catalog/without-power/` were written for Ark, with AI help,
 from the public sources each one lists, and are released under the same license as Ark.
 
+The plans, text and diagrams in `catalog/construction/` are original work for Ark,
+drafted with AI assistance and released under Ark’s 0BSD license. The source links
+in each article credit technical and safety references. No third-party illustrations,
+plans or source documents are bundled with this collection.
+
 Downloaded archives, books, maps, AI models and voice and dictation models have their own terms, listed
 under **About** in Ark.

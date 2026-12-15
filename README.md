@@ -206,6 +206,14 @@ through Ark's own index.
 The ZIM writer (`internal/zim/writer.go`) is small: version 6.1, every
 entry in the C namespace, a front-article listing, zstd clusters and an MD5 checksum.
 
+**Construction guides and FAQs** (`catalog/construction/`) uses the same builder.
+Run `ark articles construction catalog/construction ark_en_construction.zim`.
+The app build names each collection explicitly. The original two-argument form still
+builds Without Power. A fenced `text` block preserves a drawing, and a pipe table
+with outer pipes and a row of `---` cells makes a cut list. Both use plain text.
+FAQ titles are searchable through Ark’s name index. The six original designs have
+been checked on paper only and need field testing.
+
 **Classic poetry, novels and word books** (`catalog/shelves.json`, `internal/shelf`): hand-picked lists of
 Project Gutenberg ebook numbers. A catalog source with `"shelf"` is built on the Mac when it is
 added: each book's HTML edition is fetched from a Gutenberg mirror, its pictures are stripped and

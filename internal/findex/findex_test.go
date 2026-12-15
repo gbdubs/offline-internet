@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/gbdubs/offline-internet/internal/articles"
 )
 
 func tokens(s string) string {
@@ -326,6 +328,44 @@ func writeZim(t *testing.T, path string) {
 	le.PutUint64(b[72:], uint64(checksum))
 	if err := os.WriteFile(path, b, 0o644); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestConstructionSymptomsFindFAQs(t *testing.T) {
+	dir := t.TempDir()
+	c := articles.Construction
+	archive := filepath.Join(dir, c.Name+".zim")
+	arts, err := articles.Load("../../catalog/construction")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := articles.Build(arts, c, archive, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	m := NewManager(filepath.Join(dir, "index"), Hooks{
+		Archives: func() []ArchiveInfo {
+			return []ArchiveInfo{{Path: archive, Book: c.Name, ItemID: "howto-construction", Item: c.Title, Category: "practical"}}
+		},
+		Deep: func() bool { return false },
+	})
+	m.Start()
+	defer m.Close()
+	deadline := time.Now().Add(10 * time.Second)
+	for m.Status().Ready < 1 {
+		if time.Now().After(deadline) {
+			t.Fatalf("not indexed: %+v", m.Status())
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	for q, slug := range map[string]string{
+		"crooked frame":   "crooked-frame",
+		"board splitting": "board-splitting",
+		"wood outdoors":   "outdoors",
+	} {
+		r := m.Search(context.Background(), ParseQuery(q), Options{Limit: 5})
+		if len(r.Results) == 0 || r.Results[0].Link != "/kiwix/content/"+c.Name+"/"+slug {
+			t.Errorf("%q: %+v", q, r.Results)
+		}
 	}
 }
 
