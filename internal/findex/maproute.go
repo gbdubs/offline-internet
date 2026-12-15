@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/gbdubs/offline-internet/internal/places"
 	"github.com/gbdubs/offline-internet/internal/zim"
 )
 
@@ -1429,7 +1430,8 @@ func (m *Manager) Route(ctx context.Context, book, mode string, stops [][2]float
 // categoryWords are searches for a kind of thing rather than a name.
 var categoryWords = func() map[string][]string {
 	m := map[string][]string{}
-	for label, words := range map[string]string{"Campsite": "campsite campground camping camp", "Shelter": "shelter hut", "Water": "water drinking spring",
+	for label, words := range map[string]string{"Campsite": "campsite campground camping camp", "Shelter": "shelter hut",
+		"Water point": "water", mappedDrinkingWater: "water", places.DrinkingWater: "water", places.BottleFiller: "water",
 		"Viewpoint": "viewpoint overlook vista", "Trailhead": "trailhead", "Peak": "peak summit mountain",
 		"Toilet": "toilet restroom bathroom washroom lavatory wc loo outhouse privy", "Parking": "parking",
 		"Hospital": "hospital emergency er medical", "Emergency room": "hospital emergency er room medical",
@@ -1440,7 +1442,7 @@ var categoryWords = func() map[string][]string {
 		"Spring": "spring water", "Campground": "campsite campground camping camp", "Camping area": "campsite camping camp", "Dispersed camping": "camping camp dispersed",
 		"Hut": "hut shelter cabin", "Cabin": "cabin", "Fire lookout": "lookout", "Climbing area": "climbing crag bouldering", "Mountain bike trail": "biking mtb bike mountain",
 		"Mountain bike area": "biking mtb bike mountain", "Off-road route": "offroad ohv atv jeep", "Off-road area": "offroad ohv atv jeep", "Pass": "pass",
-		"Canyon": "canyon", "Valley": "valley", "Lake": "lake", "Reservoir": "reservoir", "Trail": "trail hike hiking", "Arch": "arch", "Glacier": "glacier",
+		"Canyon": "canyon", "Valley": "valley", "Lake": "lake water", "Reservoir": "reservoir water", "Stream": "stream water", "Rapids": "rapids water", "Trail": "trail hike hiking", "Arch": "arch", "Glacier": "glacier",
 		// Stores and services.
 		"Gas station": "gas fuel petrol diesel station", "Grocery": "grocery groceries supermarket market food store",
 		"Convenience store": "convenience store shop", "Coffee": "coffee cafe espresso shop", "Hardware": "hardware lumber tools store shop",
@@ -1471,13 +1473,8 @@ var fillerWords = map[string]bool{"public": true, "nearest": true, "closest": tr
 
 // poiType classifies a labeled map object, named or not.
 func poiType(layer, class, sub, name string) uint8 {
-	if f := featureOf(layer, class, sub, "x"); f > 0 && (name == "" || !strings.Contains(strings.ToLower(name), "trailhead")) {
+	if f := featureOf(layer, class, sub, cmp.Or(name, "x")); f > 0 {
 		return f
-	}
-	if name != "" {
-		if f := featureOf(layer, class, sub, name); f > 0 {
-			return f
-		}
 	}
 	if layer == "poi" {
 		switch sub {
@@ -1558,16 +1555,16 @@ func tilePOIs(tile []byte, tx, ty int) []tilePOI {
 				}
 			})
 			class, sub, name := "", "", ""
-			for len(tags) > 0 {
-				k, n := uvarint(tags)
+			for fields := tags; len(fields) > 0; {
+				k, n := uvarint(fields)
 				if n == 0 {
 					break
 				}
-				v, m := uvarint(tags[n:])
+				v, m := uvarint(fields[n:])
 				if m == 0 {
 					break
 				}
-				tags = tags[n+m:]
+				fields = fields[n+m:]
 				if int(k) >= len(keys) || int(v) >= len(vals) {
 					continue
 				}
@@ -1579,6 +1576,9 @@ func tilePOIs(tile []byte, tx, ty int) []tilePOI {
 				case "name":
 					name = vals[v]
 				}
+			}
+			if sub == "drinking_water" && !tileWaterAllowed(tags, keys, func(i int) string { return vals[i] }, len(vals)) {
+				continue
 			}
 			kind := poiType(lname, class, sub, name)
 			if len(geom) == 0 {
@@ -1632,38 +1632,24 @@ func (ms *mapSearch) nearby(m *Manager, streets []*mapShard) []mapCand {
 	if k == 0 {
 		return nil
 	}
+	if ms.hasDrinkingWater {
+		delete(wanted, featureByLabel(mappedDrinkingWater))
+	}
 	base := 190.0
 	if k == len(words) { // nothing but kinds of thing: these are the answer, not names containing those words
 		base = 235
 	}
 	c := streets[0]
-	var center [2]float64
-	switch {
-	case k < len(words):
-		pt := ms.placeTerms(c, words[k:], false)
-		if pt == nil {
-			return nil
-		}
-		a := ms.anchors(c, pt)
-		if len(a) == 0 {
-			return nil
-		}
-		center = [2]float64{}
-		center[0], center[1] = streetLatLon(c.pl.x[a[0].place], c.pl.y[a[0].place])
-	case ms.opt.Near != nil && ms.opt.Zoom >= 8:
-		center = *ms.opt.Near
-	default:
+	center, ok := ms.nearbyCenter(c, words[k:], 8)
+	if !ok {
 		return nil
 	}
 	z := c.sh.owner.zim
-	if z == nil {
-		return nil
-	}
 	here := routeUnits(center[0], center[1])
 	tx, ty := int(here.x)/routeExtent, int(here.y)/routeExtent
 	var found []mapCand
 	book := c.sh.owner.info.Book
-	for ring := 0; ring <= 9 && ms.ctx.Err() == nil; ring++ {
+	for ring := 0; z != nil && ring <= 9 && ms.ctx.Err() == nil; ring++ {
 		for dx := -ring; dx <= ring; dx++ {
 			for dy := -ring; dy <= ring; dy++ {
 				if max(abs(dx), abs(dy)) != ring {
@@ -1704,15 +1690,33 @@ func (ms *mapSearch) nearby(m *Manager, streets []*mapShard) []mapCand {
 		}
 	}
 	// Places sets add what the map doesn't name: springs, huts, climbing areas.
-	for _, h := range m.placesNear(center[0], center[1], 40, wanted) {
+	for _, h := range placesNear(m.placesSets(), center[0], center[1], 40, wanted) {
 		ft := featureTypes[min(int(h.kind), len(featureTypes)-1)]
 		bonus := kindBonus(ft, words[:k])
 		x, y := unitsOf(h.lat, h.lon)
 		near, town := c.pl.nearest(x, y)
 		found = append(found, mapCand{MapPin: MapPin{Title: h.name, Kind: "feature", Type: ft.label, Lat: h.lat, Lon: h.lon, Zoom: ft.zoom, Near: c.pl.label(near, town, h.name),
-			Link: mapLink(book, h.lat, h.lon, 14), Source: h.source}, score: base - 2 - 3*h.km + bonus, town: -1, core: nearbyCore(h.name, [2]float64{h.lat, h.lon})})
+			Link: mapLink(book, h.lat, h.lon, 14), Source: h.source, Water: h.water}, score: base - 2 - 3*h.km + bonus, town: -1, core: nearbyCore(h.name, [2]float64{h.lat, h.lon})})
 	}
 	return found
+}
+
+func (ms *mapSearch) nearbyCenter(c *mapShard, location []string, minZoom float64) ([2]float64, bool) {
+	if len(location) == 0 {
+		if p := ms.opt.Near; p != nil && ms.opt.Zoom >= minZoom && math.Abs(p[0]) <= 85 && math.Abs(p[1]) <= 180 {
+			return *p, true
+		}
+	} else if c != nil {
+		if pt := ms.placeTerms(c, location, false); pt != nil {
+			for _, a := range ms.anchors(c, pt) {
+				lat, lon := streetLatLon(c.pl.x[a.place], c.pl.y[a.place])
+				if ms.q.state == nil || ms.q.state.has(lat, lon) {
+					return [2]float64{lat, lon}, true
+				}
+			}
+		}
+	}
+	return [2]float64{}, false
 }
 
 // kindBonus favors places whose own kind is what was asked for — urgent care

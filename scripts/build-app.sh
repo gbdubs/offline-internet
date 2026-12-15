@@ -57,9 +57,11 @@ echo "› Source and Workshop tools"
 scripts/fetch-workshop.sh "$APP/Contents/Resources" "$APP/Contents/Resources/ark-server"
 echo "› Places sets (peaks, springs, trailheads and more)"
 scripts/fetch-places.sh "$APP/Contents/Resources" "$APP/Contents/Resources/ark-server"
-echo "› Without-power articles"
+echo "› Without-power and construction articles"
 mkdir -p "$APP/Contents/Resources/articles"
-"$APP/Contents/Resources/ark-server" articles catalog/without-power "$APP/Contents/Resources/articles/ark_en_without-power.zim"
+for collection in without-power construction; do
+  "$APP/Contents/Resources/ark-server" articles "$collection" "catalog/$collection" "$APP/Contents/Resources/articles/ark_en_$collection.zim"
+done
 
 echo "› Dahlia disk explorer (optional)"
 source scripts/runtime.lock

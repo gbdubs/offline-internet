@@ -44,6 +44,10 @@ function circleOf(center, meters) {
 }
 
 // mapTools adds the tools to a map screen. host is the element holding the map.
+function waterAccessText(details) {
+  return ({ public: "Mapped public access", permissive: "Permissive access (owner can withdraw it)" })[details?.access] || "Public access unknown";
+}
+
 function mapTools({ view, book, host, local }) {
   // The maps people make: the list, folders and views, and what is drawn on
   // each map shown, kept until the map changes.
@@ -75,6 +79,15 @@ function mapTools({ view, book, host, local }) {
     for (const l of m.getStyle().layers) if (l.type === "symbol" && Array.isArray(l.layout?.["text-font"])) return l.layout["text-font"];
     return ["Noto Sans Regular"];
   }
+  const drinkingWaterTypes = ["Drinking water", "Bottle filler", "Mapped drinking water"];
+  const waterInk = () => isDark() ? "#65cbd8" : "#086c7f";
+  let waterAvailable = false;
+  const allowedWaterAccess = key => ["in", ["coalesce", ["get", key], ""], ["literal", ["", "yes", "public", "designated", "permissive"]]];
+  const baseWaterFilter = () => waterAvailable ? ["==", 0, 1] : ["all",
+    ["==", ["get", "subclass"], "drinking_water"],
+    ["in", ["coalesce", ["get", "drinking_water"], ""], ["literal", ["", "yes"]]],
+    ...["access", "foot", "drinking_water:access"].map(allowedWaterAccess),
+    ...["access", "foot", "drinking_water"].map(key => ["!", ["has", key + ":conditional"]])];
   function addLayers() {
     const m = map();
     if (!m || m.getSource("ark-user")) return;
@@ -98,8 +111,8 @@ function mapTools({ view, book, host, local }) {
         layout: { visibility: vis, "text-field": ["case", ["has", "ele_ft"], ["concat", ["get", "name"], "\n", ["to-string", ["get", "ele_ft"]], " ft"], ["get", "name"]],
           "text-font": font, "text-size": 11, "text-offset": [0, 0.9], "text-anchor": "top" },
         paint: { "text-color": dark ? "#e0c9a6" : "#5a3d22", "text-halo-color": halo, "text-halo-width": 1.4 } }));
-      const outdoor = ["camp_site", "caravan_site", "shelter", "wilderness_hut", "alpine_hut", "drinking_water", "spring", "water_point", "toilets", "viewpoint", "waterfall", "hot_spring"];
-      const color = ["match", ["get", "subclass"], ["drinking_water", "spring", "water_point", "waterfall", "hot_spring"], "#1f6fd1", ["camp_site", "caravan_site"], "#1b8a4b",
+      const outdoor = ["camp_site", "caravan_site", "shelter", "wilderness_hut", "alpine_hut", "spring", "water_point", "toilets", "viewpoint", "waterfall", "hot_spring"];
+      const color = ["match", ["get", "subclass"], ["spring", "water_point", "waterfall", "hot_spring"], "#1f6fd1", ["camp_site", "caravan_site"], "#1b8a4b",
         ["shelter", "wilderness_hut", "alpine_hut"], "#8a5a2b", "viewpoint", "#9b3fc4", "#5b6472"];
       m.addLayer(own({ id: "ark-outdoor", type: "circle", source: "openmaptiles", "source-layer": "poi", minzoom: 12,
         filter: ["match", ["get", "subclass"], outdoor, true, false], layout: { visibility: vis },
@@ -107,7 +120,7 @@ function mapTools({ view, book, host, local }) {
       m.addLayer(own({ id: "ark-outdoor-names", type: "symbol", source: "openmaptiles", "source-layer": "poi", minzoom: 14,
         filter: ["match", ["get", "subclass"], outdoor, true, false],
         layout: { visibility: vis, "text-font": font, "text-size": 10.5, "text-offset": [0, 0.8], "text-anchor": "top", "text-optional": true,
-          "text-field": ["coalesce", ["get", "name"], ["match", ["get", "subclass"], ["drinking_water", "water_point"], "Water", "spring", "Spring", "toilets", "Toilet", "shelter", "Shelter", ["camp_site"], "Campsite", ""]] },
+          "text-field": ["coalesce", ["get", "name"], ["match", ["get", "subclass"], "water_point", "Water point", "spring", "Spring", "toilets", "Toilet", "shelter", "Shelter", ["camp_site"], "Campsite", ""]] },
         paint: { "text-color": color, "text-halo-color": halo, "text-halo-width": 1.4 } }));
     }
     for (const id of ["ark-user", "ark-closed", "ark-draft", "ark-gps", "ark-places", "ark-articles", "ark-lands", "ark-edit"]) m.addSource(id, own({ type: "geojson", data: { type: "FeatureCollection", features: [] } }));
@@ -130,9 +143,11 @@ function mapTools({ view, book, host, local }) {
       "store", TONE.store(), "food", TONE.food(), "health", TONE.health(), "toilet", "#c2277a", "#5b6472"];
     // Stores and restrooms show whether or not the outdoors are.
     const service = ["in", ["get", "group"], ["literal", SERVICE_GROUPS]];
-    m.addLayer(own({ id: "ark-places-dot", type: "circle", source: "ark-places", filter: ["!", service],
+    const drinking = ["==", ["get", "group"], "drinking-water"];
+    const outdoors = ["!", ["any", service, drinking]];
+    m.addLayer(own({ id: "ark-places-dot", type: "circle", source: "ark-places", filter: outdoors,
       paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 2.5, 14, 5], "circle-color": placeColor, "circle-stroke-color": halo, "circle-stroke-width": 1.2 } }));
-    m.addLayer(own({ id: "ark-places-name", type: "symbol", source: "ark-places", minzoom: 9, filter: ["!", service], layout: {
+    m.addLayer(own({ id: "ark-places-name", type: "symbol", source: "ark-places", minzoom: 9, filter: outdoors, layout: {
       "text-field": ["get", "name"], "text-font": font, "text-size": 10.5, "text-offset": [0, 0.75], "text-anchor": "top", "text-optional": true, "symbol-sort-key": ["-", 0, ["get", "rank"]] },
       paint: { "text-color": placeColor, "text-halo-color": halo, "text-halo-width": 1.5 } }));
     m.addLayer(own({ id: "ark-services-dot", type: "circle", source: "ark-places", filter: service,
@@ -140,6 +155,16 @@ function mapTools({ view, book, host, local }) {
     m.addLayer(own({ id: "ark-services-name", type: "symbol", source: "ark-places", minzoom: 14.5, filter: service,
       layout: { "text-field": ["get", "name"], "text-font": font, "text-size": 10, "text-offset": [0, 0.7], "text-anchor": "top", "text-optional": true, "symbol-sort-key": ["-", 0, ["get", "rank"]] },
       paint: { "text-color": placeColor, "text-halo-color": halo, "text-halo-width": 1.4 } }));
+    const waterDot = { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 4, 16, 6], "circle-color": waterInk(),
+      "circle-stroke-color": halo, "circle-stroke-width": 1.5 };
+    m.addLayer(own({ id: "ark-water-dot", type: "circle", source: "ark-places", filter: drinking, minzoom: 11, paint: waterDot }));
+    m.addLayer(own({ id: "ark-water-name", type: "symbol", source: "ark-places", filter: drinking, minzoom: 13, layout: {
+      "text-field": ["get", "name"], "text-font": font, "text-size": 11, "text-offset": [0, 0.9], "text-anchor": "top", "text-optional": true },
+      paint: { "text-color": waterInk(), "text-halo-color": halo, "text-halo-width": 1.5 } }));
+    if (m.getSource("openmaptiles")) {
+      m.addLayer(own({ id: "ark-water-base", type: "circle", source: "openmaptiles", "source-layer": "poi", minzoom: 12,
+        filter: baseWaterFilter(), paint: { ...waterDot, "circle-opacity": 0.68 } }));
+    }
     // Places that have an article: towns, landmarks, mountains, from installed encyclopedias.
     const artColor = TONE.article();
     m.addLayer(own({ id: "ark-articles-dot", type: "circle", source: "ark-articles",
@@ -224,7 +249,7 @@ function mapTools({ view, book, host, local }) {
     store: "Gas station Hardware Electronics Phone store Outdoor store Auto parts Car repair Farm supply Bank Post office Lodging Library Propane Pet store Veterinarian EV charging Clothing Bus station Laundry",
     toilet: "Toilet" };
   const SERVICE_GROUPS = ["store", "food", "health", "toilet"];
-  const groupOf = t => Object.keys(PLACE_GROUPS).find(g => ` ${PLACE_GROUPS[g]} `.includes(` ${t} `)) || "other";
+  const groupOf = t => drinkingWaterTypes.includes(t) ? "drinking-water" : Object.keys(PLACE_GROUPS).find(g => ` ${PLACE_GROUPS[g]} `.includes(` ${t} `)) || "other";
   async function loadPlaces() {
     const m = map(); if (!m) return;
     const id = ++placesRun;
@@ -232,7 +257,9 @@ function mapTools({ view, book, host, local }) {
     const b = m.getBounds();
     const r = await fetch(`/api/places/view?${new URLSearchParams({ bbox: [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(x => x.toFixed(5)).join(","), zoom: m.getZoom().toFixed(1) })}`).then(x => x.json()).catch(() => null);
     if (id !== placesRun || !r?.places) return;
-    setData("ark-places", r.places.map(p => ({ type: "Feature", properties: { name: p.name, type: p.type, source: p.source, lat: p.lat, lon: p.lon, group: groupOf(p.type), rank: p.rank || 0 }, geometry: ptOf([p.lat, p.lon]) })));
+    waterAvailable = !!r.drinkingWater;
+    if (m.getLayer("ark-water-base")) m.setFilter("ark-water-base", own(baseWaterFilter()));
+    setData("ark-places", r.places.map(p => ({ type: "Feature", properties: { name: p.name, type: p.type, source: p.source, lat: p.lat, lon: p.lon, group: groupOf(p.type), rank: p.rank || 0, ...(p.water ? { water: JSON.stringify(p.water) } : {}) }, geometry: ptOf([p.lat, p.lon]) })));
   }
   // Articles about places in view. The button shows only when an installed
   // encyclopedia has places with coordinates.
@@ -306,10 +333,30 @@ function mapTools({ view, book, host, local }) {
     if (!layers.contoursShown()) return showPlace(null);
     showPlace({ name: "This spot", type: "", source: "", lat: +at.lat.toFixed(5), lon: +at.lng.toFixed(5) });
   }
+  function waterInfo(p) {
+    if (!drinkingWaterTypes.includes(p.type) && !["Spring", "Hot spring", "Water point"].includes(p.type)) return [];
+    const d = p.water;
+    const notes = [];
+    if (d) {
+      notes.push(`© OpenStreetMap contributors · Snapshot ${d.date || "date unknown"}`);
+      notes.push(waterAccessText(d));
+      if (d.bottle === "yes") notes.push("Bottle filling mapped");
+      if (d.bottle === "no") notes.push("Mapped without bottle filling");
+      if (d.seasonal && d.seasonal !== "no") notes.push(d.seasonal === "yes" ? "Seasonal" : `Seasonal · ${d.seasonal}`);
+      if (d.fee) notes.push(({ yes: "Fee listed", no: "No fee listed" })[d.fee] || `Fee · ${d.fee}`);
+      if (d.hours) notes.push(`Mapped hours · ${d.hours}`);
+      if (d.wheelchair) notes.push(`Wheelchair access · ${d.wheelchair}`);
+    } else if (p.type === "Mapped drinking water") {
+      notes.push("Base map · Public access and snapshot date unknown");
+    }
+    notes.push("Check local advisories and signs before drinking. Contamination and outages can affect mapped sources.");
+    return notes;
+  }
   function renderCard(p) {
     const a = p.article;
     placeCard.innerHTML = `${a?.image ? `<img class="map-place-img" src="${esc(a.image)}" alt="">` : ""}<div class="grow"><b>${esc(p.name)}</b><div class="small muted">${esc([p.type, p.source, fmtCoords(p), p.elev ? `elevation ${p.elev}` : ""].filter(Boolean).join(" · "))}</div>
       ${p.land ? `<p class="small map-place-land">${esc(p.land)}</p>` : ""}
+      ${waterInfo(p).map(s => `<div class="small map-place-land">${esc(s)}</div>`).join("")}
       ${a?.snippet ? `<p class="map-place-lead">${esc(a.snippet)}</p>` : p.looking ? `<p class="small muted map-place-lead">Looking for an article…</p>` : ""}</div>
       <div class="map-gps-acts">${a ? `<a class="btn small" href="${esc(resultHref({ link: a.link, title: a.title }))}">${ic("book", "sm")}${a.chain ? `About ${esc(shortTitle(a.title))}` : "Read article"}</a>` : ""}${local ? `<button class="btn small" data-p="route">${ic("route", "sm")}Route here</button><button class="btn small" data-p="save">${ic("pin", "sm")}Save</button>` : ""}<button class="btn small" data-p="copy">${ic("file", "sm")}Copy</button><button class="map-x" data-p="close" aria-label="Close">${ic("x", "sm")}</button></div>`;
   }
@@ -336,7 +383,7 @@ function mapTools({ view, book, host, local }) {
   // near where they are, and not "Coffee" or "Restroom".
   function aboutPlace(p) {
     const g = groupOf(p.type);
-    if (g === "toilet" || p.name === p.type) return null;
+    if (["toilet", "drinking-water"].includes(g) || p.name === p.type) return null;
     return { chain: ["store", "food", "health"].includes(g) && !["Library", "Hospital", "Farmers market"].includes(p.type) };
   }
   // A label drawn by the map itself: a town, a peak, a park, a shop.
@@ -355,7 +402,7 @@ function mapTools({ view, book, host, local }) {
     if (a === "close") showPlace(null);
     if (a === "copy" && await copyText(fmtCoords(p))) flashCopied(e.target.closest("button"));
     if (a === "route") { showPlace(null); routeTo({ lat: p.lat, lon: p.lon, title: p.name }); }
-    if (a === "save") { showPlace(null); saveFeature({ kind: "point", title: p.name, note: [p.type, p.source].filter(Boolean).join(" · "), points: [[p.lat, p.lon]] }); }
+    if (a === "save") { showPlace(null); saveFeature({ kind: "point", title: p.name, note: [[p.type, p.source].filter(Boolean).join(" · "), ...waterInfo(p)].filter(Boolean).join("\n"), points: [[p.lat, p.lon]] }); }
   });
   function setData(id, features) { try { map()?.getSource(id)?.setData(own({ type: "FeatureCollection", features })); } catch {} }
   // Point icons, drawn white from web/icons.svg for the map's own engine.
@@ -789,11 +836,17 @@ function mapTools({ view, book, host, local }) {
     const box = [[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]];
     // Each dot carries what its card needs, so a click never depends on a list
     // that a reload has just replaced.
-    const ph = m?.queryRenderedFeatures(box, { layers: ["ark-articles-dot", "ark-places-dot", "ark-services-dot"].filter(id => m.getLayer(id)) })[0];
+    const ph = m?.queryRenderedFeatures(box, { layers: ["ark-articles-dot", "ark-places-dot", "ark-services-dot", "ark-water-dot", "ark-water-base", "ark-outdoor"].filter(id => m.getLayer(id)) })
+      .find(f => f.layer.id !== "ark-outdoor" || ["spring", "water_point", "hot_spring"].includes(f.properties.subclass));
     if (ph) {
       const x = ph.properties;
       if (ph.layer.id === "ark-articles-dot") return showPlace({ name: x.title, type: "Article", source: x.source, lat: x.lat, lon: x.lon, article: { link: x.link, title: x.title, source: x.source } });
-      const p = { name: x.name, type: x.type, source: x.source, lat: x.lat, lon: x.lon };
+      if (ph.layer.id === "ark-water-base" || ph.layer.id === "ark-outdoor") {
+        const [lon, lat] = ph.geometry.coordinates;
+        const type = ph.layer.id === "ark-water-base" ? "Mapped drinking water" : words(x.subclass);
+        return showPlace({ name: x.name || type, type, source: "Map", lat, lon });
+      }
+      const p = { name: x.name, type: x.type, source: x.source, lat: x.lat, lon: x.lon, water: x.water && JSON.parse(x.water) };
       return showPlace({ ...p, about: aboutPlace(p) });
     }
     const thing = m ? mapThing(m, box, e.lngLat) : null;
@@ -965,6 +1018,9 @@ function mapTools({ view, book, host, local }) {
     { id: "services", title: "Stores and services", color: TONE.store, layers: ["ark-services-dot", "ark-services-name"], paint: { "ark-services-dot": ["circle-color"], "ark-services-name": ["text-color"] },
       kinds: [["food", "Groceries and food", TONE.food], ["health", "Health care", TONE.health], ["store", "Stores and services", TONE.store], ["toilet", "Restrooms", "#c2277a"]],
       hi: { "ark-services-dot": { "circle-radius": zr(12, 4, 16, 7), "circle-stroke-width": 1.8 } } },
+    { id: "drinking-water", title: "Drinking water", color: waterInk, layers: ["ark-water-dot", "ark-water-name", "ark-water-base"],
+      paint: { "ark-water-dot": ["circle-color"], "ark-water-name": ["text-color"], "ark-water-base": ["circle-color"] },
+      hi: { "ark-water-dot": { "circle-radius": zr(11, 6, 16, 9) }, "ark-water-base": { "circle-radius": zr(12, 6, 16, 9) } } },
     { id: "articles", title: "Wikipedia articles", color: TONE.article, layers: ["ark-articles-dot", "ark-articles-name"], paint: { "ark-articles-dot": ["circle-color"], "ark-articles-name": ["text-color"] }, hi: { "ark-articles-dot": { "circle-radius": zr(4, 5, 14, 8) } } },
     { id: "lands", title: "Public lands", color: "#2f8f46", fade: true, layers: ["ark-lands-fill", "ark-lands-line", "ark-lands-name"], paint: { "ark-lands-fill": ["fill-color"], "ark-lands-line": ["line-color"], "ark-lands-name": ["text-color"] },
       kinds: [["forest", "National forests and grasslands", "#2f8f46"], ["park", "National parks and monuments", "#1b6e5a"], ["blm", "BLM land", "#c79a1b"], ["refuge", "Wildlife refuges", "#2a7fb8"], ["wild", "Wilderness", "#7a3fb0"],
@@ -989,7 +1045,8 @@ function mapTools({ view, book, host, local }) {
   window.addEventListener("hashchange", flush);
   window.addEventListener("pagehide", () => editing?.flush());
   activeMapTools = {
-    host, routeTo, modalClick, hasFix: () => !!gps?.fix, edit: openEditor,
+    host, routeTo, modalClick, hasFix: () => !!gps?.fix, location: () => gps?.fix, edit: openEditor,
+    showWater: p => showPlace({ ...p, name: p.title }),
     key: e => {
       if (navigation) { if (e.key === "Escape") navigation.end(); return e.key === "Escape" || e.key === "/"; }
       if (editing?.key(e)) return true;

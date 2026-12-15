@@ -7,12 +7,12 @@ import (
 
 func TestWriteReadAndDedupe(t *testing.T) {
 	pts := dedupe([]Point{
-		{"Mount Elbert", 39.1178, -106.4454, "Peak"},
-		{"Mount  Elbert", 39.1179, -106.4455, "Peak"}, // the same place twice
-		{"Mount Elbert", 47.0, -120.0, "Peak"},        // same name, elsewhere
-		{"Hidden\tSpring", 40.1, -105.2, "Spring"},
-		{"", 40.1, -105.2, "Spring"},
-		{"Nowhere", 0, 0, "Peak"},
+		{Name: "Mount Elbert", Lat: 39.1178, Lon: -106.4454, Type: "Peak"},
+		{Name: "Mount  Elbert", Lat: 39.1179, Lon: -106.4455, Type: "Peak"}, // the same place twice
+		{Name: "Mount Elbert", Lat: 47.0, Lon: -120.0, Type: "Peak"},        // same name, elsewhere
+		{Name: "Hidden\tSpring", Lat: 40.1, Lon: -105.2, Type: "Spring"},
+		{Name: "", Lat: 40.1, Lon: -105.2, Type: "Spring"},
+		{Name: "Nowhere", Lat: 0, Lon: 0, Type: "Peak"},
 	}, 0.005)
 	if len(pts) != 3 {
 		t.Fatalf("dedupe kept %d: %+v", len(pts), pts)

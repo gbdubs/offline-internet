@@ -201,7 +201,7 @@ func TestTrailsFeaturesAndNearby(t *testing.T) {
 	r = find("water", MapOptions{Near: &[2]float64{la, lo}, Zoom: 14})
 	n := 0
 	for _, p := range r.Pins {
-		if p.Type == "Water" {
+		if p.Type == mappedDrinkingWater {
 			n++
 		}
 	}

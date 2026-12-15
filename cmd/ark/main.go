@@ -2,7 +2,9 @@
 //
 //	ark [--root DIR] [--port N] [--no-browser]   run the app (default)
 //	ark snapshot [--out FILE]                    refresh the bundled Kiwix listing
+//	ark weather-radio [--out FILE]               refresh the bundled NOAA Weather Radio directory
 //	ark install --root DIR ID...                 download items without the UI
+//	ark articles [COLLECTION] SOURCE_DIR OUTPUT.zim  build a bundled collection
 //	ark presets                                  print preset sizes
 package main
 
@@ -30,6 +32,7 @@ import (
 	"github.com/gbdubs/offline-internet/internal/server"
 	"github.com/gbdubs/offline-internet/internal/speech"
 	"github.com/gbdubs/offline-internet/internal/update"
+	"github.com/gbdubs/offline-internet/internal/weatherradio"
 	"github.com/gbdubs/offline-internet/internal/workshop"
 )
 
@@ -38,6 +41,18 @@ func main() {
 		switch os.Args[1] {
 		case "snapshot":
 			snapshot(os.Args[2:])
+			return
+		case "weather-radio":
+			f := flag.NewFlagSet("weather-radio", flag.ExitOnError)
+			out := f.String("out", "internal/weatherradio/directory.json", "path to the bundled directory")
+			f.Parse(os.Args[2:])
+			if f.NArg() != 0 {
+				log.Fatal("usage: ark weather-radio [--out FILE]")
+			}
+			if err := weatherradio.Refresh(context.Background(), *out); err != nil {
+				log.Fatal(err)
+			}
+			log.Printf("weather radio directory refreshed: %s", *out)
 			return
 		case "passages": // for whoever publishes Ark's passage indexes
 			passages(os.Args[2:])
@@ -110,18 +125,32 @@ func main() {
 				log.Fatal(err)
 			}
 			return
-		case "articles": // used when building the app: compile the without-power articles
-			if len(os.Args) != 4 {
-				log.Fatal("usage: ark articles SOURCE_DIR OUTPUT.zim")
+		case "articles":
+			args := os.Args[2:]
+			name := "without-power" // original two-argument invocation
+			if len(args) == 3 {
+				name, args = args[0], args[1:]
 			}
-			arts, err := articles.Load(os.Args[2])
+			if len(args) != 2 {
+				log.Fatal("usage: ark articles [without-power|construction] SOURCE_DIR OUTPUT.zim")
+			}
+			var collection articles.Collection
+			switch name {
+			case "construction":
+				collection = articles.Construction
+			case "without-power":
+				collection = articles.WithoutPower
+			default:
+				log.Fatal("unknown article collection ", name)
+			}
+			arts, err := articles.Load(args[0])
 			if err == nil {
-				err = articles.Build(arts, articles.WithoutPower, os.Args[3], time.Now())
+				err = articles.Build(arts, collection, args[1], time.Now())
 			}
 			if err != nil {
 				log.Fatal(err)
 			}
-			log.Printf("articles: %d articles in %s", len(arts), os.Args[3])
+			log.Printf("articles: %d articles in %s", len(arts), args[1])
 			return
 		case "speech-samples": // refresh web/samples from a library that has every speech model
 			if len(os.Args) != 4 {

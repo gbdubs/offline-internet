@@ -158,3 +158,27 @@ func TestChatAttachment(t *testing.T) {
 		t.Errorf("binary: %d %v", code, out)
 	}
 }
+
+func TestDrinkingWaterEndpointsWithoutSet(t *testing.T) {
+	h := newTestServer(t)
+	get := func(path string) map[string]json.RawMessage {
+		t.Helper()
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		req.RemoteAddr, req.Host = "127.0.0.1:12345", "127.0.0.1"
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		var body map[string]json.RawMessage
+		if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &body) != nil {
+			t.Fatalf("%s: %d %s", path, w.Code, w.Body)
+		}
+		return body
+	}
+	search := get("/api/find/map?q=refill+water+near+me&lat=40&lon=-105&zoom=14")
+	if string(search["drinkingWater"]) != `"install"` || string(search["pins"]) != "[]" {
+		t.Fatalf("missing collection: %s", search)
+	}
+	view := get("/api/places/view?bbox=39,-106,41,-104&zoom=14")
+	if string(view["drinkingWater"]) != "false" {
+		t.Fatalf("missing layer collection: %s", view)
+	}
+}
