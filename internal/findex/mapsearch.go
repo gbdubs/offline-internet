@@ -1136,6 +1136,9 @@ func (ms *mapSearch) evalStreets(c *mapShard, r *mapReading, need float64) ([]ma
 		if err != nil {
 			return nil, err
 		}
+		if ms.hasDrinkingWater && feature == featureByLabel(mappedDrinkingWater) {
+			continue
+		}
 		fit, detail, core, exact := c.nameFit(name, r.street, d.hits)
 		isPlace := c.s.kind[d.id] == KindPlace
 		kindName, baseZoom, typeLabel := "street", 14, ""
@@ -1251,8 +1254,10 @@ func (ms *mapSearch) evalStreets(c *mapShard, r *mapReading, need float64) ([]ma
 			}
 			x.score -= float64(k) * 0.4 // prefer variety across names
 			if grid != nil {            // the index knows places to a block or so; the set knows exactly
-				if la, lo, ok := grid.exact(name, x.Lat, x.Lon); ok {
+				if i := grid.exact(name, feature, x.Lat, x.Lon); i >= 0 {
+					la, lo := float64(grid.lat[i]), float64(grid.lon[i])
 					x.Lat, x.Lon, x.Link = la, lo, mapLink(book, la, lo, x.Zoom)
+					x.Water = grid.water[i]
 				}
 			}
 			out = append(out, *x)
@@ -1658,22 +1663,24 @@ type MapOptions struct {
 
 // MapResponse is what a map search found.
 type MapResponse struct {
-	Pins        []MapPin      `json:"pins"`
-	Outside     []MapPin      `json:"outside,omitempty"` // real places this map doesn't cover
-	Total       int           `json:"total"`
-	Understood  MapUnderstood `json:"understood"`
-	Relaxed     string        `json:"relaxed,omitempty"` // how the search was loosened
-	Corrections []Correction  `json:"corrections,omitempty"`
-	Streets     bool          `json:"streets"`
-	Millis      int           `json:"millis"`
+	Pins          []MapPin      `json:"pins"`
+	Outside       []MapPin      `json:"outside,omitempty"` // real places this map doesn't cover
+	Total         int           `json:"total"`
+	Understood    MapUnderstood `json:"understood"`
+	Relaxed       string        `json:"relaxed,omitempty"` // how the search was loosened
+	Corrections   []Correction  `json:"corrections,omitempty"`
+	Streets       bool          `json:"streets"`
+	DrinkingWater string        `json:"drinkingWater,omitempty"`
+	Millis        int           `json:"millis"`
 }
 
 type mapSearch struct {
-	ctx      context.Context
-	q        *mapQuery
-	opt      MapOptions
-	book     string // the map being searched
-	articles []*openShard
+	ctx              context.Context
+	q                *mapQuery
+	opt              MapOptions
+	book             string // the map being searched
+	articles         []*openShard
+	hasDrinkingWater bool
 }
 
 var coordRE = regexp.MustCompile(`^(?:geo:)?\s*(-?[0-9]{1,2}(?:\.[0-9]+)?)\s*°?\s*([NSns]?)[,\s]+(-?[0-9]{1,3}(?:\.[0-9]+)?)\s*°?\s*([EWew]?)\s*$`)
@@ -1757,6 +1764,16 @@ func (m *Manager) SearchMap(ctx context.Context, raw string, opt MapOptions) *Ma
 	}
 	streets = usable
 	resp.Streets = len(streets) > 0
+	ms.book = opt.Book
+	if ms.book == "" && len(streets) > 0 {
+		ms.book = streets[0].sh.owner.info.Book
+	}
+	waterSet := m.drinkingWaterSet()
+	ms.hasDrinkingWater = waterSet != nil
+	if location, bottlesOnly, ok := drinkingWaterQuery(q); ok {
+		ms.searchDrinkingWater(resp, waterSet, streets, location, bottlesOnly, limit)
+		return resp
+	}
 	// Places sets have no towns of their own: they borrow the map's, for
 	// reading "near Moab" and for labels.
 	for _, c := range points {
@@ -2003,6 +2020,10 @@ next:
 			same := k.core == c.core
 			fc, fk := Fold(c.Title), Fold(k.Title)
 			switch {
+			case c.Water != nil && k.Water != nil:
+				if sameArea(c, k, 0.008) {
+					continue next
+				}
 			case c.Kind == "landmark" && k.Kind == "landmark":
 				if fc == fk || sameArea(c, k, 0.3) && same {
 					continue next

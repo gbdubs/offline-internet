@@ -42,13 +42,14 @@ type Stage struct {
 	Ready string          `json:"ready"`
 }
 
-// GuideResource points at library content: any one of Items satisfies it.
+// GuideResource points at a built-in screen or library content: any one of Items satisfies it.
 type GuideResource struct {
 	Title string   `json:"title"`
 	Why   string   `json:"why"`
-	Items []string `json:"items"`
-	Q     string   `json:"q,omitempty"`   // search within the item
-	Doc   string   `json:"doc,omitempty"` // a document's title
+	Items []string `json:"items,omitempty"`
+	Link  string   `json:"link,omitempty"` // a built-in Ark screen
+	Q     string   `json:"q,omitempty"`    // search within the item
+	Doc   string   `json:"doc,omitempty"`  // a document's title
 	// Book opens one archive of a multi-archive item, by its Kiwix name.
 	Book string `json:"book,omitempty"`
 }

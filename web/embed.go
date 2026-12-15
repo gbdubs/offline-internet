@@ -3,5 +3,5 @@ package web
 
 import "embed"
 
-//go:embed index.html markdown.js maptools.js maplayers.js mapfiles.js mapedit.js find.js resize.js links.js inspect.js speech.js units.js calculators.js calculatorview.js app.js style.css icon.svg icons.svg samples
+//go:embed index.html markdown.js maptools.js maplayers.js mapfiles.js mapedit.js find.js resize.js links.js inspect.js speech.js units.js calculators.js calculatorview.js weatherradio.js app.js style.css icon.svg icons.svg samples
 var Files embed.FS
