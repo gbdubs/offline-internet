@@ -52,6 +52,10 @@ func TestCloneSubset(t *testing.T) {
 	fakeItem(t, src, "wiki", catalog.KindZIM, false, map[string]string{"content/zim/wiki.zim": "wikipedia!"})
 	fakeItem(t, src, "maps", catalog.KindZIM, false, map[string]string{"content/zim/maps.zim": "maps!!"})
 
+	private := "user/profiles/p1/manuals.json"
+	if err := library.WriteFileAtomic(src.Path(private), []byte("personal notes")); err != nil {
+		t.Fatal(err)
+	}
 	dest := filepath.Join(t.TempDir(), "Ark")
 	os.MkdirAll(dest, 0o755)
 	plan, err := MakePlan(src, dest, []string{"wiki"})
@@ -70,6 +74,9 @@ func TestCloneSubset(t *testing.T) {
 	dst, err := library.Open(dest)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if _, err := os.Stat(dst.Path(private)); !os.IsNotExist(err) {
+		t.Fatal("personal manuals copied to another person")
 	}
 	if dst.Get("wiki") == nil || dst.Get("tool-kiwix") == nil || dst.Get("maps") != nil {
 		t.Fatalf("wrong items cloned: %+v", dst.List())

@@ -46,12 +46,15 @@ type activityState struct {
 }
 
 type step struct {
-	kind, title, link string
-	since             time.Time
+	kind, title, link, profile string
+	since                      time.Time
 }
 
 // track records a step until the returned function is called.
 func (s *Server) track(kind, title, link string) (done func()) {
+	return s.trackFor("", kind, title, link)
+}
+func (s *Server) trackFor(profile, kind, title, link string) func() {
 	a := &s.activityState
 	a.mu.Lock()
 	if a.steps == nil {
@@ -59,7 +62,7 @@ func (s *Server) track(kind, title, link string) (done func()) {
 	}
 	a.next++
 	id := fmt.Sprintf("%s-%d", kind, a.next)
-	a.steps[id] = step{kind, title, link, time.Now()}
+	a.steps[id] = step{kind, title, link, profile, time.Now()}
 	a.mu.Unlock()
 	return func() {
 		a.mu.Lock()
@@ -114,21 +117,24 @@ func ptr(f float64) *float64 {
 const assumedModelRate = 250e6
 
 func (s *Server) apiActivity(w http.ResponseWriter, r *http.Request) (any, error) {
-	items := s.activities(time.Now())
-	return map[string]any{"items": items, "count": len(items), "unreadChats": s.Chats.Unread()}, nil
+	items := s.activities(time.Now(), person(r))
+	return map[string]any{"items": items, "count": len(items), "unreadChats": person(r).chats.Unread()}, nil
 }
 
-func (s *Server) activities(now time.Time) []Activity {
+func (s *Server) activities(now time.Time, p *personal) []Activity {
 	out := []Activity{}
 
 	// Steps such as starting up, or the assistant writing an answer.
 	s.activityState.mu.Lock()
 	for id, st := range s.activityState.steps {
+		if st.profile != "" && st.profile != p.id {
+			continue
+		}
 		out = append(out, Activity{ID: id, Kind: st.kind, Title: st.title, State: "running", Elapsed: now.Sub(st.since).Seconds(), Link: st.link})
 	}
 	s.activityState.mu.Unlock()
 
-	if n := s.Chats.Waiting(); n > 0 {
+	if n := p.chats.Waiting(); n > 0 {
 		out = append(out, Activity{ID: "chat-queue", Kind: "assistant", Title: fmt.Sprintf("%d %s waiting to be answered", n, map[bool]string{true: "question", false: "questions"}[n == 1]), State: "queued", Link: "#/ask"})
 	}
 	out = append(out, s.downloadActivities()...)

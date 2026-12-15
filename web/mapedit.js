@@ -61,9 +61,9 @@ function mapEditor(ctx, data, { select = "" } = {}) {
   let drawing = null, drag = null, cursor = null, other = null, filter = "";
   const undoStack = [], redoStack = [];
   let lastKey = "", lastAt = 0, dirty = false, saving = null, saveTimer = 0, status = "Saved", closed = false;
-  const snapTo = { mine: true, roads: true, other: false, ...JSON.parse(localStorage.getItem("ark.mapSnapTo") || "{}") };
-  const last = (k, d) => localStorage.getItem(`ark.mapEdit.${k}`) || d;
-  const remember = (k, v) => localStorage.setItem(`ark.mapEdit.${k}`, v);
+  const snapTo = { mine: true, roads: true, other: false, ...JSON.parse(profileLocal.getItem("ark.mapSnapTo") || "{}") };
+  const last = (k, d) => profileLocal.getItem(`ark.mapEdit.${k}`) || d;
+  const remember = (k, v) => profileLocal.setItem(`ark.mapEdit.${k}`, v);
 
   const selF = () => features.find(f => f.id === sel);
   const snapshot = () => JSON.stringify({ features, name });
@@ -269,7 +269,7 @@ function mapEditor(ctx, data, { select = "" } = {}) {
     }
     if (tool === "line" || tool === "area" || tool === "track") {
       if (!drawing) {
-        drawing = { kind: tool, points: [], waypoints: [], legs: [], busy: 0, mode: last("follow", localStorage.getItem("ark.mapFollow") || "trail") };
+        drawing = { kind: tool, points: [], waypoints: [], legs: [], busy: 0, mode: last("follow", profileLocal.getItem("ark.mapFollow") || "trail") };
         if (tool === "track") addTrackPoint(p); else drawing.points.push(p);
         redraw(false); return true;
       }
@@ -487,7 +487,7 @@ function mapEditor(ctx, data, { select = "" } = {}) {
   }, own);
   bar.addEventListener("change", e => {
     if (e.target.dataset.b === "mode" && drawing) { drawing.mode = e.target.value; remember("follow", e.target.value); }
-    if (e.target.dataset.b === "closed") { localStorage.setItem("ark.mapClosedSize", e.target.value); drawHandles(); }
+    if (e.target.dataset.b === "closed") { profileLocal.setItem("ark.mapClosedSize", e.target.value); drawHandles(); }
   }, own);
 
   // --- the panel ---
@@ -568,7 +568,7 @@ function mapEditor(ctx, data, { select = "" } = {}) {
     const t = e.target.closest("[data-tool], [data-e], [data-snap], [data-icon], [data-dash]"); if (!t) return;
     const f = selF();
     if (t.dataset.tool) return setTool(t.dataset.tool);
-    if (t.dataset.snap) { snapTo[t.dataset.snap] = !snapTo[t.dataset.snap]; localStorage.setItem("ark.mapSnapTo", JSON.stringify(snapTo)); return renderPanel(); }
+    if (t.dataset.snap) { snapTo[t.dataset.snap] = !snapTo[t.dataset.snap]; profileLocal.setItem("ark.mapSnapTo", JSON.stringify(snapTo)); return renderPanel(); }
     if (t.dataset.icon && f) { change(() => { f.icon = t.dataset.icon; remember("icon", f.icon); }); return; }
     if (t.dataset.dash !== undefined && f) { change(() => { f.dash = t.dataset.dash; }); return; }
     const a = t.dataset.e;

@@ -16,11 +16,13 @@
     <div class="hist"><button id="h-back" data-tip="Back" aria-label="Back"><svg class="icon sm" aria-hidden="true"><use href="/icons.svg#i-arrow-left"/></svg></button><button id="h-fwd" data-tip="Forward" aria-label="Forward"><svg class="icon sm" aria-hidden="true"><use href="/icons.svg#i-arrow-right"/></svg></button></div>
     <form class="tb-search" id="tb-search" role="search"><svg class="icon sm" aria-hidden="true"><use href="/icons.svg#i-search"/></svg><input type="search" id="tq" placeholder="Search Ark" autocomplete="off" spellcheck="false" aria-label="Search Ark"><div class="suggest-box" id="tq-sg" hidden></div></form>
     <div class="tb-page" id="tb-page"></div>
+    <button class="btn small local-only" id="profile" hidden aria-haspopup="dialog"></button>
     <nav class="nav-links" id="nav" aria-label="Main">
       <a href="#/" data-route="home" data-tip="Search" aria-label="Search"><span class="ni"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-search"/></svg></span><span class="nl">Search</span></a>
       <a href="#/ask" data-route="ask" data-tip="Ask" aria-label="Ask"><span class="ni"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-message"/></svg></span><span class="nl">Ask</span><span class="dot" id="ask-dot" hidden></span></a>
       <a href="#/learn" data-route="learn" data-tip="Learn" aria-label="Learn"><span class="ni"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-compass"/></svg></span><span class="nl">Learn</span></a>
       <a href="#/library" data-route="library" data-tip="Library" aria-label="Library"><span class="ni"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-library"/></svg></span><span class="nl">Library</span></a>
+      <a href="#/manuals" class="local-only" data-route="manuals" data-tip="Manuals" aria-label="Manuals"><span class="ni"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-file"/></svg></span><span class="nl">Manuals</span></a>
       <a href="#/saved" data-route="saved" data-tip="Saved" aria-label="Saved"><span class="ni"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-bookmark"/></svg></span><span class="nl">Saved</span></a>
       <a href="#/maps" data-route="maps" data-tip="Maps" aria-label="Maps"><span class="ni"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-map"/></svg></span><span class="nl">Maps</span></a>
       <a href="#/music" data-route="music" data-tip="Music" aria-label="Music" id="nav-music" hidden><span class="ni"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-music"/></svg></span><span class="nl">Music</span></a>
@@ -54,6 +56,10 @@
 <div id="modal-root"></div>
 <div id="toast"></div>
 <div class="linkstat" id="linkstat" role="status" aria-live="polite" hidden></div>
+<script src="/profiles.js"></script>
+<script src="/grid.js"></script>
+<script src="/manuals.js"></script>
+<script src="/printing.js"></script>
 <script src="/markdown.js"></script>
 <script src="/navigation.js"></script>
 <script src="/maptools.js"></script>

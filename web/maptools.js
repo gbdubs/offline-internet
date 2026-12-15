@@ -17,7 +17,7 @@ const closedSizes = () => usesMiles
 const CLOSED_COLOR = "#c92a2a";
 // The size last chosen, as the nearest that the list offers in these units.
 const closedSize = () => {
-  const want = +localStorage.getItem("ark.mapClosedSize") || 30;
+  const want = +profileLocal.getItem("ark.mapClosedSize") || 30;
   return closedSizes().reduce((a, b) => Math.abs(b[0] - want) < Math.abs(a[0] - want) ? b : a)[0];
 };
 const closedLabel = m => m <= 40 ? "Closed road" : `Closed ${(closedSizes().find(s => s[0] === m)?.[1] || `${fmtDistance(m / 1000)} around`)}`;
@@ -498,7 +498,7 @@ function mapTools({ view, book, host, local }) {
     if (firstLoad) {
       // The base map's look moves into the view the first time, from where it was kept before views.
       const v = files.active();
-      if (v && !v.layers) { const old = localStorage.getItem("ark.mapLayers"); if (old) { try { v.layers = JSON.parse(old); files.saveViews(); } catch {} } }
+      if (v && !v.layers) { const old = profileLocal.getItem("ark.mapLayers"); if (old) { try { v.layers = JSON.parse(old); files.saveViews(); } catch {} } }
       layers.useState(v?.layers || null);
       const m = map(); if (m) addIcons(m);
     }
@@ -510,7 +510,7 @@ function mapTools({ view, book, host, local }) {
   async function saveFeature(f) {
     let out = null;
     const isPoint = f.kind === "point", closedF = f.kind === "closed";
-    const target = lib.maps.find(m => m.id === localStorage.getItem("ark.mapTarget")) || lib.maps.find(m => lib.shown[m.id]) || null;
+    const target = lib.maps.find(m => m.id === profileLocal.getItem("ark.mapTarget")) || lib.maps.find(m => lib.shown[m.id]) || null;
     const asked = modal({ title: isPoint ? "Save point" : "Save track", ok: "Save",
       body: `<label class="fld">Name<input id="mi-t" value="${esc(f.title || "")}" maxlength="200"></label>
         <label class="fld">Note<textarea id="mi-n" rows="2" maxlength="4000">${esc(f.note || "")}</textarea></label>
@@ -532,7 +532,7 @@ function mapTools({ view, book, host, local }) {
     const saved = await api("/api/maps/map", { ...cur, features: [...(cur.features || []), feature] }).catch(e => (toast(e.message, 5000), null));
     if (!saved) return null;
     cache(saved);
-    localStorage.setItem("ark.mapTarget", saved.id);
+    profileLocal.setItem("ark.mapTarget", saved.id);
     toast(`Saved to “${saved.name}”`);
     await load();
     files.ensureShown(saved.id);
@@ -592,7 +592,7 @@ function mapTools({ view, book, host, local }) {
       const s = await fetch(`/api/map/snap?${new URLSearchParams({ book, mode: "drive", lat: p[0], lon: p[1] })}`).then(x => x.json()).catch(() => null);
       if (s?.found && s.meters < 100) at = [s.lat, s.lon];
     }
-    const target = lib.maps.find(m => m.id === localStorage.getItem("ark.mapTarget") && lib.shown[m.id]) || lib.maps.find(m => lib.shown[m.id]);
+    const target = lib.maps.find(m => m.id === profileLocal.getItem("ark.mapTarget") && lib.shown[m.id]) || lib.maps.find(m => lib.shown[m.id]);
     const saved = await addToMap({ kind: "closed", title: "", points: [at], meters }, target?.id || null, "Closures");
     if (!saved) return;
     toast(`Marked closed on “${saved.name}”. Routes go around it. Click its red dot to change or reopen it.`, 5000);
@@ -701,7 +701,7 @@ function mapTools({ view, book, host, local }) {
   function renderBar() {
     if (!tool) { bar.hidden = true; return; }
     bar.hidden = false;
-    const mode = localStorage.getItem("ark.mapFollow") || "trail";
+    const mode = profileLocal.getItem("ark.mapFollow") || "trail";
     const select = `<select id="dmode" aria-label="How lines follow the map">${FOLLOW_MODES.map(([id, t]) => `<option value="${id}" ${id === mode ? "selected" : ""}>${t}</option>`).join("")}</select>`;
     if (tool === "closed") {
       const size = closedSize();
@@ -711,7 +711,7 @@ function mapTools({ view, book, host, local }) {
       return;
     }
     if (tool === "marker") {
-      bar.innerHTML = `<span class="small"><b>Click the map</b> to place a marker.</span><label class="check small"><input type="checkbox" id="dsnap" ${localStorage.getItem("ark.mapSnap") === "on" ? "checked" : ""}><span>Snap to nearest trail or road</span></label><button class="btn small" data-d="cancel">Cancel</button>`;
+      bar.innerHTML = `<span class="small"><b>Click the map</b> to place a marker.</span><label class="check small"><input type="checkbox" id="dsnap" ${profileLocal.getItem("ark.mapSnap") === "on" ? "checked" : ""}><span>Snap to nearest trail or road</span></label><button class="btn small" data-d="cancel">Cancel</button>`;
       return;
     }
     const n = draft?.waypoints.length || 0, segs = draft?.segs || [];
@@ -727,7 +727,7 @@ function mapTools({ view, book, host, local }) {
   }
   async function leg(a, b, mode, signal) {
     if (mode === "straight") return { points: [a, b], meters: haversineKm(a, b) * 1000 };
-    const r = await fetch(`/api/map/route?${new URLSearchParams({ book, mode, points: `${a[0]},${a[1]};${b[0]},${b[1]}` })}`, { signal }).then(x => x.json()).catch(() => null);
+    const r = await fetch(`/api/map/route?${new URLSearchParams({ profile: profileID, book, mode, points: `${a[0]},${a[1]};${b[0]},${b[1]}` })}`, { signal }).then(x => x.json()).catch(() => null);
     if (signal && (!r?.points || signal.aborted)) return null;
     if (!r?.points) { toast(r?.error || "Couldn't work out a way there", 4000); return { points: [a, b], meters: haversineKm(a, b) * 1000, gap: true }; }
     if (!signal && r.blocked?.length) toast("Closed roads block every way found there, so it's drawn straight. Hide or reopen a closure to route through it.", 6000);
@@ -741,7 +741,7 @@ function mapTools({ view, book, host, local }) {
     return [...by].filter(([, m]) => m > total * 0.12).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n]) => n).join(", ");
   }
   async function addWaypoint(p) {
-    const mode = localStorage.getItem("ark.mapFollow") || "trail";
+    const mode = profileLocal.getItem("ark.mapFollow") || "trail";
     if (draft.busy) { toast("Wait for the current stretch to finish."); return; }
     const run = ++routeRun;
     draft.waypoints.push(p);
@@ -759,7 +759,7 @@ function mapTools({ view, book, host, local }) {
   }
   async function reroute() {
     if (!draft || draft.waypoints.length < 2) return;
-    const mode = localStorage.getItem("ark.mapFollow") || "trail", w = draft.waypoints.slice();
+    const mode = profileLocal.getItem("ark.mapFollow") || "trail", w = draft.waypoints.slice();
     draft.busy = true; renderBar();
     const segs = [], run = ++routeRun;
     for (let i = 1; i < w.length; i++) segs.push(await leg(w[i - 1], w[i], mode));
@@ -787,9 +787,9 @@ function mapTools({ view, book, host, local }) {
     else setTool("closed");
   }
   bar.addEventListener("change", e => {
-    if (e.target.id === "dclosed") localStorage.setItem("ark.mapClosedSize", e.target.value);
-    if (e.target.id === "dmode") { localStorage.setItem("ark.mapFollow", e.target.value); reroute(); }
-    if (e.target.id === "dsnap") localStorage.setItem("ark.mapSnap", e.target.checked ? "on" : "");
+    if (e.target.id === "dclosed") profileLocal.setItem("ark.mapClosedSize", e.target.value);
+    if (e.target.id === "dmode") { profileLocal.setItem("ark.mapFollow", e.target.value); reroute(); }
+    if (e.target.id === "dsnap") profileLocal.setItem("ark.mapSnap", e.target.checked ? "on" : "");
   });
   bar.addEventListener("click", async e => {
     const d = e.target.closest("[data-d]")?.dataset.d; if (!d) return;
@@ -806,7 +806,7 @@ function mapTools({ view, book, host, local }) {
     }
     if (d === "save" && draft?.waypoints.length > 1 && !draft.busy) {
       const points = draftPoints();
-      const saved = await saveFeature({ kind: "track", title: "", points, waypoints: draft.waypoints, mode: localStorage.getItem("ark.mapFollow") || "trail", meters: Math.round(meters()) });
+      const saved = await saveFeature({ kind: "track", title: "", points, waypoints: draft.waypoints, mode: profileLocal.getItem("ark.mapFollow") || "trail", meters: Math.round(meters()) });
       if (saved) setTool(null);
     }
   });
@@ -821,7 +821,7 @@ function mapTools({ view, book, host, local }) {
     if (tool === "closed") return markClosed(p);
     if (tool === "marker") {
       let at = p;
-      if (localStorage.getItem("ark.mapSnap") === "on") {
+      if (profileLocal.getItem("ark.mapSnap") === "on") {
         const s = await fetch(`/api/map/snap?${new URLSearchParams({ book, mode: "walk", lat: p[0], lon: p[1] })}`).then(x => x.json()).catch(() => null);
         if (s?.found) at = [s.lat, s.lon];
       }
@@ -878,7 +878,7 @@ function mapTools({ view, book, host, local }) {
 
   async function startNavigation() {
     if (navigation || !local || !map() || !draft || draft.busy || navProblem(draft.segs, draft.waypoints)) return;
-    const run = routeRun, mode = localStorage.getItem("ark.mapFollow") || "trail";
+    const run = routeRun, mode = profileLocal.getItem("ark.mapFollow") || "trail";
     if (mode === "straight") return;
     const overview = draft.segs.some(s => s.guidance === "overview");
     const body = overview ? "This route uses simplified main roads. Ark will show progress without turn cues." :
@@ -1001,7 +1001,7 @@ function mapTools({ view, book, host, local }) {
   function routeTo(p) {
     if (!local || navigation) return;
     const far = gps?.fix && haversineKm([gps.fix.lat, gps.fix.lon], [p.lat, p.lon]) > 25;
-    if (far && (localStorage.getItem("ark.mapFollow") || "trail") !== "drive") localStorage.setItem("ark.mapFollow", "drive");
+    if (far && (profileLocal.getItem("ark.mapFollow") || "trail") !== "drive") profileLocal.setItem("ark.mapFollow", "drive");
     setTool("path");
     draft.destination = p.title;
     if (gps?.fix) { draft.waypoints.push([gps.fix.lat, gps.fix.lon]); addWaypoint([p.lat, p.lon]); }
@@ -1046,6 +1046,7 @@ function mapTools({ view, book, host, local }) {
   window.addEventListener("pagehide", () => editing?.flush());
   activeMapTools = {
     host, routeTo, modalClick, hasFix: () => !!gps?.fix, location: () => gps?.fix, edit: openEditor,
+    async flush() { return await files.flushViews() && editing?.flush(); },
     showWater: p => showPlace({ ...p, name: p.title }),
     key: e => {
       if (navigation) { if (e.key === "Escape") navigation.end(); return e.key === "Escape" || e.key === "/"; }

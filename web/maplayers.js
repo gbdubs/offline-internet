@@ -42,16 +42,16 @@ function mapLayers({ map, own, panel, overlays, reload, local, views }) {
     return st;
   };
   let state = blank();
-  try { state = clean(JSON.parse(localStorage.getItem(KEY) || "{}")); } catch {}
+  try { state = clean(JSON.parse(profileLocal.getItem(KEY) || "{}")); } catch {}
   // With views, the view keeps the state; phones keep it here.
-  const save = () => views ? views.save(JSON.parse(JSON.stringify(state))) : localStorage.setItem(KEY, JSON.stringify(state));
+  const save = () => views ? views.save(JSON.parse(JSON.stringify(state))) : profileLocal.setItem(KEY, JSON.stringify(state));
   // Ark's earlier one-button toggles carry over. They go where the state was
   // kept before views, and the first view takes them from there.
   for (const [k, id] of [["ark.mapOutdoors", "outdoors"], ["ark.mapArticles", "articles"], ["ark.mapLands", "lands"]]) {
-    if (localStorage.getItem(k) === null) continue;
-    if (localStorage.getItem(k) === "off" && !state.ark[id]) state.ark[id] = "off";
-    localStorage.removeItem(k);
-    localStorage.setItem(KEY, JSON.stringify(state));
+    if (profileLocal.getItem(k) === null) continue;
+    if (profileLocal.getItem(k) === "off" && !state.ark[id]) state.ark[id] = "off";
+    profileLocal.removeItem(k);
+    profileLocal.setItem(KEY, JSON.stringify(state));
   }
   const available = new Set(["outdoors", "services", "drinking-water"]);
   let terrain = null; // { maxZoom } once the elevation source is known to be installed

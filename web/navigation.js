@@ -110,7 +110,7 @@ function mapNavigation({ host, map, segs, stops, mode, destination, leg, draw, o
   let ended = false, arrived = false, following = true, request = null, retryAt = 0;
   let heading = 0, cameraAt = 0, lastCue = "", speaking = false, spoken = "", step = 0;
   let announcedStep = -1, announcedStage = -1;
-  let voice = canSpeak() && localStorage.getItem("ark.navVoice") !== "off";
+  let voice = canSpeak() && profileLocal.getItem("ark.navVoice") !== "off";
   const before = { center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() };
   const ui = document.createElement("section");
   ui.className = "map-nav";
@@ -135,7 +135,7 @@ function mapNavigation({ host, map, segs, stops, mode, destination, leg, draw, o
   host.append(ui); host.classList.add("navigating");
   const $n = s => ui.querySelector(s), button = name => $n(`[data-nav="${name}"]`);
   const display = $n("select"), marker = $n(".nav-position");
-  display.value = localStorage.getItem("ark.navDisplay") || "map";
+  display.value = profileLocal.getItem("ark.navDisplay") || "map";
   if (!display.value || display.value === "audio" && !voice) display.value = "map";
   const quiet = () => display.value === "audio" || display.value === "cues";
   const put = (selector, text) => { const el = $n(selector); if (el.textContent !== text) el.textContent = text; };
@@ -319,9 +319,9 @@ function mapNavigation({ host, map, segs, stops, mode, destination, leg, draw, o
     if (host.isConnected) { simplify(false); map.jumpTo(before); }
     onEnd();
   }
-  display.onchange = () => { localStorage.setItem("ark.navDisplay", display.value); controls(); };
+  display.onchange = () => { profileLocal.setItem("ark.navDisplay", display.value); controls(); };
   button("voice").onclick = () => {
-    voice = !voice; localStorage.setItem("ark.navVoice", voice ? "on" : "off");
+    voice = !voice; profileLocal.setItem("ark.navVoice", voice ? "on" : "off");
     controls(); if (voice) say(spoken); else hush();
   };
   button("repeat").onclick = () => say(spoken);
