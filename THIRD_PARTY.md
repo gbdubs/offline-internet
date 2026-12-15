@@ -30,6 +30,9 @@ Public land outlines come from the USGS Protected Areas Database of the United S
 4.1) and the National Wilderness Preservation System boundaries published by Wilderness
 Connect (public domain).
 
+NOAA Weather Radio station and SAME code data is from the National Weather Service
+(public domain). See [the directory's sources and refresh instructions](internal/weatherradio/README.md).
+
 Elevation is downloaded, when that source is added, from the Terrain Tiles on AWS Open Data
 (https://registry.opendata.aws/terrain-tiles/), which combine the USGS 3D Elevation Program and
 National Elevation Dataset (public domain), NASA SRTM (public domain) and other open elevation

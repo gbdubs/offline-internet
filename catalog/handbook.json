@@ -14,6 +14,21 @@
    ]
   },
   {
+   "id": "weather-radio",
+   "title": "Find a NOAA Weather Radio station",
+   "summary": "Look up the SAME location code and NOAA Weather Radio frequencies for your area without internet.",
+   "keywords": "weather radio nwr noaa nws same counties county frequency transmitter callsign alerts warning emergency codes partial county",
+   "link": "#/weather-radio",
+   "linkLabel": "Open the weather radio directory",
+   "guide": "#/learn?g=radio",
+   "guideLabel": "Follow the radio guide",
+   "text": [
+    "Open Weather Radio from More, the Listen first step in the radio guide, or Using NOAA Weather Radio in Ark's reader. The directory is included with Ark and works without internet. Choose your state or territory and county or equivalent area, or search by name, six-digit SAME code or transmitter callsign.",
+    "Use a station listed for your location that you can receive clearly on your radio. Enter the SAME code with all its leading zeros. If the directory lists partial-area codes or shows a coverage gap, check with your local National Weather Service office before relying on the radio there.",
+    "Print the selected area to keep its code, frequencies and coverage notes beside your radio. The directory shows the date of the NOAA data. Ark does not receive alerts or track station outages."
+   ]
+  },
+  {
    "id": "how-it-works",
    "title": "How Ark works",
    "summary": "A small Mac app, a local server and offline archives, all on your own machine.",

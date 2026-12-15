@@ -129,6 +129,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             }
         case "newWindow":
             newWindow(nil)
+        case "print":
+            guard message.frameInfo.isMainFrame, wv.url?.fragment?.split(separator: "?").first == "/weather-radio" else { break }
+            let operation = wv.printOperation(with: NSPrintInfo.shared)
+            operation.runModal(for: w, delegate: nil, didRun: nil, contextInfo: nil)
         default:
             break
         }

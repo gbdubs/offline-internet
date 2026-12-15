@@ -12,10 +12,11 @@ NOAA Weather Radio (NWR) is a nationwide network of stations that broadcast offi
 
 ## Set it up
 
-1. Find the frequency for your area. NWR uses seven frequencies: 162.400, 162.425, 162.450, 162.475, 162.500, 162.525 and 162.550 MHz. Use the station search on weather.gov/nwr to find yours. Some radios use channel numbers instead, so check the actual frequency.
-2. Find your six-digit SAME code for your county. Use the county listing on the NWS website, or call 1-888-NWR-SAME (1-888-697-7263).
+1. Find a station listed for your area. In Ark, open **More → Weather Radio** to look up stations and SAME codes offline. You can also use the [NWS county listings](https://www.weather.gov/nwr/counties). NWR uses seven frequencies: 162.400, 162.425, 162.450, 162.475, 162.500, 162.525 and 162.550 MHz. Some radios use channel numbers, so check the actual frequency.
+2. Find your six-digit SAME code and keep any leading zeros. If the listings show partial-area codes, ask your local NWS office which code applies to your location.
 3. Enter the SAME code into the radio, following your manual.
 4. Make sure the radio is on the correct station frequency and the SAME event codes you want, such as warnings.
+5. Listen for a clear broadcast and check that your radio recognizes the scheduled weekly test where you plan to keep it. Test on backup power too.
 
 > **Warning:** Do not set your radio to a louder or clearer station that is not designated for your county. Program only the station that serves your area, or you may miss alerts.
 
@@ -26,7 +27,7 @@ On a programmed radio, the set turns on for qualifying alerts. It sounds a 1050 
 ## Limits
 
 - Some counties have no NWR coverage. Some are served by a transmitter in a neighboring state.
-- A transmitter can be degraded or out of service, for example after a power outage or antenna damage. If your local station is out, try another nearby station.
+- A transmitter can be degraded or out of service, for example after a power outage or antenna damage. If your local station is out, try another station listed for your area.
 - The service does not give a specific range. Coverage depends on terrain and distance from the transmitter.
 
 ## Get help if
