@@ -8,6 +8,10 @@ cd "$(dirname "$0")/.."
 RES="${1:?usage: fetch-places.sh RESOURCES_DIR ARK_BINARY}"; ARK="${2:?usage: fetch-places.sh RESOURCES_DIR ARK_BINARY}"
 OUT=.cache/places
 mkdir -p "$OUT" .cache/places-raw "$RES/places"
+# Ship a complete drinking-water snapshot on a first build without internet.
+if [ ! -f "$OUT/places-drinking-water.places" ]; then
+  cp catalog/places/places-drinking-water.places "$OUT/"
+fi
 "$ARK" places "$OUT" .cache/places-raw || echo "  Some places sets couldn't be refreshed; using the last good copies." >&2
 # Public land outlines: the downloads are large, so they are kept in their own cache.
 mkdir -p .cache/lands-raw
@@ -19,12 +23,16 @@ if [ ${#sets[@]} -eq 0 ]; then
   exit 0
 fi
 cp "${sets[@]}" "$RES/places/"
+cp catalog/places/drinking-water.md "$RES/places/"
 cat >> "$RES/runtime/THIRD-PARTY.txt" <<TXT
 
 Places sets: USGS Geographic Names Information System, USDA Forest Service, Bureau of
 Land Management and Recreation.gov (public domain); OpenStreetMap (ODbL, © OpenStreetMap
 contributors); OpenBeta (CC0); All the Places (CC0, https://alltheplaces.xyz); HRSA health
 center sites and USDA SNAP retailers (public domain).
+US drinking-water locations: © OpenStreetMap contributors, ODbL 1.0.
+https://www.openstreetmap.org/copyright
+The ODbL database is available in Resources/places/places-drinking-water.places.
 Public land outlines: USGS Protected Areas Database of the United States (PAD-US 4.1) and
 the National Wilderness Preservation System boundaries from Wilderness Connect (public domain).
 TXT

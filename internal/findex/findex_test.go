@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/gbdubs/offline-internet/internal/articles"
 )
 
 func tokens(s string) string {
@@ -326,6 +328,44 @@ func writeZim(t *testing.T, path string) {
 	le.PutUint64(b[72:], uint64(checksum))
 	if err := os.WriteFile(path, b, 0o644); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestConstructionSymptomsFindFAQs(t *testing.T) {
+	dir := t.TempDir()
+	c := articles.Construction
+	archive := filepath.Join(dir, c.Name+".zim")
+	arts, err := articles.Load("../../catalog/construction")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := articles.Build(arts, c, archive, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	m := NewManager(filepath.Join(dir, "index"), Hooks{
+		Archives: func() []ArchiveInfo {
+			return []ArchiveInfo{{Path: archive, Book: c.Name, ItemID: "howto-construction", Item: c.Title, Category: "practical"}}
+		},
+		Deep: func() bool { return false },
+	})
+	m.Start()
+	defer m.Close()
+	deadline := time.Now().Add(10 * time.Second)
+	for m.Status().Ready < 1 {
+		if time.Now().After(deadline) {
+			t.Fatalf("not indexed: %+v", m.Status())
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	for q, slug := range map[string]string{
+		"crooked frame":   "crooked-frame",
+		"board splitting": "board-splitting",
+		"wood outdoors":   "outdoors",
+	} {
+		r := m.Search(context.Background(), ParseQuery(q), Options{Limit: 5})
+		if len(r.Results) == 0 || r.Results[0].Link != "/kiwix/content/"+c.Name+"/"+slug {
+			t.Errorf("%q: %+v", q, r.Results)
+		}
 	}
 }
 
@@ -657,5 +697,33 @@ func TestBacklinksAndLanguageFilter(t *testing.T) {
 	}
 	if total, _, _ := s.backlinks(2); total != 0 {
 		t.Error("no links")
+	}
+}
+
+func TestBaseMapWaterKinds(t *testing.T) {
+	for tag, want := range map[string]string{
+		"spring": "Spring", "water_point": "Water point", "drinking_water": "Mapped drinking water",
+	} {
+		for _, name := range []string{"", "Trailhead Tap"} {
+			if got := featureTypes[poiType("poi", "", tag, name)].label; got != want {
+				t.Errorf("%s %q: got %q, want %q", tag, name, got, want)
+			}
+		}
+	}
+}
+
+func TestBaseMapWaterHonorsRestrictions(t *testing.T) {
+	keys := [][]byte{[]byte("access"), []byte("drinking_water"), []byte("foot"), []byte("foot:conditional")}
+	values := []string{"public", "yes", "no", "customers", "no @ (winter)"}
+	for _, c := range []struct {
+		tags []byte
+		want bool
+	}{
+		{nil, true}, {[]byte{0, 0, 1, 1}, true}, {[]byte{0, 0, 1, 2}, false},
+		{[]byte{0, 0, 2, 3}, false}, {[]byte{0, 0, 3, 4}, false},
+	} {
+		if got := tileWaterAllowed(c.tags, keys, func(i int) string { return values[i] }, len(values)); got != c.want {
+			t.Errorf("tags %v: got %v, want %v", c.tags, got, c.want)
+		}
 	}
 }

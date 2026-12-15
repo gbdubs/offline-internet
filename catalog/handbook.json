@@ -9,8 +9,37 @@
    "linkLabel": "Open the Library",
    "text": [
     "Ark is an offline library for Macs. It keeps useful parts of the internet on a drive or on the Mac itself, so they still work with no connection: Wikipedia, medical references, survival and repair guides, books, poetry and novels, public-domain music, maps, programming documentation and a private AI assistant.",
-    "The bar across the top has Back and Forward, a search box, and icons for Search, Ask (the assistant), Learn (guided study paths), Library, Manuals, Saved and Maps, and Music once music has been added. Point at an icon to see its name. More, the ⋯ button, holds Get Content, Storage, Downloads, Copy to Drive, Phone, Workshop, Care & Updates, Help and About, along with light and dark appearance. When you read a page, its own buttons, such as Bookmark and Open in new window, appear in the top bar too. Press / or Command-K to jump to search.",
+    "The bar across the top has Back and Forward, a search box, and icons for Search, Ask (the assistant), Learn (guided study paths), Library, Manuals, Saved and Maps, and Music once music has been added. Point at an icon to see its name. More, the ⋯ button, holds Get Content, Storage, Downloads, Copy to Drive, Calculators, Phone, Weather Radio, Workshop, Care & Updates, Help and About, along with light and dark appearance. When you read a page, its own buttons, such as Bookmark and Open in new window, appear in the top bar too. Press / or Command-K to jump to search.",
     "Ark belongs to whoever has the copy. There is no account, administrator or online service behind it."
+   ]
+  },
+  {
+   "id": "calculators",
+   "title": "Offline calculators and unit conversions",
+   "summary": "Plan supplies, summarize readings or do arithmetic with units.",
+   "keywords": "calculator calculators pantry servings food shopping power battery solar runtime water storage health temperature elapsed time prescription blood pressure units conversion glossary print scratchpad",
+   "link": "#/calculators",
+   "linkLabel": "Open Calculators",
+   "text": [
+    "Open Calculators from Home, Learn or More on the Mac or a connected phone. Choose a tool, open How to use, then load an example or enter your own measurements. Results and arithmetic update as you edit. Reset restores the starting fields. Calculations run in the browser without an AI model. Ark does not save your entries when you leave a calculator.",
+    "Pantry compares servings and shopping needs for each staple. Keep dry and prepared quantities separate. Power estimates battery runtime and the solar balance, but cannot verify device compatibility. Water estimates storage needs, including a reserve. Check water safety separately.",
+    "Health converts thermometer readings, finds elapsed time, counts full days on an existing fixed prescription and summarizes blood pressure readings. It cannot diagnose conditions or choose a dose.",
+    "Use the converter for a single measurement or enter an expression like (12 V * 100 Ah * 0.85) / 60 W to h in the unit scratchpad. Match symbol case, specify US gal or imp gal, and use Δ°C or Δ°F for temperature differences. Search the glossary and print the displayed equivalence tables."
+   ]
+  },
+  {
+   "id": "weather-radio",
+   "title": "Find a NOAA Weather Radio station",
+   "summary": "Look up the SAME location code and NOAA Weather Radio frequencies for your area without internet.",
+   "keywords": "weather radio nwr noaa nws same counties county frequency transmitter callsign alerts warning emergency codes partial county",
+   "link": "#/weather-radio",
+   "linkLabel": "Open the weather radio directory",
+   "guide": "#/learn?g=radio",
+   "guideLabel": "Follow the radio guide",
+   "text": [
+    "Open Weather Radio from More, the Listen first step in the radio guide, or Using NOAA Weather Radio in Ark's reader. The directory is included with Ark and works without internet. Choose your state or territory and county or equivalent area, or search by name, six-digit SAME code or transmitter callsign.",
+    "Use a station listed for your location that you can receive clearly on your radio. Enter the SAME code with all its leading zeros. If the directory lists partial-area codes or shows a coverage gap, check with your local National Weather Service office before relying on the radio there.",
+    "Print the selected area to keep its code, frequencies and coverage notes beside your radio. The directory shows the date of the NOAA data. Ark does not receive alerts or track station outages."
    ]
   },
   {
@@ -81,7 +110,7 @@
    "link": "#/manage",
    "linkLabel": "Open Get Content",
    "text": [
-    "Open Get Content and pick a preset or individual items, then download them. Ark shows what fits. Downloads need internet, can be paused and resumed, and are checked when they finish. Downloads shows the queue and how long is left.",
+    "Open Get Content and pick a preset or individual items, then download them. Ark shows what fits. Collections included with Ark can be added offline. Internet downloads can be paused and resumed, and are checked when they finish. Downloads shows the queue and how long is left.",
     "Find PaperGames under Science & Textbooks in Get Content, then open it from the Library. It includes 46 offline board, card and puzzle games, including Chess and Backgammon, with rules. Read the rules before starting if you want to keep your game, since play resets when you leave or reload a game page. Play Chess in Offline mode. Backgammon supports doubling against the computer.",
     "The presets are Pocket for a 64 GB drive, Standard for 256 GB and Complete for 1 TB. Everything in a preset can be added or removed individually.",
     "You can't add your own files through the interface yet, but you can edit Ark's catalog in the Workshop."
@@ -123,6 +152,20 @@
    "text": [
     "Many panels can be resized by dragging their edge: the conversation list and the message box in Ask, the map's search results, Your maps and the map editor, the folder list in Saved, the filters on search results, the file list on the Phone screen, and the Workshop's preview, log and changes. The edge lights up when the pointer is over it.",
     "Ark remembers each size on this Mac. Double-click an edge to put it back as it was. You can also move to an edge with Tab and use the arrow keys, holding Shift for bigger steps, or press Home to reset it."
+   ]
+  },
+  {
+   "id": "construction",
+   "title": "Construction guides and FAQs",
+   "summary": "Six printable projects for beginners, with drawings, cut lists, workshop skills and common fixes.",
+   "keywords": "construction diy projects build hand tools window screen crate drying rack work surface weather cover handwashing stand wood crooked frame splitting screws pilot holes kerf",
+   "link": "#/manage?cat=practical",
+   "linkLabel": "Find it in Get Content",
+   "text": [
+    "In Get Content, open Repair, Home & Energy and add Construction guides and FAQs. It comes with Ark and installs offline. You can also find it in Learn under Shelter, fire & home repair, in Urgent home repairs.",
+    "Open the collection to browse projects or choose by tools, material and difficulty. Search Ark for a symptom such as crooked frame or board splitting to open an answer directly. The plans and drawings work offline. External sources need internet unless already archived.",
+    "For a paper copy, open a project. Use Print in the top bar for a text copy. To keep the original layout, choose View → Open in Web Browser in the Mac app, then select Print article in the browser. Follow one dimension column throughout.",
+    "The original plans were drafted with AI help and reviewed on paper only. All six still need field testing. Check stock sizes, product directions and local rules. Leave structural, gas and mains work to qualified professionals."
    ]
   },
   {
@@ -290,7 +333,9 @@
     "The Layers button on the right (the stacked squares) chooses what the map shows. Each part of the map, such as highways, main roads, streets, trails, rail lines, water, woods, parks, buildings and borders, and each of Ark's own layers, such as outdoor places, stores and services, Wikipedia articles, public lands, and the maps you make, can be hidden, shown or highlighted in a bright color. Some can be narrowed to the kinds you want, such as only BLM land or only restrooms: use the sliders button beside them. Click the colored dot beside a layer or kind to change its color, such as the color of Wikipedia articles, of campsites or BLM land, of contour lines, or what highways turn when highlighted. The Base map slider fades everything else so highlights stand out, and Map labels hides the map's names. Layers that cover areas, shaded relief, contour lines and public lands, each have an Opacity slider under them to make them more see-through. Highlighting Airports marks each airport with a dot from zoom 8, before the map has runways to draw, and colors its grounds, runways and taxiways once you zoom in further. Some parts of the map only exist close in: streets and shops from about zoom 12, trails from zoom 12, buildings from zoom 14, main roads from zoom 7, rail lines and airports from zoom 8, and contour lines from zoom 8. When one of them is shown or highlighted but the map is zoomed out too far to have it, its row in the Layers panel says zoom in; hover over that to see the zoom it starts at. Reset puts the base map and Ark's layers back. Your choices are kept in the view chosen at the top of the panel; see Your maps and views.",
     "To draw quickly, use the point or path buttons on the right. A path can follow trails, streets on foot or roads by car, and shows its length, an estimated time and the main roads it takes. Long routes by car or on foot are planned the way people plan them: every street near each end, and highways and main roads between, so even a route across the country takes a few seconds. Routes are worked out from the map's own drawing data, without turn restrictions or traffic, so check them against signs and the ground. Saving a point or path asks which of your maps it goes on. For lines, areas, icons and changing what you drew, edit the map itself; see Your maps and views.",
     "To mark a road closed, use the closed road button on the right (a circle with a bar), or Closed road while drawing a path, then click the road. To close an area instead, such as around a wildfire or flood, choose a size first and click its middle. Closures show in red and are kept on one of your maps (the one you last saved to, or a new map called Closures). Every route goes around them, and the path you are drawing is worked out again at once. A route that starts or ends inside a closed area leaves it by the shortest way. If closures block every way, that stretch is drawn straight and marked. Click a closure's red dot to reopen the road, or Edit to change its size. Hiding it, or the map it is on, routes as if it were open; in Layers, a map's settings can also let routes through its closures while it still shows. Ark knows only the closures you mark, not real ones.",
-    "Routes are drawn on the map with their length and time, but Ark doesn't give turn-by-turn directions."
+    "On this Mac, draw a path following roads, streets or trails, or choose Route here. Choose Navigate, review the warning and press Start. Keep Maps open and the Mac awake with a USB GPS receiver connected. The moving map follows your heading. Drag to look around and press Recenter to return. End or Escape returns to the original path. GPS stays on if you already had it on.",
+    "Navigation estimates bends from the path shape. A bend can be a curve or a junction. Ark cannot verify permitted turns. Follow signs. Simplified overview routes show progress only. Straight lines, gaps, closed areas and points too far from the path need a new route before navigation. After several off-route fixes Ark tries a new path through your remaining stops, respecting marked closures. Uncertain GPS pauses guidance.",
+    "With a local voice, Ark reads cues aloud. Use Mute, Unmute or the repeat button. Low power moves the map less often, without animation or terrain. Cues only shows a large direction and pauses the map. Voice only pauses the map and hides routine cues while keeping warnings and controls visible. GPS still runs in every mode."
    ]
   },
   {
@@ -312,15 +357,17 @@
   },
   {
    "id": "places",
-   "title": "Peaks, springs, stores, restrooms and other places",
+   "title": "Peaks, springs, drinking water, stores and other places",
    "summary": "Optional place lists add named points that the map itself doesn't label.",
-   "keywords": "places peaks summits valleys canyons passes springs hot springs waterfalls lakes streams trailheads campgrounds camping huts cabins lookouts climbing crags mountain bike mtb offroad off-road ohv atv jeep trails layers points gnis usgs forest service blm recreation stores shops chains retail gas station grocery supermarket coffee convenience pharmacy hardware electronics restrooms bathrooms toilets all the places hospital hospitals emergency room er urgent care clinic clinics health center community health center fqhc pharmacy doctor medical grocery groceries supermarket food farmers market snap ebt butcher bakery",
+   "keywords": "places drinking water water fountain drinking fountain water refill bottle filler potable tap GPS peaks summits valleys canyons passes springs hot springs waterfalls lakes streams trailheads campgrounds camping huts cabins lookouts climbing crags mountain bike mtb offroad off-road ohv atv jeep trails layers points gnis usgs forest service blm recreation stores shops chains retail gas station grocery supermarket coffee convenience pharmacy hardware electronics restrooms bathrooms toilets all the places hospital hospitals emergency room er urgent care clinic clinics health center community health center fqhc pharmacy doctor medical grocery groceries supermarket food farmers market snap ebt butcher bakery",
    "link": "#/manage?cat=maps",
    "linkLabel": "Choose place lists in Get Content",
    "text": [
-    "Get Content lists optional place lists under Maps: mountain peaks and ridges; valleys, canyons, passes and basins; springs and waterfalls; lakes and streams; hot springs; trails; trailheads; campgrounds; huts, cabins and fire lookouts; climbing areas; mountain bike trails; off-road routes; stores, gas stations and services; and public restrooms. Each is a few megabytes and comes with Ark, so adding one needs no internet.",
+    "Get Content lists optional place lists under Maps: mountain peaks and ridges; valleys, canyons, passes and basins; springs and waterfalls; lakes and streams; hot springs; trails; trailheads; campgrounds; huts, cabins and fire lookouts; climbing areas; mountain bike trails; off-road routes; stores, gas stations and services; public restrooms; and US drinking water. Each is a few megabytes and comes with Ark, so adding one needs no internet.",
     "The stores list has about 660,000 US stores and services: gas stations, groceries, convenience stores, coffee, pharmacies, hardware, electronics, general and outdoor stores, auto parts and repair, clinics and hospitals, banks, post offices, hotels, restaurants, libraries, propane, laundromats and more. Chains with at least 25 stores keep their names, so you can search Home Depot or Shell; smaller shops are listed by kind, such as Coffee. Search a kind, such as gas or groceries near Boulder, to see the nearest ones. Stores and restrooms show on the map as small dots when you zoom in, even with trails turned off. Store lists are gathered from chains' own websites and can be out of date, and hours aren't included.",
     "Two more lists cover health and food. Hospitals, clinics and pharmacies has every federally funded community health center from HRSA, which see anyone whatever they can pay, and hospitals, emergency rooms, urgent care, clinics and pharmacies mapped in OpenStreetMap. Grocery stores and food markets has every store authorized to take SNAP food benefits from the USDA, including independent and rural grocers, farmers markets and butchers, plus supermarkets from OpenStreetMap. Search emergency room, urgent care, clinic, pharmacy, grocery or farmers market, or add near and a town. Hours and services aren't included, and places open and close, so call ahead when you can.",
+    "Add US drinking water in Get Content under Maps. Search drinking water, water fountain, water refill near a town, or refill water near me. Near me uses a connected GPS receiver with a fix, or the map center. Search bottle filler for sites explicitly tagged for filling bottles. Water on its own also finds springs, water points and other kinds of water.",
+    "Use the Drinking water row in Layers to show, hide or highlight the points. The base map can show mapped drinking-water sites with unknown access when the US collection is absent. The collection uses OpenStreetMap tags and lists the snapshot date, mapped access, and details such as seasonal use and hours when supplied. Coverage varies. Check local advisories and signs for contamination, outages and access before drinking. Click a result to see its details, route there or save it on a map.",
     "Installed places appear on the map as colored dots with names, and can be found by name or by kind, such as hot spring, campground, climbing near Moab, bathroom or gas station. Click a dot to route there, save it as a point on one of your maps, or copy its position.",
     "They come from public records: the US Geological Survey's place names, the Forest Service, the Bureau of Land Management and Recreation.gov, which are public domain, plus OpenStreetMap (ODbL), OpenBeta (CC0) and All the Places (CC0), the USDA and HRSA (public domain). Records can be out of date, and a named place isn't necessarily open, safe or legal to visit, so check before relying on one."
    ]
@@ -358,7 +405,7 @@
    "id": "gps",
    "title": "Using a GPS receiver",
    "summary": "Plug a USB GPS receiver into the Mac to see where you are on the map, with no internet.",
-   "keywords": "gps receiver usb antenna location where am i position satellites track record tracking g-mouse vk172 u-blox nmea dongle",
+   "keywords": "navigation spoken directions turn-by-turn voice low power battery gps receiver usb antenna location where am i position satellites track record tracking g-mouse vk172 u-blox nmea dongle",
    "link": "#/maps",
    "linkLabel": "Open Maps",
    "text": [

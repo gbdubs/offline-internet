@@ -147,8 +147,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             case "None": break
             default: w.zoom(nil)
             }
+        case "printUnits":
+            guard message.frameInfo.isMainFrame, let url = wv.url, let serverURL,
+                  url.host == serverURL.host, url.port == serverURL.port,
+                  url.fragment?.hasPrefix("/calculators?") == true else { return }
+            let operation = wv.printOperation(with: .shared)
+            operation.runModal(for: w, delegate: nil, didRun: nil, contextInfo: nil)
         case "newWindow":
             newWindow(nil)
+        case "print":
+            guard message.frameInfo.isMainFrame, wv.url?.fragment?.split(separator: "?").first == "/weather-radio" else { break }
+            let operation = wv.printOperation(with: NSPrintInfo.shared)
+            operation.runModal(for: w, delegate: nil, didRun: nil, contextInfo: nil)
         default:
             break
         }

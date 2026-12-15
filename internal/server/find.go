@@ -209,9 +209,15 @@ func (s *Server) apiFindMap(w http.ResponseWriter, r *http.Request) (any, error)
 		opt.Near = &[2]float64{lat, lon}
 	}
 	resp := s.Find.SearchMap(r.Context(), raw, opt)
+	if resp.DrinkingWater == "install" && s.Lib.Get(places.DrinkingWaterSet) != nil {
+		resp.DrinkingWater = "indexing"
+	}
 	out := map[string]any{"pins": resp.Pins, "outside": resp.Outside, "total": resp.Total, "corrections": resp.Corrections, "understood": resp.Understood,
 		"relaxed": resp.Relaxed, "streets": book == "" || s.Find.HasStreets(book), "millis": resp.Millis}
-	if len(resp.Pins) == 0 && raw != "" && !opt.Live {
+	if resp.DrinkingWater != "" {
+		out["drinkingWater"] = resp.DrinkingWater
+	}
+	if len(resp.Pins) == 0 && raw != "" && !opt.Live && resp.DrinkingWater == "" {
 		out["elsewhere"] = s.mapElsewhere(r.Context(), raw, book)
 	}
 	return out, nil
@@ -254,7 +260,7 @@ func (s *Server) apiPlacesView(w http.ResponseWriter, r *http.Request) (any, err
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"places": s.Find.PlacesIn(b[0], b[1], b[2], b[3], zoom, 700)}, nil
+	return map[string]any{"places": s.Find.PlacesIn(b[0], b[1], b[2], b[3], zoom, 700), "drinkingWater": s.Find.DrinkingWaterAvailable()}, nil
 }
 
 // mapView reads a map's view from bbox=south,west,north,east and zoom.

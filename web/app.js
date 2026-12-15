@@ -80,7 +80,7 @@ function saveSelection() { profileLocal.setItem("ark.selection", JSON.stringify(
 function catInfo(id) { return (state.catalog?.categories || []).find(c => c.id === id) || { id, title: id, icon: "folder" }; }
 
 // ---------- router ----------
-const routes = { "": home, ask, learn, library, music, maps, manage, storage, downloads, copy, land, care, phone, saved, manuals, about, help, read, related, browse, workshop, search: home };
+const routes = { "": home, ask, learn, calculators, library, music, maps, manage, storage, downloads, copy, land, care, phone, saved, manuals, about, help, read, related, browse, workshop, "weather-radio": weatherRadio, search: home };
 let currentRoute = null;
 function parseHash() {
   const h = location.hash.replace(/^#\/?/, "");
@@ -658,6 +658,7 @@ async function home(params) {
            <div class="row" style="justify-content:center"><a class="btn primary big" href="#/land">Land this Ark</a><a class="btn big" href="#/manage">Download to this drive</a></div>`
         : `<a class="btn primary big" href="#/manage">Choose content</a>`}</div>`
       : `<div class="notice">This library has no content yet.</div>`;
+    $("#results").insertAdjacentHTML("beforeend", '<p style="text-align:center"><a href="#/calculators">Open offline calculators</a></p>');
     return;
   }
   const submit = () => { const v = $("#q").value.trim(); if (v) goSearch(freshSearch(v)); };
@@ -673,6 +674,7 @@ async function home(params) {
     ${tile("#/ask", "message", "Ask a question", s?.llm?.models?.length ? "Your AI assistant reads the library for you" : "Add an AI model to enable")}
     ${hasMaps ? tile("#/maps", "map", "Maps", "Offline street maps") : ""}
     ${lib.books.some(b => b.category === "medical") ? tile("#/learn?g=first-aid", "medical", "First aid", "What to do in the first minutes") : ""}
+    ${tile("#/calculators", "sliders", "Calculators", "Pantry, power, water, health and units")}
     ${tile("#/learn", "compass", "Learn something", "Guided paths for any subject")}
     ${s?.local ? tile("#/saved", "bookmark", "Saved", "Bookmarks, history and conversations") : ""}
     ${tile("#/library", "library", "Browse the library", `${lib.books.length} collections, ${lib.docs.length} documents`)}
@@ -723,6 +725,7 @@ async function searchPage(st, lib) {
   const run = { names: [], text: [], facets: { sources: [], types: [], langs: [] }, textOther: 0, nameTotal: 0, textTotal: 0, nameMore: false, offset: 0, textLoading: false, partial: false, notes: null, millis: 0, panel: false, options: false, filter: "", peeked: new Map() };
   main.innerHTML = `${floatingBanner()}
     <form class="searchbar s-top" id="sf"><div class="sb-field"><input type="search" id="q" value="${esc(st.q)}" autocomplete="off" spellcheck="false" aria-label="Search"><div class="suggest-box" id="sg" hidden></div></div><button class="btn primary">Search</button></form>
+    ${calculatorView.suggestions(st.q)}
     <div id="stools"></div><div id="spanel"></div><div id="smeta" class="s-meta"></div><div id="results"></div><div id="smore"></div>`;
   const submit = () => { const v = $("#q").value.trim(); if (v) { st.q = v; goSearch(st); } };
   $("#sf").onsubmit = e => { e.preventDefault(); closeSuggest(); submit(); };
@@ -1088,6 +1091,17 @@ async function read(params, returning) {
     if (doc && (doc === seenDoc || doc === stale)) return; // this page has already been set up, or is the one being left
     if (seenDoc) arkSpeech.stop(); // a link led to another page
     seenDoc = doc;
+    // Bundled articles opt in. Print just the document inside the reader.
+    const printSlot = doc?.querySelector(".crumbs [data-ark-print]");
+    if (printSlot) {
+      if (window.arkNative) printSlot.textContent = "Use Print above for text. For the original layout, choose View → Open in Web Browser, then Print article.";
+      else {
+        const button = doc.createElement("button");
+        button.textContent = "Print article";
+        button.onclick = () => doc.defaultView.print();
+        printSlot.replaceChildren(button);
+      }
+    }
     if (doc?.title) { cur.title = doc.title; $("#rt").textContent = doc.title; }
     $("#newtab").href = shellLink(cur.link, cur.title);
     if (!isDoc) {
@@ -1099,6 +1113,16 @@ async function read(params, returning) {
     if (local) api("/api/saved/history", { link: cur.link, title: cur.title }).catch(() => {});
     const textDoc = doc && doc.documentElement && !isDoc;
     if (textDoc) {
+      if (/^\/kiwix\/content\/ark_en_without-power(?:_[^/]+)?\/noaa-weather-radio(?:\.html)?$/.test(doc.location.pathname)) {
+        const link = doc.createElement("a");
+        link.href = "/#/weather-radio";
+        link.textContent = "Open Ark’s offline weather radio directory";
+        // Kiwix sandboxes its pages, so navigate from Ark's shell.
+        link.onclick = e => { e.preventDefault(); location.hash = "#/weather-radio"; };
+        const paragraph = doc.createElement("p");
+        paragraph.append(link);
+        doc.querySelector("h1")?.after(paragraph);
+      }
       const moveTo = f => { const el = scrollerOf(doc); el.scrollTop = f * (el.scrollHeight - el.clientHeight); };
       if (first && (at > 0 || backTo > 0)) setTimeout(() => moveTo(at || backTo), 60);
       else if (local) {
@@ -1785,16 +1809,24 @@ async function maps(params) {
   }
   function pick(i, fly) {
     if (folded) { folded = false; layout(); }
+    const pin = pins[i], water = pin.water || pin.type === "Mapped drinking water";
     $$(".map-row", box).forEach((r, k) => {
       r.classList.toggle("on", k === i);
       r.querySelector(".map-acts")?.remove();
-      if (k === i) { r.insertAdjacentHTML("beforeend", actions(pins[i])); r.scrollIntoView({ block: "nearest" }); }
+      if (k === i) { if (!water) r.insertAdjacentHTML("beforeend", actions(pin)); r.scrollIntoView({ block: "nearest" }); }
     });
+    if (water) tools.showWater(pin);
     view.pick(i, fly);
     if (fly && innerWidth <= 760) { folded = true; layout(); } // on a phone the list would cover the spot
   }
   const kindText = p => p.type || (({ place: "Place", landmark: p.source.split(" (")[0], intersection: "Intersection", street: "Street", trail: "Trail", coordinates: "" })[p.kind] ?? p.source);
   function nothingFound(r, q, live) {
+    if (r.drinkingWater === "install") return state.status?.local
+      ? `<p class="map-tip">Add <a href="#/manage?cat=maps">US drinking water</a> to search for taps and fountains offline.</p>`
+      : `<p class="map-tip">Add US drinking water on the Mac running Ark to search for taps and fountains offline.</p>`;
+    if (r.drinkingWater === "indexing") return `<p class="map-tip">Ark is preparing the US drinking water collection. Search again when indexing finishes.</p>`;
+    if (r.drinkingWater === "location") return `<p class="map-tip">Zoom into an area on your map or include a nearby town in your search.</p>`;
+    if (r.drinkingWater === "empty") return `<p class="map-tip">The US collection has no matching points within ${esc(fmtDistance(40))}. OpenStreetMap coverage varies by area.</p>`;
     if (live) return `<p class="muted map-tip">Nothing yet. Press Return to look further.</p>`;
     const e = r.elsewhere || {}, out = r.outside || [], maps = e.maps || [], lib = e.library || [];
     return `<p class="map-tip"><b>Nothing on this map for “${esc(q)}”.</b></p>
@@ -1808,6 +1840,7 @@ async function maps(params) {
     pins = r.pins.map(p => { if (!colors.has(p.title)) colors.set(p.title, PIN_COLORS[colors.size % PIN_COLORS.length]); return { ...p, color: colors.get(p.title) }; });
     view.setPins(pins);
     const top = pins[0], notes = [], fix = (r.corrections || []).map(c => `<b>${esc(c.to)}</b>`).join(", ");
+    if (r.drinkingWater && /\b(?:near|around) me$/i.test(q) && !tools.hasFix()) notes.push(`<div class="s-note">Using the center of the map. Connect a GPS receiver and open Where am I? to use your location.</div>`);
     if (fix) notes.push(`<div class="s-note">Showing results for ${fix}.</div>`);
     if (r.relaxed === "place") notes.push(`<div class="s-note">Not found in that place. Showing matches elsewhere.</div>`);
     if (r.relaxed === "words") notes.push(`<div class="s-note">No exact match. These fit some of your words.</div>`);
@@ -1815,7 +1848,7 @@ async function maps(params) {
     if (!r.streets) notes.push(`<div class="notice">Street names are still being added to the search index. Places are searchable now.</div>`);
     note.innerHTML = notes.join("");
     count.textContent = pins.length ? `${pins.length === 1 ? "1 result" : `${pins.length} results`}` : "No results";
-    box.innerHTML = pins.length ? pins.map((p, i) => `<div class="map-row" data-i="${i}"><button class="map-hit"><span class="map-num" style="background:${p.color}">${i + 1}</span><span class="map-t"><b>${esc(p.title)}</b><span class="small muted">${esc([p.near, kindText(p), center ? fmtDistance(kmBetween(center, p)) : ""].filter(Boolean).join(" · "))}</span></span></button></div>`).join("") : nothingFound(r, q, live);
+    box.innerHTML = pins.length ? pins.map((p, i) => `<div class="map-row" data-i="${i}"><button class="map-hit"><span class="map-num" style="background:${p.color}">${i + 1}</span><span class="map-t"><b>${esc(p.title)}</b><span class="small muted">${esc([p.near, kindText(p), p.water || p.type === "Mapped drinking water" ? waterAccessText(p.water) : "", center ? fmtDistance(kmBetween(center, p)) : ""].filter(Boolean).join(" · "))}</span></span></button></div>`).join("") : nothingFound(r, q, live);
     more.innerHTML = pins.length && !live ? `${(r.outside || []).length ? `<h4 class="map-h">Outside this map</h4>${r.outside.map(p => `<a class="map-link" href="${esc(resultHref({ link: p.article, title: p.title }))}">${ic("book", "sm")}<span>${esc(p.title)}<small class="muted">${esc(p.source)}</small></span></a>`).join("")}` : ""}<a class="small map-all" href="${esc(libraryLink(q))}">Search the whole library for “${esc(q)}”</a>` : "";
     showPanel(true);
   }
@@ -1825,14 +1858,15 @@ async function maps(params) {
     if (spot || (hasSpot && !covered)) count.textContent = "Location";
     showPanel(!!spot || (hasSpot && !covered));
   }
-  async function search({ live = false, fit = true } = {}) {
+  async function search({ live = false, fit = true, useMap = false } = {}) {
     const q = input.value.trim(), id = ++run;
     ctl?.abort();
     area.hidden = true;
     history.replaceState(null, "", "#/maps?" + new URLSearchParams({ ...(q ? { q } : {}), book: book.name, ...(hasSpot ? { lat, lon, zoom, label: params.get("label") || "" } : {}) }));
     if (!q) { reset(); return; }
     ctl = new AbortController();
-    const c = view.view() || (spot ? { lat, lon, zoom } : null);
+    const fix = !useMap && /\b(?:near|around) me$/i.test(q) && tools.location();
+    const c = fix ? { lat: fix.lat, lon: fix.lon, zoom: 14 } : view.view() || (spot ? { lat, lon, zoom } : null);
     const qs = new URLSearchParams({ q, book: book.name, ...(c ? { lat: c.lat, lon: c.lon, zoom: c.zoom } : {}), ...(live ? { live: 1 } : {}) });
     let r;
     try { r = await fetch("/api/find/map?" + qs, { signal: ctl.signal }).then(x => x.json()); } catch { return; }
@@ -1851,7 +1885,7 @@ async function maps(params) {
   $("#mf").onsubmit = e => { e.preventDefault(); clearTimeout(timer); search(); };
   input.oninput = () => { clearTimeout(timer); if (!input.value.trim()) { search(); return; } timer = setTimeout(() => search({ live: true, fit: false }), 220); };
   input.onkeydown = e => { if (e.key === "Escape") { e.preventDefault(); if (input.value) { input.value = ""; search(); } else showBar(false); } };
-  area.onclick = () => search({ fit: false });
+  area.onclick = () => search({ fit: false, useMap: true });
   const onKey = e => {
     if (!input.isConnected) { document.removeEventListener("keydown", onKey); return; }
     if (e.key === "/" && !e.metaKey && !e.ctrlKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "")) { e.preventDefault(); showBar(true, true); }
@@ -2404,7 +2438,7 @@ async function manage(params) {
     <input type="search" id="kq" placeholder="Search the Kiwix library (e.g. “spanish wikipedia”, “woodworking”, “ted”)">
     <div id="kres"></div>
     <div class="actionbar" id="actionbar"></div>`;
-  if (!cat.online) $("#online").innerHTML = `<div class="notice warn">You're offline. You can plan your library now; downloads start when the connection returns. (Sizes are from ${esc((cat.snapshotDate || "").slice(0, 10))}.)</div>`;
+  if (!cat.online) $("#online").innerHTML = `<div class="notice warn">You're offline. You can add collections included with Ark now. Downloads start when the connection returns. (Sizes are from ${esc((cat.snapshotDate || "").slice(0, 10))}.)</div>`;
   drawPresets();
   drawCats();
   drawStorage();
@@ -2535,7 +2569,8 @@ function drawCats() {
     if (rm) {
       e.preventDefault();
       const it = itemsById()[rm];
-      if (!(await modal({ title: `Remove ${it.title}?`, body: `This deletes ${fmtBytes(it.installedSize)} from this drive. You'll need internet to download it again.`, ok: "Remove", danger: true }))) return;
+      const addAgain = it.sources?.every(s => s.bundled) ? "You can add it again from Ark while offline." : "You'll need internet to download it again.";
+      if (!(await modal({ title: `Remove ${it.title}?`, body: `This deletes ${fmtBytes(it.installedSize)} from this drive. ${addAgain}`, ok: "Remove", danger: true }))) return;
       try { await api("/api/remove", { id: rm }); state.selection.delete(rm); saveSelection(); toast("Removed"); await loadCatalog(true); drawCats(); drawStorage(); drawPresets(); }
       catch (err) { toast(err.message, 5000); }
       return;
@@ -2576,14 +2611,20 @@ function drawStorage() {
     ${disk.maxFileSize ? `<div class="notice warn">This drive is formatted FAT32, which can't store files over 4 GB (Wikipedia and maps are bigger). Reformat it as exFAT in Disk Utility.</div>` : ""}`;
   const bar = $("#actionbar");
   const online = state.catalog.online;
-  bar.innerHTML = `<div><b>${toInstall.length ? `${toInstall.length} item${toInstall.length > 1 ? "s" : ""} to download · ${fmtBytes(download)}` : pending.size ? `${pending.size} item${pending.size > 1 ? "s" : ""} downloading` : "Nothing new selected"}</b>
-      <div class="small muted">${toInstall.length ? (fits ? `Fits, leaving ${fmtBytes(available - download)} available.` : `<span style="color:var(--danger)">Doesn't fit: ${fmtBytes(download - available)} too much. Deselect something or use a bigger drive.</span>`) : pending.size ? `Their space is set aside, with ${fmtBytes(available)} left over.` : "Tick items above or pick a preset."}</div></div>
+  const byId = itemsById();
+  const ready = online ? toInstall : toInstall.filter(id => byId[id].sources?.length && byId[id].sources.every(s => s.bundled));
+  const bytes = online ? download : ready.reduce((n, id) => n + byId[id].size, 0);
+  const fitsNow = bytes <= available - 256e6;
+  const waiting = toInstall.length - ready.length;
+  const count = n => `${n} item${n === 1 ? "" : "s"}`;
+  bar.innerHTML = `<div><b>${ready.length ? `${count(ready.length)} ${online ? "to download" : "available offline"} · ${fmtBytes(bytes)}` : waiting ? `${count(waiting)} require${waiting === 1 ? "s" : ""} internet` : pending.size ? `${count(pending.size)} downloading` : "Nothing new selected"}</b>
+      <div class="small muted">${ready.length ? (fitsNow ? `Fits, leaving ${fmtBytes(available - bytes)} available.` : `<span style="color:var(--danger)">Doesn't fit. Deselect something or use a bigger drive.</span>`) : waiting ? "Your selection is saved." : pending.size ? `Their space is set aside, with ${fmtBytes(available)} left over.` : "Tick items above or pick a preset."}
+        ${ready.length && waiting ? ` ${count(waiting)} require${waiting === 1 ? "s" : ""} internet.` : ""}</div></div>
     <span class="spacer"></span>
-    <button class="btn primary big" id="dl" ${toInstall.length && fits && online ? "" : "disabled"}>${online ? "Download" : "Offline"}</button>`;
+    <button class="btn primary big" id="dl" ${ready.length && fitsNow ? "" : "disabled"}>${online ? "Download" : ready.length ? "Add offline" : "Offline"}</button>`;
   $("#dl").onclick = async () => {
-    const { toInstall, download } = selectionInfo();
-    if (download > 20e9 && !(await modal({ title: `Download ${fmtBytes(download)}?`, body: `On a typical home connection this can take many hours. You can keep using Ark meanwhile, and if the connection drops it picks up where it left off.`, ok: "Start download" }))) return;
-    try { await api("/api/install", { ids: toInstall }); toast("Added to the Download Manager"); await loadStatus(); drawStorage(); drawCats(); drawJobs(); }
+    if (online && bytes > 20e9 && !(await modal({ title: `Download ${fmtBytes(bytes)}?`, body: `On a typical home connection this can take many hours. You can keep using Ark meanwhile, and if the connection drops it picks up where it left off.`, ok: "Start download" }))) return;
+    try { await api("/api/install", { ids: ready }); toast(online ? "Added to the Download Manager" : "Adding from Ark"); await loadStatus(); drawStorage(); drawCats(); drawJobs(); }
     catch (e) { toast(e.message, 5000); }
   };
 }
@@ -3274,6 +3315,11 @@ async function drawSpeechSettings() {
   };
 }
 
+// ---------- Calculators ----------
+function calculators(params) {
+  calculatorView.open(params);
+}
+
 // ---------- Learn ----------
 function checked(key) { return profileLocal.getItem("ark.learn." + key) === "1"; }
 async function learn(params) {
@@ -3292,6 +3338,7 @@ async function learn(params) {
   if (topic) return topicView(topic, guides);
   main.innerHTML = `<div class="hero"><h1>What do you want to learn?</h1><p class="muted">Pick a guided path, or name any subject and Ark will build a reading list from your library.</p></div>
     <form class="searchbar" id="lf"><input type="search" id="lq" placeholder="e.g. beekeeping, radio, first aid, bread" autocomplete="off"><button class="btn primary">Start</button></form>
+    <a class="card tile" href="#/calculators"><span class="ttl">${ic("sliders")}<span><b>Calculators</b> · Pantry, power, water, health and units</span></span></a>
     <h2>Guided paths</h2><div class="grid">${guides.map(g => {
       const steps = g.stages.flatMap((st, i) => st.do.map((_, j) => `${g.id}.${i}.${j}`)), done = steps.filter(checked).length;
       return `<a class="card tile" href="#/learn?g=${g.id}"><div class="t-icon">${ic(g.icon)}</div><h3>${esc(g.title)}</h3><div class="muted small">${esc(g.summary)}</div>
@@ -3301,9 +3348,11 @@ async function learn(params) {
 }
 function guideView(g) {
   const planning = g.planner;
+  const relatedTools = arkCalculators.tools.filter(t => t.guide === g.id);
   const hasAI = (state.status.llm?.models || []).length && !state.status.llm?.unsupported;
   main.innerHTML = `<a class="backlink" href="#/learn">${ic("arrow-left", "sm")}All paths</a><h1 class="ttl" style="margin-top:8px">${ic(g.icon, "lg")}${esc(g.title)}</h1><p class="muted">${esc(g.summary)} ${esc(g.time)}</p>
     <div class="notice warn"><b>Safety first</b><ul style="margin:6px 0 0;padding-left:1.2rem">${g.safety.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
+    ${relatedTools.length ? `<div class="row wrap notice"><a href="#/calculators"><b>Calculators</b></a>${relatedTools.map(t => `<a href="#/calculators?tool=${esc(t.id)}">${esc(t.title)}</a>`).join("")}</div>` : ""}
     ${planning ? `<div id="planner"></div>` : ""}${g.scratchpad ? scratchpadHTML() : ""}
     ${g.stages.map((st, i) => `<div class="card stage"><h2 style="margin:0"><span class="stage-num">${i + 1}</span>${esc(st.title)}</h2><p class="muted" style="margin-top:6px">${esc(st.goal)}</p>
       <h4>Understand</h4><ul>${st.learn.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
