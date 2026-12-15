@@ -81,7 +81,7 @@ function saveSelection() { profileLocal.setItem("ark.selection", JSON.stringify(
 function catInfo(id) { return (state.catalog?.categories || []).find(c => c.id === id) || { id, title: id, icon: "folder" }; }
 
 // ---------- router ----------
-const routes = { "": home, ask, learn, calculators, library, music, maps, manage, storage, downloads, copy, land, care, phone, saved, manuals, about, help, read, related, browse, workshop, "weather-radio": weatherRadio, search: home };
+const routes = { "": home, ask, translate: arkTranslate.screen, learn, calculators, library, music, maps, manage, storage, downloads, copy, land, care, phone, saved, manuals, about, help, read, related, browse, workshop, "weather-radio": weatherRadio, search: home };
 let currentRoute = null;
 function parseHash() {
   const h = location.hash.replace(/^#\/?/, "");
@@ -183,6 +183,7 @@ async function render() {
   $$(".nav-links a, .more-links a").forEach(a => a.classList.toggle("active", a.dataset.route === here));
   $("#more-btn").classList.toggle("active", $$(".more-links a").some(a => a.dataset.route === here));
   document.body.classList.toggle("no-tb-search", here === "home"); // the home page has its own search box
+  arkTranslate.close();
   pageBar("");
   showMore(false);
   main.className = "";
@@ -1057,6 +1058,7 @@ async function read(params, returning) {
   pageBar(`<span class="tb-title" id="rt">${esc(params.get("t") || "")}</span><button class="btn small tb-pill" id="resume" hidden>Continue where you left off</button><span class="grow"></span>
     ${local ? manualActions() : ""}
     ${isDoc ? "" : `<a class="tb-icon" id="rel" data-tip="Related pages" aria-label="Related pages">${ic("graph")}</a><a class="tb-icon" id="srcb" data-tip="Browse this source" aria-label="Browse this source">${ic("list")}</a>`}
+    ${!isWeb && (!isDoc || /\.pdf(?:[?#]|$)/i.test(u)) ? `<button class="tb-icon" id="translate-page" data-tip="Translate" aria-label="Translate" aria-expanded="false">${ic("translate")}</button>` : ""}
     ${canSpeak() && !isDoc ? `<button class="tb-icon" id="speak"></button>` : ""}
     ${local ? `<button class="tb-icon" id="mark" data-tip="Bookmark" aria-label="Bookmark">${ic("bookmark")}</button>` : ""}
     ${state.status?.llm?.models?.length && !isDoc ? `<button class="tb-icon" id="askthis" data-tip="Ask about this page" aria-label="Ask about this page">${ic("message")}</button>` : ""}
@@ -1087,10 +1089,11 @@ async function read(params, returning) {
   const paintMark = () => { const b = $("#mark"); if (!b) return; const on = !!markFor(); b.classList.toggle("on", on); b.dataset.tip = on ? "Bookmarked: edit" : "Bookmark"; };
   let first = true, lastSent = 0, seenDoc = null;
   const onFrame = async () => {
+    if (!live()) return;
     let doc;
     try { doc = frame.contentDocument; cur.link = frame.contentWindow.location.pathname + frame.contentWindow.location.search; } catch (e) { doc = null; }
     if (doc && (doc === seenDoc || doc === stale)) return; // this page has already been set up, or is the one being left
-    if (seenDoc) arkSpeech.stop(); // a link led to another page
+    if (seenDoc) { arkSpeech.stop(); arkTranslate.close(); } // a link led to another page
     seenDoc = doc;
     // Bundled articles opt in. Print just the document inside the reader.
     const printSlot = doc?.querySelector(".crumbs [data-ark-print]");
@@ -1188,6 +1191,14 @@ async function read(params, returning) {
     try { doc = frame.contentDocument; } catch {}
     if (doc?.body) arkSpeech.readDocument(doc, { onState: paint });
   });
+  const translate = $("#translate-page");
+  if (translate) {
+    translate.onmousedown = e => e.preventDefault(); // keep the frame's selection
+    translate.onclick = () => {
+      if (stale && frame.contentDocument === stale) { toast("Wait for the new page to load."); return; }
+      arkTranslate.reader(frame, cur.link, page || +u.match(/#page=(\d+)/)?.[1] || 1);
+    };
+  }
   const ab = $("#askthis");
   if (ab) ab.onclick = () => { location.hash = `#/ask?ctx=${encodeURIComponent(cur.link)}&ctxt=${encodeURIComponent(cur.title)}`; };
 }
@@ -2318,6 +2329,25 @@ async function ask(params) {
   else ci.focus();
 }
 
+// Ask and Translate stream JSON events over a cancellable POST.
+async function* modelEvents(path, body, signal) {
+  const r = await fetch(path, { method: "POST", signal, headers: { "Content-Type": "application/json", "X-Ark": "1" },
+    body: JSON.stringify(body) });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
+  const reader = r.body.getReader(), dec = new TextDecoder();
+  let buf = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) return;
+    buf += dec.decode(value, { stream: true });
+    let i;
+    while ((i = buf.indexOf("\n\n")) >= 0) {
+      const line = buf.slice(0, i); buf = buf.slice(i + 2);
+      if (line.startsWith("data:")) yield JSON.parse(line.slice(5));
+    }
+  }
+}
+
 // answerHere streams a phone's answer into the page. It carries on while the
 // phone visits other screens, and shows again on returning to Ask.
 async function answerHere(full, images, files, model) {
@@ -2332,28 +2362,14 @@ async function answerHere(full, images, files, model) {
   // Only the newest message keeps its photos. Files stay, so later questions can read them again.
   history_.forEach((m, i) => { if (i < history_.length - 1) delete m.images; });
   try {
-    const r = await fetch("/api/chat", { method: "POST", signal: chatAbort.signal, headers: { "Content-Type": "application/json", "X-Ark": "1" },
-      body: JSON.stringify({ model, messages: history_ }) });
-    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
-    const reader = r.body.getReader();
-    const dec = new TextDecoder();
-    let buf = "", last = 0;
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buf += dec.decode(value, { stream: true });
-      let i;
-      while ((i = buf.indexOf("\n\n")) >= 0) {
-        const line = buf.slice(0, i); buf = buf.slice(i + 2);
-        if (!line.startsWith("data:")) continue;
-        const ev = JSON.parse(line.slice(5));
-        if (ev.type === "status" || ev.type === "tool") reply.steps.push(ev.text);
-        else if (ev.type === "thinking") reply.thinking += ev.text;
-        else if (ev.type === "delta") reply.text += ev.text;
-        else if (ev.type === "sources" || ev.type === "done") { if (ev.sources) reply.sources = ev.sources; }
-        else if (ev.type === "notice") (reply.notices ||= []).push(ev.text); // something didn't fit in the model's memory
-        else if (ev.type === "error") reply.error = ev.text;
-      }
+    let last = 0;
+    for await (const ev of modelEvents("/api/chat", { model, messages: history_ }, chatAbort.signal)) {
+      if (ev.type === "status" || ev.type === "tool") reply.steps.push(ev.text);
+      else if (ev.type === "thinking") reply.thinking += ev.text;
+      else if (ev.type === "delta") reply.text += ev.text;
+      else if (ev.type === "sources" || ev.type === "done") { if (ev.sources) reply.sources = ev.sources; }
+      else if (ev.type === "notice") (reply.notices ||= []).push(ev.text); // something didn't fit in the model's memory
+      else if (ev.type === "error") reply.error = ev.text;
       if (Date.now() - last > 80) { last = Date.now(); redraw(); }
     }
   } catch (e) {

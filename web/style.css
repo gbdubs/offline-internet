@@ -1219,3 +1219,69 @@ mark.misheard { background: var(--warn-bg); color: var(--warn); border-radius: 3
   .nwr-selection :is(.nwr-code strong, .muted, .notice) { color: #000; background: #fff; }
   .nwr-selection h3 { break-after: avoid; }
 }
+
+/* Local translation, in its own screen or alongside a reader frame. */
+.translator { max-width: 960px; margin: 0 auto; }
+.tr-form { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.tr-form p { margin: 0; }
+.tr-langs, .tr-texts { display: grid; align-items: end; gap: 12px; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); }
+.tr-langs label { color: var(--muted); font-size: .85rem; font-weight: 500; }
+.tr-langs select { margin-top: 4px; color: var(--text); font-size: 1rem; font-weight: 400; }
+#tr-swap { height: 42px; }
+#tr-swap:disabled { opacity: .45; cursor: default; }
+.tr-texts { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+#tr-input, .tr-result { padding: 16px; font-size: 1.1rem; line-height: 1.6; }
+#tr-input { resize: vertical; min-height: 9rem; }
+.tr-result { min-height: 9rem; max-height: 48vh; overflow-y: auto; background: var(--panel-2); border-radius: 10px; }
+#tr-output { white-space: pre-wrap; overflow-wrap: anywhere; }
+#tr-output:empty::before { content: "Translation"; color: var(--muted); }
+#tr-output > div + div { margin-top: 1em; }
+#tr-status { color: var(--accent); }
+#tr-status:empty { display: none; }
+#tr-page { max-width: 7em; background: var(--panel); padding: 6px; border: 1px solid var(--line); border-radius: 8px; }
+.reader:has(.tr-pane) { flex-direction: row; position: relative; }
+.reader:has(.tr-pane) iframe { min-width: 0; }
+.tr-pane { width: clamp(350px, 42%, 660px); display: flex; flex-direction: column; padding: 16px; gap: 12px;
+  background: var(--bg); border-left: 1px solid var(--line); overflow: auto; }
+.tr-head h2 { margin: 0; }
+.tr-pane .tr-form { flex: 1; min-height: min-content; }
+.tr-pane .tr-langs { gap: 4px; }
+.tr-pane select { padding: 8px 5px; font-size: .92rem; }
+.tr-pane .tr-texts { display: flex; flex: 1 0 120px; min-height: 0; }
+.tr-pane .tr-result { max-height: none; flex: 1; min-width: 0; min-height: 0; padding: 12px; background: var(--panel); overflow-y: auto; }
+.tr-pane .tr-actions { gap: 6px; }
+.tr-original, .tr-return { display: none; }
+.tb-page:has(#translate-page) { flex: 1 0 auto; }
+.tb-page:has(#translate-page) .tb-title { flex: 1 1 auto; width: 0; }
+@media (min-width: 761px) {
+  .tb-page:has(#translate-page) .grow { flex: none; }
+}
+@media (max-width: 1220px) {
+  .tb-page:has(#translate-page) .tb-pill { position: fixed; top: 56px; left: 8px; }
+  body:has(.tr-pane:not(.show-original)) .tb-pill { display: none; }
+}
+@media (max-width: 980px) {
+  #top:has(#translate-page) .tb-page { gap: 0; margin: 0; padding: 0; border: 0; }
+  #top:has(#translate-page) .tb-icon { width: 30px; }
+  #top:has(#translate-page) .tb-title { padding: 0; }
+  #top:has(#translate-page) .brand span { display: none; }
+  #top:has(#translate-page) .nav-links a { width: 30px; }
+}
+@media (max-width: 900px) {
+  #top:has(#translate-page) .tb-search:not(:focus-within) { position: absolute; width: 1px; min-width: 0; padding: 0; overflow: hidden; opacity: 0; pointer-events: none; }
+  #top:has(#translate-page) .tb-search:focus-within { position: absolute; inset: 8px; z-index: 2; }
+}
+@media (max-width: 760px) {
+  .tr-texts { grid-template-columns: minmax(0,1fr); }
+  .tr-langs { gap: 4px; }
+  .tr-langs select { padding: 8px 4px; }
+  #tr-input { height: 10rem; }
+  .tr-pane { position: absolute; inset: 0; width: 100%; border: 0; padding: 12px; }
+  .tr-original, .tr-return:not([hidden]) { display: inline-flex; }
+  .tr-pane.show-original { inset: auto 12px 12px auto; width: auto; padding: 0; background: transparent; }
+  .tr-pane.show-original :is(.tr-head, .tr-form) { display: none; }
+  #top:has(#translate-page) .tb-page { flex: 1; }
+  #top:has(#translate-page) .nav-links a { width: auto; }
+  #top:has(#translate-page) .tb-icon::after { display: none; }
+  .reader:has(.tr-pane:not(.show-original)) iframe { visibility: hidden; }
+}

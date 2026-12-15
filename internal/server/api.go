@@ -574,7 +574,10 @@ func (s *Server) apiOpenDahlia(w http.ResponseWriter, r *http.Request) (any, err
 }
 
 func (s *Server) apiLLM(w http.ResponseWriter, r *http.Request) (any, error) {
-	return s.LLM.Status(), nil
+	return struct {
+		llm.Status
+		Languages []string `json:"languages"`
+	}{s.LLM.Status(), llm.TranslationLanguages}, nil
 }
 
 func (s *Server) apiLLMStop(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -660,22 +663,26 @@ func (s *Server) apiChat(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 400, map[string]string{"error": err.Error()})
 		return
 	}
-	flusher, _ := w.(http.Flusher)
-	w.Header().Set("Content-Type", "text/event-stream")
-	w.Header().Set("Cache-Control", "no-cache")
-	w.WriteHeader(200)
-	emit := func(e llm.Event) {
-		b, _ := json.Marshal(e)
-		fmt.Fprintf(w, "data: %s\n\n", b)
-		if flusher != nil {
-			flusher.Flush()
-		}
-	}
+	emit := modelStream(w)
 	done := s.track("assistant", "The assistant is answering", "#/ask")
 	err := s.LLM.Chat(r.Context(), &agentLibrary{s}, req.Model, req.Messages, emit)
 	done()
 	if err != nil && r.Context().Err() == nil {
 		emit(llm.Event{Type: "error", Text: err.Error()})
+	}
+}
+
+func modelStream(w http.ResponseWriter) func(llm.Event) {
+	flusher, _ := w.(http.Flusher)
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(200)
+	return func(e llm.Event) {
+		b, _ := json.Marshal(e)
+		fmt.Fprintf(w, "data: %s\n\n", b)
+		if flusher != nil {
+			flusher.Flush()
+		}
 	}
 }
 

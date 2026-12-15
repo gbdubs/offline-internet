@@ -583,6 +583,18 @@ func (s *Server) Suggest(ctx context.Context, book, term string, n int) ([]map[s
 
 // Fetch returns the raw bytes and content type of a library path (/kiwix/content/...).
 func (s *Server) Fetch(ctx context.Context, p string) ([]byte, string, error) {
+	body, kind, err := s.OpenContent(ctx, p)
+	if err != nil {
+		return nil, "", err
+	}
+	defer body.Close()
+	b, err := io.ReadAll(io.LimitReader(body, 16<<20))
+	return b, kind, err
+}
+
+// OpenContent streams a library document, including PDFs too large to
+// read into memory with Fetch. The caller must close the returned body.
+func (s *Server) OpenContent(ctx context.Context, p string) (io.ReadCloser, string, error) {
 	base, err := s.base()
 	if err != nil {
 		return nil, "", err
@@ -590,17 +602,19 @@ func (s *Server) Fetch(ctx context.Context, p string) ([]byte, string, error) {
 	if !strings.HasPrefix(p, Root+"/") {
 		return nil, "", fmt.Errorf("not a library path: %s", p)
 	}
-	req, _ := http.NewRequestWithContext(ctx, "GET", base+p, nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", base+p, nil)
+	if err != nil {
+		return nil, "", err
+	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return nil, "", err
 	}
-	defer resp.Body.Close()
 	if resp.StatusCode != 200 {
+		resp.Body.Close()
 		return nil, "", fmt.Errorf("HTTP %d for %s", resp.StatusCode, p)
 	}
-	b, err := io.ReadAll(io.LimitReader(resp.Body, 16<<20))
-	return b, resp.Header.Get("Content-Type"), err
+	return resp.Body, resp.Header.Get("Content-Type"), nil
 }
 
 func freePort() (int, error) {

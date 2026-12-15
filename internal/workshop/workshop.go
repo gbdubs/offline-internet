@@ -479,7 +479,7 @@ func (m *Manager) Check(id string) error {
 // --- previews ---
 
 // previewAllowed are the only changes a preview may ask the real Ark to make.
-var previewAllowed = map[string]bool{"/api/chat": true, "/api/planner": true}
+var previewAllowed = map[string]bool{"/api/chat": true, "/api/translate": true, "/api/planner": true}
 
 // PreviewHandler shows a copy's interface while reading from the running Ark.
 // Everything that would change the library or saved data is refused.
