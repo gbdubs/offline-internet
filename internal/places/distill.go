@@ -79,6 +79,7 @@ var Sets = []Set{
 	// Stores sit close together, so only what is within a few dozen meters is one.
 	{ID: "places-stores", Title: "Stores, gas stations and services", build: (*distiller).stores, Close: 0.0005, PerDegree: 20000},
 	{ID: "places-restrooms", Title: "Public restrooms", build: (*distiller).restrooms, Close: 0.0003},
+	{ID: DrinkingWaterSet, Title: "US drinking water", build: (*distiller).drinkingWater},
 	{ID: "places-health", Title: "Hospitals, clinics and pharmacies", build: (*distiller).health, Close: 0.0005, PerDegree: 20000},
 	{ID: "places-grocery", Title: "Grocery stores and food markets", build: (*distiller).grocery, Close: 0.0005, PerDegree: 20000},
 }
@@ -99,18 +100,24 @@ func Distill(ctx context.Context, outDir, cacheDir string, only []string) error 
 		if len(only) > 0 && !contains(only, s.ID) {
 			continue
 		}
+		path := filepath.Join(outDir, s.ID+Ext)
 		start := time.Now()
 		pts, err := s.build(d)
 		if err == nil && len(pts) == 0 {
 			err = errors.New("no points")
+		}
+		if err == nil && s.ID == DrinkingWaterSet {
+			err = checkPublishedWater(path, len(pts))
 		}
 		if err != nil {
 			log.Printf("places: %s: %v", s.ID, err)
 			failed++
 			continue
 		}
-		pts = dedupe(pts, cmp.Or(s.Close, 0.005))
-		if err := WriteScaled(filepath.Join(outDir, s.ID+Ext), s.Title, pts, cmp.Or(s.PerDegree, 100000)); err != nil {
+		if s.ID != DrinkingWaterSet { // water is already deduplicated by OSM object and position
+			pts = dedupe(pts, cmp.Or(s.Close, 0.005))
+		}
+		if err := WriteScaled(path, s.Title, pts, cmp.Or(s.PerDegree, 100000)); err != nil {
 			return err
 		}
 		log.Printf("places: %s: %d points in %s", s.ID, len(pts), time.Since(start).Round(time.Second))
@@ -340,7 +347,7 @@ func (d *distiller) gnisClasses(types map[string]string) ([]Point, error) {
 		if t == "Valley" && strings.Contains(strings.ToLower(r.Name), "canyon") {
 			t = "Canyon"
 		}
-		out = append(out, Point{r.Name, r.Lat, r.Lon, t})
+		out = append(out, Point{Name: r.Name, Lat: r.Lat, Lon: r.Lon, Type: t})
 	}
 	return out, nil
 }
@@ -460,7 +467,7 @@ func (d *distiller) loadSites() error {
 			name = str(f.Attributes, "site_name")
 		}
 		if lat, lon, ok := f.where(); ok && name != "" {
-			d.sites = append(d.sites, Point{titleCase(name), lat, lon, strings.ToUpper(str(f.Attributes, "site_subtype"))})
+			d.sites = append(d.sites, Point{Name: titleCase(name), Lat: lat, Lon: lon, Type: strings.ToUpper(str(f.Attributes, "site_subtype"))})
 		}
 	}
 	return nil
@@ -485,7 +492,7 @@ func (d *distiller) loadOpps() error {
 			}
 		}
 		if n := str(f.Attributes, "recareaname"); n != "" {
-			d.opps = append(d.opps, Point{titleCase(n), lat, lon, str(f.Attributes, "markeractivity")})
+			d.opps = append(d.opps, Point{Name: titleCase(n), Lat: lat, Lon: lon, Type: str(f.Attributes, "markeractivity")})
 		}
 	}
 	return nil
@@ -495,7 +502,7 @@ func (d *distiller) sitesOf(typ string, subtypes ...string) []Point {
 	var out []Point
 	for _, s := range d.sites {
 		if contains(subtypes, s.Type) {
-			out = append(out, Point{s.Name, s.Lat, s.Lon, typ})
+			out = append(out, Point{Name: s.Name, Lat: s.Lat, Lon: s.Lon, Type: typ})
 		}
 	}
 	return out
@@ -505,7 +512,7 @@ func (d *distiller) oppsOf(typ string, activities ...string) []Point {
 	var out []Point
 	for _, s := range d.opps {
 		if contains(activities, s.Type) {
-			out = append(out, Point{s.Name, s.Lat, s.Lon, typ})
+			out = append(out, Point{Name: s.Name, Lat: s.Lat, Lon: s.Lon, Type: typ})
 		}
 	}
 	return out
@@ -558,7 +565,7 @@ func (d *distiller) loadRIDB() error {
 			if e1 != nil || e2 != nil || (lat == 0 && lon == 0) {
 				continue
 			}
-			d.ridb = append(d.ridb, Point{titleCase(row[col["FacilityName"]]), lat, lon, row[col["FacilityTypeDescription"]]})
+			d.ridb = append(d.ridb, Point{Name: titleCase(row[col["FacilityName"]]), Lat: lat, Lon: lon, Type: row[col["FacilityTypeDescription"]]})
 		}
 		rc.Close()
 	}
@@ -568,6 +575,8 @@ func (d *distiller) loadRIDB() error {
 // --- OpenStreetMap through Overpass (ODbL) ---
 
 type osmElement struct {
+	Type   string                      `json:"type"`
+	ID     int64                       `json:"id"`
 	Lat    float64                     `json:"lat"`
 	Lon    float64                     `json:"lon"`
 	Center *struct{ Lat, Lon float64 } `json:"center"`
@@ -629,7 +638,7 @@ func osmPoints(els []osmElement, typ string) []Point {
 			lat, lon = e.Center.Lat, e.Center.Lon
 		}
 		if n := e.Tags["name"]; n != "" && (lat != 0 || lon != 0) {
-			out = append(out, Point{n, lat, lon, typ})
+			out = append(out, Point{Name: n, Lat: lat, Lon: lon, Type: typ})
 		}
 	}
 	return out
@@ -653,7 +662,7 @@ func (d *distiller) hotSprings() ([]Point, error) {
 	hot := regexp.MustCompile(`(?i)\b(hot|warm|thermal)\b`)
 	for _, r := range d.gnis {
 		if r.Class == "Spring" && hot.MatchString(r.Name) {
-			out = append(out, Point{r.Name, r.Lat, r.Lon, "Hot spring"})
+			out = append(out, Point{Name: r.Name, Lat: r.Lat, Lon: r.Lon, Type: "Hot spring"})
 		}
 	}
 	return out, nil
@@ -667,7 +676,7 @@ func (d *distiller) trails() ([]Point, error) {
 	var out []Point
 	for i := range fs {
 		if lat, lon, ok := fs[i].where(); ok {
-			out = append(out, Point{titleCase(str(fs[i].Attributes, "trail_name")), lat, lon, "Trail"})
+			out = append(out, Point{Name: titleCase(str(fs[i].Attributes, "trail_name")), Lat: lat, Lon: lon, Type: "Trail"})
 		}
 	}
 	for _, layer := range []string{"4", "5", "7"} {
@@ -678,7 +687,7 @@ func (d *distiller) trails() ([]Point, error) {
 		}
 		for i := range bs {
 			if lat, lon, ok := bs[i].where(); ok {
-				out = append(out, Point{titleCase(str(bs[i].Attributes, "ROUTE_PRMRY_NM")), lat, lon, "Trail"})
+				out = append(out, Point{Name: titleCase(str(bs[i].Attributes, "ROUTE_PRMRY_NM")), Lat: lat, Lon: lon, Type: "Trail"})
 			}
 		}
 	}
@@ -717,7 +726,7 @@ func (d *distiller) trailheads() ([]Point, error) {
 	if err := d.loadRIDB(); err == nil {
 		for _, r := range d.ridb {
 			if strings.Contains(strings.ToLower(r.Name), "trailhead") {
-				out = append(out, Point{r.Name, r.Lat, r.Lon, "Trailhead"})
+				out = append(out, Point{Name: r.Name, Lat: r.Lat, Lon: r.Lon, Type: "Trailhead"})
 			}
 		}
 	} else {
@@ -737,7 +746,7 @@ func (d *distiller) camping() ([]Point, error) {
 	if err := d.loadRIDB(); err == nil {
 		for _, r := range d.ridb {
 			if r.Type == "Campground" {
-				out = append(out, Point{r.Name, r.Lat, r.Lon, "Campground"})
+				out = append(out, Point{Name: r.Name, Lat: r.Lat, Lon: r.Lon, Type: "Campground"})
 			}
 		}
 	}
@@ -781,9 +790,9 @@ func (d *distiller) huts() ([]Point, error) {
 			n := strings.ToLower(r.Name)
 			switch {
 			case strings.Contains(n, "lookout"):
-				out = append(out, Point{r.Name, r.Lat, r.Lon, "Fire lookout"})
+				out = append(out, Point{Name: r.Name, Lat: r.Lat, Lon: r.Lon, Type: "Fire lookout"})
 			case strings.Contains(n, "cabin") || strings.HasSuffix(n, " hut") || strings.Contains(n, " yurt"):
-				out = append(out, Point{r.Name, r.Lat, r.Lon, "Cabin"})
+				out = append(out, Point{Name: r.Name, Lat: r.Lat, Lon: r.Lon, Type: "Cabin"})
 			}
 		}
 	}
@@ -847,7 +856,7 @@ func (d *distiller) openBeta() ([]Point, error) {
 	var walk func(n node, depth int)
 	walk = func(n node, depth int) {
 		if depth >= 2 && n.Climbs >= 5 && (n.Metadata.Lat != 0 || n.Metadata.Lng != 0) && !placeholderArea.MatchString(n.Name) {
-			out = append(out, Point{n.Name, n.Metadata.Lat, n.Metadata.Lng, "Climbing area"})
+			out = append(out, Point{Name: n.Name, Lat: n.Metadata.Lat, Lon: n.Metadata.Lng, Type: "Climbing area"})
 		}
 		for _, c := range n.Children {
 			walk(c, depth+1)
@@ -913,7 +922,7 @@ func (d *distiller) mtb() ([]Point, error) {
 	if err == nil {
 		for i := range fs {
 			if lat, lon, ok := fs[i].where(); ok {
-				out = append(out, Point{titleCase(str(fs[i].Attributes, "trail_name")), lat, lon, "Mountain bike trail"})
+				out = append(out, Point{Name: titleCase(str(fs[i].Attributes, "trail_name")), Lat: lat, Lon: lon, Type: "Mountain bike trail"})
 			}
 		}
 	} else {
@@ -928,7 +937,7 @@ func (d *distiller) mtb() ([]Point, error) {
 				}
 			}
 			if lat, lon, ok := bs[i].where(); ok && name != "" {
-				out = append(out, Point{titleCase(name), lat, lon, "Mountain bike trail"})
+				out = append(out, Point{Name: titleCase(name), Lat: lat, Lon: lon, Type: "Mountain bike trail"})
 			}
 		}
 	} else {
@@ -961,7 +970,7 @@ func (d *distiller) offroad() ([]Point, error) {
 				}
 			}
 			if lat, lon, ok := fs[i].where(); ok && name != "" {
-				out = append(out, Point{titleCase(name), lat, lon, "Off-road route"})
+				out = append(out, Point{Name: titleCase(name), Lat: lat, Lon: lon, Type: "Off-road route"})
 			}
 		}
 	} else {
@@ -975,7 +984,7 @@ func (d *distiller) offroad() ([]Point, error) {
 		}
 		for i := range bs {
 			if lat, lon, ok := bs[i].where(); ok {
-				out = append(out, Point{titleCase(str(bs[i].Attributes, "ROUTE_PRMRY_NM")), lat, lon, "Off-road route"})
+				out = append(out, Point{Name: titleCase(str(bs[i].Attributes, "ROUTE_PRMRY_NM")), Lat: lat, Lon: lon, Type: "Off-road route"})
 			}
 		}
 	}
