@@ -1,0 +1,25 @@
+way 1 highway residential service track unclassified footway tertiary path secondary primary cycleway trunk living_street motorway motorway_link steps road pedestrian trunk_link primary_link secondary_link tertiary_link construction bridleway platform proposed raceway rest_area abandoned services corridor bus_stop busway elevator via_ferrata
+way 2 surface asphalt paved unpaved gravel ground dirt grass concrete paving_stones cobblestone compacted sand wood pebblestone fine_gravel earth sett mud grass_paver clay metal rock stone laterite
+way 10 tracktype grade2 grade3 grade1 grade4 grade5
+way 11 access private yes no permissive destination agricultural designated customers delivery psv hov permit military forestry
+way 14 foot yes designated no permissive destination private use_sidepath permit
+way 15 bicycle yes no designated dismount permissive private destination use_sidepath mtb permit
+way 22 motor_vehicle no yes private agricultural designated destination permissive emergency permit psv hov forestry
+way 23 motorcar no yes agricultural destination private designated permissive restricted permit psv hov forestry
+way 28 vehicle no destination yes agricultural private permissive designated psv permit military emergency hov forestry
+way 42 oneway yes no -1 reversible 1 true
+way 43 junction roundabout spui jughandle approach circular
+way 47 oneway:bicycle no yes
+way 57 toll yes
+way 58 toll:motorcycle no
+way 71 bicycle:forward yes designated use_sidepath no
+way 72 bicycle:backward yes designated use_sidepath no
+node 1 highway bus_stop crossing turning_circle traffic_signals street_lamp stop motorway_junction give_way mini_roundabout milestone speed_camera emergency_access_point platform passing_place ford rest_area elevator turning_loop steps services emergency_bay construction proposed traffic_sign trailhead toll_bridge city_entry traffic_mirror priority toll_gantry
+node 3 barrier gate bollard lift_gate stile cycle_barrier entrance block toll_booth cattle_grid kissing_gate turnstile fence border_control sally_port chain door swing_gate bump_gate yes hampshire_gate wall bus_trap ditch debris log chicane kerb obstacle no horse_stile full-height_turnstile windfall spikes checkpoint hedge footgate tree guard_rail bar fallen_tree jersey_barrier motorcycle_barrier barrier rope height_restrictor sliding_gate
+node 6 access private yes no permissive destination agricultural designated permit forestry
+node 7 bicycle yes no designated dismount permissive private destination
+node 8 foot yes no designated private permissive destination
+node 13 motorcar yes no private destination permissive agricultural designated forestry
+node 14 motor_vehicle yes permissive designated destination agricultural private no permit forestry
+node 16 vehicle no yes private destination agricultural permissive designated forestry
+node 23 surface asphalt paved unpaved

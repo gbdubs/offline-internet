@@ -9,7 +9,7 @@ const MAP_COLORS = ["#d9480f", "#1f6fd1", "#1b8a4b", "#9b3fc4", "#c2277a", "#0f8
 // the swatches in its Layers panel.
 const tone = (light, dark) => () => isDark() ? dark : light;
 const TONE = { article: tone("#3451b2", "#9db4ff"), land: tone("#7a5230", "#d9b38c"), store: tone("#0f7173", "#3fb8b9"), food: tone("#2b8a3e", "#69c97a"), health: tone("#c92a2a", "#ff8787") };
-const FOLLOW_MODES = [["straight", "Straight lines"], ["trail", "Follow trails"], ["walk", "Follow streets on foot"], ["drive", "Follow roads by car"]];
+const FOLLOW_MODES = [["straight", "Straight lines"], ["trail", "Follow trails"], ["walk", "Follow streets on foot"], ["drive", "Follow roads by car"], ["bike", "Cycle"]];
 // How far around a closure reaches, in meters: one road, or an area such as a fire.
 const closedSizes = () => usesMiles
   ? [[30, "Just this road"], [400, "0.25 mile around"], [800, "0.5 mile around"], [1600, "1 mile around"], [3200, "2 miles around"], [8000, "5 miles around"], [16000, "10 miles around"]]
@@ -640,10 +640,10 @@ function mapTools({ view, book, host, local }) {
   };
 
   // --- drawing ---
-  function drawDraft() {
+  function drawDraft(preview, stops) {
     if (!draft) { setData("ark-draft", []); return; }
-    const f = draft.segs.map(s => ({ type: "Feature", properties: { gap: !!s.gap, color: draft.color }, geometry: lineOf(s.points) }));
-    draft.waypoints.forEach(p => f.push({ type: "Feature", properties: {}, geometry: ptOf(p) }));
+    const f = (preview || draft.segs).map(s => ({ type: "Feature", properties: { gap: !!s.gap, color: draft.color }, geometry: lineOf(s.points) }));
+    (stops || draft.waypoints).forEach(p => f.push({ type: "Feature", properties: {}, geometry: ptOf(p) }));
     setData("ark-draft", f);
   }
   function meters() { return draft ? draft.segs.reduce((n, s) => n + s.meters, 0) : 0; }
@@ -666,19 +666,22 @@ function mapTools({ view, book, host, local }) {
     }
     const n = draft?.waypoints.length || 0, segs = draft?.segs || [];
     const blocked = segs.filter(s => s.blocked).length, gaps = segs.filter(s => s.gap && !s.blocked).length;
-    const notes = [via(segs) && `via ${esc(via(segs))}`, segs.some(s => s.avoided) && "goes around closed roads", segs.some(s => s.inside) && "starts or ends inside a closed area, and leaves it the shortest way",
+    const notes = [draft?.error && esc(draft.error), segs[0]?.provider && esc(networkNames[segs[0].provider] + " · " + segs[0].guidance + " · © OpenStreetMap contributors, ODbL"), via(segs) && `via ${esc(via(segs))}`, segs.some(s => s.avoided) && "excludes marked closures", segs.some(s => s.inside) && "starts or ends inside a closed area, and leaves it the shortest way",
       blocked && `<span class="warn-text">closed roads block ${blocked === 1 ? "a stretch" : `${blocked} stretches`}, drawn straight</span>`,
       gaps && `<span class="warn-text">${gaps} straight where no connection was found</span>`].filter(Boolean);
     bar.innerHTML = `${select}<span class="small grow">${n < 2 ? "<b>Click the map</b> to add points." : `<b>${fmtDistance(meters() / 1000)}</b>${minutes() ? ` · about ${fmtMinutes(minutes())}` : ""}${notes.map(x => ` · ${x}`).join("")}`}${draft?.busy ? " <span class='muted'>Finding the way…</span>" : ""}</span>
-      ${mode !== "straight" ? `<button class="btn small" data-d="close" title="Mark a road or area closed, and route around it">${ic("block", "sm")}Closed road</button>` : ""}
+      ${mode !== "straight" ? `<button class="btn small" data-d="options">Trip options</button><button class="btn small" data-d="close" title="Mark a road or area closed, and route around it">${ic("block", "sm")}Closed road</button>` : ""}
       ${layers.terrain() && n > 1 ? `<button class="btn small" data-d="profile" title="Elevation along this path">${ic("mountain", "sm")}Elevation</button>` : ""}<button class="btn small" data-d="undo" ${n ? "" : "disabled"} title="Undo the last point">${ic("undo", "sm")}</button><button class="btn small" data-d="cancel">Cancel</button><button class="btn small primary" data-d="save" ${n > 1 ? "" : "disabled"}>Save</button>`;
   }
+  async function trackLegsFor(waypoints, mode) {
+    const d = { waypoints };
+    await routeDraft(d, book, mode, () => {}, { alternatives: 0 });
+    if (d.error) toast(d.error + ". Drawn straight.", 5000);
+    else if (d.segs.some(s => s.gap)) toast("No connection for part of this track. Gaps are drawn straight.", 5000);
+    return d.segs;
+  }
   async function leg(a, b, mode) {
-    if (mode === "straight") return { points: [a, b], meters: haversineKm(a, b) * 1000 };
-    const r = await fetch(`/api/map/route?${new URLSearchParams({ book, mode, points: `${a[0]},${a[1]};${b[0]},${b[1]}` })}`).then(x => x.json()).catch(() => null);
-    if (!r?.points) { toast(r?.error || "Couldn't work out a way there", 4000); return { points: [a, b], meters: haversineKm(a, b) * 1000, gap: true }; }
-    if (r.blocked?.length) toast("Closed roads block every way found there, so it's drawn straight. Hide or reopen a closure to route through it.", 6000);
-    return { points: r.points, meters: r.meters, minutes: r.minutes, gap: !!r.gaps?.length, blocked: !!r.blocked?.length, avoided: r.avoided || 0, inside: r.inside || 0, parts: r.parts || [] };
+    return (await trackLegsFor([a, b], mode))[0];
   }
   // The main named roads of a path, longest first: "via I 15, Las Vegas Freeway".
   function via(segs) {
@@ -688,29 +691,25 @@ function mapTools({ view, book, host, local }) {
     return [...by].filter(([, m]) => m > total * 0.12).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n]) => n).join(", ");
   }
   async function addWaypoint(p) {
-    const mode = localStorage.getItem("ark.mapFollow") || "trail";
     draft.waypoints.push(p);
-    drawDraft();
-    if (draft.waypoints.length > 1) {
-      draft.busy = true; renderBar();
-      const n = draft.waypoints.length, s = await leg(draft.waypoints[n - 2], p, mode);
-      if (draft && draft.waypoints.length === n) draft.segs.push(s);
-      if (draft) draft.busy = false;
-      if (profDraft && !profBox.hidden) showProfile(draftPoints(), "This path", true);
-    }
-    drawDraft(); renderBar();
+    await reroute();
+    if (draft && profDraft && !profBox.hidden) showProfile(draftPoints(), "This path", true);
   }
   async function reroute() {
-    if (!draft || draft.waypoints.length < 2) return;
-    const mode = localStorage.getItem("ark.mapFollow") || "trail", w = draft.waypoints.slice();
-    draft.busy = true; renderBar();
-    const segs = [];
-    for (let i = 1; i < w.length; i++) segs.push(await leg(w[i - 1], w[i], mode));
-    if (draft && draft.waypoints.length === w.length) { draft.segs = segs; draft.busy = false; drawDraft(); renderBar(); }
+    const d = draft;
+    if (!d) return;
+    await routeDraft(d, book, localStorage.getItem("ark.mapFollow") || "trail", () => {
+      if (draft === d) { drawDraft(); renderBar(); options.render(); }
+    });
   }
+  const coverage = local && offlineCoverage({ host, book, map, installed: reroute, mode: () => draft?.mode,
+    trip: () => draftPoints().length ? draftPoints() : draft?.waypoints || [],
+    gps: async () => { gpsOn(); return gps?.fix && [gps.fix.lat, gps.fix.lon]; } });
+  const options = tripPanel(host, book, () => draft, reroute, (preview, stops) => { drawDraft(preview, stops); renderBar(); }, corridor => coverage.open(corridor));
   // keep holds on to the path being drawn, while marking a closure along it.
   function setTool(t, keep = false) {
     if (tool === "path" && t !== "path" && prof && !keep) showProfile(null);
+    options.close(); if (coverage) coverage.close();
     tool = t;
     if (!keep) { draft = t === "path" ? { waypoints: [], segs: [] } : null; back = null; }
     btn.mark?.classList.toggle("on", t === "marker");
@@ -736,10 +735,11 @@ function mapTools({ view, book, host, local }) {
   });
   bar.addEventListener("click", async e => {
     const d = e.target.closest("[data-d]")?.dataset.d; if (!d) return;
+    if (d === "options") options.open();
     if (d === "cancel") cancelTool();
     if (d === "close") closeTool();
     if (d === "profile" && draft?.waypoints.length > 1 && !draft.busy) showProfile(draftPoints(), "This path", true);
-    if (d === "undo" && draft?.waypoints.length) { draft.waypoints.pop(); if (draft.segs.length >= draft.waypoints.length && draft.segs.length) draft.segs.pop(); drawDraft(); renderBar(); }
+    if (d === "undo" && draft?.waypoints.length) { draft.waypoints.pop(); reroute(); }
     if (d === "save" && draft?.waypoints.length > 1 && !draft.busy) {
       const points = draftPoints();
       const saved = await saveFeature({ kind: "track", title: "", points, waypoints: draft.waypoints, mode: localStorage.getItem("ark.mapFollow") || "trail", meters: Math.round(meters()) });
@@ -747,6 +747,7 @@ function mapTools({ view, book, host, local }) {
     }
   });
   async function mapClick(e) {
+    if (coverage && coverage.click([e.lngLat.lat, e.lngLat.lng])) return;
     if (editing && await editing.click(e)) return;
     const p = [+e.lngLat.lat.toFixed(6), +e.lngLat.lng.toFixed(6)];
     if (tool === "path") {
@@ -881,7 +882,7 @@ function mapTools({ view, book, host, local }) {
   function routeTo(p) {
     if (!local) return;
     const far = gps?.fix && haversineKm([gps.fix.lat, gps.fix.lon], [p.lat, p.lon]) > 25;
-    if (far && (localStorage.getItem("ark.mapFollow") || "trail") !== "drive") localStorage.setItem("ark.mapFollow", "drive");
+    if (far && !localStorage.getItem("ark.mapFollow") && tripOptions().provider !== "rd5") localStorage.setItem("ark.mapFollow", "drive");
     setTool("path");
     if (gps?.fix) { draft.waypoints.push([gps.fix.lat, gps.fix.lon]); addWaypoint([p.lat, p.lon]); }
     else { draft.end = [p.lat, p.lon]; setData("ark-draft", [{ type: "Feature", properties: {}, geometry: ptOf(draft.end) }]); toast("Click where the route should start", 5000); }
@@ -909,12 +910,12 @@ function mapTools({ view, book, host, local }) {
   const ctx = {
     map, own, setData, host, book, local, lib, editPanel, editBar,
     cached: id => mapCache.get(id), cache, fetchMap, load, refreshShown, draw: drawItems, fit: fitTo, fitBox, featureAt, mapColor,
-    leg, showProfile, layers: () => layers, editing: () => editing, edit: openEditor, editorClosed,
+    leg, trackLegsFor, showProfile, layers: () => layers, editing: () => editing, edit: openEditor, editorClosed,
     openFiles: () => openFiles(true), closeFiles: () => openFiles(false), closuresChanged: noteClosures,
   };
   const files = mapFiles(ctx, panel);
 
-  view.onStyle(() => { addLayers(); const m = map(); if (m && !m._arkClick) { m._arkClick = true; m.on("click", mapClick); } });
+  view.onStyle(() => { addLayers(); const m = map(); if (m && !m._arkClick) { m._arkClick = true; m.on("click", mapClick); if (coverage) m.on("move", coverage.paint); } });
   load();
   // Leaving the map screen saves the map being edited.
   const flush = () => { if (editing && !host.isConnected) editing.flush(); };

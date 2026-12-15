@@ -107,7 +107,7 @@ hides it). Results appear in a panel only after a search, as numbered, color-cod
 matched to a list. `geo:` links in Wikipedia, Wikivoyage and assistant replies open here,
 on the smallest installed map that covers the spot.
 
-Map search (`internal/findex/mapsearch.go`) works from three thin sources: street names and
+Base map search (`internal/findex/mapsearch.go`) works from three thin sources: street names and
 towns read from the map's tiles, and coordinates read from encyclopedia articles. It:
 
 - reduces addresses to what the map can answer, setting aside house and unit numbers, ZIP
@@ -126,10 +126,11 @@ search such as `water` or `campsites near Estes Park` reads the nearby tiles dir
 also finds unnamed water sources and toilets.
 
 **Drawing and routes** (`web/maptools.js`, `internal/findex/maproute.go`): markers and paths
-are saved in folders under My maps and exported or imported as GPX. A path can follow trails,
-streets on foot or roads by car. Routes are worked out from the same detailed tiles the map
-draws, by finding where lines meet and searching them with A*, so no routing data is
-downloaded. Turn restrictions, closures and traffic are unknown, so routes are suggestions.
+are saved in folders under My maps and exported or imported as GPX. Drawing tiles alone give
+estimates with inferred crossings and no turn restrictions. **Maps → Offline coverage**
+adds optional BRouter walking, trail and cycling networks, or local OSM packs with driving,
+turn directions and address search. Trip options compares routes and finds stops along
+the way. See [offline routing](ROUTING.md) for installation, limitations and the Colorado pilot.
 
 **Public lands** (`internal/lands`): outlines of public lands from PAD-US 4.1 (USGS, which
 gathers federal, state, tribal and local managers' boundaries; parcels of 40 acres or more) and

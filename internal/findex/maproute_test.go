@@ -267,7 +267,7 @@ func TestLongRoutesKeepToMainRoads(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := distanceKM(at(600)[0], at(600)[1], at(603)[0], at(603)[1]) * 1000
-	if len(r.Gaps) != 0 || math.Abs(r.Meters-want) > want*0.02 || r.Parts[0].Name != "Test Motorway" {
+	if r.Guidance != "overview" || len(r.Segments) != 1 || r.Segments[0].Guidance != "overview" || len(r.Gaps) != 0 || math.Abs(r.Meters-want) > want*0.02 || r.Parts[0].Name != "Test Motorway" {
 		t.Fatalf("a long way follows the highway through the overview tiles: %.0f m, want %.0f: %+v", r.Meters, want, r)
 	}
 	if r.Millis > 5000 {
@@ -305,7 +305,7 @@ func TestClosedRoads(t *testing.T) {
 		}
 		return strings.Join(out, ", ")
 	}
-	if r := route(); names(r) != "North Street" || r.Avoided != 0 {
+	if r := route(); names(r) != "North Street" || r.Avoided != 0 || r.Provider != "zim" || len(r.Segments) != 1 || r.Segments[0].Guidance != "shape" {
 		t.Fatalf("open: %s %+v", names(r), r)
 	}
 	if r := route(closure(2000, 1000, 30)); names(r) != "North Street, West Street, South Street, East Street, North Street" || r.Avoided != 1 || len(r.Gaps) != 0 {
@@ -315,7 +315,7 @@ func TestClosedRoads(t *testing.T) {
 	if r := route(closure(1000, 1000, 400)); len(r.Gaps) != 0 || r.Inside != 1 || r.Avoided != 0 {
 		t.Fatalf("from inside a closed area: %+v", r)
 	}
-	if r := route(closure(2000, 1000, 30), closure(2000, 3000, 30)); len(r.Blocked) != 1 || len(r.Gaps) != 1 {
+	if r := route(closure(2000, 1000, 30), closure(2000, 3000, 30)); len(r.Blocked) != 1 || len(r.Gaps) != 1 || r.Segments[0].Guidance != "none" {
 		t.Fatalf("no way left: %+v", r)
 	}
 }

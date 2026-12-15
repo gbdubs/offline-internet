@@ -1717,6 +1717,11 @@ async function maps(params) {
   const lib = await api("/api/library");
   if (!live()) return;
   const books = lib.books.filter(b => /^maps_/.test(b.name));
+  if (!books.length && state.status?.local) {
+    main.className = "full";
+    main.innerHTML = '<div class="mapview atlas"></div>';
+    return routeAtlas($(".mapview"), params);
+  }
   if (!books.length) {
     const g = params.has("lat") ? `<div class="notice">Location: <b>${esc(fmtCoords({ lat: params.get("lat"), lon: params.get("lon") }))}</b>${params.get("label") ? ` (${esc(params.get("label"))})` : ""}</div>` : "";
     main.innerHTML = `<h1>Maps</h1>${g}<div class="notice">No maps installed. ${state.status?.local ? `<a href="#/manage?cat=maps">Add a map →</a>` : ""}</div>
