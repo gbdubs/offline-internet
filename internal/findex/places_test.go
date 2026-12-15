@@ -1,6 +1,7 @@
 package findex
 
 import (
+	"bytes"
 	"context"
 	"path/filepath"
 	"strings"
@@ -138,6 +139,96 @@ func TestStoresAndRestroomsAreFoundNearby(t *testing.T) {
 	for _, p := range in {
 		if p.Name == "Starbucks" && distanceKM(p.Lat, p.Lon, la, lo) > 0.01 && distanceKM(p.Lat, p.Lon, la+0.003, lo+0.002) > 0.01 {
 			t.Fatalf("drawn where the set says: %+v", p)
+		}
+	}
+}
+
+func TestDrinkingWaterSearchAndRoute(t *testing.T) {
+	dir := t.TempDir()
+	const book = "maps_en_test_2026-01"
+	mapPath := filepath.Join(dir, book+".zim")
+	var tile bytes.Buffer
+	tile.WriteString(roadTile([]tileLine{{class: "path", name: "Park Trail", pts: [][2]int{{100, 100}, {3000, 3000}}}},
+		[]tileFeature{
+			{"Old Fountain", "drinking_water", 600, 600},
+			{"Ditch Spring", "spring", 300, 300},
+			{"Wash Station", "water_point", 700, 700},
+		}))
+	pbBytes(&tile, 3, vectorLayer("place", []tileFeature{{"Estes Park", "town", 100, 100}}))
+	writeTileZim(t, mapPath, []string{"tiles/14/3383/6184.pbf"}, []string{tile.String()})
+	at := func(u int32) [2]float64 {
+		return routeLatLon(routePt{3383*routeExtent + u, 6184*routeExtent + u})
+	}
+	here, fountain, filler := at(130), at(600), at(1800)
+	path := filepath.Join(dir, places.DrinkingWaterSet+places.Ext)
+	if err := places.Write(path, "US drinking water", []places.Point{
+		{Name: "Unnamed fountain", Lat: fountain[0], Lon: fountain[1], Type: places.DrinkingWater, Water: &places.WaterDetails{Date: "2026-05-07"}},
+		{Name: "Library Tap", Lat: filler[0], Lon: filler[1], Type: places.BottleFiller, Water: &places.WaterDetails{Date: "2026-05-07", Bottle: "yes", Access: "public", Seasonal: "yes"}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	for _, installed := range []bool{false, true} {
+		archives := []ArchiveInfo{{Path: mapPath, Book: book, ItemID: "maps", Item: "Map", Category: "maps"}}
+		if installed {
+			archives = append(archives, ArchiveInfo{Path: path, Book: places.DrinkingWaterSet, ItemID: places.DrinkingWaterSet, Item: "US drinking water", Category: "places"})
+		}
+		m := NewManager(filepath.Join(t.TempDir(), "index"), Hooks{
+			Archives: func() []ArchiveInfo { return archives },
+			Deep:     func() bool { return true },
+		})
+		m.Start()
+		t.Cleanup(m.Close)
+		for deadline := time.Now().Add(10 * time.Second); m.Status().Deep < len(archives); time.Sleep(20 * time.Millisecond) {
+			if time.Now().After(deadline) {
+				t.Fatalf("not indexed: %+v", m.Status())
+			}
+		}
+		find := func(q string, near *[2]float64) *MapResponse {
+			return m.SearchMap(context.Background(), q, MapOptions{Book: book, Near: near, Zoom: 14})
+		}
+		for _, q := range []string{"drinking water", "water fountain", "water refill", "refill water near me", "drinking water near Estes Park", "water fountains in Estes Park, CO"} {
+			r := find(q, &here)
+			if !installed {
+				if len(r.Pins) != 0 || r.DrinkingWater != "install" {
+					t.Fatalf("%s without set: %+v", q, r)
+				}
+				continue
+			}
+			if r.DrinkingWater != "results" || len(r.Pins) != 2 || r.Pins[0].Type != places.DrinkingWater || r.Pins[1].Type != places.BottleFiller {
+				t.Fatalf("%s: %+v", q, r)
+			}
+		}
+		broad := find("water", &here)
+		kinds := map[string]int{}
+		for _, p := range broad.Pins {
+			kinds[p.Type]++
+		}
+		if kinds["Spring"] != 1 || kinds["Water point"] != 1 || (kinds[mappedDrinkingWater] == 1) == installed {
+			t.Fatalf("water with installed=%t: %+v", installed, broad.Pins)
+		}
+		if !installed {
+			continue
+		}
+		if r := find("drinking water near A Town That Does Not Exist", &here); r.DrinkingWater != "location" || len(r.Pins) != 0 {
+			t.Fatalf("unknown town: %+v", r)
+		}
+		if r := find("water refill", &[2]float64{63, -153}); r.DrinkingWater != "empty" || len(r.Pins) != 0 {
+			t.Fatalf("outside mapped area: %+v", r)
+		}
+		r := find("bottle fillers near Estes Park", nil)
+		if len(r.Pins) != 1 || r.Pins[0].Water == nil || r.Pins[0].Water.Seasonal != "yes" || r.Pins[0].Water.Access != "public" {
+			t.Fatalf("bottle fillers: %+v", r)
+		}
+		p := r.Pins[0]
+		if byName := find("Library Tap", &here); len(byName.Pins) == 0 || byName.Pins[0].Water == nil {
+			t.Fatalf("find by name: %+v", byName)
+		}
+		if list := m.PlacesIn(here[0]-0.03, here[1]-0.03, here[0]+0.03, here[1]+0.03, 14, 100); len(list) != 2 || list[0].Water == nil {
+			t.Fatalf("water layer: %+v", list)
+		}
+		route, err := m.Route(context.Background(), book, "trail", [][2]float64{here, {p.Lat, p.Lon}}, nil)
+		if err != nil || len(route.Gaps) != 0 || route.Meters < 100 {
+			t.Fatalf("route to refill: %+v %v", route, err)
 		}
 	}
 }

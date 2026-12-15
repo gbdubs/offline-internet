@@ -689,6 +689,24 @@
    ]
   },
   {
+   "id": "places-drinking-water",
+   "title": "US drinking water",
+   "category": "maps",
+   "description": "Mapped taps, drinking fountains and bottle fillers from OpenStreetMap. Includes access, seasonal and other details where mapped. Check current advisories and availability.",
+   "kind": "places",
+   "license": "ODbL 1.0 (© OpenStreetMap contributors)",
+   "sources": [
+    {
+     "bundled": "places/places-drinking-water.places",
+     "name": "places-drinking-water.places",
+     "size": 188800
+    }
+   ],
+   "tags": [
+    "places"
+   ]
+  },
+  {
    "id": "wikimed-maxi",
    "title": "WikiMed medical encyclopedia (with images)",
    "category": "medical",
@@ -3700,6 +3718,7 @@
     "places-stores",
     "places-health",
     "places-grocery",
+    "places-drinking-water",
     "places-restrooms"
    ]
   },
@@ -3784,6 +3803,7 @@
     "places-stores",
     "places-health",
     "places-grocery",
+    "places-drinking-water",
     "places-restrooms",
     "music-popular",
     "music-jazz-blues",
@@ -3871,6 +3891,7 @@
     "places-stores",
     "places-health",
     "places-grocery",
+    "places-drinking-water",
     "places-restrooms",
     "music-popular",
     "music-jazz-blues",

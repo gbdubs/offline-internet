@@ -659,3 +659,31 @@ func TestBacklinksAndLanguageFilter(t *testing.T) {
 		t.Error("no links")
 	}
 }
+
+func TestBaseMapWaterKinds(t *testing.T) {
+	for tag, want := range map[string]string{
+		"spring": "Spring", "water_point": "Water point", "drinking_water": "Mapped drinking water",
+	} {
+		for _, name := range []string{"", "Trailhead Tap"} {
+			if got := featureTypes[poiType("poi", "", tag, name)].label; got != want {
+				t.Errorf("%s %q: got %q, want %q", tag, name, got, want)
+			}
+		}
+	}
+}
+
+func TestBaseMapWaterHonorsRestrictions(t *testing.T) {
+	keys := [][]byte{[]byte("access"), []byte("drinking_water"), []byte("foot"), []byte("foot:conditional")}
+	values := []string{"public", "yes", "no", "customers", "no @ (winter)"}
+	for _, c := range []struct {
+		tags []byte
+		want bool
+	}{
+		{nil, true}, {[]byte{0, 0, 1, 1}, true}, {[]byte{0, 0, 1, 2}, false},
+		{[]byte{0, 0, 2, 3}, false}, {[]byte{0, 0, 3, 4}, false},
+	} {
+		if got := tileWaterAllowed(c.tags, keys, func(i int) string { return values[i] }, len(values)); got != c.want {
+			t.Errorf("tags %v: got %v, want %v", c.tags, got, c.want)
+		}
+	}
+}

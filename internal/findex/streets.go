@@ -22,6 +22,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/gbdubs/offline-internet/internal/places"
 	"github.com/gbdubs/offline-internet/internal/zim"
 	"github.com/klauspost/compress/zstd"
 )
@@ -124,7 +125,7 @@ type featureType struct {
 var featureTypes = []featureType{{},
 	{"Peak", "peak mountain summit", 125, 13}, {"Volcano", "volcano peak mountain", 125, 12}, {"Pass", "pass saddle gap", 105, 13},
 	{"Park", "park", 130, 10}, {"Lake", "lake water", 110, 12}, {"Campsite", "campsite campground camping camp", 100, 14},
-	{"Shelter", "shelter hut", 100, 14}, {"Water", "water spring drinking", 85, 14}, {"Viewpoint", "viewpoint overlook vista", 90, 14},
+	{"Shelter", "shelter hut", 100, 14}, {"Water", "water", 85, 14}, {"Viewpoint", "viewpoint overlook vista", 90, 14},
 	{"Trailhead", "trailhead", 115, 14}, {"Waterfall", "waterfall falls", 105, 14}, {"Hospital", "hospital emergency medical", 120, 14},
 	{"Fire station", "fire station", 90, 14}, {"Police", "police station", 85, 14}, {"Pharmacy", "pharmacy drugstore", 80, 14},
 	{"Hot spring", "hot spring", 95, 14}, {"Toilet", "toilet restroom bathroom", 40, 14}, {"Parking", "parking", 40, 14},
@@ -167,15 +168,19 @@ var featureTypes = []featureType{{},
 	{"Specialty food", "butcher bakery seafood produce", 35, 16}, {"Food store", "food store groceries", 35, 16},
 	{"Butcher", "butcher meat", 45, 16}, {"Bakery", "bakery bread", 40, 16}, {"Seafood market", "seafood fish market", 40, 16},
 	{"Produce market", "produce fruit vegetables market", 45, 16},
+	{"Water point", "water", 85, 14}, {mappedDrinkingWater, "water", 85, 14},
+	{places.DrinkingWater, "drinking water fountain", 90, 14}, {places.BottleFiller, "drinking water fountain refill bottle", 95, 14},
 }
+
+const mappedDrinkingWater = "Mapped drinking water"
 
 // isStore tells stores and services from the outdoors: there can be two of one
 // chain on a street, where two peaks of one name are surely the same peak.
 func isStore(f uint8) bool {
-	return int(f) >= storeTypes && int(f) < len(featureTypes) || f == featureByLabel("Pharmacy") || f == featureByLabel("Hospital")
+	return int(f) >= storeTypes && f <= lastStoreType || f == featureByLabel("Pharmacy") || f == featureByLabel("Hospital")
 }
 
-var storeTypes = int(featureByLabel("Gas station"))
+var storeTypes, lastStoreType = int(featureByLabel("Gas station")), featureByLabel("Produce market")
 
 func featureByLabel(label string) uint8 {
 	for i := range featureTypes {
@@ -209,6 +214,14 @@ func featureOf(layer, class, sub, name string) uint8 {
 			return find("Lake")
 		}
 	case "poi":
+		switch sub {
+		case "drinking_water":
+			return find(mappedDrinkingWater)
+		case "spring":
+			return find("Spring")
+		case "water_point":
+			return find("Water point")
+		}
 		if strings.Contains(strings.ToLower(name), "trailhead") {
 			return find("Trailhead")
 		}
@@ -220,8 +233,6 @@ func featureOf(layer, class, sub, name string) uint8 {
 			return find("Campsite")
 		case "shelter":
 			return find("Shelter")
-		case "drinking_water", "spring", "water_point":
-			return find("Water")
 		case "viewpoint":
 			return find("Viewpoint")
 		case "waterfall":
@@ -398,6 +409,9 @@ func tileNames(tile []byte, tx, ty int, out []tileName) []tileName {
 				r.name = en
 			}
 			if layerName != "transportation_name" && !place {
+				if sub == "drinking_water" && !tileWaterAllowed(tags, keys, func(i int) string { return string(vals[i]) }, len(vals)) {
+					continue
+				}
 				if r.feature = featureOf(layerName, r.class, sub, r.name); r.feature == 0 {
 					continue
 				}
@@ -1498,15 +1512,16 @@ func placeSpot(page []byte) (lat, lon float64, zoom int, ok bool) {
 
 // MapPin is one spot to mark on the map.
 type MapPin struct {
-	Title  string  `json:"title"`
-	Kind   string  `json:"kind"`
-	Lat    float64 `json:"lat"`
-	Lon    float64 `json:"lon"`
-	Zoom   int     `json:"zoom"`
-	Near   string  `json:"near,omitempty"`
-	Link   string  `json:"link"`
-	Source string  `json:"source"`
-	Type   string  `json:"type,omitempty"` // "Campsite", "Peak" and so on
+	Title  string               `json:"title"`
+	Kind   string               `json:"kind"`
+	Lat    float64              `json:"lat"`
+	Lon    float64              `json:"lon"`
+	Zoom   int                  `json:"zoom"`
+	Near   string               `json:"near,omitempty"`
+	Link   string               `json:"link"`
+	Source string               `json:"source"`
+	Type   string               `json:"type,omitempty"` // "Campsite", "Peak" and so on
+	Water  *places.WaterDetails `json:"water,omitempty"`
 	// Article is an encyclopedia page about this place, when one is known.
 	Article string `json:"article,omitempty"`
 

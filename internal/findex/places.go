@@ -88,6 +88,7 @@ type placesGrid struct {
 	lat, lon []float32
 	cells    map[uint32][]int32 // about 40 km across
 	byName   map[string][]int32 // records of each name
+	water    map[int32]*places.WaterDetails
 }
 
 func (a *archiveIndex) placesGrid() *placesGrid {
@@ -114,6 +115,12 @@ func (a *archiveIndex) placesGrid() *placesGrid {
 			i := int32(len(g.x))
 			g.rec, g.x, g.y = append(g.rec, ri), append(g.x, x), append(g.y, y)
 			g.lat, g.lon = append(g.lat, float32(p.Lat)), append(g.lon, float32(p.Lon))
+			if p.Water != nil {
+				if g.water == nil {
+					g.water = map[int32]*places.WaterDetails{}
+				}
+				g.water[i] = p.Water
+			}
 			k := cellKey(x>>8, y>>8)
 			g.cells[k] = append(g.cells[k], i)
 		})
@@ -127,17 +134,17 @@ func (a *archiveIndex) placesGrid() *placesGrid {
 
 // exact finds where a place the index knows only roughly is: the point of
 // that name nearest to where the index put it.
-func (g *placesGrid) exact(name string, lat, lon float64) (float64, float64, bool) {
+func (g *placesGrid) exact(name string, kind uint8, lat, lon float64) int32 {
 	recs := g.byName[name]
 	if len(recs) == 0 {
-		return lat, lon, false
+		return -1
 	}
 	x, y := unitsOf(lat, lon)
 	best, bestD := int32(-1), int64(1<<62)
 	for cx := (x >> 8) - 1; cx <= (x>>8)+1; cx++ {
 		for cy := (y >> 8) - 1; cy <= (y>>8)+1; cy++ {
 			for _, i := range g.cells[cellKey(cx, cy)] {
-				if !slices.Contains(recs, g.rec[i]) {
+				if !slices.Contains(recs, g.rec[i]) || g.kind[g.rec[i]] != kind {
 					continue
 				}
 				dx, dy := int64(g.x[i])-int64(x), int64(g.y[i])-int64(y)
@@ -148,19 +155,20 @@ func (g *placesGrid) exact(name string, lat, lon float64) (float64, float64, boo
 		}
 	}
 	if best < 0 || bestD > 16 { // more than a few hundred meters off is something else
-		return lat, lon, false
+		return -1
 	}
-	return float64(g.lat[best]), float64(g.lon[best]), true
+	return best
 }
 
 // PlacePoint is a place from a places set, for drawing on a map.
 type PlacePoint struct {
-	Name   string  `json:"name"`
-	Type   string  `json:"type"`
-	Lat    float64 `json:"lat"`
-	Lon    float64 `json:"lon"`
-	Source string  `json:"source"`
-	Rank   int     `json:"rank"`
+	Name   string               `json:"name"`
+	Type   string               `json:"type"`
+	Lat    float64              `json:"lat"`
+	Lon    float64              `json:"lon"`
+	Source string               `json:"source"`
+	Rank   int                  `json:"rank"`
+	Water  *places.WaterDetails `json:"water,omitempty"`
 }
 
 // PlacesIn lists places in view, the most significant first. Smaller things
@@ -190,7 +198,7 @@ func (m *Manager) PlacesIn(south, west, north, east, zoom float64, limit int) []
 					if float64(ft.zoom) > zoom+3 {
 						continue
 					}
-					out = append(out, PlacePoint{g.names[g.rec[i]], ft.label, round5(float64(g.lat[i])), round5(float64(g.lon[i])), a.label(), ft.rank})
+					out = append(out, PlacePoint{g.names[g.rec[i]], ft.label, round5(float64(g.lat[i])), round5(float64(g.lon[i])), a.label(), ft.rank, g.water[i]})
 				}
 			}
 		}
@@ -220,25 +228,40 @@ func (m *Manager) placesSets() []*archiveIndex {
 	return out
 }
 
+// DrinkingWaterAvailable reports whether the set has finished indexing.
+func (m *Manager) DrinkingWaterAvailable() bool { return m.drinkingWaterSet() != nil }
+
+func (m *Manager) drinkingWaterSet() *archiveIndex {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	for _, a := range m.indexes {
+		if a.info.ItemID == places.DrinkingWaterSet && isPlacesSet(a.info.Path) {
+			return a
+		}
+	}
+	return nil
+}
+
 // placesNear finds places of the wanted types around a position.
-func (m *Manager) placesNear(lat, lon, km float64, wanted map[uint8]bool) []placeHit {
+func placesNear(sets []*archiveIndex, lat, lon, km float64, wanted map[uint8]bool) []placeHit {
 	x, y := unitsOf(lat, lon)
-	reach := uint32(math.Ceil(km / (40075 * math.Cos(lat*math.Pi/180) / worldUnits * 256)))
+	reach := int(math.Ceil(km / (40075 * math.Cos(lat*math.Pi/180) / worldUnits * 256)))
+	const cells = worldUnits >> 8
 	var out []placeHit
-	for _, a := range m.placesSets() {
+	for _, a := range sets {
 		g := a.placesGrid()
 		if g == nil {
 			continue
 		}
-		for cx := (x >> 8) - reach; cx <= (x>>8)+reach; cx++ {
-			for cy := (y >> 8) - reach; cy <= (y>>8)+reach; cy++ {
-				for _, i := range g.cells[cellKey(cx, cy)] {
+		for cx := int(x>>8) - reach; cx <= int(x>>8)+reach; cx++ {
+			for cy := max(0, int(y>>8)-reach); cy <= min(cells-1, int(y>>8)+reach); cy++ {
+				for _, i := range g.cells[cellKey(uint32((cx+cells)%cells), uint32(cy))] {
 					if !wanted[g.kind[g.rec[i]]] {
 						continue
 					}
 					la, lo := float64(g.lat[i]), float64(g.lon[i])
 					if d := distanceKM(lat, lon, la, lo); d <= km {
-						out = append(out, placeHit{g.names[g.rec[i]], g.kind[g.rec[i]], la, lo, d, a.label()})
+						out = append(out, placeHit{g.names[g.rec[i]], g.kind[g.rec[i]], la, lo, d, a.label(), g.water[i]})
 					}
 				}
 			}
@@ -253,4 +276,5 @@ type placeHit struct {
 	lat, lon float64
 	km       float64
 	source   string
+	water    *places.WaterDetails
 }
