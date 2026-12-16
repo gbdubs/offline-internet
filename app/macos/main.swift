@@ -115,7 +115,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         wv.evaluateJavaScript("document.documentElement.classList.toggle('fullscreen', \(on))")
     }
 
-    // Messages from the page: dragging or zooming the window by its header.
+    // Messages from the Ark interface.
     func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let wv = message.webView, let w = wv.window else { return }
         if message.frameInfo.isMainFrame, let body = message.body as? [String: Any],
@@ -153,6 +153,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
                   url.fragment?.hasPrefix("/calculators?") == true else { return }
             let operation = wv.printOperation(with: .shared)
             operation.runModal(for: w, delegate: nil, didRun: nil, contextInfo: nil)
+        case "printParts":
+            guard message.frameInfo.isMainFrame, let url = wv.url, let server = serverURL,
+                  url.scheme == server.scheme, url.host == server.host, url.port == server.port,
+                  url.path == "/", url.fragment == "/parts?sheet=1" else { return }
+            let info = NSPrintInfo.shared.copy() as! NSPrintInfo
+            info.scalingFactor = 1
+            info.orientation = .portrait
+            info.leftMargin = 36
+            info.rightMargin = 36
+            info.topMargin = 36
+            info.bottomMargin = 40
+            wv.printOperation(with: info).runModal(for: w, delegate: nil, didRun: nil, contextInfo: nil)
         case "newWindow":
             newWindow(nil)
         case "print":

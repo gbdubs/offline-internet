@@ -1,7 +1,9 @@
 package server
 
 import (
+	"cmp"
 	"context"
+	"encoding/json"
 	"errors"
 	"html"
 	"math"
@@ -11,6 +13,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/gbdubs/offline-internet/catalog"
@@ -22,6 +25,7 @@ import (
 	"github.com/gbdubs/offline-internet/internal/places"
 	"github.com/gbdubs/offline-internet/internal/sysinfo"
 	"github.com/gbdubs/offline-internet/internal/userdata"
+	"github.com/gbdubs/offline-internet/web"
 )
 
 func (s *Server) newFinder() *findex.Manager {
@@ -78,6 +82,7 @@ var arkPages = []struct{ title, link, words string }{
 	{"Ask the assistant", "#/ask", "chat ai question llm model conversation"},
 	{"Learn", "#/learn", "guides courses study teach"},
 	{"Library", "#/library", "collections browse books"},
+	{"Parts & materials", "#/parts", "repair measurement sheet identify screws fittings compare dimensions"},
 	{"Saved", "#/saved", "bookmarks history conversations favorites"},
 	{"Maps", "#/maps", "map navigation directions places"},
 	{"Get Content", "#/manage", "download add install more catalog"},
@@ -128,11 +133,49 @@ func (s *Server) indexBuiltins() []findex.Builtin {
 			add(findex.KindPage, findex.Stored{Title: p.Title, Link: p.Href(), Snippet: p.Summary, Source: "Ark help", Item: "ark", Cat: "ark"}, p.Keywords+" "+strings.Join(p.Text, " "), 20)
 		}
 	}
+	out = append(out, partsBuiltins()...)
 	for _, p := range arkPages {
 		add(findex.KindPage, findex.Stored{Title: p.title, Link: p.link, Source: "Ark", Item: "ark", Cat: "ark"}, p.words, 0)
 	}
 	return out
 }
+
+// The search manager refreshes built-ins as archives change. Decode the
+// immutable embedded reference only once, even during long indexing runs.
+var partsBuiltins = sync.OnceValue(func() []findex.Builtin {
+	var out []findex.Builtin
+	add := func(title, link, snippet, extra string, boost uint8) {
+		out = append(out, findex.Builtin{Kind: findex.KindPage, Extra: extra, Boost: boost, Part: true,
+			Stored: findex.Stored{Title: title, Link: link, Snippet: snippet, Source: "Parts & materials", Item: "ark", Cat: "ark"}})
+	}
+	// Index the same records the browser displays, including alternate markings.
+	var parts struct {
+		Families []struct {
+			ID, Name, Aliases, Features string
+			Records                     []struct{ ID, Name, Aliases, Features, Properties, Uses string }
+		}
+		Jobs []struct {
+			Title, Advice string
+			Items         []string
+		}
+	}
+	if data, err := web.Files.ReadFile("parts.json"); err == nil && json.Unmarshal(data, &parts) == nil {
+		for _, f := range parts.Families {
+			add(f.Name, "#/parts?family="+url.QueryEscape(f.ID),
+				f.Features, f.Aliases, 10)
+			for _, r := range f.Records {
+				snippet := cmp.Or(r.Properties, r.Features, f.Features)
+				add(r.Name, "#/parts?id="+url.QueryEscape(r.ID),
+					snippet, f.Name+" "+f.Aliases+" "+r.Aliases+" "+r.Uses, 0)
+			}
+		}
+		for _, j := range parts.Jobs {
+			add(j.Title, "#/parts?id="+strings.Join(j.Items, ","),
+				j.Advice, "", 0)
+		}
+	}
+	return out
+})
 
 // findQuery merges the typed query with the filter controls.
 func findQuery(r *http.Request) *findex.Query {

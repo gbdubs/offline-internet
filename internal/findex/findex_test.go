@@ -147,6 +147,49 @@ func library(t *testing.T) []*openShard {
 	})
 }
 
+func TestPartSizeKeepsOtherSearchResults(t *testing.T) {
+	m := NewManager(t.TempDir(), Hooks{Builtins: func() []Builtin {
+		return []Builtin{
+			{Stored: Stored{Title: "Table 1/16", Link: "#/table"}, Kind: KindPage},
+			{Stored: Stored{Title: "Table 116", Link: "#/parts?id=wrong"}, Kind: KindPage, Part: true},
+			{Stored: Stored{Title: "Table insert", Link: "#/parts?id=right"}, Kind: KindPage, Part: true, Extra: "1/16"},
+		}
+	}})
+	defer m.Close()
+	m.refreshBuiltin()
+	r := m.Search(t.Context(), ParseQuery("table 1/16"), Options{})
+	if r.Total != 2 || len(r.Results) != 2 || r.Results[0].Link != "#/table" || r.Results[1].Link != "#/parts?id=right" {
+		t.Fatalf("unexpected results: %+v", r)
+	}
+}
+
+func TestPartTitlePreservesNumberOrder(t *testing.T) {
+	m := NewManager(t.TempDir(), Hooks{Builtins: func() []Builtin {
+		return []Builtin{
+			{Stored: Stored{Title: "2.5 mm drill bit"}, Kind: KindPage, Part: true},
+			{Stored: Stored{Title: "5.2 mm drill bit"}, Kind: KindPage, Part: true},
+			{Stored: Stored{Title: "5.5 × 2.1 mm plug"}, Kind: KindPage, Part: true},
+			{Stored: Stored{Title: "5.5 × 2.5 mm plug"}, Kind: KindPage, Part: true},
+			{Stored: Stored{Title: "Flat washer"}, Kind: KindPage, Part: true},
+			{Stored: Stored{Title: "Apartment washer repair"}, Kind: KindPage},
+			{Stored: Stored{Title: "Apartment washer installation"}, Kind: KindPage},
+		}
+	}})
+	defer m.Close()
+	m.refreshBuiltin()
+	syn, err := ParseSynonyms([]byte(`{"groups":[["apartment","flat"]]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.SetSynonyms(syn)
+	for _, title := range []string{"5.2 mm drill bit", "2.5 mm drill bit", "5.5 × 2.5 mm plug", "flat washer"} {
+		r := m.Search(t.Context(), ParseQuery(title), Options{})
+		if len(r.Results) == 0 || !strings.EqualFold(r.Results[0].Title, title) {
+			t.Errorf("%s: got %+v", title, r.Results)
+		}
+	}
+}
+
 func TestSearchBehavior(t *testing.T) {
 	sh := library(t)
 	cases := []struct{ q, top, why string }{

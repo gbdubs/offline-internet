@@ -8,6 +8,7 @@
 <script>(function(){var c=localStorage.getItem("ark.theme")||"auto",d=c==="dark"||(c==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches),r=document.documentElement;r.dataset.theme=d?"dark":"light";r.style.colorScheme=d?"dark":"light";if(window.arkNative||(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.ark))r.classList.add("native")})()</script>
 <link rel="icon" href="/icon.svg">
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/parts.css">
 </head>
 <body>
 <div id="app">
@@ -80,6 +81,7 @@
 <script src="/calculators.js"></script>
 <script src="/calculatorview.js"></script>
 <script src="/weatherradio.js"></script>
+<script src="/parts.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

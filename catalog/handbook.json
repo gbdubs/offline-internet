@@ -43,6 +43,20 @@
    ]
   },
   {
+   "id": "parts",
+   "title": "Identifying parts and choosing materials",
+   "summary": "Compare workshop parts by shape, marking or measurement, even on an empty drive.",
+   "keywords": "parts materials repair screws nuts rivets drill bits bearings thread pitch diameter plumbing PVC CPVC PEX copper tires tubes seals connectors USB batteries wire compare by job wood glue sealant fabrics paint print",
+   "link": "#/parts",
+   "linkLabel": "Open Parts & materials",
+   "text": [
+    "In Library under Repair, Home & Energy, open Parts & materials. Start with a shape such as Ring or disc, type a marking or filter by family. Search Ark also opens families, individual entries and job comparisons. Use Show more for long lists. You can keep one entry selected while changing filters to find another. The reference is built in and works offline without a model or camera.",
+    "Open Choose by job and pick a subject, or type a task such as outdoor cabinet in the search field. Open a comparison to see which differences matter. Open a single item for related sizes or alternatives. Type a tire marking such as 28-622 to find tubes whose width range includes 28 mm. The bead seat diameter must match exactly, even when you allow a tolerance on other measurements. Check the valve separately.",
+    "Choose a part family to see its measurements. Enter a dimension and a plus or minus tolerance in millimeters or inches. Add another measurement to narrow the list. For machine screws, count ten gaps from the first ridge to the eleventh. On a short thread, use a pitch gauge. For a nut, measure between parallel sides and check the mating thread pitch with a gauge or a known screw. Clear measurements to start over within the family. Exact means equal to a listed value. The ≈ sign marks approximate or rounded dimensions. Wear, manufacturing variation and nominal size names can all affect what you measure. Select two entries to compare them. With a keyboard, press Space on each checkbox and Enter to open the comparison.",
+    "Print the measurement sheet at 100% and check its 100 mm bar with a ruler. The diagrams are schematic. Verify ratings and compatibility using the maker’s instructions before choosing a replacement."
+   ]
+  },
+  {
    "id": "how-it-works",
    "title": "How Ark works",
    "summary": "A small Mac app, a local server and offline archives, all on your own machine.",

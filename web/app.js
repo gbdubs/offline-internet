@@ -81,7 +81,7 @@ function saveSelection() { profileLocal.setItem("ark.selection", JSON.stringify(
 function catInfo(id) { return (state.catalog?.categories || []).find(c => c.id === id) || { id, title: id, icon: "folder" }; }
 
 // ---------- router ----------
-const routes = { "": home, ask, translate: arkTranslate.screen, learn, calculators, library, music, maps, manage, storage, downloads, copy, land, care, phone, saved, manuals, about, help, read, related, browse, workshop, "weather-radio": weatherRadio, search: home };
+const routes = { "": home, ask, translate: arkTranslate.screen, learn, calculators, library, parts, music, maps, manage, storage, downloads, copy, land, care, phone, saved, manuals, about, help, read, related, browse, workshop, "weather-radio": weatherRadio, search: home };
 let currentRoute = null;
 function parseHash() {
   const h = location.hash.replace(/^#\/?/, "");
@@ -645,29 +645,30 @@ async function home(params) {
   await loadCatalog().catch(() => {});
   if (!live()) return;
   const st = searchFromParams(params);
-  if (st.q && !empty) return searchPage(st, lib);
+  if (st.q) return searchPage(st, lib);
   main.innerHTML = `${floatingBanner()}
     <div class="hero"><h1>What do you need to know?</h1><p class="muted">Everything here works without the internet.</p></div>
-    <form class="searchbar" id="sf"><div class="sb-field"><input type="search" id="q" placeholder="Search ${lib.books.length} collections…" autocomplete="off" spellcheck="false" ${empty ? "disabled" : ""}><div class="suggest-box" id="sg" hidden></div></div>
+    <form class="searchbar" id="sf"><div class="sb-field"><input type="search" id="q" placeholder="${empty ? "Search built-in references and guides…" : `Search ${lib.books.length} collections…`}" autocomplete="off" spellcheck="false"><div class="suggest-box" id="sg" hidden></div></div>
       ${canDictate() && !empty ? `<button class="btn sb-mic tip-up" type="button" id="qmic" aria-label="Search by speaking">${ic("mic")}</button>` : ""}<button class="btn primary">Search</button></form>
     <div id="results"></div>`;
-  if (empty) {
-    $("#results").innerHTML = s?.local ? `<div class="card" style="max-width:640px;margin:20px auto;text-align:center">
-      <h2 style="margin-top:0">Your library is empty</h2>
-      <p class="muted">Choose what to download — a Pocket set fits a 64 GB USB stick, a Complete set fits 1 TB. Download while you still have internet; everything works offline afterwards.</p>
-      ${s.mode?.state === "floating" && !s.mode.landedExists
-        ? `<p class="muted">Land this Ark first, so the downloads go to this computer's faster disk instead of this drive.</p>
-           <div class="row" style="justify-content:center"><a class="btn primary big" href="#/land">Land this Ark</a><a class="btn big" href="#/manage">Download to this drive</a></div>`
-        : `<a class="btn primary big" href="#/manage">Choose content</a>`}</div>`
-      : `<div class="notice">This library has no content yet.</div>`;
-    $("#results").insertAdjacentHTML("beforeend", '<p style="text-align:center"><a href="#/calculators">Open offline calculators</a></p>');
-    return;
-  }
   const submit = () => { const v = $("#q").value.trim(); if (v) goSearch(freshSearch(v)); };
   $("#sf").onsubmit = e => { e.preventDefault(); submit(); };
   attachSuggest($("#q"), $("#sg"), submit);
   if ($("#qmic")) arkSpeech.dictateInto($("#qmic"), $("#q"), { onText: submit });
   $("#q").focus();
+  if (empty) {
+    $("#results").innerHTML = s?.local ? `<div class="card" style="max-width:640px;margin:20px auto;text-align:center">
+      <h2 style="margin-top:0">No downloads yet</h2>
+      <p><a href="#/parts">Browse Parts &amp; materials</a> or search the built-in guides.</p>
+      <p class="muted">Choose what to download — a Pocket set fits a 64 GB USB stick, a Complete set fits 1 TB. Download while you still have internet; everything works offline afterwards.</p>
+      ${s.mode?.state === "floating" && !s.mode.landedExists
+        ? `<p class="muted">Land this Ark first, so the downloads go to this computer's faster disk instead of this drive.</p>
+           <div class="row" style="justify-content:center"><a class="btn primary big" href="#/land">Land this Ark</a><a class="btn big" href="#/manage">Download to this drive</a></div>`
+        : `<a class="btn primary big" href="#/manage">Choose content</a>`}</div>`
+      : `<div class="notice">No downloads yet. <a href="#/parts">Browse Parts &amp; materials</a> or search the built-in guides.</div>`;
+    $("#results").insertAdjacentHTML("beforeend", '<p style="text-align:center"><a href="#/calculators">Open offline calculators</a></p>');
+    return;
+  }
   const hasMaps = lib.books.some(b => b.category === "maps");
   const tile = (href, icon, title, sub) => `<a class="card tile" href="${href}"><div class="t-icon">${ic(icon)}</div><h3>${title}</h3><div class="muted small">${sub}</div></a>`;
   const recent = s?.local ? (await api("/api/saved/history?limit=25").catch(() => ({ items: [] }))).items.find(v => v.available && v.fraction > 0.03 && v.fraction < 0.97) : null;
@@ -1383,7 +1384,7 @@ async function library() {
   if (!live()) return;
   const lib = await api("/api/library");
   if (!live()) return;
-  const groups = {};
+  const groups = { practical: { books: [], docs: [] } };
   for (const b of lib.books) (groups[b.category || "extra"] ||= { books: [], docs: [] }).books.push(b);
   for (const d of lib.docs) (groups[d.category || "extra"] ||= { books: [], docs: [] }).docs.push(d);
   const order = (lib.categories || []).map(c => c.id);
@@ -1403,10 +1404,13 @@ async function library() {
   main.innerHTML = `<h1>Library</h1><p class="muted">${lib.books.length} collections and ${lib.docs.length - recordings} documents${recordings ? `, with ${recordings} recordings of music,` : ""} on <b>${esc(st?.name)}</b>.</p>
     ${st?.kiwix?.error ? `<div class="notice warn">${esc(st.kiwix.error)}</div>` : ""}
     ${Object.entries(st?.kiwix?.bad || {}).map(([f, m]) => `<div class="notice error"><b>${esc(f)}</b>: ${esc(m)}</div>`).join("")}
-    ${keys.length ? `<div class="lib-tools"><input type="search" id="libq" placeholder="Find a collection by name or subject…" autocomplete="off" aria-label="Find in library"><button class="btn small" id="libtoggle"></button></div><p class="muted small" id="libnone" hidden>Nothing in your library matches that.</p>`
-      : `<div class="notice">Nothing here yet. ${st?.local ? `<a href="#/manage">Choose content to download →</a>` : ""}</div>`}
+    <div class="lib-tools"><input type="search" id="libq" placeholder="Find a collection by name or subject…" autocomplete="off" aria-label="Find in library"><button class="btn small" id="libtoggle"></button></div><p class="muted small" id="libnone" hidden>Nothing in your library matches that.</p>
+    ${!lib.books.length && !lib.docs.length && st?.local ? `<p><a href="#/manage">Choose content to download →</a></p>` : ""}
     ${keys.map(k => {
-      const c = catInfo(k), cards = groups[k].books.map(bookCard).concat(docCards(k, groups[k].docs)), n = cards.length;
+      const c = catInfo(k), cards = groups[k].books.map(bookCard).concat(docCards(k, groups[k].docs));
+      if (k === "practical") cards.unshift(`<div class="book-wrap" data-find="parts &amp; materials repair screws threads fasteners washers drills nuts bolts rivets plumbing pipe fittings copper hose tubing o-rings seals bearings bicycle tires tubes connectors batteries cells fuses usb wire wood metals plastics rubber fabric rope tile adhesives sealants paint tape lubricants"><a class="card book" href="#/parts">
+        <div class="bi">${ic("wrench")}</div><div><h3>Parts &amp; materials</h3><p>Identify parts by shape and size, compare materials and print a measurement sheet. Built in.</p></div></a></div>`);
+      const n = cards.length;
       return `<details class="lib-sec" data-cat="${esc(k)}" data-title="${esc(c.title.toLowerCase())}" ${closed.has(k) ? "" : "open"}><summary><span class="chev">${ic("chevron", "sm")}</span>${ic(c.icon)}<span class="lib-t">${esc(c.title)}</span><span class="muted small lib-n">${n}</span></summary>
         <div class="grid">${cards.join("")}</div></details>`;
     }).join("")}
@@ -3375,6 +3379,7 @@ function guideView(g) {
   main.innerHTML = `<a class="backlink" href="#/learn">${ic("arrow-left", "sm")}All paths</a><h1 class="ttl" style="margin-top:8px">${ic(g.icon, "lg")}${esc(g.title)}</h1><p class="muted">${esc(g.summary)} ${esc(g.time)}</p>
     <div class="notice warn"><b>Safety first</b><ul style="margin:6px 0 0;padding-left:1.2rem">${g.safety.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
     ${relatedTools.length ? `<div class="row wrap notice"><a href="#/calculators"><b>Calculators</b></a>${relatedTools.map(t => `<a href="#/calculators?tool=${esc(t.id)}">${esc(t.title)}</a>`).join("")}</div>` : ""}
+    ${g.id === "shelter" ? `<p><a class="btn" href="#/parts">${ic("wrench", "sm")}Identify parts &amp; compare repair materials</a></p>` : ""}
     ${planning ? `<div id="planner"></div>` : ""}${g.scratchpad ? scratchpadHTML() : ""}
     ${g.stages.map((st, i) => `<div class="card stage"><h2 style="margin:0"><span class="stage-num">${i + 1}</span>${esc(st.title)}</h2><p class="muted" style="margin-top:6px">${esc(st.goal)}</p>
       <h4>Understand</h4><ul>${st.learn.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
