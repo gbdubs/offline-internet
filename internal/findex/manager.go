@@ -34,6 +34,7 @@ type Builtin struct {
 	Kind  uint8
 	Extra string // searchable words that aren't shown
 	Boost uint8
+	Part  bool // match printed sizes as complete markings
 }
 
 // Hooks connect the index to the rest of Ark.
@@ -119,6 +120,7 @@ type openShard struct {
 	onErr func(error)
 
 	streets *streetDB // set on a map archive's street index
+	parts   bool      // in-memory parts reference
 }
 
 // fail reports damage. Other read errors, such as a drive being ejected, say
@@ -663,35 +665,56 @@ func (m *Manager) refreshBuiltin() {
 	if same {
 		return
 	}
-	docs := make([]doc, 0, len(items))
-	sink := newSink()
-	for i := range items {
-		it := &items[i]
-		st := it.Stored
-		toks := Tokenize(st.Title)
-		docs = append(docs, doc{az: azKey(Fold(st.Title)), tlen: uint8(min(titleStats(toks), 255)), kind: it.Kind, imp: 120 + it.Boost, stored: &st})
-		sink.addName(toks, int32(i), maskTitle)
-		for _, t := range Tokenize(it.Extra) {
-			if !IsStop(t.Text) && len(t.Text) > 1 {
-				sink.add(t.Text, int32(i), maskExtra)
-			}
+	// Parts need their own reading of measurements. Leave archive and other
+	// built-in searches on the normal query plan.
+	a := &archiveIndex{info: ArchiveInfo{ItemID: "ark", Item: "Ark", Category: "ark"}, man: &Manifest{Archive: key, Title: "Ark"}}
+	for _, parts := range []bool{false, true} {
+		sh, err := builtinShard(items, parts)
+		if err != nil {
+			return
+		}
+		if sh != nil {
+			a.shards = append(a.shards, &openShard{s: sh, owner: a, parts: parts})
 		}
 	}
-	var buf bytes.Buffer
-	n, err := writeShard(&buf, docs, sink.terms, sink.pairs)
-	if err != nil {
-		return
-	}
-	s, err := loadShard(memReader{bytes.NewReader(buf.Bytes())}, n)
-	if err != nil {
-		return
-	}
-	a := &archiveIndex{info: ArchiveInfo{ItemID: "ark", Item: "Ark", Category: "ark"}, man: &Manifest{Archive: key, Title: "Ark"}}
-	a.shards = []*openShard{{s: s, owner: a}}
 	m.mu.Lock()
 	m.builtin = a
 	m.mu.Unlock()
 	m.clearCache()
+}
+
+func builtinShard(items []Builtin, parts bool) (*shard, error) {
+	docs := make([]doc, 0, len(items))
+	sink := newSink()
+	for j := range items {
+		it := &items[j]
+		if it.Part != parts {
+			continue
+		}
+		i := int32(len(docs))
+		st := it.Stored
+		toks := Tokenize(st.Title)
+		docs = append(docs, doc{az: azKey(Fold(st.Title)), tlen: uint8(min(titleStats(toks), 255)), kind: it.Kind, imp: 120 + it.Boost, stored: &st})
+		sink.addName(toks, i, maskTitle)
+		if parts {
+			indexPartSizes(sink, st.Title, i, maskTitle)
+			indexPartSizes(sink, it.Extra, i, maskExtra)
+		}
+		for _, t := range Tokenize(it.Extra) {
+			if !IsStop(t.Text) && len(t.Text) > 1 {
+				sink.add(t.Text, i, maskExtra)
+			}
+		}
+	}
+	if len(docs) == 0 {
+		return nil, nil
+	}
+	var buf bytes.Buffer
+	n, err := writeShard(&buf, docs, sink.terms, sink.pairs)
+	if err != nil {
+		return nil, err
+	}
+	return loadShard(memReader{bytes.NewReader(buf.Bytes())}, n)
 }
 
 func hashBytes(b []byte) uint64 {
@@ -818,7 +841,7 @@ func (m *Manager) Search(ctx context.Context, q *Query, opt Options) *Response {
 	}
 	resp := searchShards(ctx, q, shards, opt, m.hydrate)
 	// A curated synonym rescues searches that found little under their own words.
-	if !opt.Live && q.Match != "exact" && resp.Total < 5 {
+	if !opt.Live && q.Match != "exact" && resp.Total < 5 && !resp.exactPart {
 		m.synMu.RLock()
 		syn := m.syn
 		m.synMu.RUnlock()

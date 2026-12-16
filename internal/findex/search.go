@@ -80,6 +80,7 @@ type Response struct {
 	Synonym     string       `json:"synonym,omitempty"`
 	Rewritten   string       `json:"rewritten,omitempty"` // the words with corrections applied
 	Millis      int          `json:"millis"`
+	exactPart   bool         // keep literal titles such as "flat washer" through synonym fallback
 }
 
 // Options steer one search.
@@ -748,7 +749,17 @@ func searchShards(ctx context.Context, q *Query, shards []*openShard, opt Option
 		}
 		resp.Rewritten = strings.Join(words, " ")
 	}
-	if len(p.clauses) == 0 {
+	var sizes *plan
+	for _, sh := range shards {
+		if sh.parts {
+			sizes = partSizePlan(q, shards, total, opt)
+			if sizes != nil {
+				sizes.allow, sizes.lang = p.allow, p.lang
+			}
+			break
+		}
+	}
+	if len(p.clauses) == 0 && (sizes == nil || sizes.need == 0) {
 		return resp
 	}
 	var kinds map[uint8]bool
@@ -774,7 +785,14 @@ func searchShards(ctx context.Context, q *Query, shards []*openShard, opt Option
 				defer wg.Done()
 				sem <- struct{}{}
 				defer func() { <-sem }()
-				r, err := evalShard(ctx, sh, p, kinds, notKinds, need)
+				query, required := p, need
+				if sh.parts && sizes != nil {
+					query, required = sizes, sizes.need
+				}
+				if required == 0 {
+					return
+				}
+				r, err := evalShard(ctx, sh, query, kinds, notKinds, required)
 				if err != nil {
 					sh.fail(err)
 					mu.Lock()
@@ -816,11 +834,24 @@ func searchShards(ctx context.Context, q *Query, shards []*openShard, opt Option
 	var langs [128]int
 	capped := false
 	var hits []hit
+	raw := strings.TrimSpace(q.Raw)
 	for _, r := range results {
 		if r == nil {
 			continue
 		}
 		capped = capped || r.capped
+		// Word scoring can tie 5.2 and 2.5. Compare the literal title too,
+		// including dimension separators that word splitting discards.
+		if len(r.hits) > 0 && r.hits[0].s.parts {
+			for i := range r.hits {
+				h := &r.hits[i]
+				title := h.s.s.stored[int(h.id)].Title
+				if strings.EqualFold(title, raw) || strings.EqualFold(title, q.Text) {
+					resp.exactPart = true
+					h.score *= 3.2
+				}
+			}
+		}
 		hits = append(hits, r.hits...)
 		for k, n := range r.byKind {
 			byKind[k] += n
