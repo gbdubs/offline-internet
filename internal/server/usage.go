@@ -51,7 +51,7 @@ func buildUsage(installed []*library.Installed, cat *catalog.Catalog, idx map[st
 		for _, st := range g.Stages {
 			for _, r := range st.Read {
 				var present []string
-				for _, id := range r.Items {
+				for _, id := range guideItems(cat, r) {
 					if have[id] != nil {
 						present = append(present, id)
 						used[id] = true

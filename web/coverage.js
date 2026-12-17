@@ -371,9 +371,9 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
       packs.innerHTML = geographicPacks(saving);
       packs.querySelector(".geo-scroll").scrollLeft = scroll;
     }
-    grid.querySelector(".actionbar").innerHTML = `<div role="status"><b>${esc(fmtBytes(order.bytes))} to add</b>
-      ${order.tools ? `<span class="small muted"> · includes ${esc(fmtBytes(order.tools))} for Ark tools</span>` : ""}
-      <div class="small ${tooLarge || over ? "warn-text" : "muted"}">${esc(note)}${order.waiting && ready ? " " + esc(fmtBytes(order.readyBytes)) + " ready." : ""}</div></div>
+    grid.querySelector(".actionbar").innerHTML = `<div role="status"><b>${downloadSize(order.bytes)} to add</b>
+      ${order.tools ? `<span class="small muted"> · includes ${downloadSize(order.tools)} for Ark tools</span>` : ""}
+      <div class="small ${tooLarge || over ? "warn-text" : "muted"}">${esc(note)}${order.waiting && ready ? " " + downloadSize(order.readyBytes) + " ready." : ""}</div></div>
       <span class="spacer"></span>${order.waiting && !state.status.offline ? '<button class="btn small" data-action="retry-online">Recheck</button>' : '<a class="small" href="#/downloads">Downloads</a>'}
       <button class="btn primary" data-action="install" ${disabled ? "disabled" : ""}>${esc(button)}</button>`;
     if (focused) grid.querySelector(`[data-geo="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
@@ -497,7 +497,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     ${Object.entries(coverageLayer)
       .map(([k, label]) => {
         const here = data.tiles.filter((t) => t.layer === k && coverageHit(z, t.bounds));
-        return `<label><input type="checkbox" data-layer="${k}" ${z.layers.includes(k) ? "checked" : ""}> ${label} · ${here.length ? esc(fmtBytes(total(here))) + " / " + tileCount(here.length) : "Unavailable here"}</label>`;
+        return `<label><input type="checkbox" data-layer="${k}" ${z.layers.includes(k) ? "checked" : ""}> ${label} · ${here.length ? downloadSize(total(here)) + " / " + tileCount(here.length) : "Unavailable here"}</label>`;
       })
       .join("")}${end}`
         : ""
@@ -507,7 +507,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     <div class="row"><b>Routing</b><span class="spacer"></span><select id="preset" aria-label="Preset limit">${options({ pocket: "Pocket", standard: "Standard", complete: "Complete", "": "Custom" }, preset)}</select><label><input type="number" min="0" id="budget" placeholder="Auto" value="${esc(budget)}" aria-label="Routing budget in MB"> MB</label></div>
     <div class="coverage-meter ${fits ? "" : "over"}"><i style="width:${Math.min(100, (100 * after) / Math.max(1, limit()))}%"></i></div>
     <div class="row"><b class="${fits ? "" : "warn-text"}">${esc(fmtBytes(after))} of ${esc(fmtBytes(limit()))}</b><span class="spacer"></span>${fits ? "Fits" : esc(fmtBytes(Math.max(after - limit(), bytes + 1048576 - free))) + " over"}</div>
-    <div>Installed ${esc(fmtBytes(current))} · Add / update ${esc(fmtBytes(bytes))}<br>Peak ${esc(fmtBytes(current + bytes + data.plan.retained))} · Available ${esc(fmtBytes(free))}</div>
+    <div>Installed ${esc(fmtBytes(current))} · Add / update ${downloadSize(bytes)}<br>Peak ${esc(fmtBytes(current + bytes + data.plan.retained))} · Available ${esc(fmtBytes(free))}</div>
     ${data.plan.retained ? `<div>Peak includes ${esc(fmtBytes(data.plan.retained))} retained or partial. ${btn("clear", "Clear unused files", saving)}</div>` : ""}
     ${!fits && zones.length && zones.every((v) => v.home) ? btn("fit", "Suggest a smaller plan around home", saving) : ""}
     ${grid ? "" : `<button class="btn primary" data-action="install" ${needsInternet || !fits || !pending.length || saving || (task && task !== "inspect") ? "disabled" : ""}>${saving ? "Verifying files…" : needsInternet ? "BRouter needs internet" : pending.length ? "Install or update " + tileCount(pending.length) : "No changes"}</button>`}</div>${end}
@@ -520,7 +520,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     <details class="geo-files" ${opened.has("geo-files") ? "open" : ""}><summary>Layers and tile boundaries</summary>
     <p>BRouter 5° tiles include walking, cycling, trails, elevations and limited turn rules. Driving is unsupported. OSM road packs include all four modes and turn rules together. Local 0.1° place packs add addresses, entrances and POIs. Exclusions skip whole touching tiles. Shared tiles count once.</p>
     <p>Selected files</p>
-    ${picked.map((t) => `<div>${esc(t.id)} · ${esc(t.version)} · ${esc(fmtBytes(t.size))}</div>`).join("")}</details>
+    ${picked.map((t) => `<div>${esc(t.id)} · ${esc(t.version)} · ${downloadSize(t.size)}</div>`).join("")}</details>
     <div class="row">${btn("refresh", "Check for updates", saving || !canDownload())}${btn("remove", "Remove tiles", !picked.some((t) => active[t.id]) || saving)}</div>
     <span class="muted">BRouter · © OpenStreetMap contributors · ODbL</span>${end}`;
     panel.scrollTop = scroll;

@@ -9,6 +9,22 @@ import (
 	"github.com/gbdubs/offline-internet/internal/library"
 )
 
+func TestGuideSearchRecognizesAlternateEditions(t *testing.T) {
+	cat, err := catalog.Load("", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := catalog.GuideResource{Items: []string{"wikipedia-top", "wikipedia-top1m"}, Q: "River"}
+	ids := guideItems(cat, r)
+	if !slices.Contains(ids, "wikipedia-top-maxi") || !slices.Contains(ids, "wikipedia-top1m-mini") || slices.Contains(ids, "wikipedia-mini") {
+		t.Fatalf("unexpected archive choices %v", ids)
+	}
+	r.Items = []string{"wikivoyage-maxi", "wikivoyage-nopic"}
+	if ids := guideItems(cat, r); !slices.Equal(ids, r.Items) {
+		t.Errorf("a regional guide cannot replace worldwide coverage: %v", ids)
+	}
+}
+
 func TestUsageShowsWhatRemovalCosts(t *testing.T) {
 	inst := func(id, cat, kind string, size int64, covers ...string) *library.Installed {
 		return &library.Installed{ID: id, Size: size, Item: &catalog.Item{ID: id, Title: "T " + id, Category: cat, Kind: kind, Covers: covers}}
