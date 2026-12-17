@@ -1,7 +1,7 @@
 # NOAA Weather Radio directory
 
 Ark bundles `directory.json` in its Go binary. The directory is available immediately
-from More → Weather Radio on a basic installation, including with an empty library.
+from More → Radio under NOAA weather alerts and SAME codes, including with an empty library.
 Lookup and printing use the bundled data through the local Ark server.
 
 ## Sources and reuse
@@ -13,7 +13,7 @@ Lookup and printing use the bundled data through the local Ark server.
   [CCL.js](https://www.weather.gov/source/nwr/JS/CCL.js), a set of parallel arrays
   populated with literal assignments.
 - [ccl-data.js](https://www.weather.gov/source/nwr/JS/ccl-data.js) supplies the
-  station records: a JSON array in a
+  station records, including transmitter coordinates: a JSON array in a
   `var cclData = …;` assignment, with nested county coverage per transmitter.
   Its HTTP Last-Modified date supplies the station source date shown in Ark.
 - [SameCode.txt](https://www.weather.gov/source/nwr/SameCode.txt) is a CSV of
@@ -30,8 +30,8 @@ and excludes operating status.
 
 ## Bundled snapshot
 
-Retrieved December 15, 2026 UTC. The station file and the state-listing data were
-both dated December 15, 2026 UTC. All 6,751 coverage rows agreed with the state
+Retrieved December 16, 2026 UTC. The station file was dated December 16, 2026 UTC.
+All 6,751 coverage rows agreed with the state
 listings after trimming whitespace from the fields used by Ark. The snapshot
 has **1,035 transmitters** and **3,304 county or equivalent areas** in 60
 jurisdictions. It includes the 50 states, DC, the U.S. territories and outlying
@@ -47,7 +47,7 @@ within it. An NWS listing is not a reception test or an outage report.
 
 Boulder, Colorado has code **008013**, with Franktown WNG550 at 162.450 MHz,
 Deer Trail WXJ45 at 162.500 MHz, and Mead/Longmont WXM51 at 162.475 MHz. The last
-transmitter also lists four partial-area codes. The bundled JSON is **433,080
+transmitter also lists four partial-area codes. The bundled JSON is **464,186
 bytes** as shipped, before any app packaging or executable compression. Ark
 requires no separate dataset installation.
 

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -36,6 +37,8 @@ type sourceStation struct {
 	Name      string `json:"sitename"`
 	State     string `json:"sitestate"`
 	Frequency string `json:"freq"`
+	Latitude  string `json:"lat"`
+	Longitude string `json:"lon"`
 	Callsign  string
 	Counties  []sourceCounty
 }
@@ -136,7 +139,14 @@ func mergeDirectory(stations []sourceStation, codes []byte) (directory, error) {
 			if _, exists := d.Stations[s.Callsign]; exists || !callPattern.MatchString(s.Callsign) || s.Name == "" || !statePattern.MatchString(s.State) || !channelPattern.MatchString(s.Frequency) {
 				return d, fmt.Errorf("invalid or duplicate transmitter %q", s.Callsign)
 			}
-			d.Stations[s.Callsign] = station{s.Name, s.State, s.Frequency}
+			entry := station{Name: s.Name, State: s.State, Frequency: s.Frequency}
+			if lat, a := strconv.ParseFloat(s.Latitude, 64); a == nil {
+				lon, b := strconv.ParseFloat(s.Longitude, 64)
+				if b == nil && math.Abs(lat) <= 90 && math.Abs(lon) <= 180 && (lat != 0 || lon != 0) {
+					entry.Point = &[2]float64{lat, lon}
+				}
+			}
+			d.Stations[s.Callsign] = entry
 		}
 		if len(s.Counties) == 0 {
 			return d, fmt.Errorf("no county records for %q", s.Callsign)
