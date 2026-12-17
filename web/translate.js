@@ -9,7 +9,10 @@ const arkTranslate = (() => {
   function close() {
     if (!active) return;
     active.job?.abort();
+    active.job = null;
+    const restore = active.cleanup?.();
     active.root.remove();
+    restore?.();
     active.button?.classList.remove("on");
     active.button?.setAttribute("aria-expanded", "false");
     active = null;
@@ -20,11 +23,9 @@ const arkTranslate = (() => {
     await open($("#translator"));
   }
 
-  // Snapshot the selection and section before narrowing the original page.
-  function article(doc) {
-    const selection = doc?.getSelection()?.toString().trim();
+  function article(frame) {
+    const doc = frame.contentDocument;
     const sections = [];
-    let current = -1;
     if (doc?.body) {
       const numbering = new Map();
       const blocks = arkSpeech.articleBlocks(doc, false, el => {
@@ -41,17 +42,68 @@ const arkTranslate = (() => {
       for (const { el, text } of blocks) {
         const heading = /^H[1-6]$/.test(el.tagName);
         if (!sections.length || heading) sections.push({ title: heading ? text : "Introduction", blocks: [], el });
-        if (current < 0 && el.getBoundingClientRect().bottom > 8) current = sections.length - 1;
-        sections.at(-1).blocks.push(text);
+        sections.at(-1).blocks.push({ el, text });
       }
     }
-    return { selection, sections, current: Math.max(0, current) };
+    return { frame, sections };
+  }
+
+  // Measure the original at click time. Include complete passages that cross
+  // either edge, and remember the first unread one even on pages without headings.
+  function pagePassages(doc, resume, whole, ahead) {
+    const win = doc.defaultView, scroll = scrollerOf(doc);
+    const bounds = scroll.getBoundingClientRect();
+    const inner = scroll !== doc.scrollingElement;
+    let top = inner ? Math.max(0, bounds.top) : 0;
+    let bottom = inner ? Math.min(win.innerHeight, bounds.bottom) : win.innerHeight;
+    const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
+      acceptNode(node) {
+        if (node.nodeType === Node.TEXT_NODE || node.matches("br,img,svg,video,audio,iframe,canvas")) return NodeFilter.FILTER_ACCEPT;
+        return node.matches("script,style,noscript,textarea,select,template,[hidden]") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP;
+      },
+    });
+    const range = doc.createRange(), passages = [];
+    let passage, first;
+    if (resume?.isConnected && resume.ownerDocument === doc) {
+      range.selectNodeContents(resume);
+      const distance = range.getBoundingClientRect().top - top;
+      // Measure the next screenful without scrolling the one being read.
+      if (ahead) { top += distance; bottom += distance; }
+      else scroll.scrollBy({ top: distance, behavior: "instant" });
+      first = walker.currentNode = resume;
+    } else first = walker.nextNode();
+    // Group inline links and emphasis with their surrounding text. Tables,
+    // captions and plain divs can also contain visible text outside articleBlocks.
+    for (let node = first; node; node = walker.nextNode()) {
+      if (node.nodeType !== Node.TEXT_NODE) {
+        if (node.getClientRects().length) passage = null;
+        continue;
+      }
+      const parent = node.parentElement;
+      if (parent.closest("svg,video,audio,iframe,canvas")) continue;
+      const el = parent.closest("p,h1,h2,h3,h4,h5,h6,li,dt,dd,blockquote,figcaption,pre,td,th,caption,div,section,article,main,body") || parent;
+      if (whole && !whole.has(el) && !whole.has(el.closest("li,dd,blockquote"))) continue;
+      if (passage?.el !== el && !node.data.trim()) continue;
+      range.selectNodeContents(node);
+      const r = range.getBoundingClientRect();
+      if (!r.height || (!whole && (r.right <= 0 || r.left >= win.innerWidth))) continue;
+      const style = win.getComputedStyle(parent);
+      if (style.visibility !== "visible" || (style.display !== "contents" && parent.checkVisibility?.({ opacityProperty: true }) === false)) continue;
+      if (passage?.el !== el) {
+        passage = { el, node, text: "", visible: false, below: r.top >= bottom, top: r.top };
+        passages.push(passage);
+      }
+      passage.last = node;
+      passage.text += node.data;
+      if (whole || (r.bottom > top && r.top < bottom)) passage.visible = true;
+    }
+    return { passages: passages.filter(p => p.visible), next: passages.find(p => p.below && !p.visible)?.node };
   }
 
   function reader(frame, link, page) {
     if (active) { close(); return; }
     const pdf = /\.pdf(?:[?#]|$)/i.test(link) ? link.split(/[?#]/)[0] : "";
-    const source = pdf ? { pdf, page } : article(frame.contentDocument);
+    const source = pdf ? { pdf, page } : article(frame);
     const root = document.createElement("aside");
     root.className = "translator tr-pane";
     root.setAttribute("aria-label", "Translate");
@@ -67,6 +119,8 @@ const arkTranslate = (() => {
     button?.setAttribute("aria-expanded", "true");
     root.innerHTML = source ? `<div class="row tr-head"><h2 class="ttl">${ic("translate")}Translate</h2>
       <span class="spacer"></span><button class="btn small tr-original">Original</button>
+      <button class="btn small tr-compare" hidden>Show original</button>
+      <button class="btn small" id="tr-clear" hidden>Clear</button>
       <button class="icon-btn tr-close" aria-label="Close translation">${ic("x")}</button></div>
       <div class="tr-form"></div><button class="btn tr-return" hidden>Show translation</button>`
       : `<h1 class="ttl">${ic("translate", "lg")}Translate</h1><div class="tr-form"></div>`;
@@ -85,24 +139,28 @@ const arkTranslate = (() => {
         ${llm.unsupported ? "" : state.status?.local ? '<a class="btn primary" href="#/manage?cat=ai">Get Content</a>' : "Add a model on the Mac running Ark."}`;
       return;
     }
-    const { sections = [], selection, current, pdf } = source || {};
-    if (source && !pdf && !sections.length && !selection) {
-      form.innerHTML = '<p>No readable article text found. Select text and reopen this panel, or paste it into <a href="#/translate">Translate</a>.</p>';
+    const { sections = [], frame, pdf } = source || {};
+    const doc = frame?.contentDocument;
+    if (frame && !doc?.body) {
+      form.innerHTML = '<p>No readable page found. Paste text into <a href="#/translate">Translate</a>.</p>';
       return;
     }
     const options = llm.languages.map(lang => `<option>${esc(lang)}</option>`).join("");
     const scope = pdf ? `<label class="row">PDF page <input id="tr-page" type="number" min="1" value="${esc(source.page)}"></label>`
       : source ? `<select id="tr-scope" aria-label="Text to translate">
-        ${selection ? '<option value="selection">Selected text</option>' : ""}
+        <option value="visible">Visible text on this page</option>
+        <option value="selection" disabled>Selected text</option>
         ${sections.length ? '<option value="all">Whole article</option>' : ""}
         ${sections.map((s, i) => `<option value="${i}">${i + 1}. ${esc(s.title.slice(0, 100))}</option>`).join("")}</select>` : "";
     form.innerHTML = `<p class="small muted">${state.status?.local ? "Runs on this Mac. Ark doesn’t save your translation." : "Text travels over your local connection to the Mac running Ark."}</p>
-      ${scope}
       <div class="tr-langs">
         <label>From<select id="tr-from"><option value="">Detect language</option>${options}</select></label>
         <button class="icon-btn" id="tr-swap" aria-label="Swap languages">${ic("swap")}</button>
         <label>To<select id="tr-to">${options}</select></label>
       </div>
+      ${scope}
+      ${frame ? '<label class="tr-ahead small" hidden><input type="checkbox" id="tr-ahead">Translate ahead</label>' : ""}
+      ${frame ? '<p class="small muted tr-hint"></p>' : ""}
       <div class="tr-texts">
         ${source ? "" : '<textarea id="tr-input" rows="9" dir="auto" autocomplete="off" spellcheck="false" aria-label="Original text" placeholder="Type or paste text here"></textarea>'}
         <div class="tr-result"><div id="tr-output" role="region" aria-label="Translation" dir="auto"></div></div>
@@ -110,7 +168,7 @@ const arkTranslate = (() => {
       <div class="row wrap tr-actions">
         <button class="btn primary" id="tr-start">Translate</button>
         <button class="btn" id="tr-stop" hidden>${ic("stop", "sm")}Stop</button>
-        <button class="btn small" id="tr-next" hidden>Next section</button>
+        <button class="btn" id="tr-next" hidden>Next section ${ic("arrow-right", "sm")}</button>
         <span class="spacer"></span>
         ${source ? "" : '<button class="btn small" id="tr-clear">Clear</button>'}
         <button class="btn small" id="tr-copy" disabled>${ic("copy", "sm")}Copy</button>
@@ -122,30 +180,90 @@ const arkTranslate = (() => {
     const output = find("#tr-output"), status = find("#tr-status"), copy = find("#tr-copy");
     const start = find("#tr-start"), stop = find("#tr-stop"), next = find("#tr-next");
     const warning = find("#tr-warning"), disclaimer = warning.textContent;
-    let retryFrom = 0, failed = false;
+    const clear = find("#tr-clear"), ahead = find("#tr-ahead");
+    let retry = null, resume = null, pending = null;
+    const layers = [];
+    const compare = find(".tr-compare");
+    let selection = "", quick;
     const saved = localStorage.getItem(preference);
     to.value = llm.languages.includes(saved) ? saved : "English";
-    if (pick) pick.value = selection ? "selection" : String(current);
     const original = () => input?.value.trim() || "";
+    const results = () => layers.length ? layers.map(l => l.target) : $$(".tr-target", output);
+    const translated = () => results().flatMap(el => [...el.children].map(b => b.textContent)).join("\n\n");
     function controls() {
       const busy = !!view.job;
       for (const el of [from, to, pick, page]) if (el) el.disabled = busy;
       if (input) input.readOnly = busy;
       swap.disabled = busy || !from.value;
       swap.title = from.value ? "Swap languages" : "Choose a source language to swap";
-      start.hidden = busy;
-      stop.hidden = !busy;
+      if (!busy && !retry && pick?.value === "selection" && !selection) pick.value = "visible";
+      start.hidden = busy || (layers.length && !retry);
+      stop.hidden = !busy || !!pending;
+      if (ahead) ahead.parentElement.hidden = pick.value !== "visible" && !sections[+pick.value + 1] && !pending;
+      start.textContent = retry ? "Retry" : pick?.value === "visible" ? "Translate this page" :
+        pick?.value === "selection" ? "Translate selection" : "Translate";
       start.disabled = (input && !original()) || from.value === to.value || (page && (!page.value || !page.validity.valid));
-      copy.disabled = !output.textContent;
+      copy.disabled = !results().some(el => el.childElementCount);
+      clear.hidden = !input && !busy && !retry && !output.childElementCount && !layers.length && !selection && !resume;
+      if (quick) {
+        find(".tr-hint").textContent = selection ? "Select a different passage in the original at any time." : "Select text in the original to translate just that passage.";
+        quick.disabled = busy || from.value === to.value;
+        positionQuick();
+      }
     }
+    function showOriginal(show) {
+      for (const { host } of layers) host.toggleAttribute("data-original", show);
+      find(".tr-head h2").innerHTML = ic("translate") + (show ? "Original" : esc(to.value) + " · Machine translation");
+      compare.textContent = show ? "Show translation" : "Show original";
+      compare.setAttribute("aria-pressed", String(show));
+    }
+    if (doc) compare.onclick = () => showOriginal(compare.getAttribute("aria-pressed") !== "true");
+
+    function removeLayers(keep = 0) {
+      for (const { host } of layers.splice(keep)) host.replaceWith(...host.childNodes);
+    }
+
+    // Reflowing the article to make room for the panel can change the scroll
+    // offset by many screens. Keep the same passage at the top of the reader.
+    function readingPosition() {
+      if (!layers.length || !doc.defaultView) return;
+      const scroll = scrollerOf(doc);
+      const top = scroll === doc.scrollingElement ? 0 : scroll.getBoundingClientRect().top;
+      for (const { host, node } of layers) {
+        const r = host.getBoundingClientRect();
+        if (r.bottom <= top || r.top >= frame.clientHeight) continue;
+        const offset = textTop(node);
+        return () => align(node, offset);
+      }
+    }
+    function textTop(node) {
+      const range = doc.createRange();
+      range.selectNodeContents(node);
+      return range.getBoundingClientRect().top;
+    }
+    function align(node, top) {
+      if (!node.isConnected || !doc.defaultView) return;
+      scrollerOf(doc).scrollBy({ top: textTop(node) - top, behavior: "instant" });
+    }
+
+    function overlayMode(on) {
+      if (!doc) return;
+      root.classList.toggle("tr-overlay", on);
+      compare.hidden = !on;
+      if (on) showOriginal(false);
+      else find(".tr-head h2").innerHTML = ic("translate") + "Translate";
+    }
+
     function reset() {
-      retryFrom = 0;
-      failed = false;
+      retry = resume = pending = null;
       view.job?.abort();
       view.job = null;
+      const restore = readingPosition();
+      removeLayers();
+      overlayMode(false);
+      restore?.();
       output.replaceChildren();
       warning.textContent = disclaimer;
-      start.textContent = "Translate";
       status.textContent = from.value === to.value ? "Choose two different languages." :
         /^\S{1,24}$/u.test(pick?.value === "selection" ? selection : original()) ? "For a single word, choose its language or include a sentence for context." : "";
       next.hidden = true;
@@ -159,31 +277,175 @@ const arkTranslate = (() => {
     };
     swap.onclick = () => {
       [from.value, to.value] = [to.value, from.value];
-      if (input && output.textContent && !failed) input.value = output.innerText;
+      if (input && output.textContent && !retry) input.value = translated();
       localStorage.setItem(preference, to.value);
       reset();
     };
+    clear.onclick = () => {
+      if (input) { input.value = ""; input.focus(); }
+      if (doc) { doc.getSelection()?.removeAllRanges(); selection = ""; pick.value = "visible"; ahead.checked = false; }
+      reset();
+    };
     if (input) {
-      find("#tr-clear").onclick = () => { input.value = ""; reset(); input.focus(); };
       input.onkeydown = e => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !view.job) start.click(); };
       input.focus();
     }
-    copy.onclick = async () => { if (await copyText(output.innerText)) flashCopied(copy); };
+    copy.onclick = async () => { if (await copyText(translated())) flashCopied(copy); };
     stop.onclick = () => view.job?.abort();
-    start.onclick = () => run(failed ? retryFrom : 0);
+    start.onclick = () => retry ? run(retry.keep, retry.parts) : run(0, requests());
     next.onclick = () => {
-      pick.value = String(+pick.value + 1);
-      pick.onchange();
-      run(output.childElementCount);
+      if (pending) { advance(true); return; }
+      if (pick.value !== "visible") {
+        pick.value = String(+pick.value + 1);
+        pick.onchange();
+      }
+      run(layers.length || output.childElementCount, requests(resume));
     };
-    reset();
+    if (ahead) ahead.onchange = () => {
+      if (ahead.checked) prepareAhead();
+      else if (pending && view.job) cancelAhead("Translation complete.");
+    };
+    if (doc) watchSelection();
+    else reset();
+
+    // One section can be ready (or streaming) beyond the reader's position.
+    // It becomes the current section on Next or when the reader scrolls into it.
+    function prepareAhead() {
+      if (!ahead?.checked || pending || view.job || retry || next.hidden || view !== active) return;
+      const keep = layers.length || output.childElementCount;
+      if (!keep) return;
+      const scope = pick.value === "visible" ? "visible" : String(+pick.value + 1);
+      if (scope === "visible" && !resume?.isConnected) return;
+      const cursor = resume;
+      const parts = requests(cursor, scope, true);
+      if (!parts.length) { resume = cursor; return; }
+      const scroll = scope === "visible" ? scrollerOf(doc) : output.parentElement;
+      pending = { scope, cursor, keep, scroll };
+      run(keep, parts);
+    }
+
+    function cancelAhead(message) {
+      view.job?.abort();
+      view.job = null;
+      resume = pending.cursor;
+      if (pending.scope === "visible") removeLayers(pending.keep);
+      else output.lastElementChild.remove();
+      pending = null;
+      status.textContent = message;
+      controls();
+    }
+
+    function advance(jump) {
+      const { scope, keep } = pending;
+      pending = null;
+      pick.value = scope;
+      if (jump) {
+        if (scope === "visible") layers[keep].host.scrollIntoView({ block: "start" });
+        else {
+          pick.onchange();
+          output.children[keep].scrollIntoView({ block: "start" });
+        }
+      }
+      next.hidden = !!view.job || !(resume || sections[+scope + 1]);
+      status.textContent = view.job ? "Translating…" : "Translation complete.";
+      controls();
+      prepareAhead();
+    }
+
+    function readingAhead(event) {
+      if (!pending) return;
+      const { scope, keep, scroll } = pending;
+      if (event.target !== (scroll === doc.scrollingElement ? doc : scroll)) return;
+      const first = scope === "visible" ? layers[keep]?.host : output.children[keep];
+      if (!first) return;
+      const top = scroll === doc.scrollingElement ? 0 : scroll.getBoundingClientRect().top;
+      if (first.getBoundingClientRect().top <= top + scroll.clientHeight / 3) advance(false);
+    }
+
+    // Keep the action in Ark's shell so it never becomes part of the article.
+    function positionQuick() {
+      const sel = doc.getSelection();
+      quick.hidden = true;
+      if (!selection || !sel?.rangeCount || view.job || getComputedStyle(frame).visibility === "hidden") return;
+      if (sel.anchorNode?.getRootNode() !== doc) return;
+      if (pick.value === "selection" && output.querySelector(".tr-source")?.textContent === selection) return;
+      const r = sel.getRangeAt(0).getBoundingClientRect();
+      if (!r.height || r.bottom <= 0 || r.top >= frame.clientHeight) return;
+      quick.hidden = false;
+      const x = Math.min(r.right, frame.clientWidth - quick.offsetWidth - 8);
+      const y = r.bottom + quick.offsetHeight + 8 <= frame.clientHeight ? r.bottom + 6 : r.top - quick.offsetHeight - 6;
+      quick.style.left = Math.max(8, x) + "px";
+      quick.style.top = frame.offsetTop + Math.max(8, y) + "px";
+    }
+
+    function watchSelection() {
+      const listeners = new AbortController();
+      quick = document.createElement("button");
+      quick.className = "btn primary tr-quick";
+      quick.innerHTML = `${ic("translate", "sm")}Translate`;
+      frame.after(quick);
+      quick.onmousedown = e => e.preventDefault();
+      quick.onclick = () => {
+        if (!selection || view.job) return;
+        root.classList.remove("show-original");
+        find(".tr-return").hidden = true;
+        pick.value = "selection";
+        run(0, requests());
+      };
+      const update = () => {
+        selection = doc.getSelection()?.toString().trim() || "";
+        find('option[value="selection"]').disabled = !selection;
+        if (!view.job && !retry && !output.childElementCount && !layers.length) {
+          if (selection) pick.value = "selection";
+          reset();
+        } else controls();
+      };
+      doc.addEventListener("selectionchange", update, { signal: listeners.signal });
+      doc.addEventListener("scroll", positionQuick, { capture: true, signal: listeners.signal });
+      doc.addEventListener("scroll", readingAhead, { capture: true, signal: listeners.signal });
+      output.parentElement.addEventListener("scroll", readingAhead, { signal: listeners.signal });
+      frame.contentWindow.addEventListener("resize", positionQuick, { signal: listeners.signal });
+      root.addEventListener("click", positionQuick, { signal: listeners.signal });
+      const style = doc.createElement("style");
+      const paint = () => {
+        const colors = getComputedStyle(root);
+        style.textContent = `.ark-tr-layer { --tr-bg: ${colors.getPropertyValue("--accent-2")};
+          --tr-text: ${colors.getPropertyValue("--text")}; --tr-accent: ${colors.getPropertyValue("--accent")}; }
+          html:has(#ark-dark) .ark-tr-layer { --tr-filter: invert(1) hue-rotate(180deg); }`;
+      };
+      (doc.head || doc.documentElement).append(style);
+      paint();
+      const theme = new MutationObserver(paint);
+      theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+      view.cleanup = () => {
+        const restore = readingPosition();
+        listeners.abort();
+        quick.remove();
+        removeLayers();
+        theme.disconnect();
+        style.remove();
+        return restore;
+      };
+      update();
+    }
+
+    function requests(cursor, scope = pick?.value, ahead = false) {
+      resume = null;
+      if (pdf) return [{ pdf, page: +page.value }];
+      if (input) return splitText(original());
+      if (scope === "selection") return splitText(selection, { text: selection });
+      if (scope === "visible" || scope === "all") {
+        const whole = scope === "all" ? new Set(sections.flatMap(s => s.blocks.map(b => b.el))) : null;
+        const page = pagePassages(doc, cursor, whole, ahead);
+        resume = page.next;
+        return page.passages.flatMap(p => splitText(p.text.trim(), p));
+      }
+      return splitText(sections[+scope].blocks.map(b => b.text).join("\n\n"));
+    }
 
     // Keep each POST small, including for books that have no headings.
     // The server splits further to fit the running model's context.
-    function requests() {
-      if (pdf) return [{ pdf, page: +page.value }];
-      let text = input ? original() : pick.value === "selection" ? selection :
-        (pick.value === "all" ? sections : [sections[+pick.value]]).flatMap(s => s.blocks).join("\n\n");
+    function splitText(text, passage) {
       const parts = [];
       while (text.length > 24000) {
         let end = text.lastIndexOf("\n\n", 24000);
@@ -198,43 +460,120 @@ const arkTranslate = (() => {
             }
           }
         }
-        parts.push({ text: text.slice(0, end) });
+        parts.push({ text: text.slice(0, end), passage });
         text = text.slice(end).trimStart();
       }
-      if (text) parts.push({ text });
+      if (text) parts.push({ text, passage });
       return parts;
     }
 
-    async function run(keep) {
-      retryFrom = keep;
+    // Both faces occupy the same grid cell. The taller text sets the height,
+    // so a longer translation cannot cover the next paragraph. The slot keeps
+    // the real nodes (including links), and the shadow text stays out of scans.
+    function cover(passage) {
+      let { node, last } = passage;
+      if (!node.isConnected || !last.isConnected) throw new Error("The page changed. Clear the translation and try again.");
+      const range = doc.createRange();
+      range.setStartBefore(node);
+      range.setEndAfter(last);
+      const parent = range.commonAncestorContainer;
+      while (node.parentNode !== parent) node = node.parentNode;
+      while (last.parentNode !== parent) last = last.parentNode;
+      range.setStartBefore(node);
+      range.setEndAfter(last);
+      const host = doc.createElement("span");
+      host.className = "ark-tr-layer";
+      const shadow = host.attachShadow({ mode: "open" });
+      const style = doc.createElement("style");
+      style.textContent = `
+        :host { display: inline-grid; vertical-align: top; max-width: 100%; grid-template-columns: minmax(0, 1fr); }
+        span { grid-area: 1 / 1; }
+        .translation { white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 4px; filter: var(--tr-filter, none);
+          padding: 0 .3em; background: var(--tr-bg); color: var(--tr-text); border-inline-start: 3px solid var(--tr-accent); }
+        .translation:empty, :host([data-original]) .translation { visibility: hidden; }
+        :host(:not([data-original])) .source:has(+ .translation:not(:empty)) { visibility: hidden; }
+        @media print { :host { display: contents; } .translation { display: none; } .source { visibility: visible !important; } }
+      `;
+      const original = doc.createElement("span");
+      original.className = "source";
+      original.append(doc.createElement("slot"));
+      const target = doc.createElement("span");
+      target.className = "translation";
+      target.dir = "auto";
+      target.setAttribute("role", "group");
+      target.setAttribute("aria-label", to.value + " machine translation");
+      shadow.append(style, original, target);
+      host.toggleAttribute("data-original", compare.getAttribute("aria-pressed") === "true");
+      const after = last.nextSibling;
+      host.append(range.extractContents());
+      parent.insertBefore(host, after);
+      layers.push({ host, target, node: passage.node });
+      return target;
+    }
+
+    function result(container, passage) {
+      const target = document.createElement("div");
+      target.className = "tr-target";
+      if (!passage) { container.append(target); return target; }
+      const pair = document.createElement("div");
+      pair.className = "tr-pair";
+      const original = document.createElement("div");
+      original.className = "tr-source";
+      original.dir = "auto";
+      original.textContent = passage.text;
+      target.dataset.label = to.value + " · Machine translation";
+      target.setAttribute("role", "group");
+      target.setAttribute("aria-label", target.dataset.label);
+      pair.append(original, target);
+      container.append(pair);
+      return target;
+    }
+
+    async function run(keep, parts) {
+      retry = null;
+      if (!keep) pending = null;
+      const overlay = !!parts[0]?.passage?.el || (keep > 0 && layers.length > 0);
+      removeLayers(keep);
+      if (!pending) overlayMode(overlay);
       if (!keep) warning.textContent = disclaimer;
       while (output.childElementCount > keep) output.lastElementChild.remove();
-      let scrollToNext = keep > 0;
+      if (!parts.length) {
+        status.textContent = "No readable text in view. Scroll or select text in the original.";
+        next.hidden = !resume;
+        controls();
+        return;
+      }
       const job = view.job = new AbortController();
-      next.hidden = true;
+      const container = document.createElement("div");
+      if (!overlay) output.append(container);
+      next.hidden = !pending;
       controls();
-      const parts = requests();
-      status.textContent = "Preparing translation…";
-      let block;
+      if (!pending) {
+        if (overlay && !keep) align(parts[0].passage.node, parts[0].passage.top);
+        else if (keep && !overlay) container.scrollIntoView({ block: "start" });
+        else output.parentElement.scrollTop = 0;
+      }
+      status.textContent = pending ? "Translating ahead…" : "Preparing translation…";
+      let block, target;
       try {
-        for (const [i, part] of parts.entries()) {
+        for (const [i, { passage, ...part }] of parts.entries()) {
+          if (!target || passage !== parts[i - 1].passage) {
+            target = overlay ? cover(passage) : result(container, passage);
+          }
           let done = false;
           for await (const ev of modelEvents("/api/translate", { ...part, from: from.value, to: to.value }, job.signal)) {
             if (job.signal.aborted) throw new Error("Stopped.");
-            if (ev.type === "status") status.textContent = (parts.length > 1 ? `Part ${i+1} of ${parts.length} · ` : "") + ev.text;
+            if (ev.type === "status") status.textContent = pending ? `Translating ahead… ${i+1} of ${parts.length}` :
+              (parts.length > 1 ? `Part ${i+1} of ${parts.length} · ` : "") + ev.text;
             if (ev.type === "delta") {
               if (!block) {
                 block = document.createElement("div");
                 block.dir = "auto";
                 block.append(document.createTextNode(""));
-                output.append(block);
+                target.append(block);
                 copy.disabled = false;
               }
               block.firstChild.appendData(ev.text);
-              if (scrollToNext) {
-                block.scrollIntoView({ block: "nearest" });
-                scrollToNext = false;
-              }
             }
             if (ev.type === "part") block = null;
             if (ev.type === "reset") { block?.remove(); block = null; }
@@ -242,19 +581,22 @@ const arkTranslate = (() => {
             if (ev.type === "error") throw new Error(ev.text);
             if (ev.type === "done") done = true;
           }
-          if (!done) throw new Error("Translation interrupted.");
+          if (job.signal.aborted || !done) throw new Error("Translation interrupted.");
+          block = null;
         }
-        failed = false;
-        start.textContent = "Translate";
-        status.textContent = "Translation complete.";
-        if (pick && sections[+pick.value + 1]) next.hidden = false;
+        status.textContent = pending ? "Next section ready." : "Translation complete.";
+        if (resume || (pick && sections[+pick.value + 1])) next.hidden = false;
       } catch (e) {
         if (view.job !== job) return;
-        failed = true;
-        start.textContent = "Retry";
+        if (pending) {
+          ahead.checked = false;
+          cancelAhead("Couldn’t translate ahead. " + e.message);
+          return;
+        }
+        retry = { keep, parts };
         status.textContent = job.signal.aborted ? "Stopped. Translation may be incomplete." : e.message;
       } finally {
-        if (view.job === job) { view.job = null; controls(); }
+        if (view.job === job) { view.job = null; controls(); prepareAhead(); }
       }
     }
   }

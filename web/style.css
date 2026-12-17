@@ -1404,7 +1404,18 @@ mark.misheard { background: var(--warn-bg); color: var(--warn); border-radius: 3
 .tr-result { min-height: 9rem; max-height: 48vh; overflow-y: auto; background: var(--panel-2); border-radius: 10px; }
 #tr-output { white-space: pre-wrap; overflow-wrap: anywhere; }
 #tr-output:empty::before { content: "Translation"; color: var(--muted); }
-#tr-output > div + div { margin-top: 1em; }
+#tr-output > div + div, .tr-target > div + div, .tr-pair + .tr-pair { margin-top: 1em; }
+/* Leave room to align the new section at the top as its translation streams in. */
+.tr-pane #tr-output { height: 100%; }
+.tr-pane #tr-output > div + div:last-child { min-height: 100%; padding-top: 8px; border-top: 1px solid var(--line); }
+.tr-quick { position: absolute; z-index: 1; box-shadow: var(--shadow); }
+.tr-ahead:not([hidden]) { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; }
+.tr-ahead input { margin: 0; width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+.tr-pane .btn.primary, .btn.primary.tr-quick { color: var(--panel); }
+.tr-source { display: block; width: 100%; padding: 0; border: none; background: none; color: var(--muted); white-space: normal;
+  text-align: start; font-size: .94rem; line-height: 1.5; overflow-wrap: anywhere; }
+.tr-pair .tr-target { margin-top: 6px; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--accent-2); border-radius: 0 8px 8px 0; }
+.tr-pair .tr-target::before { content: attr(data-label); display: block; font-size: .8rem; font-weight: 600; color: var(--accent); }
 #tr-status { color: var(--accent); }
 #tr-status:empty { display: none; }
 #tr-page { max-width: 7em; background: var(--panel); padding: 6px; border: 1px solid var(--line); border-radius: 8px; }
@@ -1419,6 +1430,7 @@ mark.misheard { background: var(--warn-bg); color: var(--warn); border-radius: 3
 .tr-pane .tr-texts { display: flex; flex: 1 0 120px; min-height: 0; }
 .tr-pane .tr-result { max-height: none; flex: 1; min-width: 0; min-height: 0; padding: 12px; background: var(--panel); overflow-y: auto; }
 .tr-pane .tr-actions { gap: 6px; }
+.tr-pane .tr-actions:has(#tr-next:not([hidden])) .btn { font-size: .85rem; padding: 6px 9px; }
 .tr-original, .tr-return { display: none; }
 .tb-page:has(#translate-page) { flex: 1 0 auto; }
 .tb-page:has(#translate-page) .tb-title { flex: 1 1 auto; width: 0; }
@@ -1452,5 +1464,29 @@ mark.misheard { background: var(--warn-bg); color: var(--warn); border-radius: 3
   #top:has(#translate-page) .tb-page { flex: 1; }
   #top:has(#translate-page) .nav-links a { width: auto; }
   #top:has(#translate-page) .tb-icon::after { display: none; }
-  .reader:has(.tr-pane:not(.show-original)) iframe { visibility: hidden; }
+  .reader:has(.tr-pane:not(.show-original, .tr-overlay)) iframe { visibility: hidden; }
+}
+/* Page translations sit over the article. Keep the controls above it. */
+.reader:has(.tr-overlay) { flex-direction: column; }
+.reader:has(.tr-overlay) iframe { min-height: 0; }
+.tr-pane.tr-overlay { position: static; order: -1; width: 100%; max-width: none; flex: none; max-height: 45%;
+  border: 0; border-bottom: 1px solid var(--line); padding: 9px 16px; flex-flow: row wrap; align-items: center; gap: 6px 12px; }
+.tr-overlay .tr-head, .tr-overlay .tr-form, .tr-overlay .tr-actions { display: contents; }
+.tr-overlay :is(.tr-original, .spacer, .tr-langs, #tr-scope, .tr-texts, .tr-form p:first-child, .tr-hint) { display: none; }
+.tr-overlay h2 { font-size: .95rem; color: var(--accent); margin-right: auto; }
+.tr-overlay .btn { font-size: .85rem; padding: 6px 9px; }
+.tr-overlay .tr-compare { order: 1; }
+.tr-overlay #tr-clear { order: 2; }
+.tr-overlay .tr-close { order: 3; }
+.tr-overlay #tr-next { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+.tr-overlay #tr-status { order: 5; }
+.tr-overlay #tr-warning { order: 4; flex: 1 0 65%; }
+@media (max-width: 760px) {
+  .tr-pane.tr-overlay { padding: 8px 10px; gap: 6px; }
+  .tr-pane.tr-overlay .btn { padding-inline: 6px; }
+  .tr-overlay .tr-close { order: 0; }
+  .tr-overlay .tr-ahead { order: 3; }
+  .tr-overlay #tr-status { order: 3; margin-left: auto; }
+  .tr-overlay h2 { flex: 1 0 75%; }
+  .tr-overlay #tr-warning { flex-basis: 100%; }
 }
