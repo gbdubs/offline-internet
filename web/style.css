@@ -124,7 +124,14 @@ button:disabled, select:disabled, textarea:disabled, input:disabled { opacity: .
 .tb-search:has(input:focus) { background: var(--panel); }
 .tb-search input { flex: 1; min-width: 0; height: 100%; padding: 0; -webkit-user-select: text; user-select: text; }
 .tb-search .suggest-box { position: absolute; top: calc(100% + 6px); left: 0; right: auto; width: max(100%, 420px); max-width: calc(100vw - 24px); z-index: 60; }
-body.no-tb-search .tb-search { display: none; }
+body.no-tb-search:not(.show-address) .tb-search { display: none; }
+.show-address .tb-search input { text-overflow: ellipsis; font-size: .9rem; }
+.show-address .tb-search input:focus { text-overflow: clip; }
+.tb-search :is(#copy-address, #address-mark) { position: relative; }
+.tb-search #address-mark.on { color: var(--accent); }
+#address-mark.on .icon { fill: currentColor; }
+.tb-search[data-search-mode="address"] .search-options { display: none; }
+.tb-search:not([data-search-mode="address"]) #copy-address { display: none; }
 body:not(.no-tb-search) .tb-page:empty { display: none; }
 .tb-page { margin-left: auto; min-width: 0; display: flex; align-items: center; gap: 4px; }
 .tb-page:has(.tb-icon:not([hidden])) { margin-right: 6px; padding-right: 8px; border-right: 1px solid var(--line); }
@@ -1796,7 +1803,7 @@ mark.misheard { background: var(--warn-bg); color: var(--warn); border-radius: 3
   .tb-page:has(> :not([hidden], #resume)) { order: 1; flex-basis: 100%; gap: 2px; }
 }
 @media (max-width: 420px) {
-  body:not(.no-tb-search) .hist { display: none; }
+  body:is(.show-address, :not(.no-tb-search)) .hist { display: none; }
   .tb-search { min-width: 120px; }
 }
 

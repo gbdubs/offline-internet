@@ -27,6 +27,7 @@
   }
 
   function linkAttrs(url) {
+    if (/^ark:\/\//i.test(url)) return `href="${esc(url)}"`;
     if (/^https?:\/\//i.test(url)) return `href="${esc(url)}" target="_blank" rel="noopener"`;
     if (/^\/(kiwix|files)\//.test(url)) return `href="#/read?u=${encodeURIComponent(url)}"`;
     if (/^#\//.test(url)) return `href="${esc(url)}"`;
@@ -68,10 +69,10 @@
           i += m[0].length; continue;
         }
       }
-      if (c === "<" && (m = /^<((?:https?:\/\/|geo:)[^\s<>]+)>/i.exec(rest))) {
+      if (c === "<" && (m = /^<((?:(?:https?|ark):\/\/|geo:)[^\s<>]+)>/i.exec(rest))) {
         emit(`<a ${linkAttrs(m[1])}>${esc(m[1])}</a>`); i += m[0].length; continue;
       }
-      if ((c === "h" || c === "H" || c === "g" || c === "G") && !isWord(s[i - 1]) && (m = /^(?:https?:\/\/[^\s<>]+|geo:-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?)/i.exec(rest))) {
+      if (/[ahg]/i.test(c) && !isWord(s[i - 1]) && (m = /^(?:(?:https?|ark):\/\/[^\s<>]+|geo:-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?)/i.exec(rest))) {
         const url = m[0].replace(/[.,;:!?'")\]]+$/, "");
         const attrs = linkAttrs(url);
         if (attrs) { emit(`<a ${attrs}>${esc(url)}</a>`); i += url.length; continue; }

@@ -5,9 +5,11 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"strings"
 	"testing"
 
+	"github.com/gbdubs/offline-internet/catalog"
 	"github.com/gbdubs/offline-internet/internal/kiwix"
 	"github.com/gbdubs/offline-internet/internal/library"
 )
@@ -23,6 +25,29 @@ func newTestServer(t *testing.T) http.Handler {
 		t.Fatal(err)
 	}
 	return s.Handler()
+}
+
+func TestAddressWaitsForLibrary(t *testing.T) {
+	lib, err := library.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &Server{Lib: lib, Kiwix: kiwix.New(lib)}
+	// A placeholder archive and no runtime make startup fail deterministically.
+	// A link should see that failure instead of a successful empty listing.
+	if err := os.MkdirAll(lib.ContentDir(catalog.KindZIM), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	const path = "content/zim/sample.zim"
+	if err := os.WriteFile(lib.Path(path), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := lib.Put(&library.Installed{ID: "sample", Item: &catalog.Item{Kind: catalog.KindZIM}, Files: []library.File{{Path: path}}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.apiLibrary(nil, httptest.NewRequest("GET", "/api/library?wait=1", nil)); err == nil || !strings.Contains(err.Error(), "Kiwix") {
+		t.Fatalf("expected the startup error, got %v", err)
+	}
 }
 
 func do(h http.Handler, method, path, remote, host string, header bool) int {

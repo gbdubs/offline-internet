@@ -218,6 +218,7 @@ const calculatorView = (() => {
     }
     if (!sheet && params.has("sheet") && local) throw Error("This calculation is missing or unreadable. Check the file in Documents.");
     if (!sheet) sheet = sheets[0] || { id: "", title: starters[0].title, text: starters[0].text, starter: starters[0] };
+    if (sheet.id && !params.has("sheet")) history.replaceState(null, "", href("sheet", sheet.id));
     render(sheet, sheets, local, params.has("ai"), folders);
   }
 

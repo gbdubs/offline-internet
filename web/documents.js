@@ -296,7 +296,7 @@ async function documents(params) {
         else if (f.kind === ".gpx" || f.kind === ".geojson") location.hash = "#/maps?show=" + encodeURIComponent(id);
         else if (f.kind === ".bookmark.json") {
           const mark = (await api("/api/saved/bookmarks")).items.find(b => b.id === id);
-          if (!mark) return toast("Check the bookmark file in Finder. It needs a valid Ark library link.", 5000);
+          if (!mark || !readHref(mark)) return toast("Check the bookmark file in Finder. It needs a valid Ark address or library link.", 5000);
           if (!mark.available) return toast("The bookmarked source is unavailable. Use Show in Finder to read the file.");
           location.hash = readHref(mark);
         } else if (/\.(md|txt|json|geojson|csv|tsv|gpx|pdf|png|jpe?g)$/i.test(name)) await api(documentsAPI,{ action:"open", id });

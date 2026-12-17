@@ -15,7 +15,10 @@
   <header id="top">
     <a class="brand" href="#/" data-tip="Home" aria-label="Ark home"><img src="/icon.svg" alt=""><span>Ark</span></a>
     <div class="hist"><button id="h-back" data-tip="Back" aria-label="Back"><svg class="icon sm" aria-hidden="true"><use href="/icons.svg#i-arrow-left"/></svg></button><button id="h-fwd" data-tip="Forward" aria-label="Forward"><svg class="icon sm" aria-hidden="true"><use href="/icons.svg#i-arrow-right"/></svg></button></div>
-    <form class="tb-search" id="tb-search" role="search"><button type="button" class="search-action"></button><input type="search" id="tq" placeholder="Search Ark" autocomplete="off" spellcheck="false" aria-label="Search Ark"><button type="button" class="search-options" aria-label="Search options" aria-haspopup="menu"></button><div class="suggest-box" id="tq-sg" aria-live="polite" hidden></div></form>
+    <form class="tb-search" id="tb-search" role="search"><button type="button" class="search-action"></button><input type="search" id="tq" placeholder="Search Ark" autocomplete="off" spellcheck="false" aria-label="Search Ark"><button type="button" class="search-options" aria-label="Search options" aria-haspopup="menu"></button>
+      <button type="button" id="copy-address" data-tip="Copy Ark address" aria-label="Copy Ark address" hidden><svg class="icon sm" aria-hidden="true"><use href="/icons.svg#i-copy"/></svg></button>
+      <button type="button" id="address-mark" class="local-only" data-tip="Bookmark" aria-label="Bookmark" hidden><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-star"/></svg></button>
+      <div class="suggest-box" id="tq-sg" aria-live="polite" hidden></div></form>
     <div class="tb-page" id="tb-page"></div>
     <button class="btn small local-only" id="profile" hidden aria-haspopup="dialog"></button>
     <button id="ask-side" class="tb-icon" aria-label="Ask in sidebar" data-tip="Ask in sidebar" aria-expanded="false" aria-controls="ask-panel"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-sidebar"/></svg><span class="dot" id="ask-dot" hidden></span></button>
@@ -33,6 +36,7 @@
           <a href="#/workshop" data-route="workshop" class="local-only"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-wrench"/></svg><span>Workshop</span></a>
           <a href="#/care" data-route="care" class="local-only"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-lifebuoy"/></svg><span>Care &amp; Updates</span><span class="badge" id="care-badge" hidden></span></a>
           <a href="#/help" data-route="help"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-help"/></svg><span>Help</span></a>
+          <a href="#/settings" data-route="settings"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-sliders"/></svg><span>Settings</span></a>
           <a href="#/about" data-route="about"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-info"/></svg><span>About</span></a>
         </div>
         <button class="btn small" id="customize"><svg class="icon sm" aria-hidden="true"><use href="/icons.svg#i-sliders"/></svg>Customize toolbar…</button>
@@ -87,6 +91,7 @@
 <script src="/radio.js"></script>
 <script src="/parts.js"></script>
 <script src="/readerzoom.js"></script>
+<script src="/address.js"></script>
 <script src="/toolbar.js"></script>
 <script src="/app.js"></script>
 </body>

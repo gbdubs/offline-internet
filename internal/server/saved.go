@@ -3,7 +3,9 @@ package server
 import (
 	"errors"
 	"net/http"
+	"net/url"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -22,12 +24,20 @@ func (s *Server) flushSaved() {
 // currentLink returns the installed release's link and icon, and whether
 // the content is in this library.
 func (s *Server) currentLink(link string, stems map[string]kiwix.Book) (string, string, bool) {
+	if strings.HasPrefix(link, "ark://") {
+		return link, "", true
+	}
 	if strings.HasPrefix(link, "/files/") {
 		rel := strings.TrimPrefix(link, "/files/")
 		if i := strings.IndexAny(rel, "?#"); i >= 0 {
 			rel = rel[:i]
 		}
-		_, err := os.Stat(s.Lib.Path("content", rel))
+		// Links from the reader or a pasted address can be URL-escaped.
+		rel, err := url.PathUnescape(rel)
+		if err != nil || !filepath.IsLocal(rel) {
+			return link, "", false
+		}
+		_, err = os.Stat(s.Lib.Path("content", rel))
 		return link, "", err == nil
 	}
 	rest := strings.TrimPrefix(link, "/kiwix/content/")
@@ -236,7 +246,7 @@ func (s *Server) apiBookmarkSave(w http.ResponseWriter, r *http.Request) (any, e
 	if err := decode(r, &b); err != nil {
 		return nil, err
 	}
-	if b.Book == "" {
+	if b.Book == "" && !strings.HasPrefix(b.Link, "ark://") {
 		b.Book = s.bookTitle(b.Link)
 	}
 	return person(r).saved.SaveBookmark(b)

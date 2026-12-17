@@ -92,6 +92,7 @@ var arkPages = []struct{ title, link, words string }{
 	{"Care & Updates", "#/care", "health repair corruption update version index"},
 	{"Workshop", "#/workshop", "edit change modify source code editor vim pi coding build"},
 	{"Help", "#/help", "handbook instructions how documentation support"},
+	{"Settings", "#/settings", "preferences appearance toolbar address bar bookmark star voice dictation"},
 	{"About", "#/about", "version license information"},
 }
 

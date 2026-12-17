@@ -11,8 +11,22 @@
     "Ark is an offline library for Macs. It keeps useful parts of the internet on a drive or on the Mac itself, so they still work with no connection: Wikipedia, medical references, survival and repair guides, books, poetry and novels, public-domain music, maps, programming documentation and Ask, a private assistant.",
     "Click the Ark logo or open a new tab in Ark.app to go Home. From there you can search, browse the Library or open Ask, Learn, Maps, Calculator, Translate, Radio and Phone. Documents and Saved are available on the Mac. Music appears when you add recordings.",
     "The top bar has Back, Forward, search and Ask in sidebar. Home, search results and Library have their own search box. Press / or Command-K to jump to search. The page title appears in its tab. While you read, the bar shows actions for that page, such as Translate and Bookmark. On a narrow screen you can scroll the actions sideways.",
-    "More (⋯) holds Offline mode, New incognito window, Get Content, Storage, Downloads, Copy to Drive, Workshop, Care & Updates, Help, About and appearance settings. Choose More → Customize toolbar to rearrange or hide reader actions. Drag the buttons or use the arrows, plus and remove controls, then click Done. Ark remembers your choices for this profile.",
+    "More (⋯) holds Offline mode, New incognito window, Get Content, Storage, Downloads, Copy to Drive, Workshop, Care & Updates, Help, Settings, About and appearance settings. Choose More → Customize toolbar to rearrange or hide reader actions. Drag the buttons or use the arrows, plus and remove controls, then click Done. Ark remembers your choices for this profile.",
     "Ark belongs to whoever has the copy. There is no account, administrator or online service behind it."
+   ]
+  },
+  {
+   "id": "addresses",
+   "title": "Copy, open and bookmark Ark addresses",
+   "summary": "Use an ark:// link to return to a page, search, article or file.",
+   "keywords": "address bar location url uri scheme links deep link copy paste star bookmark toolbar command l settings",
+   "link": "#/settings",
+   "linkLabel": "Open Settings",
+   "text": [
+    "Choose More → Settings or More → Customize toolbar and turn on Show the Ark address. The search bar at the top then shows the address on every page, including Home. Click the copy button or press Command-L in Ark.app and copy the selected address. Type over it to search, or press Escape to restore it.",
+    "Paste an address into Ark search and press Return, even with the address hidden. Try ark://home, ark://settings or ark://search?q=drinking+water. On a Mac, opening an ark:// link from another app can launch Ark.app or open a tab in the running app.",
+    "On the Mac, click the star to save the current page in Saved → Bookmarks. A filled star means it is bookmarked. Click again to edit the note, move the bookmark or remove it. When addresses are visible, the star takes the place of the reader’s Bookmark button.",
+    "Addresses use the receiving Ark’s library and profile. An article needs the corresponding archive, and a personal file or conversation needs the profile that has it. Copying an address does not share the file or any unsaved edits. Check the address before sharing it. It can include search terms, coordinates and file names."
    ]
   },
   {
@@ -657,11 +671,11 @@
    "link": "#/saved",
    "linkLabel": "Open Saved",
    "text": [
-    "Saved lists your bookmarks, reading history and past conversations. Bookmark saves a .bookmark.json file with the library link, reading position and optional note. Open it from Documents or Saved to return to that place while the source is installed. Removing the bookmark deletes its file. Show in Finder reveals it. They stay on this Ark and are left out of copies made for other people.",
+    "Saved lists your bookmarks, reading history and past conversations. The address bar star or reader Bookmark button saves a .bookmark.json file with the page address, optional note and any reading position. Open it from Documents or Saved to return to that place while the source is installed. Removing the bookmark deletes its file. Show in Finder reveals it. They stay on this Ark and are left out of copies made for other people.",
     "In Saved → History, the list of visits updates as you type a title or collection name. Clear the search to see recent visits again. Turn off Keep history to stop saving visits and reading positions for this profile. Click the MB limit to change the space they can use. The default is 10 MB. Ark removes the oldest entries first, including when you lower the limit.",
     "Use the trash button to remove one visit. Check several visits, Shift-click another checkbox to select a range, or choose Select all shown, then Delete selected. Removing the last visit to a page also forgets your reading position there. With Clear history, choose All time or enter how many minutes, hours or days to clear. This deletes visits and reading positions across the profile, even outside the search results.",
     "Choose More → New incognito window, or press Shift-Command-N in Ark.app. The shield marks a window where Ark skips saving visits and reading positions. Links opened from it in Ark.app stay incognito. Command-T starts a regular tab. Bookmarks you add and Ask conversations still save. A separate web browser can keep its own history.",
-    "Ark doesn't need an account. Light and dark appearance can be changed in the More menu or under About."
+    "Ark doesn't need an account. Change light and dark appearance in the More menu, Settings or About."
    ]
   },
   {

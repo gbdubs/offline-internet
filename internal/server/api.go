@@ -282,6 +282,15 @@ func musicTracks(lib *library.Library) int {
 }
 
 func (s *Server) apiLibrary(w http.ResponseWriter, r *http.Request) (any, error) {
+	// An ark:// link can launch the app before Kiwix has opened its books.
+	// Resolve that link against a ready library. Ordinary listings stay fast.
+	if r.URL.Query().Get("wait") == "1" {
+		if running, _, _, _ := s.Kiwix.Status(); !running {
+			if err := s.Kiwix.Sync(); err != nil {
+				return nil, err
+			}
+		}
+	}
 	books := s.Kiwix.Books()
 	if books == nil {
 		books = []kiwix.Book{}
