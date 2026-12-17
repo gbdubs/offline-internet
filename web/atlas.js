@@ -142,7 +142,7 @@ async function routeAtlas(host, params, coveragePanel) {
     const trip = d.routes?.[d.choice || 0];
     bar.innerHTML = `<select aria-label="Travel mode">${FOLLOW_MODES.map(([k, label]) => `<option value="${k}" ${k === d.mode ? "selected" : ""}>${esc(label)}</option>`).join("")}</select>
       <span class="grow">${esc(preview ? "Previewing a detour. Choose Insert stop or Back." : d.busy ? "Finding the way…" : d.error || (trip ? routeSummary(trip) + " · " + trip.guidance : d.segs.length ? fmtDistance(d.segs.reduce((n, s) => n + s.meters, 0) / 1000) + " · straight lines" : "Click the map or search to add stops."))}</span>
-      <button class="btn small" data-go="undo" ${d.waypoints.length ? "" : "disabled"}>Undo</button><button class="btn small" data-go="clear">Clear</button><button class="btn small primary" data-go="options">Trip options</button>`;
+      <div class="row wrap"><button class="btn small" data-go="undo" ${d.waypoints.length ? "" : "disabled"}>Undo</button><button class="btn small" data-go="clear">Clear</button><button class="btn small primary" data-go="options">Trip options</button></div>`;
   }
   const change = () =>
     routeDraft(d, "", d.mode, () => {
@@ -205,6 +205,7 @@ async function routeAtlas(host, params, coveragePanel) {
   host.querySelector("#atlas-out").onclick = () => magnify(-1);
   new ResizeObserver(draw).observe(canvas);
   if (coveragePanel) return coverage.open();
+  host.querySelector("#atlas-fit").after(host.querySelector(".coverage-open"));
 
   options = tripPanel(
     host,

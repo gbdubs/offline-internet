@@ -185,9 +185,9 @@ async function manuals(params) {
     const items = [...d.folders, ...d.records].filter(r => q ?
       [r.name, r.model, r.spares, ...(r.blocks || []).flatMap(b => [b.title, b.section, b.text, b.cells?.flat().join(" ")])].join(" ").toLowerCase().includes(q)
       : (r.folder || r.parent || "") === folder);
-    $("#manual-list").innerHTML = items.map(r => `<div class="row manual-item" data-id="${esc(r.id)}">
-      ${ic(r.kind ? "file" : "folder")}<div class="spacer"><a href="${esc(r.kind ? manualURL(r.id) : manualURL("", r.id))}"><b>${esc(r.name)}</b></a>
-      <div class="small muted">${esc([recordKinds[r.kind] || "Folder", r.model, ...(q ? chatFolderPath(d.folders,r.folder || r.parent) : [])].filter(Boolean).join(" · "))}</div></div>${actions}</div>`).join("") ||
+    $("#manual-list").innerHTML = items.map(r => `<div class="row split manual-item" data-id="${esc(r.id)}">
+      <div class="row">${ic(r.kind ? "file" : "folder")}<div class="grow"><a href="${esc(r.kind ? manualURL(r.id) : manualURL("", r.id))}"><b>${esc(r.name)}</b></a>
+      <div class="small muted">${esc([recordKinds[r.kind] || "Folder", r.model, ...(q ? chatFolderPath(d.folders,r.folder || r.parent) : [])].filter(Boolean).join(" · "))}</div></div></div><div class="row">${actions}</div></div>`).join("") ||
       `<div class="muted">${q ? "No matching records." : "Create a manual here, or choose Add to manual while reading a page or guide."}</div>`;
   }
   list();
@@ -258,11 +258,11 @@ function editRecord(body, d, r) {
   const controls = ["Writing","Table","Image","PDF pages","Record","Page break","Attach file"];
   const formats = [["Bold","**","**"],["Italic","*","*"],["Heading","## ",""],["List","- ",""],["Numbered","1. ",""],["Link","[","](https://)"]];
   function draw(focus = -1) {
-    body.innerHTML = `<div class="row"><a class="backlink" href="${esc(manualURL("",r.folder))}">${ic("arrow-left","sm")}${esc(chatFolderPath(d.folders,r.folder).at(-1) || "All records")}</a>
-      <span class="spacer"></span>${r.kind !== "manual" ? '<button class="btn small" data-send>Add to manual</button>' : ""}
-      <button class="btn" data-preview>${preview ? "Edit" : "Preview"}</button><button class="btn primary" data-print>Print / Save PDF</button></div>
-      <div class="small muted">${esc(recordKinds[r.kind])}</div>
-      <div class="row"><h1 class="spacer">${esc(r.name)}</h1><button class="btn small" data-rename>Rename</button></div>
+    body.innerHTML = `<div class="row"><a class="backlink spacer" href="${esc(manualURL("",r.folder))}">${ic("arrow-left","sm")}${esc(chatFolderPath(d.folders,r.folder).at(-1) || "All records")}</a>
+      ${r.kind !== "manual" ? '<button class="btn small" data-send>Add to manual</button>' : ""}
+      <div class="row manual-actions"><button class="btn" data-preview>${preview ? "Edit" : "Preview"}</button><button class="btn primary" data-print>Print / Save PDF</button></div></div>
+      <div class="row"><span class="small muted grow">${esc(recordKinds[r.kind])}</span><button class="btn small" data-rename>Rename</button></div>
+      <h1>${esc(r.name)}</h1>
       ${preview ? printControls(d.print) + documentHTML(r, d.print) : `
       ${r.kind === "equipment" ? `<div class="card"><label class="fld">Model<input type="text" data-field="model" value="${esc(r.model)}"></label>
       <label class="fld">Spare parts<textarea data-field="spares">${esc(r.spares)}</textarea></label></div>` : ""}
