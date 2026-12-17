@@ -513,6 +513,7 @@ async function loadStatus() {
     statusAt = Date.now();
     const s = state.status;
     $("#drive-lost").hidden = !s.driveMissing;
+    if (s.driveMissing && s.libraryImage) $("#drive-lost").textContent = "The library drive was disconnected. Plug it back in, then quit and reopen Ark.";
     const music = $("#home-music");
     if (music) music.hidden = !s.music;
     const care = (s.problems || 0) + (s.offline ? 0 : s.updates || 0), badge = $("#care-badge");
@@ -3526,20 +3527,21 @@ function drawStorage(mapPreview) {
   const available = contentSpaceAvailable(s);
   const fits = needed <= available;
   const pct = n => (100 * Math.max(0, n) / total).toFixed(2) + "%";
-  const sizeWarning = disk.maxFileSize ? '<div class="notice warn">This FAT32 drive can only store individual files smaller than 4 GB.</div>' : "";
+  const storageNote = s.libraryImage ? '<div class="small muted">Ark stores large files in Ark Library.sparsebundle on this drive. Eject the drive in Ark before unplugging it.</div>'
+    : disk.maxFileSize ? `<div class="notice warn">Individual files on this drive must be smaller than ${fmtBytes(disk.maxFileSize)}.</div>` : "";
   storage.innerHTML = review ? `<div class="row wrap">${ic(s.mode?.state === "floating" ? "drive" : "laptop")}
       <b>Save to ${esc(s.mode?.state === "floating" ? s.mode.volume || s.name : "this Mac")}</b>
       <span class="muted small review-location">${esc(s.root)}</span></div>
       <div class="small muted">${esc(driveSummary(disk))}</div>
       ${indexBytes ? `<div class="small muted">Estimated space for search indexes · ${fmtBytes(indexBytes)}</div>` : ""}
-      ${overhead ? `<div class="small muted">Estimated filesystem overhead · ${fmtBytes(overhead)}</div>` : ""}${sizeWarning}`
+      ${overhead ? `<div class="small muted">Estimated filesystem overhead · ${fmtBytes(overhead)}</div>` : ""}${storageNote}`
     : `<div class="row"><b>${esc(s.name)}</b><span class="muted small">${esc(disk.fsType || "")} · ${fmtBytes(disk.total)}</span>
       <span class="spacer"></span><span class="${fits ? "muted" : ""}" style="${fits ? "" : "color:var(--danger);font-weight:600"}">${fmtBytes(available)} available</span></div>
     <div class="meter" style="margin-top:10px"><div class="used" style="width:${pct(other)}"></div><div class="ark" style="width:${pct(ark)}"></div>
       <div class="dling" style="width:${pct(queued)}"></div><div class="${fits ? "sel" : "over"}" style="width:${pct(Math.min(needed, available))}"></div></div>
     <div class="legend"><span><i style="background:#9b978c"></i>Other files ${fmtBytes(other)}</span><span><i style="background:var(--accent)"></i>Ark content ${fmtBytes(ark)}</span>
       ${queued ? `<span><i class="dling"></i>Pending space ${fmtBytes(queued)}</span>` : ""}<span><i style="background:#d99a2b"></i>Selected space on disk ${fmtBytes(needed)}</span>${ark ? `<span class="spacer"></span><a href="#/storage">See what's using space ${ic("arrow-right", "xs")}</a>` : ""}</div>
-    ${sizeWarning}`;
+    ${storageNote}`;
   const online = canDownload();
   $("#online").innerHTML = online ? "" : `<div class="notice">${s.offline ? "Offline mode is on. Turn it off in More to download or check for updates." : "No internet connection."} You can still browse the saved catalog and add collections included with Ark.</div>`;
   if (review) {
@@ -3964,10 +3966,11 @@ async function copyStep1() {
         <div class="row">${ic(d.name.startsWith("This Mac") ? "laptop" : "drive", "lg")}<h3>${esc(d.name)}</h3></div>
         <div class="muted small">${fmtBytes(d.free)} free of ${fmtBytes(d.total)} · ${esc(d.fsType)}</div>
         ${v.current ? `<div class="small">This is the drive you're using now</div>` : ""}${d.readOnly ? `<div class="small" style="color:var(--warn)">Read-only</div>` : ""}
-        ${d.maxFileSize ? `<div class="small" style="color:var(--warn)">FAT32: can't hold files over 4 GB</div>` : ""}
+        ${v.largeFiles ? '<div class="small muted">Ark uses a Mac disk image for large files.</div>'
+          : d.maxFileSize && !d.readOnly ? `<div class="small muted">File limit · ${fmtBytes(d.maxFileSize)}</div>` : ""}
         ${d.name.startsWith("This Mac") ? `<div class="small muted">Copies into ${esc(v.target)}</div>` : ""}</div>`;
     }).join("")}</div>
-    <div class="row split" style="margin-top:16px"><span class="muted small">Plug in a drive, then refresh. New USB sticks often come formatted as FAT32 — reformat them as <b>exFAT</b> in Disk Utility first.</span><button class="btn" id="rescan">${ic("refresh", "sm")}Refresh</button></div>`;
+    <div class="row split" style="margin-top:16px"><span class="muted small">Plug in a drive, then refresh. On FAT32, keep Ark Library.sparsebundle beside Ark.app.</span><button class="btn" id="rescan">${ic("refresh", "sm")}Refresh</button></div>`;
   box.onclick = e => {
     const v = e.target.closest(".vol");
     if (v && !v.classList.contains("disabled") && volumes[+v.dataset.i].disk.name.startsWith("This Mac") && state.status.mode?.state === "floating") { location.hash = "#/land"; return; }
@@ -3984,7 +3987,13 @@ async function copyStep2() {
   if (!copyState.items) copyState.items = new Set(fillToFit(installed, budget(disk.free)));
   const presets = state.catalog.presets.map(p => ({ ...p, ids: p.items.filter(id => installed.some(i => i.id === id)) })).filter(p => p.ids.length);
   const draw = async () => {
-    const plan = await api("/api/clone/plan", { dest: copyState.dest, items: [...copyState.items] });
+    let plan;
+    try {
+      plan = await api("/api/clone/plan", { dest: copyState.dest, items: [...copyState.items] });
+    } catch (err) {
+      box.innerHTML = `<div class="notice error">${esc(err.message)}</div><button class="btn" id="back1">Back</button>`;
+      return;
+    }
     copyState.plan = plan;
     const pctUsed = Math.min(100, 100 * plan.bytes / Math.max(1, plan.free));
     box.innerHTML = `<div class="card"><div class="row split"><b>${esc(disk.name)}</b>

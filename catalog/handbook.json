@@ -116,7 +116,7 @@
     "Most content is stored as ZIM archives, which are compressed copies of websites. A bundled program called kiwix-serve reads them. Ark also builds its own small search index for names, headings and streets.",
     "The assistant is a language model running on this Mac through llama.cpp. Ark loads the model into memory when needed and unloads it after 20 minutes of inactivity. It searches the library, reads articles and cites what it used.",
     "Reading aloud and dictation use two small programs from sherpa-onnx, which run a voice or dictation model once for each request and then exit. Without one, Ark reads aloud with the Mac's own voices.",
-    "On the drive, Ark.app holds the program and the ark folder holds your library: ark/content for archives, documents and models, ark/index for search indexes, ark/user for profiles, Ark Documents and reading history, and ark/workshop for your Workshop projects."
+    "Ark.app holds the program. On FAT32 drives with large file support, Ark opens the ark folder inside Ark Library.sparsebundle. On other drives the folder sits beside Ark.app. The library uses ark/content for archives, documents and models, ark/index for search indexes, ark/user for profiles, Ark Documents and reading history, and ark/workshop for your Workshop projects."
    ]
   },
   {
@@ -382,7 +382,9 @@
    "linkLabel": "Open Copy to Drive",
    "text": [
     "Plug in another drive and open Copy to Drive. Ark copies itself and whichever items you choose that fit, without needing internet. Your profiles, Ark Documents and reading history stay on the original Ark.",
-    "Format drives as exFAT, or APFS if they will only be used with Macs. FAT32 can't hold files over 4 GB, and Ark warns you about that."
+    "On a writable FAT32 drive larger than 4 GiB, Ark for Mac automatically stores the library in Ark Library.sparsebundle. The image uses small files on the drive, so individual downloads, maps and models can exceed 4 GB without reformatting. Keep the whole image beside Ark.app. Use Eject in Ark and wait for the drive to disappear from Finder before unplugging it.",
+    "If the drive already has an ark folder, Ark copies it into the image and keeps the original folder as a backup. Allow space for the copy plus at least 512 MiB for the image, or about 1 GiB on a 1 TiB drive. If space is tight, free up room and reopen Ark. After removing collections, reopen Ark to reclaim space on the drive. If the drive disconnects unexpectedly, plug it back in and reopen Ark.",
+    "On exFAT and APFS, Ark stores the library in an ordinary folder. The FAT32 image needs a Mac to open."
    ]
   },
   {
