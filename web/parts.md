@@ -1,6 +1,6 @@
 # Parts & materials
 
-Open **Library → Repair, Home & Energy → Parts & materials** or search Ark for a marking. The shelter and home repair path also links here. This edition has **990 part entries and 121 material examples in 77 families**, with 86 part comparisons and 64 material comparisons. A size entry describes a particular series, marking or product. A missing match means no example is listed.
+Download **Parts & materials** from **Get Content → Repair, Home & Energy**. Then open it from the same category in Library or search Ark for a marking. The shelter and home repair path also links here once it is installed. This edition has **990 part entries and 121 material examples in 77 families**, with 86 part comparisons and 64 material comparisons. A size entry describes a particular series, marking or product. A missing match means no example is listed.
 
 | Browse by | Entries | Scope |
 | --- | ---: | --- |
@@ -18,7 +18,7 @@ The examples do not establish ratings, certified material grades or interchangea
 
 ## Check it offline
 
-Start a private empty library with `go run ./cmd/ark --root "$PWD/.context/tmp/parts-demo" --port 0 --no-browser`. Open the printed loopback URL. Allow loopback when blocking external requests. No downloads are needed. The source links are optional.
+Start a private library with `go run ./cmd/ark --root "$PWD/.context/tmp/parts-demo" --port 0 --no-browser`. Open the printed loopback URL and download Parts & materials in Get Content. Then go offline. Allow loopback when blocking external requests. The source links are optional.
 
 * In Machine screws, enter outside diameter **6.15 ± 0.20 mm**. M6 × 1, M6 × 0.75, 1/4-20 and 1/4-28 all qualify. Compare M6 × 1 and 1/4-20. Their basic diameters are 6 and 6.35 mm. Measure from crest one to crest eleven. Ten gaps span **10 mm** on M6 × 1 and **12.7 mm** on the 1/4-20. The fine M6 spans 7.5 mm and 1/4-28 spans about 9.07 mm. Under Ten thread gaps try each span with ±0.2 mm. Worn or undersize threads need further checks.
 * Search for **37-622**. The ISO / ETRTO marking gives 37 mm nominal width and a 622 mm bead seat diameter. Filter Inner tubes and type the same marking, or enter the two measurements separately. The seat must match exactly. Only the No. 17 example includes that width. At 28 mm, tubes 15 and 17 qualify. At 50 mm only tube 19 qualifies. For 47-559, tube 12 lists just 47 at this seat and tube 13 lists 40–62. For 40-559 only tube 13 remains. Tube 12 also covers 47-571 and 32-597. Verify the valve separately.
@@ -33,7 +33,7 @@ Start a private empty library with `go run ./cmd/ark --root "$PWD/.context/tmp/p
 
 ## Data and review
 
-`parts.json` is embedded once. Go indexes titles, aliases, family names and jobs as built-in pages in memory. A separate in-memory shard preserves fractions and metric thread markings during parts searches. The browser requests the same file on opening the reference. No archive or index format changes are needed. Run `wc -c web/parts.{json,js,css}` to measure the uncompressed payload. This edition has 384,180 bytes of data and 452,999 bytes including the JS and CSS, excluding the existing shell and search integration.
+The catalog pins a published revision of `parts.json` by URL, size and SHA-256. When the file is installed, Go indexes its titles, aliases, family names and jobs in memory. A separate in-memory shard preserves fractions and metric thread markings during parts searches. The browser requests the installed data on opening the reference. When publishing a new edition, update the catalog URL, size and SHA-256 to match the new revision.
 
 Each record inherits family identification, measurement, uses, lookalikes, limits and sources. Record fields can override the inherited descriptions. Record citations supplement the family list. Each job has a title, two distinct record IDs in display order and advice tied to those examples. Either order of the pair displays the same advice. For a tire and tube link, require the same seat and a marked width covered by the packet, without applying search tolerance. Keep IDs stable for search and shared links. Each part has one source unit and positive lengths or inclusive low/high pairs. Measurement tolerance expands each interval at both ends except for bead seat codes, which must match exactly. Both measurements must pass. “Exact value” means equality to a single listed number within floating point precision. List approximate dimension keys under the family’s `approximate` field, as for the PEX-b bore. Their labels retain ≈ even when the conversion needs no rounding. A tolerance is a search allowance, never a manufacturing specification. Lengths use NIST's exact 25.4 mm per inch. Round only for display. Materials omit size and add properties, exposure, joining and tradeoffs.
 

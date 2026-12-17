@@ -961,6 +961,22 @@
    "license": "Public domain"
   },
   {
+   "id": "parts",
+   "title": "Parts & materials",
+   "category": "practical",
+   "description": "Identify parts by shape, marking or measurement, compare repair materials and print a measurement sheet.",
+   "kind": "parts",
+   "license": "Original Ark reference (0BSD). Entries cite their sources.",
+   "sources": [
+    {
+     "url": "https://raw.githubusercontent.com/gbdubs/offline-internet/7823f2f8733f4f5d7c7e587c1c69a72aeeea9dbf/web/parts.json",
+     "name": "parts.json",
+     "size": 384180,
+     "sha256": "57e0b54831f6836654812ee800e9af2635a99669142c468ed977d5b26d605467"
+    }
+   ]
+  },
+  {
    "id": "howto-construction",
    "title": "Construction guides and FAQs",
    "category": "practical",

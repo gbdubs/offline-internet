@@ -36,13 +36,16 @@ Everything in a preset can be added or removed individually, and the **full
 Kiwix library** (3,600+ archives in many languages) is searchable from the app.
 These are default download estimates. Sizes change as sources update.
 
-On an empty drive, **Get Content** offers to personalize the presets by US ZIP
-code or town. The lookup works offline. Ark picks a street map where it fits
+On first opening **Get Content** with an empty library, choose where to store
+your downloads. Use the current Ark or set up a copy on a removable drive such
+as an external SSD, then open that copy to download directly to the drive.
+Next, personalize the presets by US ZIP code or town. The lookup works offline.
+Ark picks a street map where it fits
 and adds available routing and local data around each place. Pocket starts at
 25 km, Standard at 150 km and Complete at 500 km. Overlapping tiles count once.
 Ark can reduce the radius or omit optional collections to stay within budget.
-Pocket targets at most 56 GB of downloads on a 64 GB drive. Choose **Skip for
-now** to use the defaults or **Change places** to update recommendations.
+Pocket targets at most 56 GB of downloads on a 64 GB drive. Choose **Skip this
+step** to use the defaults or **Change places** to update recommendations.
 
 ## Landed and Floating
 

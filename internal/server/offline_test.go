@@ -186,6 +186,9 @@ func TestLocalAssetPolicy(t *testing.T) {
 	if w.Code != 200 || !strings.Contains(w.Header().Get("Content-Security-Policy"), "sandbox allow-scripts") || strings.Contains(html, "sw-register") || !strings.Contains(html, "app.js") || !strings.Contains(html, "#mode-online") {
 		t.Fatal(w.Code, html)
 	}
+	if strings.Contains(html, "--ark-visited-light") {
+		t.Fatal("PaperGames overrides the visited color on buttons")
+	}
 	if b, err := os.ReadFile(p); err != nil || string(b) != page {
 		t.Fatal("original file changed")
 	}

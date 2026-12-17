@@ -143,7 +143,7 @@ const arkLinks = (() => {
       a[data-ark].external,a[data-ark][class*="extiw"]{background-image:none!important;padding-right:0!important}`;
     if (doc !== document) {
       const purple = getComputedStyle(document.documentElement).getPropertyValue("--visited-light");
-      s.textContent += `a[href][data-ark-visited]:not([download]){color:var(--ark-visited,${purple})!important}`;
+      s.textContent += `a[href][data-ark-visited]:not([download], [role="button"], [role="tab"], .btn, .button, .chip, .icon-btn, .tb-icon){color:var(--ark-visited,${purple})!important}`;
     }
     (doc.head || doc.documentElement).append(s);
   }

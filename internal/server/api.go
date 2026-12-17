@@ -304,7 +304,7 @@ func (s *Server) apiLibrary(w http.ResponseWriter, r *http.Request) (any, error)
 			licenses[in.ID] = in.Item.License
 		}
 	}
-	return map[string]any{"books": books, "docs": docs, "licenses": licenses, "categories": s.catalog().Categories}, nil
+	return map[string]any{"books": books, "docs": docs, "parts": s.partsPath() != "", "licenses": licenses, "categories": s.catalog().Categories}, nil
 }
 
 func (s *Server) apiSearch(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -633,7 +633,14 @@ func (s *Server) apiVolumes(w http.ResponseWriter, r *http.Request) (any, error)
 		if strings.HasPrefix(v.Name, "This Mac") {
 			current = strings.HasPrefix(s.Lib.Root, clone.TargetRoot(v.Path))
 		}
-		out = append(out, map[string]any{"disk": v, "current": current, "target": clone.TargetRoot(v.Path)})
+		entry := map[string]any{"disk": v, "current": current, "target": clone.TargetRoot(v.Path)}
+		if r.URL.Query().Get("setup") == "1" && filepath.Dir(v.Path) == "/Volumes" && !current {
+			if mount, internal, _ := sysinfo.VolumeAt(v.Path); mount == v.Path && !internal {
+				entry["removable"] = true
+				entry["hasArk"] = setupDriveApp(v.Path) != ""
+			}
+		}
+		out = append(out, entry)
 	}
 	return map[string]any{"volumes": out}, nil
 }

@@ -982,8 +982,13 @@ const parts = (() => {
 
   return async function parts(params) {
     const live = onScreen();
-    const {families,sources,jobs} = await api("/parts.json");
+    const {installed,families,sources,jobs} = await api("/api/parts");
     if (!live()) return;
+    if (installed === false) {
+      main.innerHTML = `<h1>Parts &amp; materials</h1><p>Download this reference to identify parts, compare materials and print a measurement sheet offline.</p>
+        <a class="btn primary" href="#/manage?cat=practical">Find it in Get Content</a>`;
+      return;
+    }
     main.className = "parts";
     const all = records(families);
     if (params.get("sheet") === "1") return sheet(all);

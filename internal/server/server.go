@@ -264,6 +264,7 @@ func (s *Server) Handler() http.Handler {
 	api("POST /api/jobs/{id}/retry", s.apiJobRetry)
 	api("POST /api/jobs/clear", s.apiJobsClear)
 	api("GET /api/library", s.apiLibrary)
+	api("GET /api/parts", s.apiParts)
 	api("GET /api/search", s.apiSearch)
 	api("GET /api/find", s.apiFind)
 	api("GET /api/find/text", s.apiFindText)
@@ -321,6 +322,7 @@ func (s *Server) Handler() http.Handler {
 	api("POST /api/speech/settings", s.apiSpeechSettings)
 	api("POST /api/speech/transcribe", s.apiSpeechTranscribe)
 	api("GET /api/volumes", s.apiVolumes)
+	api("POST /api/setup/drive", s.apiSetupDrive)
 	api("POST /api/clone/plan", s.apiClonePlan)
 	api("POST /api/clone", s.apiClone)
 	api("POST /api/land/open", s.apiLandOpen)
@@ -532,8 +534,7 @@ func (s *Server) serveCollectionHTML(w http.ResponseWriter, r *http.Request, rel
 			`<script src="sw-register.js"></script>`, "",
 			`<script src="update-banner.js"></script>`, "",
 			`<script src="confirm-actions.js"></script>`, "",
-			"</head>", `<style>#mode-online,#login-button,#online-controls{display:none!important}
-				a.primary{--ark-visited-light:var(--ark-visited-dark)}</style></head>`,
+			"</head>", `<style>#mode-online,#login-button,#online-controls{display:none!important}</style></head>`,
 		).Replace(html)
 	}
 	// Adapt the response while preserving the installed files and their sandbox.

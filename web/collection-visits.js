@@ -4,7 +4,7 @@
 (() => {
   if (window.parent === window) return;
   const style = document.createElement("style");
-  style.textContent = `a[href][data-ark-visited]:not([download]) {
+  style.textContent = `a[href][data-ark-visited]:not([download], [role="button"], [role="tab"], .btn, .button, .chip, .icon-btn, .tb-icon, .primary, .secondary) {
     color: var(--ark-visited-light) !important;
     color: light-dark(var(--ark-visited-light), var(--ark-visited-dark)) !important;
   }`;

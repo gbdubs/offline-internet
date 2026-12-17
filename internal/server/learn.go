@@ -102,7 +102,7 @@ func (s *Server) apiGuides(w http.ResponseWriter, r *http.Request) (any, error) 
 		out = append(out, map[string]any{"id": g.ID, "icon": g.Icon, "title": g.Title, "summary": g.Summary, "time": g.Time,
 			"planner": g.Planner, "scratchpad": g.Scratchpad, "safety": g.Safety, "stages": stages, "have": have, "total": total})
 	}
-	return map[string]any{"guides": out}, nil
+	return map[string]any{"guides": out, "parts": s.partsPath() != ""}, nil
 }
 
 func (s *Server) apiPlannerOptions(w http.ResponseWriter, r *http.Request) (any, error) {

@@ -42,6 +42,143 @@ function placeKey(s) {
   return s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[.']/g, "").replace(/[,\s]+/g, " ").trim().replace(/^st /, "saint ");
 }
 
+const contentSetupSteps = [["storage", "Storage"], ["places", "Places"], ["preset", "Choose content"], ["review", "Review & download"]];
+const contentSetupDoneKey = () => "ark.contentSetupDone:" + state.status.root;
+
+function contentSetupHeading(step) {
+  const current = contentSetupSteps.findIndex(([id]) => id === step);
+  return `<div class="row split wrap"><h1>Get Content</h1><a class="btn small" href="#/manage?setup=catalog">Browse catalog</a></div>
+    <ol class="content-steps" aria-label="Content setup">
+      ${contentSetupSteps.map(([, label], i) => `<li${i < current ? ' class="done"' : ""}${i === current ? ' aria-current="step"' : ""}>
+        <span aria-hidden="true">${i < current ? ic("check", "sm") : i + 1}</span>${esc(label)}</li>`).join("")}
+    </ol>`;
+}
+
+function chooseContentStorage() {
+  const live = onScreen();
+  const { root, app, mode, disk, downloads } = state.status;
+  const floating = mode?.state === "floating";
+  const storage = floating ? mode.volume : "this Mac";
+  const jobKey = "ark.contentSetupDrive:" + root;
+  let pending = JSON.parse(profileSession.getItem(jobKey) || "null");
+  let copying = !!pending;
+  const keepHere = disk?.readOnly ? `<p class="muted">This location is read-only.</p>`
+    : `<a class="btn ${floating ? "primary" : ""}" href="#/manage?setup=places">Use ${floating ? esc(storage) : "this Mac"} ${ic("arrow-right", "sm")}</a>`;
+  main.innerHTML = `${contentSetupHeading("storage")}
+    <h2 class="content-step-title" tabindex="-1">Where should Ark store your downloads?</h2>
+    <div class="content-storage">
+      <section class="card stack"><h3 class="ttl">${ic("drive")}On a removable drive</h3>
+        <p class="muted">An external SSD is a good choice for carrying your library or saving space on this Mac. Keep the drive connected while using its copy of Ark.</p>
+        ${floating ? `<p>Ark is already running from <b>${esc(storage)}</b>. ${fmtBytes(downloads?.available ?? disk?.free)} available.</p>${keepHere}` : ""}
+        <div id="setup-volumes" aria-live="polite"></div>
+        <button class="btn small" id="setup-scan">${ic("refresh", "sm")}Refresh drives</button>
+        <div id="setup-drive-job" aria-live="polite"></div>
+      </section>
+      <section class="card stack"><h3 class="ttl">${ic("laptop")}On this Mac</h3>
+        <p class="muted">Keep the library available without plugging in a drive.</p>
+        ${floating ? `<a class="btn" href="#/land">Set up on this Mac ${ic("arrow-right", "sm")}</a>`
+          : `<p>${fmtBytes(downloads?.available ?? disk?.free)} available. <span class="muted">${esc(root)}</span></p>${keepHere}`}
+      </section>
+    </div>`;
+  $(".content-step-title").focus({ preventScroll: true });
+  const volumes = $("#setup-volumes"), progress = $("#setup-drive-job");
+  async function openDrive(dest, name, button) {
+    button.disabled = true;
+    try {
+      await api("/api/setup/drive", { dest, action: "open" });
+      if (live()) progress.innerHTML = `<div class="notice">Continue in the Ark window for <b>${esc(name)}</b>. Downloads from that copy go to the drive.</div>`;
+    } catch (err) {
+      if (live()) toast(err.message, 6000);
+    } finally { button.disabled = false; }
+  }
+  async function refreshJob() {
+    if (!pending) return;
+    const { id, dest, name } = pending;
+    let job;
+    try { job = (await api("/api/jobs")).jobs.find(j => j.id === id); }
+    catch (err) {
+      if (live()) progress.textContent = err.message;
+      return;
+    }
+    if (!live() || pending?.id !== id) return;
+    if (!job) {
+      profileSession.removeItem(jobKey);
+      pending = null;
+      copying = false;
+      stopPolling();
+      progress.textContent = "";
+      return;
+    }
+    if (job.state === "queued" || job.state === "running") {
+      progress.innerHTML = `<div class="notice"><b>Setting up Ark on ${esc(name)}</b>${job.total ? `<div>${fmtBytes(job.done)} of ${fmtBytes(job.total)} copied</div>` : ""}</div>`;
+      return;
+    }
+    stopPolling();
+    copying = false;
+    if (job.state === "done") {
+      progress.innerHTML = `<div class="notice"><p>Ark is ready on <b>${esc(name)}</b>.</p><button class="btn primary">Open Ark on this drive</button></div>`;
+      $("button", progress).onclick = e => openDrive(dest, name, e.currentTarget);
+      return;
+    }
+    progress.innerHTML = `<div class="notice error"><p>${esc(job.error || "Setup stopped.")}</p><button class="btn">Try again</button></div>`;
+    $("button", progress).onclick = async e => {
+      const button = e.currentTarget;
+      button.disabled = true;
+      copying = true;
+      try {
+        await api(`/api/jobs/${id}/retry`, {});
+        if (live()) startPolling(refreshJob);
+        refreshJob();
+      } catch (err) {
+        if (live()) toast(err.message, 6000);
+        button.disabled = false;
+        copying = false;
+      }
+    };
+  }
+  async function scan() {
+    const button = $("#setup-scan");
+    button.disabled = true;
+    volumes.textContent = "Looking for drives…";
+    try {
+      const result = await api("/api/volumes?setup=1");
+      if (!live()) return;
+      const drives = result.volumes.filter(v => v.removable);
+      volumes.innerHTML = drives.length ? drives.map(({ disk: d, hasArk }, i) => `<div class="setup-volume row wrap">
+        <div><b>${esc(d.name)}</b><div class="muted small">${fmtBytes(d.free)} free${d.fsType ? ` · ${esc(d.fsType)}` : ""}${d.readOnly ? " · Read-only" : d.maxFileSize ? " · Files under 4 GB" : ""}</div></div><span class="spacer"></span>
+        <button class="btn small" data-drive="${i}" ${d.readOnly || (!hasArk && !app) ? "disabled" : ""}>${hasArk ? "Open Ark" : "Set up Ark"}</button></div>`).join("")
+        : `<p class="muted">Plug in a removable drive, then refresh the list.</p>`;
+      if (!app && drives.some(v => !v.hasArk)) volumes.insertAdjacentHTML("beforeend", `<p class="small muted">Open Ark.app to set up a new copy on a drive.</p>`);
+      volumes.onclick = async e => {
+        const choice = e.target.closest("[data-drive]");
+        if (!choice) return;
+        const { disk: { path: dest, name }, hasArk } = drives[+choice.dataset.drive];
+        if (hasArk) return openDrive(dest, name, choice);
+        if (copying) return toast("Ark is already setting up a drive.");
+        copying = true;
+        choice.disabled = true;
+        try {
+          const { job: id } = await api("/api/setup/drive", { dest, action: "prepare" });
+          pending = { id, dest, name };
+          profileSession.setItem(jobKey, JSON.stringify(pending));
+          if (!live()) return;
+          startPolling(refreshJob);
+          refreshJob();
+        } catch (err) {
+          if (live()) toast(err.message, 6000);
+          choice.disabled = false;
+          copying = false;
+        }
+      };
+    } catch (err) {
+      if (live()) volumes.textContent = err.message;
+    } finally { button.disabled = false; }
+  }
+  $("#setup-scan").onclick = scan;
+  scan();
+  if (pending) { startPolling(refreshJob); refreshJob(); }
+}
+
 function choosePresetPlaces(heading, initial) {
   const places = [...state.presetPlaces];
   main.innerHTML = heading + floatingBanner() + `
@@ -54,13 +191,14 @@ function choosePresetPlaces(heading, initial) {
       <div id="place-list" class="row wrap" aria-live="polite"></div>
       <p class="small muted">Search works offline. Choices stay in this profile on this device. Approximate locations from GeoNames and Natural Earth.</p>
       <div class="row wrap"><button class="btn primary" id="build-presets"></button>
-        <button class="btn" id="skip-places">${initial ? "Skip for now" : "Cancel"}</button></div>
+        <button class="btn" id="skip-places">${initial ? "Skip this step" : "Cancel"}</button>
+        ${initial ? `<a class="btn" href="#/manage?setup=storage">${ic("arrow-left", "sm")}Back</a>` : ""}</div>
     </section>`;
   const input = $(".preset-setup input"), results = $("#place-results"), list = $("#place-list");
   function draw() {
     list.innerHTML = places.map((p, i) => `<button class="chip" data-drop="${i}" aria-label="Remove ${esc(p.name)}">${esc(p.name)} ${ic("x", "xs")}</button>`).join("");
     $("#build-presets").disabled = !places.length && (initial || !state.presetPlaces.length);
-    $("#build-presets").innerHTML = (places.length || !state.presetPlaces.length ? "Show presets" : "Use default presets") + " " + ic("arrow-right", "sm");
+    $("#build-presets").innerHTML = (initial ? "Continue" : places.length ? "Show presets" : "Use default presets") + " " + ic("arrow-right", "sm");
   }
   list.onclick = e => {
     const b = e.target.closest("[data-drop]");
@@ -87,13 +225,15 @@ function choosePresetPlaces(heading, initial) {
       input.form.requestSubmit();
       return;
     }
-    if (!places.length) profileSession.setItem("ark.skipPlaces", "1");
     profileLocal.setItem("ark.presetPlaces", JSON.stringify(places));
-    render();
+    if (initial) location.hash = "#/manage?setup=preset";
+    else render();
   };
   $("#skip-places").onclick = () => {
-    if (initial) profileSession.setItem("ark.skipPlaces", "1");
-    render();
+    if (initial) {
+      profileLocal.removeItem("ark.presetPlaces");
+      location.hash = "#/manage?setup=preset";
+    } else render();
   };
   draw();
   input.focus();
