@@ -481,11 +481,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         return nil
     }
 
-    // <input type="file"> (attaching photos to questions).
+    // File inputs include attachments and whole folders in Documents.
     func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = parameters.allowsMultipleSelection
-        panel.canChooseDirectories = false
+        panel.canChooseDirectories = parameters.allowsDirectories
+        panel.canChooseFiles = !parameters.allowsDirectories
         guard let w = webView.window else { return completionHandler(nil) }
         panel.beginSheetModal(for: w) { r in completionHandler(r == .OK ? panel.urls : nil) }
     }
@@ -557,11 +558,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     @objc func findOpen(_ sender: Any?) { current?.evaluateJavaScript("window.arkFind && arkFind.open()") }
     @objc func findNext(_ sender: Any?) { current?.evaluateJavaScript("window.arkFind && arkFind.next()") }
     @objc func findPrevious(_ sender: Any?) { current?.evaluateJavaScript("window.arkFind && arkFind.previous()") }
-    @objc func reload(_ sender: Any?) { current?.reload() }
+    // Some menu shortcuts reach AppKit before the page sees keydown.
+    // Give the active file editor first use of them in its own window.
+    func editorCommand(_ key: String, fallback: @escaping () -> Void) {
+        guard let view = current, view.url?.fragment?.hasPrefix("/documents?file=") == true else {
+            fallback()
+            return
+        }
+        view.evaluateJavaScript("window.arkEditorCommand?.('\(key)')") { handled, _ in
+            if self.current === view && handled as? Bool != true { fallback() }
+        }
+    }
+    @objc func undoEdit(_ sender: Any?) {
+        editorCommand("z") { NSApp.sendAction(Selector(("undo:")), to: nil, from: sender) }
+    }
+    @objc func redoEdit(_ sender: Any?) {
+        editorCommand("shift+z") { NSApp.sendAction(Selector(("redo:")), to: nil, from: sender) }
+    }
+    @objc func selectAllEdit(_ sender: Any?) {
+        editorCommand("a") { NSApp.sendAction(#selector(NSText.selectAll(_:)), to: nil, from: sender) }
+    }
+    @objc func reload(_ sender: Any?) {
+        if NSApp.currentEvent?.type == .keyDown { editorCommand("r") { self.current?.reload() } }
+        else { current?.reload() }
+    }
     @objc func goBack(_ sender: Any?) { current?.goBack() }
     @objc func goForward(_ sender: Any?) { current?.goForward() }
     @objc func goHome(_ sender: Any?) { if let u = serverURL { current?.load(URLRequest(url: u)) } }
     @objc func openInBrowser(_ sender: Any?) {
+        if NSApp.currentEvent?.type == .keyDown { editorCommand("b") { self.openPageInBrowser() } }
+        else { openPageInBrowser() }
+    }
+    func openPageInBrowser() {
         if let u = current?.url, isLocal(u), u.scheme?.hasPrefix("http") == true { NSWorkspace.shared.open(u) }
         else if let u = serverURL { NSWorkspace.shared.open(u) }
     }
@@ -636,13 +664,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             item("Close Window", #selector(NSWindow.performClose(_:)), "W", [.command, .shift]),
         ])
         add("Edit", [
-            item("Undo", Selector(("undo:")), "z"),
-            item("Redo", Selector(("redo:")), "Z"),
+            item("Undo", #selector(undoEdit(_:)), "z"),
+            item("Redo", #selector(redoEdit(_:)), "Z"),
             .separator(),
             item("Cut", #selector(NSText.cut(_:)), "x"),
             item("Copy", #selector(NSText.copy(_:)), "c"),
             item("Paste", #selector(NSText.paste(_:)), "v"),
-            item("Select All", #selector(NSText.selectAll(_:)), "a"),
+            item("Select All", #selector(selectAllEdit(_:)), "a"),
             .separator(),
             item("Find…", #selector(findOpen(_:)), "f"),
             item("Find Next", #selector(findNext(_:)), "g"),

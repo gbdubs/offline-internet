@@ -350,10 +350,20 @@ func (s *Server) Handler() http.Handler {
 	api("POST /api/downloads/resume", s.apiDownloadsResume)
 	api("GET /api/phone", s.apiPhone)
 	api("POST /api/phone", s.apiPhoneSet)
-	api("GET /api/saved/manuals", s.apiManuals)
-	api("POST /api/saved/manuals", s.apiSaveManuals)
-	api("POST /api/saved/assets", s.apiManualUpload)
-	mux.HandleFunc("GET /api/saved/assets/{name}", s.manualAsset)
+	api("GET /api/saved/documents", s.apiDocuments)
+	api("POST /api/saved/documents", s.apiDocument)
+	api("POST /api/saved/documents/pdf", s.apiDocumentPDF)
+	api("POST /api/saved/documents/add", s.apiAddDocuments)
+	api("GET /api/saved/documents/search", s.apiDocumentSearch)
+	api("GET /api/saved/documents/text", s.apiDocumentText)
+	api("GET /api/saved/documents/table", s.apiTableFile)
+	api("POST /api/saved/documents/table", s.apiTableFile)
+	api("GET /api/saved/documents/edit", s.apiRecord)
+	api("GET /api/saved/documents/plan", s.apiPlanFile)
+	api("POST /api/saved/documents/plan", s.apiPlanFile)
+	api("POST /api/saved/documents/edit", s.apiSaveRecord)
+	api("POST /api/saved/assets", s.apiAttachmentUpload)
+	mux.HandleFunc("GET /api/saved/assets/{name}", s.documentAsset)
 	api("GET /api/saved/sheets", s.apiSheets)
 	api("POST /api/saved/sheets", s.apiSheetSave)
 	api("POST /api/saved/sheets/remove", s.apiSheetRemove)
@@ -483,7 +493,7 @@ func (s *Server) guard(next http.Handler) http.Handler {
 			writeJSON(w, http.StatusForbidden, map[string]string{"error": "Only available on the Mac running Ark."})
 			return
 		}
-		if private || (local && path == "/api/map/route") {
+		if private || (local && (path == "/api/map/route" || path == "/api/find/text" || path == "/api/search" || path == "/api/chat")) {
 			id := r.Header.Get("X-Ark-Profile")
 			if id == "" {
 				id = r.URL.Query().Get("profile")

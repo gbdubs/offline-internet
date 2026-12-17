@@ -95,7 +95,7 @@ if (incognito) {
 function pageTitle(title) { document.title = incognito ? "Incognito · " + title : title; }
 
 // ---------- router ----------
-const routes = { "": home, ask, translate: arkTranslate.screen, learn, calculators, library, parts, music, maps, manage, storage, downloads, copy, land, care, phone, saved, manuals, about, help, read, related, browse, workshop, radio, "weather-radio": weatherRadio, search: home };
+const routes = { "": home, ask, translate: arkTranslate.screen, learn, calculators, library, parts, music, maps, manage, storage, downloads, copy, land, care, phone, saved, documents, manuals: () => goReplace("#/documents"), about, help, read, related, browse, workshop, radio, "weather-radio": weatherRadio, search: home };
 let currentRoute = null;
 function parseHash() {
   const h = location.hash.replace(/^#\/?/, "");
@@ -125,6 +125,7 @@ function trackHistory() {
 $("#h-back").onclick = () => history.back();
 $("#h-fwd").onclick = () => history.forward();
 function historyKeys(e) {
+  if (e.defaultPrevented || e.altKey && (e.target.isContentEditable || e.target.closest?.("textarea,input"))) return;
   const back = (e.metaKey && e.key === "[") || (e.altKey && e.key === "ArrowLeft"), fwd = (e.metaKey && e.key === "]") || (e.altKey && e.key === "ArrowRight");
   if (back || fwd) { e.preventDefault(); back ? history.back() : history.forward(); }
 }
@@ -234,6 +235,27 @@ async function tabIcon(route, params, nav, seq) {
 }
 
 async function render() {
+  if (currentRoute === "documents" && fileEditor.current()) {
+    try { await fileEditor.flush(); }
+    catch (e) {
+      if (!await modal({ title:"Leave without saving?", body:esc(e.message) + " Stay to retry or save a copy.", cancel:"Stay", ok:"Discard changes", danger:true })) {
+        nativeReplace(null,"",fileURL(fileEditor.current()));
+        return;
+      }
+      fileEditor.discard();
+    }
+  }
+  if (currentRoute === "maps" && await liveTools()?.canLeave() === false) return;
+  if (currentRoute === "calculators") {
+    try { await calculatorView.flush(true); }
+    catch (e) {
+      if (!await modal({title:"Leave without saving?",body:esc(e.message) + " Use File to save a copy before leaving.",cancel:"Stay",ok:"Discard changes",danger:true})) {
+        nativeReplace(null,"",calculatorView.currentURL());
+        return;
+      }
+      calculatorView.discard();
+    }
+  }
   const seq = ++navSeq;
   rememberScroll();
   arkReaderZoom.close();
@@ -241,7 +263,7 @@ async function render() {
   const { route, params } = parseHash();
   const fn = routes[route] || home;
   currentRoute = route;
-  const here = route === "search" || !route ? "home" : route === "weather-radio" ? "radio" : route;
+  const here = route === "search" || !route ? "home" : route === "weather-radio" ? "radio" : route === "manuals" ? "documents" : route;
   $$(".nav-links a, .more-links a").forEach(a => a.classList.toggle("active", a.dataset.route === here));
   const nav = $(".nav-links a.active, .more-links a.active");
   const label = nav?.getAttribute("aria-label") || nav?.querySelector("span")?.textContent;
@@ -284,6 +306,7 @@ function showMore(open) {
 $("#more-btn").onclick = e => { e.stopPropagation(); if ($("#more-menu").hidden) showActivity(false); showMore($("#more-menu").hidden); };
 document.addEventListener("click", e => { if (!e.target.closest(".tb-more") || e.target.closest(".more-links a")) showMore(false); });
 document.addEventListener("keydown", e => {
+  if (e.defaultPrevented) return;
   if (e.key === "Escape" && !$("#more-menu").hidden) { showMore(false); $("#more-btn").focus(); }
   // "/" or Command-K jumps to search, like most search-first apps. Maps keeps "/" for its own search.
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "") || document.activeElement?.isContentEditable;
@@ -663,6 +686,7 @@ async function drawLandJobs() {
 
 // ---------- Home / search ----------
 const KIND_INFO = {
+  document: ["Document", "file"],
   article: ["Article", "book"], place: ["Place", "pin"], pdf: ["PDF", "file"], guide: ["Guide", "cap"],
   collection: ["Collection", "library"], page: ["In Ark", "file"], street: ["Street", "map"],
 };
@@ -794,6 +818,7 @@ async function home(params) {
     ${lib.books.some(b => b.category === "medical") ? tile("#/learn?g=first-aid", "medical", "First aid", "What to do in the first minutes") : ""}
     ${tile("#/calculators", "calculator", "Calculator", "Math with units, variables and saved calculations")}
     ${tile("#/learn", "cap", "Learn something", "Guided paths for any subject")}
+    ${s?.local ? tile("#/documents", "folder", "Documents", "Notes, files, calculations and maps") : ""}
     ${s?.local ? tile("#/saved", "bookmark", "Saved", "Bookmarks, history and conversations") : ""}
     ${tile("#/library", "library", "Browse the library", `${lib.books.length} collections, ${lib.docs.length} documents`)}
   </div>`;
@@ -804,11 +829,12 @@ function librarySources(lib) {
   const m = new Map();
   for (const b of lib.books) if (b.itemId && !m.has(b.itemId)) m.set(b.itemId, { id: b.itemId, title: (state.catalog?.items || []).find(i => i.id === b.itemId)?.title || b.title, category: b.category || "extra" });
   for (const d of lib.docs) if (!m.has(d.itemId)) m.set(d.itemId, { id: d.itemId, title: d.item, category: d.category || "extra" });
+  if (state.status?.local) m.set("documents",{ id:"documents",title:"Ark Documents",category:"documents" });
   m.set("guides", { id: "guides", title: "Learning guides", category: "guides" });
   return [...m.values()];
 }
 function titleKey(r) { return r.title.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim(); }
-function linkKey(r) { try { return decodeURIComponent(r.link.split("#")[0]).toLowerCase(); } catch { return r.link.toLowerCase(); } }
+function linkKey(r) { if (r.link.startsWith("#")) return r.link; try { return decodeURIComponent(r.link.split("#")[0]).toLowerCase(); } catch { return r.link.toLowerCase(); } }
 
 // Combines fast name matches with full-text matches by rank, which needs no
 // common scale between the two. A name match on every word leads.
@@ -1028,7 +1054,7 @@ async function searchPage(st, lib) {
     const t = await api(`/api/find/text?${searchQS(st, { limit: 30, offset, ...fixed })}`).catch(e => ({ results: [], total: 0, error: e.message }));
     if (id !== searchRun) return;
     run.textLoading = false; run.text.push(...t.results); run.textTotal = t.total || 0; run.textOther += t.otherLanguages || 0;
-    run.textMoreAvail = t.results.length >= 30 && run.text.length < (t.total || 0);
+    run.textMoreAvail = t.more; run.nextText = t.nextOffset;
     drawMeta(run.index); drawResults(); drawTools();
   }
   async function loadMore() {
@@ -1038,7 +1064,7 @@ async function searchPage(st, lib) {
       run.names.push(...r.response.results); run.nameMoreAvail = r.response.results.length >= 40;
     }
     drawResults();
-    if (run.textMoreAvail) fetchText(run.text.length);
+    if (run.textMoreAvail) fetchText(run.nextText);
   }
 
   drawTools(); drawPanel();
@@ -1170,7 +1196,7 @@ async function read(params, returning) {
   // The article's controls live in the header, beside its title.
   const shellLink = (link, title) => `#/read?${new URLSearchParams({ u: link, t: title || "" })}`;
   pageBar(`<span class="tb-title" id="rt">${esc(params.get("t") || "")}</span><button class="btn small tb-pill" id="resume" hidden>Continue where you left off</button><span class="grow"></span>
-    ${local ? manualActions() : ""}
+    ${local ? readerActions(/\.pdf(?:[?#]|$)/i.test(u)) : ""}
     ${isDoc ? "" : `<a class="tb-icon" id="rel" data-tip="Related pages" aria-label="Related pages">${ic("graph")}</a><a class="tb-icon" id="srcb" data-tip="Browse this source" aria-label="Browse this source">${ic("list")}</a>`}
     ${!isWeb && (!isDoc || /\.pdf(?:[?#]|$)/i.test(u)) ? `<button class="tb-icon" id="translate-page" data-tip="Translate" aria-label="Translate" aria-expanded="false">${ic("translate")}</button>` : ""}
     ${canSpeak() && !isDoc ? `<button class="tb-icon" id="speak"></button>` : ""}
@@ -1316,9 +1342,10 @@ async function read(params, returning) {
     frame.onload = () => { prepare(); onFrame(); };
     if (!stale && frame.contentDocument?.readyState === "complete" && frame.contentWindow.location.href !== "about:blank") frame.onload();
   }
-  if (local) readerManualActions(frame, cur, page, () => stale);
+  if (local) wireReaderActions(frame, cur, page, () => stale);
   const mb = $("#mark");
-  if (mb) mb.onclick = async () => {
+  if (mb) mb.onclick = () => editBookmark().catch(documentError);
+  async function editBookmark() {
     const existing = markFor(); let place = { fraction: 0, section: "" };
     try { if (!isDoc) place = readingPlace(frame.contentDocument); } catch (e) {}
     let note = existing?.note || "", pg = existing?.page || page || "";
@@ -1329,12 +1356,12 @@ async function read(params, returning) {
     const r = await modal({ title: existing ? "Edit bookmark" : "Save bookmark", ok: "Save", extra: existing ? "Remove" : "",
       body: `<p><b>${esc(cur.title)}</b>${place.section ? `<br>${esc(place.section)}` : ""}${place.fraction ? `<br>${Math.round(place.fraction * 100)}% through` : ""}</p>
         ${isDoc && !isWeb ? `<label class="fld">Page you're on<input type="number" min="1" id="bm-page" value="${esc(pg)}"></label>` : ""}
-        <label class="fld">Folder<select id="bm-folder"><option value="">No folder</option>${kids("", 0)}</select></label>
+        <label class="fld">Folder<select id="bm-folder"><option value="">Ark Documents</option>${kids("", 0)}</select></label>
         <label class="fld">Note (optional)<textarea id="bm-note" rows="2">${esc(note)}</textarea></label>`,
       onOk: root => { note = $("#bm-note", root).value; pg = +($("#bm-page", root)?.value || 0); folder = $("#bm-folder", root).value; } });
     if (r === "extra") { await api("/api/saved/bookmarks/remove", { id: existing.id }); marks = marks.filter(m => m !== existing); toast("Bookmark removed"); }
     else if (r === true) {
-      const saved = await api("/api/saved/bookmarks", { id: existing?.id || "", link: cur.link, title: cur.title, section: place.section, fraction: place.fraction, page: pg || 0, note, folder });
+      const saved = await api("/api/saved/bookmarks", { id: existing?.id || "", revision: existing?.revision, link: cur.link, title: cur.title, section: place.section, fraction: place.fraction, page: pg || 0, note, folder });
       profileLocal.setItem("ark.lastFolder", folder);
       marks = [saved, ...marks.filter(m => m !== existing)]; toast("Bookmark saved");
     }
@@ -1632,7 +1659,9 @@ async function saved(params) {
   main.innerHTML = `<h1>Saved</h1><p class="muted">Stored on this Ark only. Copies you make for other people don't include any of this.</p>
     <div class="tabs">${tabs.map(([id, t, i]) => `<a class="chip ${id === tab ? "active" : ""}" href="#/saved?tab=${id}">${ic(i, "sm")}${t}</a>`).join("")}</div><div id="sv"></div>`;
   const box = $("#sv");
-  const row = (href, title, sub, id) => `<div class="res">${ic("file", "sm")}<div class="grow"><a href="${esc(href)}"><b>${esc(title)}</b></a><div class="small muted">${esc(sub)}</div></div><button class="icon-btn" data-del="${esc(id)}" title="Remove">${ic("trash", "sm")}</button></div>`;
+  const row = (href, title, sub, id, off) => `<div class="res">${ic("file", "sm")}<div class="grow">${off ? `<b class="muted">${esc(title)}</b>` : `<a href="${esc(href)}"><b>${esc(title)}</b></a>`}<div class="small muted">${esc(sub)}</div></div>
+    ${tab === "chats" ? `<button class="btn small" data-reveal-chat="${esc(id)}">Show in Finder</button><button class="btn small" data-save-chat="${esc(id)}">Save as Markdown…</button>` : ""}
+    <button class="icon-btn" data-del="${esc(id)}" title="Remove">${ic("trash", "sm")}</button></div>`;
   const place = x => [x.section, x.page ? `page ${x.page}` : "", x.fraction > 0.03 ? `${Math.round(x.fraction * 100)}% through` : ""].filter(Boolean);
   if (tab === "bookmarks") {
     const { items, folders } = await api("/api/saved/bookmarks");
@@ -1648,28 +1677,35 @@ async function saved(params) {
     box.innerHTML = `<div class="marks"><aside class="folds" data-resize="right" data-resize-key="saved-folders" data-resize-min="150" data-resize-max="45%" data-resize-label="Drag to change the width of the folder list">${link("all", "All bookmarks", items.length, 0, "bookmark")}${link("none", "Not in a folder", items.filter(b => !b.folder).length, 0, "file")}${tree("", 0)}<button class="btn small" id="newf">${ic("folder-plus", "sm")}New folder</button></aside>
       <div class="grow marks-main">${open ? `<div class="row split"><h2 class="ttl" style="margin:0">${ic("folder")}${esc(pathOf(open.id).join(" / "))}</h2><div class="row wrap"><button class="btn small" id="subf">New folder inside</button><button class="btn small" id="renf">Rename</button><button class="btn small" id="delf">Delete</button></div></div>` : ""}
       ${shown.length ? `<div class="card">${shown.map(b => `<div class="res mark" draggable="true" data-id="${esc(b.id)}">${savedIcon(b)}<div class="grow">${b.available ? `<a href="${esc(readHref(b))}"><b>${esc(b.title)}</b></a>` : `<b class="muted">${esc(b.title)}</b>`}<div class="small muted">${esc([b.book, ...place(b), whenText(b.at), b.note, b.available ? "" : "Not in this library"].filter(Boolean).join(" · "))}</div></div>
-        <select class="mv" aria-label="Move to folder"><option value="">${folders.length ? "No folder" : "No folders yet"}</option>${opts(b.folder || "")}</select><button class="icon-btn" data-del="${esc(b.id)}" title="Remove bookmark" aria-label="Remove bookmark">${ic("trash", "sm")}</button></div>`).join("")}</div>` : `<div class="card muted">${items.length ? "Nothing in this folder yet. Drag a bookmark here, or use the menu beside it." : "Open any article and press Bookmark to save your place."}</div>`}</div></div>`;
-    const ask = askName;
-    const addIn = async parent => { const name = await ask("New folder", ""); if (name) { const f = await api("/api/saved/folders", { name, parent }); location.hash = `#/saved?tab=bookmarks&f=${f.id}`; } };
+        <button class="btn small" data-finder>Show in Finder</button><select class="mv" aria-label="Move to folder"><option value="">${folders.length ? "No folder" : "No folders yet"}</option>${opts(b.folder || "")}</select><button class="icon-btn" data-del="${esc(b.id)}" title="Remove bookmark" aria-label="Remove bookmark">${ic("trash", "sm")}</button></div>`).join("")}</div>` : `<div class="card muted">${items.length ? "Nothing in this folder yet. Drag a bookmark here, or use the menu beside it." : "Open any article and press Bookmark to save your place."}</div>`}</div></div>`;
+    const handle = fn => (...args) => fn(...args).catch(documentError);
+    const addIn = handle(async parent => { const name = await askName("New folder", ""); if (name) { const f = await api("/api/saved/folders", { name, parent }); location.hash = `#/saved?tab=bookmarks&f=${f.id}`; } });
     $("#newf").onclick = () => addIn("");
     if (open) {
       $("#subf").onclick = () => addIn(open.id);
-      $("#renf").onclick = async () => { const name = await ask("Rename folder", open.name); if (name) { await api("/api/saved/folders", { ...open, name }); saved(params); } };
-      $("#delf").onclick = async () => { if (await modal({ title: `Delete “${open.name}”?`, body: `Its bookmarks and folders move up one level. Nothing else is deleted.`, ok: "Delete", danger: true })) { await api("/api/saved/folders/remove", { id: open.id }); location.hash = `#/saved?tab=bookmarks${open.parent ? "&f=" + open.parent : ""}`; } };
+      $("#renf").onclick = handle(async () => { const name = await askName("Rename folder", open.name); if (name) { await api("/api/saved/folders", { ...open, name }); saved(params); } });
+      $("#delf").onclick = handle(async () => { if (await modal({ title: `Delete “${open.name}”?`, body: `All files and folders in this Documents folder move up one level, including maps and calculations.`, ok: "Delete", danger: true })) { await api("/api/saved/folders/remove", { id: open.id }); location.hash = `#/saved?tab=bookmarks${open.parent ? "&f=" + open.parent : ""}`; } });
     }
-    const move = async (id, folder) => { await api("/api/saved/bookmarks/move", { ids: [id], folder: folder === "none" || folder === "all" ? "" : folder }); saved(params); };
+    const move = handle(async (id, folder) => { await api("/api/saved/bookmarks/move", { ids: [id], folder: folder === "none" || folder === "all" ? "" : folder }); saved(params); });
     box.onchange = e => { if (e.target.classList.contains("mv")) move(e.target.closest("[data-id]").dataset.id, e.target.value); };
     box.ondragstart = e => { const r = e.target.closest?.("[data-id]"); if (r) e.dataTransfer.setData("text/ark-mark", r.dataset.id); };
     box.ondragover = e => { const f = e.target.closest(".fold"); if (f) { e.preventDefault(); f.classList.add("over"); } };
     box.ondragleave = e => e.target.closest?.(".fold")?.classList.remove("over");
     box.ondrop = e => { const f = e.target.closest(".fold"), id = e.dataTransfer.getData("text/ark-mark"); if (f && id) { e.preventDefault(); move(id, f.dataset.drop); } };
-    box.onclick = async e => { const b = e.target.closest("[data-del]"); if (b) { await api("/api/saved/bookmarks/remove", { id: b.dataset.del }); saved(params); } };
+    box.onclick = handle(async e => { if (e.target.closest("[data-finder]")) return inFinder(e.target.closest("[data-id]").dataset.id); const b = e.target.closest("[data-del]"); if (b) { await api("/api/saved/bookmarks/remove", { id: b.dataset.del }); saved(params); } });
   } else if (tab === "history") {
     await savedHistory(box, params, place);
   } else {
     const { items, folders } = await api("/api/conversations");
-    box.innerHTML = items.length ? `<div class="card">${items.map(c => row(`#/ask?c=${c.id}`, c.title, [chatFolderPath(folders, c.folder).join(" / "), chatStateText(c.state), c.unread ? "New answer" : "", whenText(c.updated), `${c.messages} messages`].filter(Boolean).join(" · "), c.id)).join("")}</div>` : `<div class="card muted">Conversations from Ask will appear here.</div>`;
-    box.onclick = async e => { const b = e.target.closest("[data-del]"); if (b) { await api(`/api/conversations/${b.dataset.del}/delete`, {}); saved(params); } };
+    box.innerHTML = items.length ? `<div class="card">${items.map(c => row(fileURL(c.id), c.title, [chatFolderPath(folders, c.folder).join(" / "), chatStateText(c.state), c.unread ? "New answer" : "", whenText(c.updated), `${c.messages} messages`].filter(Boolean).join(" · "), c.id)).join("")}</div>` : `<div class="card muted">Conversations from Ask will appear here.</div>`;
+    box.onclick = async e => {
+      const reveal = e.target.closest("[data-reveal-chat]");
+      if (reveal) return inFinder(reveal.dataset.revealChat);
+      const id = e.target.closest("[data-save-chat]")?.dataset.saveChat;
+      if (id) return saveConversation(id, items.find(c => c.id === id)?.title).catch(documentError);
+      const b = e.target.closest("[data-del]");
+      if (b) { await api(`/api/conversations/${b.dataset.del}/delete`, {}); saved(params); }
+    };
   }
 }
 
@@ -2048,6 +2084,7 @@ async function maps(params) {
   if (!live()) return;
   const books = lib.books.filter(b => /^maps_/.test(b.name));
   if (!books.length && state.status?.local) {
+    if (params.has("edit") || params.has("show") || params.has("view")) toast("Install a street map to view this file in Ark. You can still use it in Finder.", 6000);
     main.className = "full";
     main.innerHTML = '<div class="mapview atlas"></div>';
     return routeAtlas($(".mapview"), params);
@@ -2212,7 +2249,10 @@ async function maps(params) {
   const wanted = input.value.trim();
   showBar(!!wanted || !!spot || profileLocal.getItem("ark.mapBar") !== "hidden", !wanted && !hasSpot);
   if (wanted) { count.textContent = "Searching…"; showPanel(true); await view.ready; if ($("#mq") === input) search(); }
-  if (params.get("edit") && state.status?.local) tools.edit(params.get("edit"));
+  if (params.has("coverage") && state.status?.local) tools.coverage(params.get("coverage"));
+  else if (params.has("view") && state.status?.local) tools.showView(params.get("view"));
+  else if (params.get("edit") && state.status?.local) tools.edit(params.get("edit"));
+  else if (params.get("show") && state.status?.local) tools.showMap(params.get("show"));
 }
 
 // ---------- Ask ----------
@@ -2266,6 +2306,13 @@ function messageText(m) {
 }
 const conversationText = chat => chat.filter(m => m.text).map(m => `**${m.role === "user" ? "You" : "Ark"}**\n\n${messageText(m)}`).join("\n\n---\n\n");
 
+async function saveConversation(id, title, chat) {
+  if (!chat) chat = (await api(`/api/conversations/${encodeURIComponent(id)}`)).chat || [];
+  const text = conversationText(chat);
+  if (!text) return toast("The conversation is empty.");
+  return saveTextFile(title || "Conversation", text, ".md");
+}
+
 function msgHTML(m, i) {
   const local = state.status?.local, last = i === state.chat.length - 1;
   const retry = local && last && m.role === "assistant" && !m.pending && !state.chatState && (m.error || !m.text) ? `<button class="msg-copy" data-retry>${ic("refresh", "xs")}Ask again</button>` : "";
@@ -2275,7 +2322,7 @@ function msgHTML(m, i) {
   if (m.role === "user") {
     const wait = m.queued ? `<div class="msg-queued small muted">${ic("clock", "xs")}Waiting to be answered<button class="msg-copy" data-unqueue="${i}">${ic("x", "xs")}Remove</button></div>` : "";
     const calc = m.calc ? `<span class="file-chip" title="Sent from the calculator">${ic("calculator", "xs")}<span>${esc(m.calc.title || "Calculator")}</span></span>` : "";
-    return `<div class="msg user${m.queued ? " queued" : ""}"><div class="bubble">${esc(m.text)}${(m.images || []).map(i => `<img src="${i}">`).join("")}${(m.files || []).map(fileChip).join("")}${calc}</div>${wait || acts}</div>`;
+    return `<div class="msg user${m.queued ? " queued" : ""}"><div class="bubble">${esc(m.text)}${(m.images || []).filter(i => /^data:image\/(png|jpeg|webp|gif);base64,/i.test(i)).map(i => `<img src="${esc(i)}">`).join("")}${(m.files || []).map(fileChip).join("")}${calc}</div>${wait || acts}</div>`;
   }
   const steps = (m.steps || []).map(s => `<div>${esc(s)}</div>`).join("");
   const think = m.thinking ? `<details class="think" ${m.pending && !m.text ? "open" : ""}><summary>Reasoning</summary><div class="thinking">${esc(m.thinking)}</div></details>` : "";
@@ -2441,9 +2488,16 @@ async function ask(params) {
     if (parent) { openFolds.add(parent); saveFolds(); }
     act(api("/api/conversations/folders", { name, parent }));
   };
+  const chatFileActions = c => c ? [
+    ["Show in Finder", () => inFinder(c.id)],
+    ["Save a copy…", () => act(saveFileAs("Save a conversation copy", c.title + " copy", ".chat.json",
+      to => api(documentsAPI,{ action:"copy", id:c.id, ...to }), c.folder))],
+  ] : [];
   const convMenu = (btn, id) => { const c = findConv(id); if (c) popMenu(btn, [
     ["Rename…", async () => { const title = await askName("Rename conversation", c.title); if (title) act(api(`/api/conversations/${id}/rename`, { title })); }],
     ["Copy conversation", () => copyChat(id)],
+    ...chatFileActions(c),
+    ["Save as Markdown…", () => saveChat(id)],
     ["Move to folder…", async () => { const to = await chooseFolder("Move conversation", convData.folders, c.folder || ""); if (to !== null) moveConv(id, to); }],
     ["Delete…", async () => {
       if (!await modal({ title: `Delete “${c.title}”?`, body: "The conversation is removed from this Ark. This can't be undone.", ok: "Delete", danger: true })) return;
@@ -2455,7 +2509,7 @@ async function ask(params) {
     ["New folder inside…", () => newFolder(id)],
     ["Rename…", async () => { const name = await askName("Rename folder", f.name); if (name) act(api("/api/conversations/folders", { ...f, name })); }],
     ["Move to folder…", async () => { const to = await chooseFolder(`Move “${f.name}”`, convData.folders, f.parent || "", id); if (to !== null) moveFold(id, to); }],
-    ["Delete folder…", async () => { if (await modal({ title: `Delete “${f.name}”?`, body: "Its conversations and folders move up one level. No conversation is deleted.", ok: "Delete", danger: true })) act(api("/api/conversations/folders/remove", { id })); }]]); };
+    ["Delete folder…", async () => { if (await modal({ title: `Delete “${f.name}”?`, body: "All files and folders inside move up one level in Ark Documents.", ok: "Delete", danger: true })) act(api("/api/conversations/folders/remove", { id })); }]]); };
   const convBox = $("#convlist");
   if (convBox) {
     convBox.onclick = e => {
@@ -2539,15 +2593,17 @@ async function ask(params) {
     if (un) api(`/api/conversations/${state.convId}/unqueue`, { index: +un.dataset.unqueue }).catch(err => toast(err.message));
     if (e.target.closest("[data-retry]")) api(`/api/conversations/${state.convId}/retry`, { model: $("#model").value }).catch(err => toast(err.message));
   };
+  const saveChat = id => saveConversation(id, findConv(id)?.title, id === state.convId ? state.chat : null).catch(documentError);
   const copyChat = async id => {
     // The open conversation is copied at once, while the click still allows it.
     const chat = !id || id === state.convId ? state.chat : (await api(`/api/conversations/${encodeURIComponent(id)}`).catch(() => null))?.chat || [];
     const text = conversationText(chat);
-    if (!text) return toast("Nothing to copy yet");
+    if (!text) return toast("The conversation is empty.");
     if (await copyText(text)) toast("Copied the conversation");
   };
   // Without the conversation list (on a phone or in a narrow window), these are here.
-  $("#chatmore").onclick = e => popMenu(e.currentTarget, [["New conversation", () => startNew()], ["Copy conversation", () => copyChat()]]);
+  $("#chatmore").onclick = e => popMenu(e.currentTarget, [["New conversation", () => startNew()], ["Copy conversation", () => copyChat()],
+    ...(local ? [...chatFileActions(findConv(state.convId)), ["Save as Markdown…", () => saveChat(state.convId)]] : [])]);
   $("#model").onchange = e => { profileLocal.setItem("ark.model", e.target.value); };
   $("#stop").onclick = () => { if (local) api(`/api/conversations/${state.convId}/stop`, {}).catch(() => {}); else chatAbort?.abort(); };
   // A new conversation leaves any answer being written to finish on its own.
@@ -3795,8 +3851,8 @@ function guideView(g) {
       <h4>Try it</h4>${st.do.map((x, j) => { const k = `${g.id}.${i}.${j}`; return `<label class="check"><input type="checkbox" data-step="${k}" ${checked(k) ? "checked" : ""}><span>${esc(x)}</span></label>`; }).join("")}
       <div class="ready"><b>You're ready to move on when:</b> ${esc(st.ready)}</div>
       ${hasAI ? `<a class="btn small" style="margin-top:10px" href="#/ask?q=${encodeURIComponent(`Teach me "${st.title}" from the subject ${g.title}. Use my offline library, start from the basics, and quiz me at the end.`)}">${ic("message", "sm")}Ask the assistant to teach this</a>` : ""}</div>`).join("")}`;
-  if (state.status.local) guideManualActions(g);
-  if (planning) plannerView();
+  if (state.status.local) guidePrintActions(g);
+  if (planning) plannerView().catch(documentError);
   if (g.scratchpad) scratchpadInit();
   main.onchange = e => { const k = e.target.dataset.step; if (k) profileLocal.setItem("ark.learn." + k, e.target.checked ? "1" : "0"); };
   main.onclick = async e => {
@@ -3827,12 +3883,27 @@ const shortDate = iso => new Date(iso + "T12:00:00").toLocaleDateString(undefine
 const localToday = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 async function plannerView() {
   const box = $("#planner"), data = await api("/api/planner");
-  const p = { ...planDefaults, ...JSON.parse(profileLocal.getItem("ark.plan") || "{}"), today: localToday() };
+  const local = state.status?.local;
+  const plans = local ? await planFiles(".planting.json") : [];
+  const wanted = parseHash().params.get("plan");
+  let plan = wanted && local ? await loadPlan(wanted) : null;
+  const p = { ...planDefaults, ...plan?.data, today: localToday() };
+  if (!Array.isArray(p.have)) throw Error("Invalid seed list in planting plan.");
+  const save = async copy => {
+    const saved = await savePlan(copy ? null : plan,{ ...p,today:undefined },"My garden",".planting.json");
+    if (!saved?.id) return;
+    plan = saved;
+    if (!plans.some(f => f.id === plan.id)) plans.push({ id:plan.id,path:plan.path });
+    history.replaceState(null,"","#/learn?g=agriculture&plan=" + encodeURIComponent(plan.id));
+    form();
+  };
   const sel = (key, label, opts) => `<label>${label}<select data-p="${key}">${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(p[key]) === String(v) ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
   const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   const form = () => {
     box.innerHTML = `<div class="card stage"><h2 class="ttl" style="margin:0">${ic("calendar")}Plan for your place and season</h2>
       <p class="muted" style="margin-top:6px">Tell Ark where you are and what you have. Everything stays on this computer.</p>
+      ${local ? `<div class="row wrap"><select id="garden-plan" aria-label="Planting plan"><option value="">New planting plan</option>${plans.map(f => `<option value="${esc(f.id)}" ${plan?.id === f.id ? "selected" : ""}>${esc(f.path)}</option>`).join("")}</select>
+        <button class="btn small" id="save-garden">Save plan</button>${plan ? '<button class="btn small" id="copy-garden">Save a copy…</button>' : ""}</div>` : ""}
       <div class="plan-form">
         <label>Date<input type="date" data-p="today" value="${esc(p.today)}"></label>
         ${sel("climate", "Climate", [["frost", "Has frost"], ["frost-free", "Frost-free or tropical"]])}
@@ -3850,11 +3921,16 @@ async function plannerView() {
       ${p.seeds === "have" ? `<h4>Seeds you have</h4><div class="seed-pick">${data.crops.map(c => `<label><input type="checkbox" data-have="${c.id}" ${p.have.includes(c.id) ? "checked" : ""}>${esc(c.name)}</label>`).join("")}</div>` : ""}
       ${p.climate === "frost" ? `<p class="small muted">Zone dates are rough: zones measure winter cold, and local frost dates can differ by weeks. Use dates from neighbors, a local grower or your own records when you can.</p>` : ""}
       <div id="planout"></div></div>`;
+    if (local) {
+      $("#save-garden",box).onclick = () => save(false).catch(documentError);
+      if (plan) $("#copy-garden",box).onclick = () => save(true).catch(documentError);
+      $("#garden-plan",box).onchange = e => { location.hash = "#/learn?g=agriculture&plan=" + encodeURIComponent(e.target.value); };
+    }
     run();
   };
   const crop = (s, line) => `<div class="crop"><b>${esc(s.name)}</b><div class="small">${esc(s.how)} ${line}</div><div class="small muted">${esc(s.why)}</div>${s.grocery ? `<div class="small muted">Source: ${esc(s.grocery)}</div>` : ""}</div>`;
   const run = async () => {
-    profileLocal.setItem("ark.plan", JSON.stringify({ ...p, today: undefined }));
+
     const out = $("#planout");
     try {
       const r = await api("/api/planner", { ...p, south: String(p.south) === "true", indoors: String(p.indoors) === "true", rainStart: +p.rainStart, rainMonths: +p.rainMonths });
@@ -4045,7 +4121,7 @@ async function drawCareJobs() {
 // ---------- boot ----------
 loadStatus().then(async () => {
   if (state.status?.local) {
-    try { await refreshProfiles(); }
+    try { await refreshProfiles(); await migratePlans(); }
     catch (e) {
       if (profileID !== "default" && e.message === "Unknown Ark profile") { sessionStorage.setItem("ark.profile", "default"); location.reload(); return; }
       toast(e.message);

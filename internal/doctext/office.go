@@ -22,6 +22,9 @@ func xlsxText(data []byte) (string, error) {
 		return "", err
 	}
 	var book struct {
+		Calc struct {
+			Full bool `xml:"fullCalcOnLoad,attr"`
+		} `xml:"calcPr"`
 		Sheets []struct {
 			Name string `xml:"name,attr"`
 			RID  string `xml:"http://schemas.openxmlformats.org/officeDocument/2006/relationships id,attr"`
@@ -49,7 +52,7 @@ func xlsxText(data []byte) (string, error) {
 			continue
 		}
 		fmt.Fprintf(&sb, "Sheet “%s”:\n", sh.Name)
-		if err := writeSheet(&sb, b, strs, dates); err != nil {
+		if err := writeSheet(&sb, b, strs, dates, book.Calc.Full); err != nil {
 			return "", err
 		}
 		sb.WriteString("\n")
@@ -179,9 +182,9 @@ func excelTime(v float64) string {
 	return t.Format("2006-01-02 15:04:05")
 }
 
-func writeSheet(sb *strings.Builder, b []byte, strs []string, dates map[int]bool) error {
+func writeSheet(sb *strings.Builder, b []byte, strs []string, dates map[int]bool, recalculate bool) error {
 	var row []string
-	var typ, val string
+	var typ, val, formula string
 	col, style := 0, 0
 	in := false
 	d := xml.NewDecoder(bytes.NewReader(b))
@@ -199,7 +202,7 @@ func writeSheet(sb *strings.Builder, b []byte, strs []string, dates map[int]bool
 			case "row":
 				row = row[:0]
 			case "c":
-				typ, val, style, col = "", "", 0, len(row)
+				typ, val, formula, style, col = "", "", "", 0, len(row)
 				for _, a := range t.Attr {
 					switch a.Name.Local {
 					case "t":
@@ -212,6 +215,10 @@ func writeSheet(sb *strings.Builder, b []byte, strs []string, dates map[int]bool
 						}
 					}
 				}
+			case "f":
+				if err := d.DecodeElement(&formula, &t); err != nil {
+					return err
+				}
 			case "v", "t":
 				in = true
 			}
@@ -223,7 +230,13 @@ func writeSheet(sb *strings.Builder, b []byte, strs []string, dates map[int]bool
 				for len(row) < col {
 					row = append(row, "")
 				}
-				row = append(row, cellText(typ, val, style, strs, dates))
+				// New formulas have no cached result. After an edit, older
+				// cached results can be stale until a spreadsheet app runs.
+				if formula != "" && (val == "" || recalculate) {
+					row = append(row, "="+formula)
+				} else {
+					row = append(row, cellText(typ, val, style, strs, dates))
+				}
 			case "row":
 				for len(row) > 0 && row[len(row)-1] == "" {
 					row = row[:len(row)-1]

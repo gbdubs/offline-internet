@@ -118,10 +118,38 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     drag,
     info = "",
     picked = [];
-  const saved = () => JSON.parse(profileLocal.getItem("ark.coverage.plans") || "{}");
-  const snapshot = () => JSON.stringify({ zones, selected, example, plan, budget, preset });
+  let plans = [], planFile = null;
+  async function selectPlan(id) {
+    const file = await loadPlan(id);
+    const d = file.data;
+    if (!Array.isArray(d?.zones) || (d.budget !== null && !Number.isFinite(d.budget)) || !["pocket","standard","complete",""].includes(d.preset) ||
+        !d.zones.every(z => ["circle","polygon","corridor"].includes(z?.type) && Number.isFinite(z.km) && Array.isArray(z.layers) && z.layers.every(k => typeof k === "string" && Object.hasOwn(coverageLayer,k)) &&
+          Array.isArray(z.points) && z.points.length && z.points.every(p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)) &&
+          (!z.bounds || (Array.isArray(z.bounds) && z.bounds.length === 4 && z.bounds.every(Number.isFinite))))) throw Error("Invalid coverage plan.");
+    if (d.plan && (!Number.isFinite(d.plan.large) || !Number.isFinite(d.plan.small) || !d.plan.scopes ||
+        !Object.entries(d.plan.scopes).every(([k,v]) => Object.hasOwn(coverageLayer,k) && ["","world","na","usa","large","small","custom"].includes(v)))) throw Error("Invalid coverage settings.");
+    if (d.packs && (!Array.isArray(d.packs) || !d.packs.every(id => typeof id === "string"))) throw Error("Invalid map collections.");
+    if (d.plan && !grid) return goReplace("#/manage?tab=coverage&coverage=" + encodeURIComponent(id));
+    undo.length = 0;
+    planFile = {id:file.id, revision:file.revision, name:file.name};
+    ({ zones, budget, preset, example = false } = d);
+    if (grid) {
+      plan = d.plan || { ...newPlan(), scopes: byRegion() };
+      if (d.packs) {
+        for (const i of geographicItems()) {
+          if (!i.installed && !state.status.downloads?.pending?.includes(i.id)) toggleItem(i.id, d.packs.includes(i.id));
+        }
+      }
+    }
+    task = "";
+    info = "Loaded " + file.name;
+    selected = 0;
+    return load().then(showAll);
+  }
+  // Undo changes the plan contents while keeping the latest saved file revision.
+  const snapshot = () => ({ zones, selected, example, plan, budget, preset });
   const remember = (editArea = true) => {
-    undo.push(snapshot());
+    undo.push(JSON.stringify(snapshot()));
     if (editArea) example = false;
     if (undo.length > 40) undo.shift();
   };
@@ -418,7 +446,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
       { bytes, current, after, pending, free, fits } = estimate;
     const needsInternet = !canDownload() && pending.some(t => t.layer === "rd5");
     if (grid) {
-      state.geographicDraft = snapshot();
+      state.geographicDraft = JSON.stringify({ ...snapshot(), planFile });
       grid.hidden = false;
       drawGrid(estimate);
     }
@@ -483,8 +511,8 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     ${!fits && zones.length && zones.every((v) => v.home) ? btn("fit", "Suggest a smaller plan around home", saving) : ""}
     ${grid ? "" : `<button class="btn primary" data-action="install" ${needsInternet || !fits || !pending.length || saving || (task && task !== "inspect") ? "disabled" : ""}>${saving ? "Verifying files…" : needsInternet ? "BRouter needs internet" : pending.length ? "Install or update " + tileCount(pending.length) : "No changes"}</button>`}</div>${end}
     ${info ? `<div role="status">${esc(info)}</div>` : ""}
-    <div class="row">${btn("undo", "Undo", !undo.length)}${btn("reset", "Reset")}${btn("save", "Save plan")}
-    <select id="plans" aria-label="Load saved plan">${options({ "": "Load plan…", ...Object.fromEntries(Object.entries(saved()).filter(([, v]) => grid || !v.plan).map(([k]) => [k, k])) }, "")}</select></div>
+    <div class="row">${btn("undo", "Undo", !undo.length)}${btn("reset", "Reset")}${btn("save", "Save plan")}${planFile ? btn("copy", "Save a copy…") : ""}
+    <select id="plans" aria-label="Load saved plan">${options({ "": "New plan…", ...Object.fromEntries(plans.map(f => [f.id, f.path])) }, planFile?.id || "")}</select></div>
     ${details("geo-more", "Home, tile details and updates")}
     <div class="row">${btn("pin", "Pin home")}${btn("gps", "Use GPS")}${inlinePanel ? '<a href="#/maps">Plan a trip in Maps</a>' : btn("trip", "Trip + buffer", trip().length < 2)}</div>
     <div class="coverage-key"><span>Installed</span><span>Proposed</span><span>Stale</span><span>Missing / excluded</span></div>
@@ -583,7 +611,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     task = "";
     host.classList.remove("covering");
   }
-  async function open(corridor = false) {
+  async function open(corridor = false, planID = "") {
     panel.hidden = false;
     overlay.removeAttribute("hidden");
     host.classList.add("covering");
@@ -594,8 +622,9 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     }
     info = "";
     panel.textContent = "Reading offline coverage…";
-    const draft = grid && state.geographicDraft;
-    if (draft) ({ zones, selected, example, plan, budget, preset } = JSON.parse(draft));
+    plans = await planFiles(".coverage.json").catch(() => []);
+    const draft = grid && !planID && state.geographicDraft;
+    if (draft) ({ zones, selected, example, plan, planFile, budget, preset } = JSON.parse(draft));
     await load();
     if (!data) {
       if (inlinePanel) {
@@ -605,6 +634,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
       close();
       return;
     }
+    if (planID) return selectPlan(planID).catch(documentError);
     if (draft) showAll();
     else if (corridor) addTrip(true);
     else if (!zones.length) {
@@ -634,22 +664,10 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     else if (el.id === "preset") {
       preset = v;
       return load();
-    } else if (el.id === "plans" && v) {
-      remember();
-      const savedPlan = saved()[v];
-      ({ zones, budget, preset, example = false } = savedPlan);
-      if (grid) {
-        plan = savedPlan.plan || { ...newPlan(), scopes: byRegion() };
-        if (savedPlan.packs) {
-          for (const i of geographicItems()) {
-            if (!i.installed && !state.status.downloads?.pending?.includes(i.id)) toggleItem(i.id, savedPlan.packs.includes(i.id));
-          }
-        }
-      }
-      task = "";
-      info = "Loaded plan.";
-      selected = 0;
-      return load().then(showAll);
+    } else if (el.id === "plans") {
+      if (v) return selectPlan(v).catch(documentError);
+      planFile = null;
+      info = "Save to a new plan file.";
     } else if (z && el.matches("#radius,#exclude,[data-layer],[data-xy]")) {
       remember();
       if (el.id === "radius") z.km = Math.max(1, Math.min(3000, +v));
@@ -705,17 +723,19 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
       render();
       return showAll();
     }
-    if (a === "save") {
-      const name = prompt("Name this coverage plan")?.trim();
-      if (name) {
+    if (a === "save" || a === "copy") {
+      try {
         const entry = { zones, budget, preset, example };
         if (grid) {
           entry.plan = plan;
           entry.packs = geographicItems().filter((i) => state.selection.has(i.id)).map((i) => i.id);
         }
-        profileLocal.setItem("ark.coverage.plans", JSON.stringify({ ...saved(), [name]: entry }));
-        info = "Saved on this Mac.";
-      }
+        const saved = await savePlan(a === "copy" ? null : planFile,entry,"Offline coverage",".coverage.json");
+        if (!saved?.id) return;
+        planFile = {id:saved.id, revision:saved.revision, name:saved.name};
+        plans = await planFiles(".coverage.json");
+        info = "Saved " + saved.name;
+      } catch (e) { documentError(e); }
     }
     if (["add", "pin", "inspect", "polygon"].includes(a)) {
       task = a;

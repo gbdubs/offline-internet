@@ -15,7 +15,10 @@ import (
 // --- maps people make ---
 
 func (s *Server) apiMaps(w http.ResponseWriter, r *http.Request) (any, error) {
-	maps, folders, views := person(r).saved.Maps()
+	maps, folders, views, err := person(r).saved.MapFiles()
+	if err != nil {
+		return nil, err
+	}
 	return map[string]any{"maps": maps, "folders": folders, "views": views, "shown": person(r).saved.ShownMaps(), "icons": userdata.PointIcons}, nil
 }
 
@@ -113,35 +116,6 @@ func chooseFile(ctx context.Context, script string) (string, bool) {
 	return strings.TrimSpace(string(out)), true
 }
 
-// mapsIn lists the maps given, and every map inside the folder given.
-func (s *Server) mapsIn(r *http.Request, ids []string, folder string) []*userdata.Map {
-	all, folders, _ := person(r).saved.Maps()
-	inside := func(id string) bool {
-		for hops := 0; id != "" && hops <= len(folders); hops++ {
-			if id == folder {
-				return true
-			}
-			next := ""
-			for _, f := range folders {
-				if f.ID == id {
-					next = f.Parent
-				}
-			}
-			id = next
-		}
-		return false
-	}
-	var out []*userdata.Map
-	for _, m := range all {
-		if containsString(ids, m.ID) || (folder != "" && inside(m.Folder)) {
-			if mm, err := person(r).saved.Map(m.ID); err == nil {
-				out = append(out, mm)
-			}
-		}
-	}
-	return out
-}
-
 // apiMapExport writes maps to a file other map apps read: GPX, or GeoJSON
 // when the file's name ends in .geojson or .json.
 func (s *Server) apiMapExport(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -155,9 +129,9 @@ func (s *Server) apiMapExport(w http.ResponseWriter, r *http.Request) (any, erro
 	if err := decode(r, &req); err != nil {
 		return nil, err
 	}
-	var features []userdata.Feature
-	for _, m := range s.mapsIn(r, req.IDs, req.Folder) {
-		features = append(features, m.Features...)
+	features, err := person(r).saved.MapFeatures(req.IDs, req.Folder)
+	if err != nil {
+		return nil, err
 	}
 	if len(features) == 0 {
 		return nil, errors.New("there's nothing on that map to export")
@@ -245,15 +219,6 @@ func (s *Server) apiMapImport(w http.ResponseWriter, r *http.Request) (any, erro
 		return nil, err
 	}
 	return map[string]any{"count": len(features), "map": saved.MapInfo}, nil
-}
-
-func containsString(list []string, v string) bool {
-	for _, x := range list {
-		if x == v {
-			return true
-		}
-	}
-	return false
 }
 
 // --- GPS receiver ---

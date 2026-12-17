@@ -183,6 +183,7 @@ const calculatorView = (() => {
     return () => { box.open = true; fill(); box.scrollIntoView({ behavior: "smooth", block: "start" }); };
   }
 
+  let flushPending = null, currentURL;
   async function open(params) {
     const live = onScreen();
     await currentStatus();
@@ -195,7 +196,7 @@ const calculatorView = (() => {
     const local = !!state.status?.local;
     let sheets = [], folders = [];
     if (local) {
-      const saved = await api("/api/saved/sheets").catch(() => ({}));
+      const saved = await api("/api/saved/sheets");
       if (!live()) return;
       sheets = saved.sheets || [];
       folders = saved.folders || [];
@@ -215,6 +216,7 @@ const calculatorView = (() => {
       try { sheet = JSON.parse(localStorage.getItem(draftKey)); } catch {}
       sheet = sheet?.text ? { id: "", title: sheet.title || "", text: sheet.text } : null;
     }
+    if (!sheet && params.has("sheet") && local) throw Error("This calculation is missing or unreadable. Check the file in Documents.");
     if (!sheet) sheet = sheets[0] || { id: "", title: starters[0].title, text: starters[0].text, starter: starters[0] };
     render(sheet, sheets, local, params.has("ai"), folders);
   }
@@ -237,7 +239,7 @@ const calculatorView = (() => {
           <span id="calc-status" class="small muted" role="status"></span>
           ${canAsk ? `<button class="btn small" id="calc-ai-toggle" aria-expanded="false" title="Ask the assistant to draft or change this calculation">${ic("message", "sm")}Assistant</button>` : ""}
           <button class="icon-btn" id="calc-copy" title="Copy the calculation with its results" aria-label="Copy the calculation with its results">${ic("copy")}</button>
-          ${local ? `<button class="icon-btn" id="calc-delete" title="Delete this calculation" aria-label="Delete this calculation"${sheet.id ? "" : " hidden"}>${ic("trash")}</button>` : ""}</div>
+          ${local ? `<button class="btn small" id="calc-files">File</button><button class="icon-btn" id="calc-delete" title="Delete this calculation" aria-label="Delete this calculation"${sheet.id ? "" : " hidden"}>${ic("trash")}</button>` : ""}</div>
         ${sheet.starter ? `<p class="small muted calc-note">${esc(sheet.starter.purpose)} ${local ? "Your changes save as a new calculation." : ""}${sheet.starter.guide ? ` Related guide · <a href="#/learn?g=${esc(sheet.starter.guide)}">${esc(sheet.starter.guideTitle)}</a>` : ""}</p>` : ""}
         ${sheet.drafted ? `<p class="small muted calc-note">Drafted by the assistant. ${local ? "Your changes save as a new calculation." : ""}</p>` : ""}
         ${local ? "" : '<p class="small muted calc-note">On this device only. Calculations are saved on the Mac running Ark.</p>'}
@@ -377,7 +379,9 @@ const calculatorView = (() => {
     text.onscroll = () => { results.scrollTop = text.scrollTop; hl.scrollLeft = text.scrollLeft; hl.scrollTop = text.scrollTop; };
 
     // Saving: sheets on the Mac save as you type; elsewhere a draft stays on this device.
-    let timer = 0, chain = Promise.resolve(), id = sheet.id;
+    let timer = 0, chain = Promise.resolve(), id = sheet.id, failure;
+    const live = onScreen(), initialURL = location.hash;
+    currentURL = () => id ? href("sheet",id) : initialURL;
     function save() {
       clearTimeout(timer);
       timer = 0;
@@ -389,10 +393,15 @@ const calculatorView = (() => {
       status.textContent = "Saving…";
       chain = chain.then(async () => {
         try {
-          const saved = await api("/api/saved/sheets", { ...body, id });
+          const saved = await api("/api/saved/sheets", { ...body, id, revision:sheet.revision });
+          failure = null;
+          sheet.revision = saved.revision;
+          sheet.folder = saved.folder;
+          if (!live()) { id = saved.id; return; }
+          if (title.value.trim() === body.title && saved.title !== body.title) title.value = saved.title;
           if (!id) {
             id = saved.id;
-            history.replaceState(null, "", href("sheet", id));
+            if (location.hash === initialURL) history.replaceState(null, "", href("sheet", id));
             sheet.id = id;
             delete sheet.starter;
             $$(".calc-item.on", $("#calc-starters")).forEach(a => a.classList.remove("on"));
@@ -401,8 +410,9 @@ const calculatorView = (() => {
           }
           sheets = [saved, ...sheets.filter(s => s.id !== saved.id)];
           if (main.contains(mine)) list();
-          if (main.contains(status)) status.textContent = "Saved";
+          if (!timer && main.contains(status)) status.textContent = "Saved";
         } catch (err) {
+          failure = err;
           if (main.contains(status)) status.textContent = "Not saved: " + err.message;
         }
       });
@@ -416,7 +426,7 @@ const calculatorView = (() => {
       timer = setTimeout(save, 600);
     }
     text.oninput = changed;
-    title.oninput = () => { clearTimeout(timer); timer = setTimeout(save, 600); };
+    title.oninput = () => { status.textContent = ""; clearTimeout(timer); timer = setTimeout(save, 600); };
     title.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); text.focus(); } };
     text.onkeyup = text.onclick = () => showDetail();
     text.onkeydown = e => {
@@ -425,11 +435,19 @@ const calculatorView = (() => {
         document.execCommand("insertText", false, "  ");
       }
     };
-    // Leaving with a save still waiting: write it now.
-    addEventListener("hashchange", function flush() {
-      removeEventListener("hashchange", flush);
-      if (timer) save();
-    });
+    const settled = async () => { if (timer) save(); await chain; if (failure) throw failure; };
+    flushPending = settled;
+    if (local) $("#calc-files").onclick = e => {
+      const base = title.value.trim() || titleFrom(text.value) || "Calculation";
+      popMenu(e.currentTarget, [
+        ["Save a copy…", () => saveTextFile(base + " copy",text.value,".calc.txt",sheet.folder).then(result => {
+          if (live() && result?.id) api("/api/saved/sheets").then(data => { sheets = data.sheets; folders = data.folders; if (live()) list(); }).catch(documentError);
+        }).catch(documentError)],
+        ["Save with results…", () => saveTextFile(base + " results", withResults(text.value,sheetResult),".txt",sheet.folder).catch(documentError)],
+        ["Show in Finder", () => settled().then(() => inFinder(id || sheet.folder || "")).catch(documentError)],
+        ["Documents", () => { location.hash = documentURL(sheet.folder); }],
+      ]);
+    };
     $("#calc-copy").onclick = () => copy(withResults(text.value, sheetResult));
     const del = $("#calc-delete");
     if (del) del.onclick = async () => {
@@ -470,8 +488,6 @@ const calculatorView = (() => {
         list();
       };
       const act = p => p.catch(e => toast(e.message, 5000)).then(refresh);
-      // Anything typed in the open calculation is saved first, so copies and moves have it.
-      const settled = async () => { if (timer) save(); await chain; };
       const moveSheet = (sid, folder) => { if ((findSheet(sid)?.folder || "") !== folder) act(api("/api/saved/sheets/move", { id: sid, folder })); };
       const moveFold = (fid, parent) => { const f = findFold(fid); if (f && fid !== parent && (f.parent || "") !== parent) act(api("/api/saved/sheets/folders", { ...f, parent })); };
       const toggleFold = fid => { if (!openFolds.delete(fid)) openFolds.add(fid); saveFolds(); list(); };
@@ -495,8 +511,10 @@ const calculatorView = (() => {
         ["Rename\u2026", async () => {
           const name = await askName("Rename calculation", s.id === id ? title.value.trim() || s.title : s.title);
           if (!name) return;
-          if (s.id === id) title.value = name;
-          act(settled().then(() => api("/api/saved/sheets/rename", { id: s.id, title: name })));
+          if (s.id === id) {
+            title.value = name;
+            save();
+          } else act(api("/api/saved/sheets/rename", { id: s.id, title: name }));
         }],
         ["Duplicate", async () => {
           try {
@@ -505,6 +523,7 @@ const calculatorView = (() => {
             location.hash = href("sheet", dup.id);
           } catch (err) { toast(err.message, 5000); }
         }],
+        ["Show in Finder", () => inFinder(s.id)],
         ["Copy with results", () => copy(s.id === id ? withResults(text.value, sheetResult) : withResults(s.text))],
         ["Move to folder\u2026", async () => {
           if (!folders.length) return toast("Make a folder first, with the folder button above the list.");
@@ -517,7 +536,7 @@ const calculatorView = (() => {
         ["New folder inside\u2026", () => newFolder(f.id)],
         ["Rename\u2026", async () => { const name = await askName("Rename folder", f.name); if (name) act(api("/api/saved/sheets/folders", { ...f, name })); }],
         ["Move to folder\u2026", async () => { const to = await chooseFolder(`Move “${f.name}”`, folders, f.parent || "", f.id); if (to !== null) moveFold(f.id, to); }],
-        ["Delete folder\u2026", async () => { if (await modal({ title: `Delete “${f.name}”?`, body: "Its calculations and folders move up one level. No calculation is deleted.", ok: "Delete", danger: true })) act(api("/api/saved/sheets/folders/remove", { id: f.id })); }]]); };
+        ["Delete folder\u2026", async () => { if (await modal({ title: `Delete “${f.name}”?`, body: "All files and folders in this Documents folder move up one level, including maps and bookmarks.", ok: "Delete", danger: true })) act(api("/api/saved/sheets/folders/remove", { id: f.id })); }]]); };
       $("#calc-newfold").onclick = () => newFolder();
       mine.onclick = e => {
         const m = e.target.closest(".conv-more");
@@ -650,5 +669,10 @@ const calculatorView = (() => {
     recalc();
     if (!sheet.text && ai?.hidden !== false) text.focus();
   }
-  return { open, suggestions, openDraft, draftCard };
+  window.addEventListener("pagehide", () => flushPending?.().catch(() => {}));
+  return { open, suggestions, openDraft, draftCard, currentURL: () => currentURL?.() || "#/calculators", discard() { flushPending = null; }, async flush(leaving = false) {
+    const pending = flushPending;
+    if (pending) await pending();
+    if (leaving && flushPending === pending) flushPending = null;
+  } };
 })();

@@ -43,8 +43,8 @@ func TestConversationFolders(t *testing.T) {
 	if _, err := s.SaveChatFolder(Folder{ID: a.ID, Name: "Garden", Parent: b.ID}); err == nil {
 		t.Error("a folder went inside its own child")
 	}
-	if len(s.Folders()) != 0 {
-		t.Error("conversation folders mixed with bookmark folders")
+	if len(s.Folders()) != 2 {
+		t.Error("conversation folders missing from Documents")
 	}
 	if parent, err := s.RemoveChatFolder(a.ID); err != nil || parent != "" {
 		t.Fatal(parent, err)
