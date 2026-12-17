@@ -192,9 +192,23 @@
    "link": "#/manage?cat=practical",
    "linkLabel": "Find cookbooks in Get Content",
    "text": [
-    "In Get Content, open Repair, Home & Energy. Choose any of the four optional downloads while online. Once downloaded, open them in Library to cook offline.",
+    "Pocket, Standard and Complete all include Public Domain Recipes and GrimGrains Recipes. The two NIH cookbooks are optional. To choose individually, open Repair, Home & Energy in Get Content. Once downloaded, open the collections in Library to cook offline.",
     "Start with Public Domain Recipes for hundreds of everyday dishes. Choose GrimGrains Recipes for illustrated vegan recipes and an ingredient guide. Search Ark for a dish such as red lentil stew to go straight to the recipe.",
     "For a printable cookbook, choose Deliciously Healthy Dinners for 75 heart-healthy recipes with nutrition information, or Deliciously Healthy Family Meals for kid-tested meals, snacks and ways children can help in the kitchen. Both are from the National Heart, Lung, and Blood Institute."
+   ]
+  },
+  {
+   "id": "meat-and-anatomy",
+   "title": "Meat preparation and animal anatomy",
+   "summary": "Find meat cuts, safe cooking temperatures, game and fish preservation guides, and illustrated animal anatomy references.",
+   "keywords": "meat preparation butcher butchery butchering beef pork lamb venison game fish sausage preservation freezing smoking cuts food safety cooking temperature anatomy physiology bones muscles livestock veterinary WikiVet",
+   "link": "#/manage?cat=practical",
+   "linkLabel": "Find these references in Get Content",
+   "text": [
+    "In Get Content, open Repair, Home & Energy. These four collections are optional. Download the ones you want, then open them offline in Library.",
+    "Choose Meat cuts and safe cooking for USDA descriptions of individual cuts. The skeletal charts are on page 24 of Fresh Beef and page 18 of both Fresh Pork and Fresh Lamb. Some later diagrams are missing from the original USDA files. Open FDA Safe Food Handling for the cooking temperature chart on page 2.",
+    "Choose Game preparation, preservation and sausage making for three North Dakota State University Extension guides. Field to Freezer illustrates how to separate cuts and wrap them for freezing. The other two guides cover preserving game and fish and making sausage.",
+    "For an illustrated introduction to bones, muscles and organs, choose Anatomy and Physiology of Animals. For a specific question, download WikiVet and search Ark for a term such as rumen."
    ]
   },
   {
