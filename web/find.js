@@ -23,6 +23,7 @@ const arkFind = (() => {
   }
 
   function clear() {
+    clearTimeout(timer); timer = 0;
     for (const m of placed) {
       const p = m.parentNode;
       if (!p) continue;
@@ -36,7 +37,7 @@ const arkFind = (() => {
   function search(q) {
     clear();
     doc = target();
-    if (!q) return;
+    if (!q) return paint();
     styleFor(doc);
     const root = doc === document ? (document.querySelector("#main") || document.body) : doc.body;
     const want = q.toLocaleLowerCase();
@@ -99,16 +100,16 @@ const arkFind = (() => {
         <button class="fb-b" data-f="close" data-tip="Close (Esc)" aria-label="Close">${ic("x", "sm")}</button>`;
       document.body.append(bar);
       const input = bar.querySelector("input");
-      input.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => search(input.value), 120); });
+      input.addEventListener("input", () => { clearTimeout(timer); if (!input.value) search(""); else timer = setTimeout(() => search(input.value), 120); });
       input.addEventListener("keydown", e => {
-        if (e.key === "Enter") { e.preventDefault(); if (timer) { clearTimeout(timer); timer = 0; } if (!marks.length || doc !== target()) search(input.value); else go(at + (e.shiftKey ? -1 : 1)); }
+        if (e.key === "Enter") { e.preventDefault(); step(e.shiftKey); }
         if (e.key === "Escape") { e.preventDefault(); close(); }
       });
       bar.addEventListener("click", e => {
         const f = e.target.closest("[data-f]")?.dataset.f;
         if (f === "close") close();
-        if (f === "next") go(at + 1);
-        if (f === "prev") go(at - 1);
+        if (f === "next") step(false);
+        if (f === "prev") step(true);
       });
     }
     returnFocus = document.activeElement;
@@ -132,7 +133,7 @@ const arkFind = (() => {
   function step(back) {
     if (!bar || bar.hidden) return open();
     const input = bar.querySelector("input");
-    if (!marks.length || doc !== target()) search(input.value);
+    if (timer || !marks.length || doc !== target()) search(input.value);
     else go(at + (back ? -1 : 1));
   }
 

@@ -72,16 +72,22 @@ function coverageBounds(zones) {
 }
 let atlasPromise;
 const getAtlas = () => (atlasPromise ||= api("/atlas.json"));
-async function localLocations(q, center, book) {
-  const xy = q.trim().split(/[, ]+/).map(Number);
+async function localLocations(q, center, book, signal, live) {
+  const xy = q.trim().split(/[, ]+/).map(v => v ? Number(v) : NaN);
   if (xy.length === 2 && Math.abs(xy[0]) <= 85 && Math.abs(xy[1]) <= 180) return [{ title: q, lat: xy[0], lon: xy[1] }];
   const atlas = await getAtlas(),
     needle = q.trim().toLowerCase();
+  if (signal.aborted) return [];
   const cities = atlas.cities
     .filter((c) => c[0].toLowerCase().startsWith(needle))
     .slice(0, 5)
     .map(([name, lat, lon, country]) => ({ title: name + ", " + country, lat, lon }));
-  const data = await api("/api/find/map?" + new URLSearchParams({ q, book, lat: center[0], lon: center[1] })).catch(() => ({}));
+  const qs = new URLSearchParams({ q, book, lat: center[0], lon: center[1] });
+  if (live) qs.set("live", "1");
+  const data = await requestJSON("/api/find/map?" + qs, undefined, signal).catch(err => {
+    if (!cities.length) throw err;
+    return {};
+  });
   return [...cities, ...(data.pins || [])].slice(0, 12);
 }
 function offlineCoverage({ host, book, map, trip, gps, installed, mode, example = false, inlinePanel }) {
@@ -438,7 +444,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     ${inlinePanel ? "" : `<button class="map-x" data-action="close" aria-label="Close coverage">${ic("x")}</button>`}</div>
     ${grid ? "" : '<a href="#/manage?tab=coverage">Plan all map downloads in Get Content</a>'}
     ${example ? '<div class="muted">Add a region or set home to replace the Denver example.</div>' : ""}
-    <form class="row"><input required aria-label="Find a region or home base" placeholder="City, address or lat, lon"><button class="btn small">Find</button></form><div id="homes"></div>
+    <form class="row"><input type="search" autocomplete="off" required aria-label="Find a region or home base" placeholder="City, address or lat, lon"><button class="btn small">Find</button></form><div id="homes" aria-live="polite"></div>
     <div class="row">${btn("add", "Pin region")}${btn("polygon", "+ Polygon")}${btn("inspect", "Inspect")}</div>
     ${task ? `<div role="status">${task === "polygon" ? "Click at least three corners." : task === "inspect" ? "Click anywhere to inspect coverage." : task === "pin" ? "Click the map to set home." : "Click the map to add a region."}
       ${task === "polygon" ? btn("finish", "Finish", corners.length < 3) : ""} ${btn("cancel", "Cancel")}</div>` : ""}
@@ -489,16 +495,13 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     panel.scrollTop = scroll;
     const row = panel.querySelector('[aria-pressed="true"]');
     if (row) row.parentElement.scrollTop = row.offsetTop - row.parentElement.clientHeight / 2 + row.offsetHeight / 2;
-    panel.querySelector("form").onsubmit = async (e) => {
-      e.preventDefault();
-      const box = panel.querySelector("#homes");
-      box.textContent = "Searching offline…";
-      const list = await localLocations(e.target.querySelector("input").value, center(), book);
+    const box = panel.querySelector("#homes");
+    liveSearch(panel.querySelector("form input"), box, (q, signal, live) => localLocations(q, center(), book, signal, live), (list, q, live) => {
       box.innerHTML =
         list
           .map((p, i) => `<div class="row"><span class="grow">${esc(p.title)} <span class="muted">${esc(p.type || p.near || "")}</span></span>
             <button class="btn small" data-pick="${i}">Add region</button><button class="linkish" data-home="${i}">Set home</button></div>`)
-          .join("") || "No match. Enter coordinates or pin a region.";
+          .join("") || (live ? "No suggestions yet. Choose Find to search installed packs." : "No match. Enter coordinates or pin a region.");
       box.onclick = (ev) => {
         const { pick, home } = ev.target.dataset;
         const p = list[pick ?? home];
@@ -506,7 +509,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
         if (home != null) defaults([p.lat, p.lon]);
         else addCircle([p.lat, p.lon], p.title);
       };
-    };
+    });
     paint();
   }
   async function load(action = "", ids = [], packs = []) {

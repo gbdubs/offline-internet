@@ -15,7 +15,7 @@
   <header id="top">
     <a class="brand" href="#/" data-tip="Home" aria-label="Ark home"><img src="/icon.svg" alt=""><span>Ark</span></a>
     <div class="hist"><button id="h-back" data-tip="Back" aria-label="Back"><svg class="icon sm" aria-hidden="true"><use href="/icons.svg#i-arrow-left"/></svg></button><button id="h-fwd" data-tip="Forward" aria-label="Forward"><svg class="icon sm" aria-hidden="true"><use href="/icons.svg#i-arrow-right"/></svg></button></div>
-    <form class="tb-search" id="tb-search" role="search"><svg class="icon sm" aria-hidden="true"><use href="/icons.svg#i-search"/></svg><input type="search" id="tq" placeholder="Search Ark" autocomplete="off" spellcheck="false" aria-label="Search Ark"><div class="suggest-box" id="tq-sg" hidden></div></form>
+    <form class="tb-search" id="tb-search" role="search"><svg class="icon sm" aria-hidden="true"><use href="/icons.svg#i-search"/></svg><input type="search" id="tq" placeholder="Search Ark" autocomplete="off" spellcheck="false" aria-label="Search Ark"><div class="suggest-box" id="tq-sg" aria-live="polite" hidden></div></form>
     <div class="tb-page" id="tb-page"></div>
     <button class="btn small local-only" id="profile" hidden aria-haspopup="dialog"></button>
     <nav class="nav-links" id="nav" aria-label="Main">
@@ -65,6 +65,7 @@
 <script src="/printing.js"></script>
 <script src="/markdown.js"></script>
 <script src="/geography.js"></script>
+<script src="/search.js"></script>
 <script src="/coverage.js"></script>
 <script src="/discovery.js"></script>
 <script src="/atlas.js"></script>
