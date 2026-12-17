@@ -19,7 +19,7 @@ func TestPageScripts(t *testing.T) {
 		order[name] = i + 1
 	}
 	previous := 0
-	for _, name := range []string{"profiles.js", "ideas.js", "grid.js", "discovery.js", "units.js", "calculators.js", "calculatorview.js", "app.js"} {
+	for _, name := range []string{"profiles.js", "ideas.js", "grid.js", "discovery.js", "inspect.js", "annotations.js", "units.js", "calculators.js", "calculatorview.js", "app.js"} {
 		if order[name] <= previous {
 			t.Fatalf("%s missing or loaded before its dependencies", name)
 		}

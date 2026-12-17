@@ -361,6 +361,7 @@ document.addEventListener("keydown", e => {
 if (window.arkWindowControls) document.documentElement.classList.add("window-controls");
 const bookmarks = setupBookmarks();
 const toolbar = setupToolbar();
+arkInspect.start();
 attachSearch($("#tb-search"));
 
 // ---------- Background work ----------
@@ -1486,7 +1487,7 @@ async function read(params, returning) {
     try { doc = frame.contentDocument; } catch { return; }
     if (!doc?.body || doc.URL === "about:blank" || doc === stale) return;
     if (isDoc) {
-      if (doc.contentType === "text/html") arkLinks.watch(doc);
+      if (doc.contentType === "text/html") { arkLinks.watch(doc); arkInspect.watch(doc); }
       return;
     }
     // A page is drawn while it is still loading, so it is prepared then too, once its styles are in.

@@ -8,6 +8,7 @@
 
 const arkInspect = (() => {
   let last = null; // { el, x, y } of the last right-click
+  let annotations;
 
   // One step of a path: tag, id, classes, and the attributes that name it.
   const NAMING = ["data-a", "data-l", "data-v", "data-p", "data-d", "data-g", "data-k", "data-id", "data-i", "data-folder", "data-kind", "data-resize-key", "role", "aria-label", "title", "name", "type", "href", "placeholder"];
@@ -60,16 +61,17 @@ const arkInspect = (() => {
     return out;
   }
 
-  function describe(withContent) {
-    if (!last?.el?.isConnected) return "";
-    const el = settle(last.el), doc = el.ownerDocument, lines = [];
+  function describe(withContent, point = last, screen = location.hash || "#/") {
+    if (!point?.el?.isConnected) return "";
+    const el = settle(point.el), doc = el.ownerDocument, lines = [];
     const route = (location.hash.slice(2).split("?")[0] || "").split("/")[0];
-    lines.push(`Ark screen: ${location.hash || "#/"}${typeof routes !== "undefined" && routes[route] ? ` (web/app.js, ${routes[route].name}())` : ""}`);
+    const source = "web/" + ({ translate: "translate", parts: "parts", documents: "documents", radio: "radio", "weather-radio": "weatherradio" }[route] || "app") + ".js";
+    lines.push(`Ark screen: ${screen}${routes[route] ? ` (${source}, ${routes[route].name}())` : ""}`);
     // Inside an article or a map: the frame's own place, then the path within it.
     const frame = doc !== document ? [...document.querySelectorAll("iframe")].find(f => f.contentDocument === doc) : null;
     if (frame) lines.push(`In frame: ${pathOf(frame)}\nFrame page: ${doc.location.pathname}${doc.location.hash}`);
     lines.push(`Element: ${pathOf(el)}`);
-    const note = mapNote(doc, last.x, last.y);
+    const note = mapNote(doc, point.x, point.y);
     if (note) lines.push(note);
     if (withContent) {
       const text = (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim();
@@ -88,15 +90,16 @@ const arkInspect = (() => {
     menu = document.createElement("div");
     menu.className = "ctx-menu";
     menu.setAttribute("role", "menu");
-    menu.innerHTML = `<button type="button" role="menuitem" data-c="path">Copy element path</button><button type="button" role="menuitem" data-c="all">Copy element path and content</button>`;
+    menu.innerHTML = `<button type="button" role="menuitem" data-c="note">Annotate element…</button><button type="button" role="menuitem" data-c="path">Copy element path</button><button type="button" role="menuitem" data-c="all">Copy element path and content</button>`;
     document.body.append(menu);
     const r = menu.getBoundingClientRect();
     menu.style.left = `${Math.min(x, innerWidth - r.width - 6)}px`;
     menu.style.top = `${Math.min(y, innerHeight - r.height - 6)}px`;
     menu.addEventListener("click", async e => {
       const c = e.target.closest("[data-c]")?.dataset.c; if (!c) return;
-      const text = describe(c === "all");
       closeMenu();
+      if (c === "note") return annotateLast();
+      const text = describe(c === "all");
       if (text && await copyText(text)) toast("Copied the element's path");
     });
   }
@@ -107,7 +110,9 @@ const arkInspect = (() => {
   function watch(doc) {
     if (!doc || doc._arkInspect) return;
     doc._arkInspect = true;
+    annotations.watch(doc);
     doc.addEventListener("contextmenu", e => {
+      if (annotations.contains(e.target)) { last = null; return; }
       last = { el: e.target, x: e.clientX, y: e.clientY };
       if (!e.altKey) return; // the Mac app also has the items in its usual menu
       e.preventDefault();
@@ -117,8 +122,15 @@ const arkInspect = (() => {
       openMenu(x, y);
     }, true);
   }
-  watch(document);
+  function start() {
+    annotations = setupAnnotations(describe, settle);
+    watch(document);
+  }
+  function annotateLast() {
+    if (last?.el?.isConnected) annotations.add({ ...last, el: settle(last.el) });
+    else toast("Select an element in Ark first");
+  }
   // The Mac app's menu asks for the text, and puts it on the clipboard itself.
-  return { watch, describe, copyLast: withContent => describe(!!withContent) };
+  return { start, watch, annotateLast, describe, copyLast: withContent => describe(!!withContent) };
 })();
 window.arkInspect = arkInspect;
