@@ -4,6 +4,7 @@ const profileID = sessionStorage.getItem("ark.profile") || "default";
 function profileStorage(storage) {
   const key = k => profileID === "default" ? k : `ark.${profileID}.${k}`;
   return {
+    key,
     getItem: k => storage.getItem(key(k)),
     setItem: (k, v) => storage.setItem(key(k), v),
     removeItem: k => storage.removeItem(key(k)),
@@ -53,13 +54,66 @@ function paintProfileDot(dot, name, color) {
     });
     ink = 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? "black" : "white";
   }
-  dot.textContent = Array.from(name.trim())[0]?.toUpperCase() || "";
+  const letter = document.createElement("span");
+  letter.textContent = Array.from(name.trim())[0]?.toUpperCase() || "";
+  dot.replaceChildren(letter);
   dot.style.setProperty("--profile-fill", color);
   dot.style.setProperty("--profile-ink", ink);
   return ink;
 }
 
-function showProfile(current) {
+// Draw one transparent tile for the picker, the toolbar and the Mac tab strip.
+// Keep even pure black and white visible against both light and dark surfaces.
+function windowTile({ color, shade, pattern }) {
+  const rgb = color.slice(1).match(/../g).map(hex => parseInt(hex, 16));
+  const light = 0.21 * rgb[0] + 0.72 * rgb[1] + 0.07 * rgb[2];
+  const tint = rgb.map(c => light < 100 ? c + (255 - c) * (100 - light) / (255 - light)
+    : light > 140 ? c * 140 / light : c);
+  const tile = document.createElement("canvas");
+  tile.width = tile.height = 64;
+  const ctx = tile.getContext("2d");
+  ctx.scale(2, 2);
+  ctx.fillStyle = ctx.strokeStyle = `rgb(${tint.join(",")})`;
+  // Keep the strongest pattern below 38% opacity, even where the layers overlap.
+  ctx.globalAlpha = { soft: 0.09, medium: 0.18, bold: 0.27 }[shade] + (pattern === "solid" ? 0.05 : 0);
+  ctx.fillRect(0, 0, 32, 32);
+  ctx.globalAlpha = 0.14;
+  if (pattern === "stripes") {
+    ctx.lineWidth = 4;
+    for (let x = -32; x <= 32; x += 16) {
+      ctx.moveTo(x - 4, 36);
+      ctx.lineTo(x + 36, -4);
+    }
+    ctx.stroke();
+  } else if (pattern === "dots") {
+    for (let y = 4; y < 32; y += 8) {
+      for (let x = y % 16; x < 32; x += 16) {
+        ctx.beginPath();
+        ctx.arc(x, y, 2.5, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+    }
+  } else if (pattern === "checks") {
+    for (let y = 0; y < 32; y += 8) {
+      for (let x = y % 16; x < 32; x += 16) ctx.fillRect(x, y, 8, 8);
+    }
+  } else if (pattern === "waves") {
+    ctx.lineWidth = 2.5;
+    for (let y = -4; y <= 36; y += 8) {
+      ctx.moveTo(-16, y);
+      for (let x = -16; x < 48; x += 32) {
+        ctx.bezierCurveTo(x + 6, y - 5, x + 10, y - 5, x + 16, y);
+        ctx.bezierCurveTo(x + 22, y + 5, x + 26, y + 5, x + 32, y);
+      }
+    }
+    ctx.stroke();
+  }
+  return tile.toDataURL();
+}
+
+function showProfile(current, saved = false) {
+  const tile = /^#[0-9a-f]{6}$/i.test(current.window?.color) ? windowTile(current.window) : "";
+  $("#top").style.setProperty("--window-pattern", tile ? `url(${tile})` : "");
   const button = $("#profile");
   const color = current.color || "";
   button.hidden = false;
@@ -68,12 +122,38 @@ function showProfile(current) {
   button.setAttribute("aria-label", button.title);
   if (window.arkWindowControls) window.webkit.messageHandlers.ark.postMessage({
     profileID, profileName: current.name, profileColor: color, profileDarkInk: ink === "black",
+    profileTile: tile.split(",")[1] || "", profileHideOutline: !!current.window?.hideOutline, profileSaved: saved,
   });
+}
+
+// Both samples use the draft settings without switching the page's theme.
+function windowPreview(mode) {
+  const dot = '<span class="profile-dot"></span>';
+  // The open edge outlines the selected tab and clips its shared toolbar surface.
+  const edge = "M0 31.5 H4 Q12 31.5 12 23.5 V12 Q12 5 19 5 H77 Q84 5 84 12 V23.5 Q84 31.5 92 31.5 H460";
+  return `<div class="fld">${esc(mode)}
+    <div class="window-sample ${esc(mode.toLowerCase())}" aria-hidden="true">
+      <div class="sample-panel" ${window.arkWindowControls ? `style="clip-path:path('${esc(edge)} V72 H0 Z')"` : ""}></div>
+      ${window.arkWindowControls ? `
+        <svg class="sample-outline"><path d="${esc(edge)}"/></svg>
+        <div class="sample-tabs">
+          <span><img src="/icon.svg" alt="">Search</span>
+          <span>${ic("bookmark")}Saved</span>${ic("plus")}${dot}
+        </div>` : ""}
+      <div class="sample-toolbar">
+        ${ic("arrow-left")}${ic("arrow-right")}<span>${ic("message")}Ask</span>
+        ${window.arkWindowControls ? "" : dot}${ic("more")}
+      </div>
+    </div>
+  </div>`;
 }
 
 async function editProfile(current) {
   const defaultColor = getComputedStyle(document.documentElement).getPropertyValue("--accent-2").trim();
   let color = current.color || "";
+  const patterns = ["Default", "Solid", "Stripes", "Dots", "Checks", "Waves"];
+  const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+  let pattern = current.window?.pattern || "default";
   let name;
   const done = modal({ title: "Edit profile", ok: "Save", body: `
     <label class="fld">Name<input id="profile-name" value="${esc(current.name)}" required></label>
@@ -83,17 +163,56 @@ async function editProfile(current) {
         <button class="btn small" id="profile-color-reset">Use default</button>
         <span class="profile-dot" id="profile-preview" aria-hidden="true"></span>
       </div>
-    </div>`, onOk: () => {
+    </div>
+    <div class="profile-fields window-fields">
+      <label class="fld">Window color<input type="color" id="window-color" value="${esc(current.window?.color || color || accent)}"></label>
+      <label class="fld">Shade<select id="window-shade">
+        ${["Soft", "Medium", "Bold"].map(s => `<option value="${esc(s.toLowerCase())}">${esc(s)}</option>`).join("")}
+      </select></label>
+    </div>
+    <fieldset class="fld window-patterns"><legend>Window pattern</legend>
+      ${patterns.map(label => `<label><input type="radio" name="window-pattern" value="${esc(label.toLowerCase())}">
+        <span></span>${esc(label)}</label>`).join("")}
+    </fieldset>
+    ${window.arkWindowControls ? `<label class="check small"><input type="checkbox" id="tab-outline" ${current.window?.hideOutline ? "" : "checked"}>Show active tab outline</label>` : ""}
+    <div class="window-previews">${windowPreview("Light")}${windowPreview("Dark")}</div>`, onOk: () => {
       input.value = input.value.trim();
       name = input.value;
       return input.reportValidity();
     } });
   const input = $("#profile-name"), picker = $("#profile-color"), reset = $("#profile-color-reset");
-  const preview = $("#profile-preview");
+  const previews = $(".window-previews"), dots = $$("#modal-root .profile-dot");
   const updatePreview = () => {
-    paintProfileDot(preview, input.value, color);
+    for (const dot of dots) paintProfileDot(dot, input.value, color);
     reset.disabled = !color;
   };
+  const tint = $("#window-color"), shade = $("#window-shade"), outline = $("#tab-outline");
+  shade.value = current.window?.shade || "medium";
+  const style = () => ({ color: tint.value, shade: shade.value, pattern });
+  const options = $$(".window-patterns input");
+  const previewWindow = () => {
+    const tile = $(".window-patterns input:checked + span")?.style.backgroundImage || "";
+    previews.style.setProperty("--window-pattern", tile);
+    previews.classList.toggle("patterned", !!tile);
+    previews.classList.toggle("no-outline", !!outline && !outline.checked);
+  };
+  const paintPatterns = () => {
+    for (const option of options) {
+      option.checked = option.value === pattern;
+      if (option.value !== "default") {
+        const tile = windowTile({ ...style(), pattern: option.value });
+        option.nextElementSibling.style.backgroundImage = `url(${tile})`;
+      }
+    }
+    previewWindow();
+  };
+  if (outline) outline.onchange = previewWindow;
+  for (const option of options) option.onchange = () => { pattern = option.value; previewWindow(); };
+  tint.oninput = tint.onchange = shade.onchange = () => {
+    if (pattern === "default") pattern = "solid";
+    paintPatterns();
+  };
+  paintPatterns();
   input.oninput = updatePreview;
   picker.oninput = picker.onchange = () => { color = picker.value; updatePreview(); };
   reset.onclick = () => { color = ""; picker.value = defaultColor; updatePreview(); picker.focus(); };
@@ -101,14 +220,27 @@ async function editProfile(current) {
   updatePreview();
   input.focus(); input.select();
   if (await done) {
-    await api("/api/saved/profiles", { name, color, rename: true });
-    showProfile({ name, color });
+    const updated = { name, color, window: pattern === "default" ? {} : style() };
+    if (outline ? !outline.checked : current.window?.hideOutline) updated.window.hideOutline = true;
+    await api("/api/saved/profiles", { ...updated, rename: true });
+    showProfile(updated, true);
+    if (!window.arkWindowControls) profileLocal.setItem("ark.profileUpdated", Date.now());
   }
 }
 
+async function refreshProfileAppearance() {
+  const rows = await api("/api/saved/profiles");
+  showProfile(rows.find(p => p.id === profileID));
+}
+
+// Ark.app notifies matching tabs directly, including those with incognito storage.
+window.arkRefreshProfile = () => refreshProfileAppearance().catch(e => toast(e.message));
+window.addEventListener("storage", e => {
+  if (e.key === profileLocal.key("ark.profileUpdated")) window.arkRefreshProfile();
+});
+
 async function refreshProfiles() {
-  const profiles = await api("/api/saved/profiles");
-  showProfile(profiles.find(p => p.id === profileID));
+  await refreshProfileAppearance();
   const button = $("#profile");
   button.onclick = async () => {
     try {
@@ -147,8 +279,9 @@ async function refreshProfiles() {
 
 // Browser Back may restore a frozen document from before the switch.
 window.addEventListener("pageshow", e => {
-  if (e.persisted && (sessionStorage.getItem("ark.profile") || "default") !== profileID) {
+  if (!e.persisted) return;
+  if ((sessionStorage.getItem("ark.profile") || "default") !== profileID) {
     nativeReplace(null, "", "#/documents");
     location.reload();
-  }
+  } else window.arkRefreshProfile();
 });
