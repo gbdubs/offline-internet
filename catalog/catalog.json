@@ -29,7 +29,7 @@
    "id": "practical",
    "title": "Repair, Home & Energy",
    "icon": "wrench",
-   "description": "Fixing things, appropriate technology, off-grid energy, agriculture."
+   "description": "Repairs, recipes and cookbooks, appropriate technology, off-grid energy and agriculture."
   },
   {
    "id": "books",
@@ -938,6 +938,64 @@
      "bundled": "articles/ark_en_construction.zim",
      "name": "ark_en_construction.zim",
      "size": 21124
+    }
+   ]
+  },
+  {
+   "id": "public-domain-recipes",
+   "title": "Public Domain Recipes",
+   "category": "practical",
+   "description": "Hundreds of community recipes, from garlic spaghetti to sourdough bread. Browse by tag or search for a dish.",
+   "kind": "zim",
+   "license": "Public domain (Unlicense)",
+   "sources": [
+    {
+     "kiwix": "publicdomainrecipes.com_en_all"
+    }
+   ]
+  },
+  {
+   "id": "grimgrains",
+   "title": "GrimGrains Recipes",
+   "category": "practical",
+   "description": "Illustrated plant-based recipes and an ingredient guide by Rek Bell and Devine Lu Linvega. Try red lentil stew, bean chili or stovetop pizza.",
+   "kind": "zim",
+   "license": "CC BY-NC-SA 4.0",
+   "sources": [
+    {
+     "kiwix": "grimgrains_en_all"
+    }
+   ]
+  },
+  {
+   "id": "docs-healthy-dinners",
+   "title": "NIH Keep the Beat Recipes – Deliciously Healthy Dinners (PDF)",
+   "category": "practical",
+   "description": "A printable cookbook with 75 heart-healthy recipes, including Moroccan chicken stew and Thai-style chicken curry. Includes serving sizes and nutrition information.",
+   "kind": "file",
+   "license": "NIH/NHLBI (free download and self-printing)",
+   "sources": [
+    {
+     "url": "https://www.nhlbi.nih.gov/sites/default/files/publications/10-2921.pdf",
+     "name": "NIH Keep the Beat Recipes - Deliciously Healthy Dinners.pdf",
+     "size": 8498955,
+     "sha256": "dd231614d9ffcd982338104329d0410fb6c2493ffe320ab98d952ad2c9d0acc7"
+    }
+   ]
+  },
+  {
+   "id": "docs-healthy-family-meals",
+   "title": "NIH Keep the Beat Recipes – Deliciously Healthy Family Meals (PDF)",
+   "category": "practical",
+   "description": "A printable cookbook with 40 kid-tested recipes for meals and snacks, tips for cooking with children and ideas for using leftovers.",
+   "kind": "file",
+   "license": "NIH/NHLBI (free download and self-printing)",
+   "sources": [
+    {
+     "url": "https://www.nhlbi.nih.gov/sites/default/files/publications/10-7531.pdf",
+     "name": "NIH Keep the Beat Recipes - Deliciously Healthy Family Meals.pdf",
+     "size": 9116310,
+     "sha256": "5d60aa181465d5cc286c3518aaef2f0b7c10afcb9ad0d8ff8951dcae66b6354e"
     }
    ]
   },

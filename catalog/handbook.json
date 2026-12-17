@@ -185,6 +185,19 @@
    ]
   },
   {
+   "id": "recipes",
+   "title": "Recipes and cookbooks",
+   "summary": "Choose from everyday recipes, illustrated plant-based dishes and two printable NIH cookbooks.",
+   "keywords": "recipe recipes recipies cookbook cookbooks cooking food meals dinner family kids snacks baking vegan plant-based nutrition heart healthy GrimGrains NIH Keep the Beat",
+   "link": "#/manage?cat=practical",
+   "linkLabel": "Find cookbooks in Get Content",
+   "text": [
+    "In Get Content, open Repair, Home & Energy. Choose any of the four optional downloads while online. Once downloaded, open them in Library to cook offline.",
+    "Start with Public Domain Recipes for hundreds of everyday dishes. Choose GrimGrains Recipes for illustrated vegan recipes and an ingredient guide. Search Ark for a dish such as red lentil stew to go straight to the recipe.",
+    "For a printable cookbook, choose Deliciously Healthy Dinners for 75 heart-healthy recipes with nutrition information, or Deliciously Healthy Family Meals for kid-tested meals, snacks and ways children can help in the kitchen. Both are from the National Heart, Lung, and Blood Institute."
+   ]
+  },
+  {
    "id": "construction",
    "title": "Construction guides and FAQs",
    "summary": "Six printable projects for beginners, with drawings, cut lists, workshop skills and common fixes.",
