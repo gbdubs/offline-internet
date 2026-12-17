@@ -199,7 +199,7 @@ function themeSwitch() {
 }
 function applyTheme() {
   const dark = isDark();
-  if (window.arkTabs) window.webkit.messageHandlers.ark.postMessage({ dark, profile: profileID });
+  if (window.arkTabs) window.webkit.messageHandlers.ark.postMessage({ dark });
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   document.documentElement.style.colorScheme = dark ? "dark" : "light";
   $$(".theme-sw").forEach(el => { el.innerHTML = themeSwitch(); });
@@ -4480,7 +4480,10 @@ loadStatus().then(async () => {
   if (state.status) {
     try { await refreshProfiles(); await migratePlans(); }
     catch (e) {
-      if (profileID !== "default" && e.message === "Unknown Ark profile") { sessionStorage.setItem("ark.profile", "default"); location.reload(); return; }
+      if (profileID !== "default" && e.message === "Unknown Ark profile") {
+        await switchProfile("default", true).catch(error => toast(error.message));
+        return;
+      }
       toast(e.message);
     }
   }

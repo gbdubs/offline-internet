@@ -17,8 +17,17 @@ final class TabGroup {
 }
 
 final class ArkWindow: NSWindow {
+    struct Profile {
+        var id = "default"
+        var name: String?
+        var color: NSColor?
+        var darkInk = false
+    }
+
     private(set) var tabs: [ArkWebView] = []
     private(set) var selected: ArkWebView?
+    var profile = Profile()
+    var isSwitchingProfile = false
     let strip = TabStrip()
     unowned let owner: AppDelegate
 
@@ -93,6 +102,7 @@ final class ArkWindow: NSWindow {
     }
 
     func insert(_ tab: ArkWebView, at index: Int, group: TabGroup?, foreground: Bool = true) {
+        if let source = tab.window as? ArkWindow, !canAcceptTabs(from: source) { return }
         tab.group = group
         insert([tab], at: index, activating: foreground ? tab : nil)
     }
@@ -103,6 +113,7 @@ final class ArkWindow: NSWindow {
         guard let first = pages.first else { return }
         var gap = index
         if let source = first.window as? ArkWindow, let start = source.tabs.firstIndex(of: first) {
+            guard canAcceptTabs(from: source) else { return }
             let range = start..<(start + pages.count)
             if source === self {
                 tabs.removeSubrange(range)
@@ -131,7 +142,8 @@ final class ArkWindow: NSWindow {
 
     func moveToWindow(_ tab: ArkWebView, wholeGroup: Bool = false, at point: NSPoint? = nil) {
         let moveWindow = tabs.count == 1 || (wholeGroup && tabs.allSatisfy { $0.group === tab.group })
-        let destination = moveWindow ? self : owner.makeWindow()
+        guard !isSwitchingProfile else { return }
+        let destination = moveWindow ? self : owner.makeWindow(profile: profile)
         if destination !== self {
             if wholeGroup, let group = tab.group { moveGroup(group, to: destination, at: 0) }
             else { destination.insert(tab, at: 0, group: nil) }
@@ -146,6 +158,10 @@ final class ArkWindow: NSWindow {
     func merge(_ other: ArkWindow) {
         guard other !== self else { return }
         insert(other.tabs, at: tabs.count, activating: nil)
+    }
+
+    func canAcceptTabs(from source: ArkWindow) -> Bool {
+        profile.id == source.profile.id && !isSwitchingProfile && !source.isSwitchingProfile
     }
 
     func duplicate(_ tab: ArkWebView, wholeGroup: Bool = false) {
@@ -305,11 +321,8 @@ private class HoverButton: NSButton {
     override func mouseEntered(with event: NSEvent) { hovered = true }
     override func mouseExited(with event: NSEvent) { hovered = false }
     override func draw(_ dirtyRect: NSRect) {
-        if let fillColor {
-            fillColor.setFill()
-            NSBezierPath(ovalIn: bounds).fill()
-        } else if hovered || isHighlighted || filled {
-            TabColors.hover.setFill()
+        if hovered || isHighlighted || filled || fillColor != nil {
+            (fillColor ?? TabColors.hover).setFill()
             NSBezierPath(roundedRect: bounds, xRadius: 10, yRadius: 10).fill()
         }
         super.draw(dirtyRect)
@@ -560,10 +573,10 @@ final class TabStrip: NSView {
     @objc private func switchProfile() { host.selected?.evaluateJavaScript("document.getElementById('profile')?.click()") }
 
     func updateControls() {
-        let name = host.selected?.profileName ?? ""
+        let name = host.profile.name ?? ""
         profile.isHidden = name.isEmpty
-        profile.fillColor = host.selected?.profileColor
-        let customInk: NSColor = host.selected?.profileDarkInk == true ? .black : .white
+        profile.fillColor = host.profile.color
+        let customInk: NSColor = host.profile.darkInk ? .black : .white
         let ink = profile.fillColor == nil ? NSColor.labelColor : customInk
         profile.attributedTitle = NSAttributedString(string: String(name.prefix(1)).uppercased(),
                                                      attributes: [.foregroundColor: ink, .font: NSFont.systemFont(ofSize: 13, weight: .semibold)])
@@ -729,14 +742,14 @@ final class TabStrip: NSView {
                 w.windowNumber == number && w.attachedSheet == nil &&
                     w.strip.bounds.contains(w.strip.convert(w.convertPoint(fromScreen: screen), from: nil))
             }
-            if let target {
+            if let target, target.canAcceptTabs(from: source) {
                 let (index, join) = target.strip.indicate(screen, wholeGroup: group != nil)
                 if e.type == .leftMouseUp {
                     if let group { source.moveGroup(group, to: target, at: index) }
                     else { target.insert(tab, at: index, group: join) }
                     target.makeKeyAndOrderFront(nil)
                 }
-            } else if e.type == .leftMouseUp {
+            } else if target == nil, e.type == .leftMouseUp {
                 source.moveToWindow(tab, wholeGroup: group != nil, at: screen)
             }
             if e.type == .leftMouseUp { return }

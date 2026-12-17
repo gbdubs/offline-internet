@@ -1,5 +1,5 @@
 "use strict";
-// A tab keeps its original identity through pagehide, even on switch.
+// Keep each page's identity through pagehide, even on a profile switch.
 const profileID = sessionStorage.getItem("ark.profile") || "default";
 function profileStorage(storage) {
   const key = k => profileID === "default" ? k : `ark.${profileID}.${k}`;
@@ -17,6 +17,33 @@ function trackWrite(promise) {
   promise.then(done, done);
   return promise;
 }
+async function prepareProfileSwitch() {
+  $("#app").inert = true;
+  await calculatorView.flush();
+  await fileEditor.flush();
+  if (await liveTools()?.flush() === false) throw Error("Save the map before switching.");
+  while (pendingWrites.size) await Promise.all([...pendingWrites]);
+  await fileEditor.flush();
+  await api("/api/saved/flush", {});
+}
+
+if (window.arkWindowControls) {
+  window.arkPrepareProfileSwitch = prepareProfileSwitch;
+  window.arkCancelProfileSwitch = () => { $("#app").inert = false; };
+}
+
+async function switchProfile(id, recover = false) {
+  if (window.arkWindowControls) {
+    const error = await window.webkit.messageHandlers.arkProfile.postMessage({ id, from: profileID, recover });
+    if (error) throw Error(error);
+    return;
+  }
+  if (!recover) await prepareProfileSwitch();
+  sessionStorage.setItem("ark.profile", id);
+  if (!recover) nativeReplace(null, "", "#/documents");
+  location.reload();
+}
+
 function paintProfileDot(dot, name, color) {
   let ink = "";
   if (color) {
@@ -40,7 +67,7 @@ function showProfile(current) {
   button.title = `Switch profile · ${current.name}`;
   button.setAttribute("aria-label", button.title);
   if (window.arkWindowControls) window.webkit.messageHandlers.ark.postMessage({
-    profileName: current.name, profileColor: color, profileDarkInk: ink === "black",
+    profileID, profileName: current.name, profileColor: color, profileDarkInk: ink === "black",
   });
 }
 
@@ -91,7 +118,8 @@ async function refreshProfiles() {
       let id;
       const choice = modal({ title: "Profiles on this Ark", ok: "Switch", extra: "New profile", extraStyle: "",
         body: `<p>Everyone shares the library. Profiles organize personal files without passwords. Anyone on this Mac can switch.</p>
-          <div class="fld"><label for="person">This tab</label><div class="profile-fields">
+          ${window.arkWindowControls ? "<p>Switching opens Documents in every tab in this window.</p>" : ""}
+          <div class="fld"><label for="person">${window.arkWindowControls ? "This window" : "This tab"}</label><div class="profile-fields">
             <select id="person">${rows.map(p => `<option value="${esc(p.id)}" ${p.id === profileID ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select>
             <button class="btn" id="edit-person" aria-label="Edit current profile" title="Edit current profile">${ic("pencil", "sm")}</button>
           </div></div>`,
@@ -112,16 +140,7 @@ async function refreshProfiles() {
         id = (await api("/api/saved/profiles", { name })).id;
       }
       if (id === profileID) return;
-      $("#app").inert = true;
-      await calculatorView.flush();
-      await fileEditor.flush();
-      if (await liveTools()?.flush() === false) throw Error("Save the map before switching.");
-      while (pendingWrites.size) await Promise.all([...pendingWrites]);
-      await fileEditor.flush();
-      await api("/api/saved/flush", {});
-      sessionStorage.setItem("ark.profile", id);
-      nativeReplace(null, "", "#/documents");
-      location.reload();
+      await switchProfile(id);
     } catch (e) { $("#app").inert = false; toast(e.message, 6000); }
   };
 }

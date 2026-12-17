@@ -1462,7 +1462,7 @@ mark.misheard { background: var(--warn-bg); color: var(--warn); border-radius: 3
 }
 
 /* Personal records and the paper preview */
-.profile-dot, #profile { display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; border-radius: 50%; color: var(--profile-ink, var(--accent)); background: var(--profile-fill, var(--accent-2)); font-weight: 600; flex: none; }
+.profile-dot, #profile { display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; border-radius: 36%; color: var(--profile-ink, var(--accent)); background: var(--profile-fill, var(--accent-2)); font-weight: 600; flex: none; }
 .profile-fields { display: flex; align-items: center; gap: 8px; }
 .profile-fields #edit-person { align-self: stretch; width: 42px; flex: none; padding: 0; }
 #profile-color { width: 44px; height: 34px; padding: 3px; border: var(--control-border); border-radius: var(--control-radius); background: var(--panel); cursor: pointer; }
