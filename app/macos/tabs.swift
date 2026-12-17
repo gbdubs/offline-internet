@@ -22,6 +22,8 @@ final class ArkWindow: NSWindow {
         var name: String?
         var color: NSColor?
         var darkInk = false
+        var tile: NSColor?
+        var hideOutline = false
     }
 
     private(set) var tabs: [ArkWebView] = []
@@ -248,6 +250,8 @@ private enum TabColors {
     // Match --tab-panel so the selected tab flows into the web toolbar.
     static var panel: NSColor { dark ? NSColor(white: 60 / 255, alpha: 1) : .white }
     static var text: NSColor { NSColor(white: dark ? 0.9 : 0.12, alpha: 1) }
+    // Keep the stroke opaque so the joins with the strip stay the same weight.
+    static var outline: NSColor { NSColor(white: dark ? 0.56 : 0.42, alpha: 1) }
     static var divider: NSColor { text.withAlphaComponent(dark ? 0.45 : 0.32) }
     static var hover: NSColor { text.withAlphaComponent(0.09) }
 }
@@ -261,8 +265,7 @@ private final class TabRow: NSView {
         needsDisplay = true
     }
     override func draw(_ dirtyRect: NSRect) {
-        TabColors.background.setFill()
-        dirtyRect.fill()
+        // Only the selected tab shares the toolbar's pattern and background.
         for (i, button) in buttons.enumerated() where button.frame.insetBy(dx: -12, dy: 0).intersects(dirtyRect) {
             let f = button.frame
             let x = f.minX + 3, y = f.maxY - 6, right = f.maxX - 3
@@ -276,9 +279,29 @@ private final class TabRow: NSView {
                 path.curve(to: NSPoint(x: right, y: y - 10), controlPoint1: NSPoint(x: right - 4.5, y: y), controlPoint2: NSPoint(x: right, y: y - 4.5))
                 path.line(to: NSPoint(x: right, y: 12))
                 path.curve(to: NSPoint(x: right + 12, y: 0), controlPoint1: NSPoint(x: right, y: 5.4), controlPoint2: NSPoint(x: right + 5.4, y: 0))
-                path.close()
                 TabColors.panel.setFill()
                 path.fill()
+                if let tile = button.host.profile.tile {
+                    NSGraphicsContext.saveGraphicsState()
+                    // Anchor the tile to the toolbar, independent of the scroll position.
+                    NSGraphicsContext.current?.patternPhase = convert(NSPoint.zero, from: button.host.strip)
+                    NSGraphicsContext.current?.cgContext.setAlpha(0.6) // Match #top::before.
+                    let scale = button.host.selected?.pageZoom ?? 1
+                    if scale != 1, let image = tile.patternImage.copy() as? NSImage {
+                        image.size = NSSize(width: image.size.width * scale, height: image.size.height * scale)
+                        NSColor(patternImage: image).setFill()
+                    } else {
+                        tile.setFill()
+                    }
+                    path.fill()
+                    NSGraphicsContext.restoreGraphicsState()
+                }
+                if !button.host.profile.hideOutline {
+                    // Center the open ends on the one-point line at the base of the strip.
+                    path.transform(using: AffineTransform(translationByX: 0, byY: 0.5))
+                    TabColors.outline.setStroke()
+                    path.stroke()
+                }
             } else if button.hovered && !button.header {
                 TabColors.hover.setFill()
                 NSBezierPath(roundedRect: f.insetBy(dx: 3, dy: 6), xRadius: 10, yRadius: 10).fill()
@@ -301,9 +324,28 @@ private final class TabRow: NSView {
     }
 }
 
-private class HoverButton: NSButton {
-    var filled = false
+private final class ProfileButton: NSButton {
     var fillColor: NSColor? { didSet { needsDisplay = true } }
+
+    override func draw(_ dirtyRect: NSRect) {
+        (fillColor ?? TabColors.hover).setFill()
+        NSBezierPath(roundedRect: bounds, xRadius: 10, yRadius: 10).fill()
+
+        // Center the visible letter, excluding side bearings and space for descenders.
+        guard let context = NSGraphicsContext.current?.cgContext else { return }
+        let line = CTLineCreateWithAttributedString(attributedTitle)
+        let ink = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
+        context.saveGState()
+        context.translateBy(x: bounds.midX, y: bounds.midY)
+        if isFlipped { context.scaleBy(x: 1, y: -1) }
+        context.textMatrix = .identity
+        context.textPosition = CGPoint(x: -ink.midX, y: -ink.midY)
+        CTLineDraw(line, context)
+        context.restoreGState()
+    }
+}
+
+private class HoverButton: NSButton {
     var hovered = false {
         didSet {
             needsDisplay = true
@@ -321,8 +363,8 @@ private class HoverButton: NSButton {
     override func mouseEntered(with event: NSEvent) { hovered = true }
     override func mouseExited(with event: NSEvent) { hovered = false }
     override func draw(_ dirtyRect: NSRect) {
-        if hovered || isHighlighted || filled || fillColor != nil {
-            (fillColor ?? TabColors.hover).setFill()
+        if hovered || isHighlighted {
+            TabColors.hover.setFill()
             NSBezierPath(roundedRect: bounds, xRadius: 10, yRadius: 10).fill()
         }
         super.draw(dirtyRect)
@@ -388,7 +430,7 @@ private final class TabButton: HoverButton {
             left = 14
             right = width - 14
         } else {
-            if !active { ink = ink.withAlphaComponent(0.84) }
+            if !active && host.profile.tile == nil { ink = ink.withAlphaComponent(0.84) }
             if active && width < 48 { return }
             if !active || width >= 66 {
                 let compact = width < 48
@@ -403,6 +445,14 @@ private final class TabButton: HoverButton {
         let attrs: [NSAttributedString.Key: Any] = [.font: labelFont, .foregroundColor: ink]
         let size = text.size(withAttributes: attrs)
         let clip = NSRect(x: left, y: 8, width: right - left, height: 24)
+        // A flat fade would leave a visible patch over a patterned background.
+        if size.width > clip.width && !header && host.profile.tile != nil {
+            let style = NSMutableParagraphStyle()
+            style.lineBreakMode = .byTruncatingTail
+            text.draw(in: NSRect(x: left, y: ceil((40 - size.height) / 2), width: clip.width, height: size.height),
+                      withAttributes: [.font: labelFont, .foregroundColor: ink, .paragraphStyle: style])
+            return
+        }
         NSGraphicsContext.saveGraphicsState()
         clip.clip()
         text.draw(at: NSPoint(x: left, y: ceil((40 - size.height) / 2)), withAttributes: attrs)
@@ -499,6 +549,11 @@ struct TabWidths {
 }
 
 private final class TabScrollView: NSScrollView {
+    override func reflectScrolledClipView(_ clipView: NSClipView) {
+        super.reflectScrolledClipView(clipView)
+        if (window as? ArkWindow)?.profile.tile != nil { documentView?.needsDisplay = true }
+    }
+
     override func scrollWheel(with event: NSEvent) {
         guard let row = documentView, row.bounds.width > bounds.width,
               abs(event.scrollingDeltaY) > abs(event.scrollingDeltaX) else {
@@ -538,10 +593,9 @@ final class TabStrip: NSView {
         button.isHidden = true
         return button
     }()
-    private lazy var profile: HoverButton = {
-        let button = HoverButton(title: "", target: self, action: #selector(switchProfile))
+    private lazy var profile: ProfileButton = {
+        let button = ProfileButton(title: "", target: self, action: #selector(switchProfile))
         button.isBordered = false
-        button.filled = true
         return button
     }()
 
@@ -572,7 +626,14 @@ final class TabStrip: NSView {
     @objc private func goHome() { host.selected?.evaluateJavaScript("document.querySelector('.brand')?.click()") }
     @objc private func switchProfile() { host.selected?.evaluateJavaScript("document.getElementById('profile')?.click()") }
 
+    func updateZoom() {
+        if host.profile.tile != nil { row.needsDisplay = true }
+    }
+
     func updateControls() {
+        needsDisplay = true
+        row.needsDisplay = true
+        for button in buttons { button.needsDisplay = true }
         let name = host.profile.name ?? ""
         profile.isHidden = name.isEmpty
         profile.fillColor = host.profile.color
@@ -625,8 +686,21 @@ final class TabStrip: NSView {
     override func mouseDown(with event: NSEvent) { window?.performDrag(with: event) }
 
     override func draw(_ dirtyRect: NSRect) {
-        TabColors.background.setFill()
+        let tile = host.profile.tile
+        let base = NSColor(white: TabColors.dark ? 0.08 : 0.9, alpha: 1)
+        (tile == nil ? TabColors.background : base).setFill()
         dirtyRect.fill()
+        if let tile {
+            // Offset the pattern behind the inactive tabs from the selected surface.
+            NSGraphicsContext.current?.patternPhase = NSPoint(x: 8, y: 0)
+            tile.setFill()
+            dirtyRect.fill(using: .sourceOver)
+        }
+        // The selected tab paints over this line, even when the row scrolls.
+        if !host.profile.hideOutline {
+            TabColors.outline.setFill()
+            NSRect(x: 0, y: 0, width: bounds.width, height: 1).fill()
+        }
     }
 
     override func layout() {

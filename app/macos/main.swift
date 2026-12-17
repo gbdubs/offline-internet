@@ -277,7 +277,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
                                               blue: CGFloat(rgb & 0xff) / 255, alpha: 1)
                 }
                 w.profile.darkInk = body["profileDarkInk"] as? Bool == true
+                w.profile.hideOutline = body["profileHideOutline"] as? Bool == true
+                w.profile.tile = nil
+                if let encoded = body["profileTile"] as? String, !encoded.isEmpty, encoded.count < 16384,
+                   let data = Data(base64Encoded: encoded), let tile = NSImage(data: data) {
+                    tile.size = NSSize(width: 32, height: 32)
+                    w.profile.tile = NSColor(patternImage: tile)
+                }
                 w.strip.updateControls()
+                if body["profileSaved"] as? Bool == true {
+                    for other in windows where other.profile.id == w.profile.id {
+                        for page in other.tabs where page !== wv && isArkShell(page.url) {
+                            page.evaluateJavaScript("void window.arkRefreshProfile?.()")
+                        }
+                    }
+                }
             }
             if let encoded = body["favicon"] as? String, encoded.count < 16384,
                let data = Data(base64Encoded: encoded), let icon = NSImage(data: data) {
@@ -812,6 +826,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         view.evaluateJavaScript("typeof arkReaderZoom !== 'undefined' && arkReaderZoom.change(\(step))") { result, _ in
             guard (result as? Bool) != true else { return }
             view.pageZoom = step == 0 ? 1 : max(0.5, min(3, view.pageZoom + Double(step) * 0.1))
+            (view.window as? ArkWindow)?.strip.updateZoom()
         }
     }
     @objc func zoomIn(_ sender: Any?) { zoom(1) }

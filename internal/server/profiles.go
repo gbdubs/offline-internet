@@ -17,13 +17,21 @@ import (
 	"github.com/gbdubs/offline-internet/internal/userdata"
 )
 
+type profileWindow struct {
+	Color       string `json:"color,omitempty"`
+	Shade       string `json:"shade,omitempty"`
+	Pattern     string `json:"pattern,omitempty"`
+	HideOutline bool   `json:"hideOutline,omitempty"`
+}
+
 // A browser window chooses its profile on every request. No cookie or
 // server-wide current user can redirect a delayed write from another window.
 type profile struct {
-	ID        string `json:"id"`
-	Name      string `json:"name"`
-	Color     string `json:"color,omitempty"`
-	NoHistory bool   `json:"noHistory,omitempty"`
+	ID        string         `json:"id"`
+	Name      string         `json:"name"`
+	Color     string         `json:"color,omitempty"`
+	Window    *profileWindow `json:"window,omitempty"`
+	NoHistory bool           `json:"noHistory,omitempty"`
 }
 
 type personal struct {
@@ -142,6 +150,7 @@ func (s *Server) apiProfile(w http.ResponseWriter, r *http.Request) (any, error)
 	var req struct {
 		Name   string
 		Color  *string
+		Window *profileWindow
 		Rename bool
 	}
 	if err := decode(r, &req); err != nil {
@@ -158,6 +167,28 @@ func (s *Server) apiProfile(w http.ResponseWriter, r *http.Request) (any, error)
 			return nil, errors.New("choose a profile color in #RRGGBB format")
 		}
 	}
+	// Omitting window preserves an existing style. An empty object resets it.
+	style := req.Window
+	if style != nil && *style == (profileWindow{}) {
+		style = nil
+	}
+	// The outline can also be hidden with the default window colors.
+	if style != nil && (style.Color != "" || style.Shade != "" || style.Pattern != "") {
+		style.Color = strings.ToLower(style.Color)
+		if !profileColor.MatchString(style.Color) {
+			return nil, errors.New("choose a window color in #RRGGBB format")
+		}
+		switch style.Shade {
+		case "soft", "medium", "bold":
+		default:
+			return nil, errors.New("choose a window shade")
+		}
+		switch style.Pattern {
+		case "solid", "stripes", "dots", "checks", "waves":
+		default:
+			return nil, errors.New("choose a window pattern")
+		}
+	}
 	id := person(r).id
 	err := s.updateProfiles(func(list *[]profile) error {
 		for i, p := range *list {
@@ -169,13 +200,16 @@ func (s *Server) apiProfile(w http.ResponseWriter, r *http.Request) (any, error)
 				if req.Color != nil {
 					(*list)[i].Color = color
 				}
+				if req.Window != nil {
+					(*list)[i].Window = style
+				}
 			}
 		}
 		if !req.Rename {
 			var key [12]byte
 			rand.Read(key[:])
 			id = "p" + hex.EncodeToString(key[:])
-			*list = append(*list, profile{ID: id, Name: name, Color: color})
+			*list = append(*list, profile{ID: id, Name: name, Color: color, Window: style})
 		}
 		return nil
 	})
