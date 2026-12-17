@@ -20,3 +20,27 @@ func TestParseDriveCounters(t *testing.T) {
 		t.Error("found a drive that isn't there")
 	}
 }
+
+func TestParseMedia(t *testing.T) {
+	const usb = `<key>BusProtocol</key><string>USB</string>`
+	const ssd = `<key>SolidState</key>
+		<true/>`
+	const allocation = `<key>DeviceBlockSize</key><integer>512</integer>
+		<key>VolumeAllocationBlockSize</key>
+		<integer>131072</integer>`
+	for _, tc := range []struct {
+		plist string
+		want  Media
+	}{
+		{usb + ssd + allocation, Media{"USB SSD", 131072}},
+		{usb + "<key>SolidState</key><false/>", Media{"USB drive", 0}},
+		{ssd, Media{"SSD", 0}},
+		{allocation, Media{"", 131072}},
+		{"<key>VolumeAllocationBlockSize</key><integer>-1</integer>", Media{}},
+		{"", Media{}},
+	} {
+		if got := parseMedia([]byte(tc.plist)); got != tc.want {
+			t.Errorf("parseMedia(%q) = %+v, want %+v", tc.plist, got, tc.want)
+		}
+	}
+}

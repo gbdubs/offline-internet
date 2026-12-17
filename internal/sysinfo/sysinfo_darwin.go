@@ -30,22 +30,47 @@ func parseInternal(plist []byte) (internal, ok bool) {
 	return string(m[1]) == "true", true
 }
 
-// VolumeAt describes the volume holding path. ok is false if macOS can't say
+var (
+	ssdRE        = regexp.MustCompile(`<key>SolidState</key>\s*<true/>`)
+	usbRE        = regexp.MustCompile(`<key>BusProtocol</key>\s*<string>USB</string>`)
+	allocationRE = regexp.MustCompile(`<key>VolumeAllocationBlockSize</key>\s*<integer>(\d+)</integer>`)
+)
+
+func parseMedia(plist []byte) Media {
+	var m Media
+	usb, ssd := usbRE.Match(plist), ssdRE.Match(plist)
+	switch {
+	case usb && ssd:
+		m.MediaType = "USB SSD"
+	case usb:
+		m.MediaType = "USB drive"
+	case ssd:
+		m.MediaType = "SSD"
+	}
+	if match := allocationRE.FindSubmatch(plist); match != nil {
+		if size, err := strconv.ParseInt(string(match[1]), 10, 64); err == nil {
+			m.AllocationBlockSize = size
+		}
+	}
+	return m
+}
+
+// VolumeDetails describes the volume holding path. ok is false if macOS can't say
 // whether the volume is internal.
-func VolumeAt(path string) (mount string, internal, ok bool) {
+func VolumeDetails(path string) (mount string, internal, ok bool, media Media) {
 	var st unix.Statfs_t
 	if err := unix.Statfs(path, &st); err != nil {
-		return "", false, false
+		return "", false, false, Media{}
 	}
 	mount = unix.ByteSliceToString(st.Mntonname[:])
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 	defer cancel()
 	out, err := exec.CommandContext(ctx, "/usr/sbin/diskutil", "info", "-plist", mount).Output()
 	if err != nil {
-		return mount, false, false
+		return mount, false, false, Media{}
 	}
 	internal, ok = parseInternal(out)
-	return mount, internal, ok
+	return mount, internal, ok, parseMedia(out)
 }
 
 var (

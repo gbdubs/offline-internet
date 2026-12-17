@@ -21,8 +21,8 @@ func PhysicalDrive(path string) string { return "" }
 
 func ReadDriveCounters(drive string) (DriveCounters, bool) { return DriveCounters{}, false }
 
-// VolumeAt can't tell internal from external drives on this platform.
-func VolumeAt(path string) (mount string, internal, ok bool) { return "", false, false }
+// VolumeDetails can't tell internal from external drives on this platform.
+func VolumeDetails(path string) (string, bool, bool, Media) { return "", false, false, Media{} }
 
 func DiskAt(path string) (Disk, error) {
 	var st unix.Statfs_t
