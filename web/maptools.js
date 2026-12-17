@@ -45,7 +45,7 @@ function circleOf(center, meters) {
 
 // mapTools adds the tools to a map screen. host is the element holding the map.
 function waterAccessText(details) {
-  return ({ public: "Mapped public access", permissive: "Permissive access (owner can withdraw it)" })[details?.access] || "Public access unknown";
+  return ({ public: "Mapped public access", permissive: "Permissive access (owner can withdraw it)", historical: "Former public outlet" })[details?.access] || "Public access unknown";
 }
 
 function mapTools({ view, book, host }) {
@@ -146,7 +146,7 @@ function mapTools({ view, book, host }) {
     const service = ["in", ["get", "group"], ["literal", SERVICE_GROUPS]];
     const drinking = ["==", ["get", "group"], "drinking-water"];
     const outdoors = ["!", ["any", service, drinking]];
-    m.addLayer(own({ id: "ark-places-dot", type: "circle", source: "ark-places", filter: outdoors,
+    m.addLayer(own({ id: "ark-places-dot", type: "circle", source: "ark-places", filter: outdoors, layout: { "circle-sort-key": ["get", "rank"] },
       paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 2.5, 14, 5], "circle-color": placeColor, "circle-stroke-color": halo, "circle-stroke-width": 1.2 } }));
     m.addLayer(own({ id: "ark-places-name", type: "symbol", source: "ark-places", minzoom: 9, filter: outdoors, layout: {
       "text-field": ["get", "name"], "text-font": font, "text-size": 10.5, "text-offset": [0, 0.75], "text-anchor": "top", "text-optional": true, "symbol-sort-key": ["-", 0, ["get", "rank"]] },
@@ -243,7 +243,7 @@ function mapTools({ view, book, host }) {
   }
   // Fetches the places in view; the server decides which matter at this zoom.
   let placesTimer = 0, placesRun = 0;
-  const PLACE_GROUPS = { water: "Spring Hot spring Lake Reservoir Stream Waterfall Rapids Swamp Glacier", land: "Peak Range Ridge Cliff Rock pillar Arch Crater Lava field Valley Canyon Pass Basin Flat Bench Plain Arroyo Slope",
+  const PLACE_GROUPS = { water: "Spring Public spring Historic spring Hot spring Lake Reservoir Stream Waterfall Rapids Swamp Glacier", land: "Peak Range Ridge Cliff Rock pillar Arch Crater Lava field Valley Canyon Pass Basin Flat Bench Plain Arroyo Slope",
     camp: "Campground Camping area Dispersed camping", hut: "Hut Cabin Fire lookout", trail: "Trail Trailhead Mountain bike trail Mountain bike area Off-road route Off-road area", climb: "Climbing area",
     food: "Grocery Convenience store Coffee General store Fast food Restaurant Liquor store Farmers market Specialty food Food store Butcher Bakery Seafood market Produce market Water store",
     health: "Clinic Pharmacy Hospital Emergency room Urgent care Community health center",
@@ -335,10 +335,12 @@ function mapTools({ view, book, host }) {
     showPlace({ name: "This spot", type: "", source: "", lat: +at.lat.toFixed(5), lon: +at.lng.toFixed(5) });
   }
   function waterInfo(p) {
-    if (!drinkingWaterTypes.includes(p.type) && !["Spring", "Hot spring", "Water point"].includes(p.type)) return [];
     const d = p.water;
+    if (!d && !drinkingWaterTypes.includes(p.type) && !["Spring", "Hot spring", "Water point"].includes(p.type)) return [];
     const notes = [];
-    if (d) {
+    if (d?.note) {
+      notes.push(waterAccessText(d), d.note);
+    } else if (d) {
       notes.push(`© OpenStreetMap contributors · Snapshot ${d.date || "date unknown"}`);
       notes.push(waterAccessText(d));
       if (d.bottle === "yes") notes.push("Bottle filling mapped");

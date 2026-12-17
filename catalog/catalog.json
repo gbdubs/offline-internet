@@ -418,6 +418,25 @@
    ]
   },
   {
+   "id": "places-public-springs",
+   "title": "Public springs",
+   "category": "maps",
+   "description": "A starter collection of 22 documented spring sites in Colorado, Utah, New York and Pennsylvania. Includes Ward Spring and the former public outlet at Matrimony Spring in Moab. Check local advisories before collecting water.",
+   "kind": "places",
+   "license": "ODbL (includes data © OpenStreetMap contributors)",
+   "sources": [
+    {
+     "bundled": "places/places-public-springs.places",
+     "name": "places-public-springs.places",
+     "size": 746,
+     "sha256": "3bf94dd6f3798c009ae3c42df05fb0ad53794d434c1453363a27897939a530b8"
+    }
+   ],
+   "tags": [
+    "places"
+   ]
+  },
+  {
    "id": "places-water",
    "title": "Lakes, reservoirs, streams and swamps",
    "category": "maps",
@@ -3892,6 +3911,7 @@
     "places-peaks",
     "places-valleys",
     "places-springs",
+    "places-public-springs",
     "places-hot-springs",
     "places-trailheads",
     "places-lands",
@@ -3973,6 +3993,7 @@
     "places-peaks",
     "places-valleys",
     "places-springs",
+    "places-public-springs",
     "places-water",
     "places-hot-springs",
     "places-trails",
@@ -4063,6 +4084,7 @@
     "places-peaks",
     "places-valleys",
     "places-springs",
+    "places-public-springs",
     "places-water",
     "places-hot-springs",
     "places-trails",

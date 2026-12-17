@@ -3,6 +3,7 @@ package findex
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -10,6 +11,82 @@ import (
 
 	"github.com/gbdubs/offline-internet/internal/places"
 )
+
+func TestPublicSpringsMap(t *testing.T) {
+	ctx, dir := context.Background(), t.TempDir()
+	ward := [2]float64{40.06820, -105.50421}
+	moab := [2]float64{38.60297, -109.57165}
+	const book = "maps_en_test_2026-01"
+	mapPath := filepath.Join(dir, book+".zim")
+	var paths, tiles []string
+	for town, at := range map[string][2]float64{"Ward": ward, "Moab": moab} {
+		x, y := unitsOf(at[0], at[1])
+		paths = append(paths, fmt.Sprintf("tiles/14/%d/%d.pbf", x/unitsPerTile, y/unitsPerTile))
+		tiles = append(tiles, vectorTile([]tileFeature{{"Main Street", "minor", 100, 100}}, []tileFeature{{town, "town", 300, 300}}))
+	}
+	writeTileZim(t, mapPath, paths, tiles)
+	if err := places.Distill(ctx, dir, dir, []string{places.PublicSpringsSet}); err != nil {
+		t.Fatal(err)
+	}
+	gnis := filepath.Join(dir, "places-springs.places")
+	if err := places.Write(gnis, "Geographic springs", []places.Point{
+		{Name: "Other Spring", Type: "Spring", Lat: ward[0] + .001, Lon: ward[1]},
+		{Name: "Matrimony Spring", Type: "Spring", Lat: moab[0], Lon: moab[1]},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	archives := []ArchiveInfo{
+		{Path: mapPath, Book: book, ItemID: "maps", Item: "Map", Category: "maps"},
+		{Path: filepath.Join(dir, places.PublicSpringsSet+places.Ext), Book: places.PublicSpringsSet, ItemID: places.PublicSpringsSet, Item: places.PublicSpringsTitle, Category: "places"},
+		{Path: gnis, Book: "places-springs", ItemID: "places-springs", Item: "Geographic springs", Category: "places"},
+	}
+	m := NewManager(filepath.Join(dir, "index"), Hooks{
+		Archives: func() []ArchiveInfo { return archives },
+		Deep:     func() bool { return true },
+	})
+	m.Start()
+	defer m.Close()
+	for deadline := time.Now().Add(10 * time.Second); m.Status().Deep < len(archives); time.Sleep(20 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("not indexed: %+v", m.Status())
+		}
+	}
+	for _, want := range []struct {
+		name, kind, access string
+		at                 [2]float64
+	}{
+		{"Ward Spring", places.PublicSpring, "public", ward},
+		{"Matrimony Spring", places.HistoricSpring, "historical", moab},
+	} {
+		got := m.SearchMap(ctx, want.name, MapOptions{Book: book, Near: &want.at, Zoom: 14})
+		if len(got.Pins) == 0 {
+			t.Fatalf("no result for %q", want.name)
+		}
+		p := got.Pins[0]
+		if p.Title != want.name || p.Type != want.kind || p.Water == nil || p.Water.Access != want.access || p.Water.Note == "" ||
+			round5(p.Lat) != want.at[0] || round5(p.Lon) != want.at[1] {
+			t.Fatalf("%q: %+v", want.name, p)
+		}
+		visible := m.PlacesIn(want.at[0]-.02, want.at[1]-.02, want.at[0]+.02, want.at[1]+.02, 14, 100)
+		if len(visible) == 0 || visible[0].Name != want.name || visible[0].Water == nil || visible[0].Water.Access != want.access {
+			t.Fatalf("map points for %q: %+v", want.name, visible)
+		}
+	}
+	for _, tc := range []struct {
+		q    string
+		at   [2]float64
+		want int
+	}{
+		{"public springs near me", ward, 1},
+		{"public springs near me", moab, 0},
+		{"drinking water near me", ward, 0},
+	} {
+		if got := m.SearchMap(ctx, tc.q, MapOptions{Book: book, Near: &tc.at, Zoom: 14}); len(got.Pins) != tc.want ||
+			tc.want > 0 && got.Pins[0].Title != "Ward Spring" {
+			t.Errorf("%q near %v: got %d results, want %d", tc.q, tc.at, len(got.Pins), tc.want)
+		}
+	}
+}
 
 func TestPlacesSetsAreSearchedAndDrawn(t *testing.T) {
 	dir := t.TempDir()

@@ -23,7 +23,7 @@ if [ ${#sets[@]} -eq 0 ]; then
   exit 0
 fi
 cp "${sets[@]}" "$RES/places/"
-cp catalog/places/drinking-water.md "$RES/places/"
+cp catalog/places/{drinking-water,public-springs}.md "$RES/places/"
 cat >> "$RES/runtime/THIRD-PARTY.txt" <<TXT
 
 Places sets: USGS Geographic Names Information System, USDA Forest Service, Bureau of
@@ -33,6 +33,9 @@ center sites and USDA SNAP retailers (public domain).
 US drinking-water locations: © OpenStreetMap contributors, ODbL 1.0.
 https://www.openstreetmap.org/copyright
 The ODbL database is available in Resources/places/places-drinking-water.places.
+Public springs: includes data © OpenStreetMap contributors, ODbL 1.0.
+See Resources/places/public-springs.md for attribution and sources. The ODbL
+database is available in Resources/places/places-public-springs.places.
 Public land outlines: USGS Protected Areas Database of the United States (PAD-US 4.1) and
 the National Wilderness Preservation System boundaries from Wilderness Connect (public domain).
 TXT

@@ -1465,7 +1465,7 @@ var categoryWords = func() map[string][]string {
 		"Farmers market": "farmers farm market produce food", "Specialty food": "butcher bakery seafood produce food",
 		"Butcher": "butcher meat food", "Bakery": "bakery bread", "Seafood market": "seafood fish market food", "Produce market": "produce fruit vegetables market food",
 		"Food store": "food grocery groceries store", "Pharmacy": "pharmacy drugstore drug store", "Fire station": "fire station", "Police": "police station", "Waterfall": "waterfall", "Hot spring": "hot spring",
-		"Spring": "spring water", "Campground": "campsite campground camping camp", "Camping area": "campsite camping camp", "Dispersed camping": "camping camp dispersed",
+		"Spring": "spring water", places.PublicSpring: "spring water", "Campground": "campsite campground camping camp", "Camping area": "campsite camping camp", "Dispersed camping": "camping camp dispersed",
 		"Hut": "hut shelter cabin", "Cabin": "cabin", "Fire lookout": "lookout", "Climbing area": "climbing crag bouldering", "Mountain bike trail": "biking mtb bike mountain",
 		"Mountain bike area": "biking mtb bike mountain", "Off-road route": "offroad ohv atv jeep", "Off-road area": "offroad ohv atv jeep", "Pass": "pass",
 		"Canyon": "canyon", "Valley": "valley", "Lake": "lake water", "Reservoir": "reservoir water", "Stream": "stream water", "Rapids": "rapids water", "Trail": "trail hike hiking", "Arch": "arch", "Glacier": "glacier",
@@ -1620,9 +1620,25 @@ func tilePOIs(tile []byte, tx, ty int) []tilePOI {
 	return out
 }
 
+func publicSpringQuery(q *mapQuery) bool {
+	if q.house != "" || q.cross >= 0 {
+		return false
+	}
+	for i, w := range q.words {
+		if w.text == "public" && i+1 < len(q.words) && q.words[i+1].text == "spring" {
+			end := i + 2
+			return end == len(q.words) || q.words[end].seg != q.words[end-1].seg
+		}
+		if !fillerWords[w.text] {
+			break
+		}
+	}
+	return false
+}
+
 // nearby answers "water" or "campsites near Estes Park" from the map's detail,
 // including things that have no name and so can't be found by searching names.
-func (ms *mapSearch) nearby(m *Manager, streets []*mapShard) []mapCand {
+func (ms *mapSearch) nearby(m *Manager, streets []*mapShard, publicSprings bool) []mapCand {
 	words := slices.DeleteFunc(wordsOf(ms.q.words), func(w string) bool { return fillerWords[w] })
 	if len(words) == 0 || len(streets) == 0 {
 		return nil
@@ -1658,6 +1674,9 @@ func (ms *mapSearch) nearby(m *Manager, streets []*mapShard) []mapCand {
 	if k == 0 {
 		return nil
 	}
+	if publicSprings {
+		wanted = map[uint8]bool{featureByLabel(places.PublicSpring): true}
+	}
 	if ms.hasDrinkingWater {
 		delete(wanted, featureByLabel(mappedDrinkingWater))
 	}
@@ -1671,6 +1690,11 @@ func (ms *mapSearch) nearby(m *Manager, streets []*mapShard) []mapCand {
 		return nil
 	}
 	z := c.sh.owner.zim
+	sets := m.placesSets()
+	if publicSprings {
+		z = nil
+		sets = slices.DeleteFunc(sets, func(a *archiveIndex) bool { return a.info.ItemID != places.PublicSpringsSet })
+	}
 	here := routeUnits(center[0], center[1])
 	tx, ty := int(here.x)/routeExtent, int(here.y)/routeExtent
 	var found []mapCand
@@ -1716,7 +1740,7 @@ func (ms *mapSearch) nearby(m *Manager, streets []*mapShard) []mapCand {
 		}
 	}
 	// Places sets add what the map doesn't name: springs, huts, climbing areas.
-	for _, h := range placesNear(m.placesSets(), center[0], center[1], 40, wanted) {
+	for _, h := range placesNear(sets, center[0], center[1], 40, wanted) {
 		ft := featureTypes[min(int(h.kind), len(featureTypes)-1)]
 		bonus := kindBonus(ft, words[:k])
 		x, y := unitsOf(h.lat, h.lon)

@@ -56,6 +56,7 @@ type distiller struct {
 
 // Sets lists what can be distilled, by catalog item ID.
 var Sets = []Set{
+	{ID: PublicSpringsSet, Title: PublicSpringsTitle, build: publicSprings, Close: 0.0001},
 	{ID: "places-peaks", Title: "Mountain peaks, ridges and rock formations", build: func(d *distiller) ([]Point, error) {
 		return d.gnisClasses(map[string]string{"Summit": "Peak", "Range": "Range", "Ridge": "Ridge", "Cliff": "Cliff", "Pillar": "Rock pillar", "Arch": "Arch", "Crater": "Crater", "Lava": "Lava field", "Glacier": "Glacier"})
 	}},
