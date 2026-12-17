@@ -1205,6 +1205,10 @@ body.playing .linkstat { bottom: calc(10px + var(--player-h)); }
 .dictation-status progress { width: 100%; height: 6px; accent-color: var(--accent); }
 .dictation-status progress:not([hidden]) { display: block; }
 .msg-copy.on, .cbox-btn.on { background: var(--accent-2); color: var(--accent); }
+#speech-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.speech-waiting > .icon { animation: act-spin 1.4s linear infinite; }
+#top #speak.speech-waiting::after { display: block; opacity: 1; transition: none; }
+@media (prefers-reduced-motion: reduce) { .speech-waiting > .icon { animation: none; } }
 #speechset select { max-width: 420px; }
 #speechset input[type="range"] { max-width: 420px; accent-color: var(--accent); }
 .samples { margin: 8px 0 2px; display: flex; flex-direction: column; gap: 6px; }
@@ -1603,7 +1607,8 @@ mark.misheard { background: var(--warn-bg); color: var(--warn); border-radius: 3
 .nav-controls select, .nav-controls button { min-height: 40px; font-size: 14px; }
 .nav-controls select { flex: 1 1 125px; padding-left: 10px; }
 .nav-controls button { padding-inline: 10px; }
-.nav-note { text-align: center; color: var(--muted); margin-top: 8px; font-size: 13px; }
+.nav-note, .nav-speech { text-align: center; color: var(--muted); margin-top: 8px; font-size: 13px; }
+.nav-speech:empty { display: none; }
 .map-nav[data-display="cues"], .map-nav[data-display="audio"] { background: var(--bg); }
 .map-nav[data-display="cues"] .nav-top { margin: auto; box-shadow: none; background: transparent; text-align: center; }
 .map-nav[data-display="cues"]:not(.interrupted) .nav-cue { flex-direction: column; color: var(--text); background: transparent; gap: 8px; }
@@ -1621,7 +1626,7 @@ mark.misheard { background: var(--warn-bg); color: var(--warn); border-radius: 3
   .nav-controls select, .nav-controls button { padding-block: 6px; min-height: 36px; }
   .nav-controls button { padding-inline: 6px; }
   .nav-progress { margin: 7px 0; }
-  .nav-note { margin-top: 4px; font-size: 12px; }
+  .nav-note, .nav-speech { margin-top: 4px; font-size: 12px; }
   .nav-time, .nav-speed { font-size: 16px; }
   .map-nav[data-display="cues"]:not(.interrupted) .nav-symbol .icon { width: 64px; height: 64px; }
 }
@@ -1754,7 +1759,7 @@ mark.misheard { background: var(--warn-bg); color: var(--warn); border-radius: 3
   .tr-pane.show-original :is(.tr-head, .tr-form) { display: none; }
   #top:has(#translate-page) .tb-page { flex: 1; }
   #top:has(#translate-page) .nav-links a { width: auto; }
-  #top:has(#translate-page) .tb-icon::after { display: none; }
+  #top:has(#translate-page) .tb-icon:not(.speech-waiting)::after { display: none; }
   .reader:has(.tr-pane:not(.show-original, .tr-overlay)) .reader-view { visibility: hidden; }
 }
 /* Page translations sit over the article. Keep the controls above it. */

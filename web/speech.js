@@ -12,6 +12,11 @@ const arkSpeech = (() => {
   // Others (the music player) hear when Ark starts and stops speaking.
   const announce = on => document.dispatchEvent(new CustomEvent("ark-speech", { detail: { on } }));
   const ended = () => queueMicrotask(() => { if (!reading) announce(false); });
+  function report(onState, active, waiting = "") {
+    const status = document.getElementById("speech-status");
+    if (status.textContent !== waiting) status.textContent = waiting;
+    onState?.(active, waiting);
+  }
 
   // Splits text into parts of whole sentences, the first part one sentence.
   function parts(text) {
@@ -41,28 +46,39 @@ const arkSpeech = (() => {
   }
 
   // read speaks blocks of text in turn: [{ text, el }], where el (optional) is
-  // shown as being read. onState(true/false) reports starting and stopping.
+  // shown as being read. onState(active, waiting) also reports when playback
+  // needs to wait for audio. While a passage plays, prefetch the next one.
   function read(blocks, { onState, onBlock, voice, onError } = {}) {
     stop();
     const queue = [];
     blocks.forEach((b, i) => parts(b.text).forEach(t => queue.push({ text: t, block: i })));
     if (!queue.length) { toast("There is nothing to read here"); return; }
     const ctl = new AbortController(), audio = new Audio();
-    const me = reading = { ctl, audio, onState, stop: null };
-    const urls = new Map(); // part index → Promise of an audio URL
+    const me = reading = { audio, stop: null };
+    const urls = new Map();
     const want = i => {
-      if (i >= queue.length) return null;
-      if (!urls.has(i)) { const p = fetchAudio(queue[i].text, ctl.signal, voice); p.catch(() => {}); urls.set(i, p); }
-      return urls.get(i);
+      if (i >= queue.length) return;
+      const existing = urls.get(i);
+      if (existing) return existing;
+      const part = { ready: false };
+      part.url = fetchAudio(queue[i].text, ctl.signal, voice).then(url => { part.ready = true; return url; });
+      part.url.catch(() => {}); // A prefetched passage reports errors when it is needed.
+      urls.set(i, part);
+      return part;
     };
-    let shown = -1;
+    let shown = -1, waiting;
+    const waitFor = message => {
+      if (reading !== me || message === waiting) return;
+      waiting = message;
+      report(onState, true, waiting);
+    };
     const finish = err => {
       if (reading !== me) return;
       reading = null;
       ctl.abort(); audio.pause(); audio.removeAttribute("src");
-      for (const p of urls.values()) p.then(u => URL.revokeObjectURL(u), () => {});
+      for (const part of urls.values()) part.url.then(u => URL.revokeObjectURL(u), () => {});
       onBlock?.(null);
-      onState?.(false);
+      report(onState, false);
       ended();
       if (err && err.name !== "AbortError") { if (onError) onError(err); else toast(err.message, 6000); }
     };
@@ -70,17 +86,22 @@ const arkSpeech = (() => {
     const play = async i => {
       if (reading !== me) return;
       if (i >= queue.length) return finish();
-      want(i + 1); // make the next part while this one plays
+      const part = want(i);
+      if (!i || !part.ready) waitFor(i ? "Generating next passage…" : "Preparing audio…");
       let url;
-      try { url = await want(i); } catch (e) { return finish(e); }
+      try { url = await part.url; } catch (e) { return finish(e); }
       if (reading !== me) return;
-      if (queue[i].block !== shown) { shown = queue[i].block; onBlock?.(blocks[shown].el || null); }
       audio.src = url;
+      audio.onplaying = () => {
+        if (reading !== me) return;
+        waitFor("");
+        if (queue[i].block !== shown) { shown = queue[i].block; onBlock?.(blocks[shown].el || null); }
+        want(i + 1);
+      };
       audio.onended = () => { URL.revokeObjectURL(url); urls.delete(i); play(i + 1); };
       audio.onerror = () => finish(new Error("The audio couldn't be played"));
       audio.play().catch(finish);
     };
-    onState?.(true);
     announce(true);
     play(0);
   }
@@ -91,15 +112,17 @@ const arkSpeech = (() => {
     const audio = new Audio(url), me = reading = { audio, stop: null };
     const finish = err => {
       if (reading !== me) return;
-      reading = null; audio.pause();
-      onState?.(false);
+      reading = null;
+      audio.pause(); audio.removeAttribute("src"); audio.load();
+      report(onState, false);
       ended();
       if (err) toast("The sample couldn't be played");
     };
     me.stop = () => finish();
     audio.onended = () => finish();
     audio.onerror = () => finish(true);
-    onState?.(true);
+    audio.onplaying = () => { if (reading === me) report(onState, true); };
+    report(onState, true, "Loading sample…");
     announce(true);
     audio.play().catch(e => finish(e.name !== "AbortError"));
   }
@@ -112,7 +135,13 @@ const arkSpeech = (() => {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "") || document.activeElement?.isContentEditable;
     if (typing || document.querySelector(".modal-bg, .findbar:not([hidden])")) return;
     if (e.key === "Escape") { stop(); e.preventDefault(); }
-    else if (e.key === " ") { e.preventDefault(); reading.audio.paused ? reading.audio.play() : reading.audio.pause(); }
+    else if (e.key === " " && !e.target.closest?.("button, a, [role=button]")) {
+      const { audio } = reading;
+      if (audio.readyState < 2 || audio.ended) return;
+      e.preventDefault();
+      if (audio.paused) audio.play().catch(() => {});
+      else audio.pause();
+    }
   });
 
   // The blocks of an article worth reading: headings, paragraphs and list
