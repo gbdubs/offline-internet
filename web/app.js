@@ -87,7 +87,13 @@ function paintSpeechButton(btn, on, waiting, label, size = "", { iconOnly = fals
   btn.setAttribute("aria-label", action);
   if (iconOnly) btn.dataset.tip = waiting || (on ? `${stop} (Escape)` : label);
 }
-function saveSelection() { profileLocal.setItem("ark.selection", JSON.stringify([...state.selection])); }
+function saveSelection() {
+  profileLocal.setItem("ark.selection", JSON.stringify([...state.selection]));
+  if (state.individualKiwix?.length) {
+    state.individualKiwix = state.individualKiwix.filter(i => state.selection.has(i.id));
+    profileLocal.setItem(individualKiwixKey(), JSON.stringify(state.individualKiwix));
+  }
+}
 function catInfo(id) { return (state.catalog?.categories || []).find(c => c.id === id) || { id, title: id, icon: "folder" }; }
 
 // Keep the mode outside the route hash so it survives navigation and reloads.
@@ -868,26 +874,26 @@ async function home(params) {
   const s = state.status;
   const lib = await api("/api/library").catch(() => ({ books: [], docs: [] }));
   if (!live()) return;
-  const empty = !lib.books.length && !lib.docs.length;
+  const collections = lib.books.length + Number(!!lib.parts);
+  const empty = !collections && !lib.docs.length;
   await loadCatalog().catch(() => {});
   if (!live()) return;
   const st = searchFromParams(params);
   if (st.q) return searchPage(st, lib);
   main.innerHTML = `${floatingBanner()}
     <div class="hero"><h1>What do you need to know?</h1><p class="muted">Everything here works without the internet.</p></div>
-    ${searchForm({ placeholder: empty ? "Search built-in references and guides…" : `Search ${lib.books.length} collections…`, mic: canDictate() })}
+    ${searchForm({ placeholder: empty ? "Search built-in references and guides…" : `Search ${collections} collections…`, mic: canDictate() })}
     <div id="results"></div>`;
   attachSearch($("#sf"));
   $("#q").focus();
   if (empty) {
     $("#results").innerHTML = `<div class="card" style="max-width:640px;margin:20px auto;text-align:center">
       <h2 style="margin-top:0">No downloads yet</h2>
-      <p><a href="#/parts">Browse Parts &amp; materials</a> or search the built-in guides.</p>
       <p class="muted">Choose what to download — a Pocket set fits a 64 GB USB stick, a Complete set fits 1 TB. You can add included collections offline. Some links and media may be missing from archives.</p>
       ${s?.mode?.state === "floating" && !s.mode.landedExists
         ? `<p class="muted">Land this Ark first, so the downloads go to this computer's faster disk instead of this drive.</p>
            <div class="row" style="justify-content:center"><a class="btn primary big" href="#/land">Land this Ark</a><a class="btn big" href="#/manage">Download to this drive</a></div>`
-        : `<a class="btn primary big" href="#/manage">Choose content</a>`}</div>`;
+        : `<a class="btn primary big choose-content" href="#/manage">Choose content</a>`}</div>`;
   }
   const recent = !empty && !incognito ? (await api("/api/saved/history?limit=25").catch(() => ({ items: [] }))).items.find(v => v.available && v.fraction > 0.03 && v.fraction < 0.97) : null;
   if (!live()) return;
@@ -900,7 +906,7 @@ async function home(params) {
     ${tile("calculators", "Math with units and variables")}
     ${tile("documents", "Notes, files, calculations and maps")}
     ${tile("translate", "Translate typed or pasted text")}
-    ${tile("library", `${lib.books.length} collections, ${lib.docs.length} documents`)}
+    ${tile("library", `${collections} collections, ${lib.docs.length} documents`)}
     ${tile("learn?g=first-aid", "What to do in the first minutes", ["medical", "First Aid"])}
     ${tile("radio", "Find stations and frequencies")}
     ${tile("learn", "Follow guided study paths")}
@@ -914,6 +920,7 @@ function librarySources(lib) {
   const m = new Map();
   for (const b of lib.books) if (b.itemId && !m.has(b.itemId)) m.set(b.itemId, { id: b.itemId, title: (state.catalog?.items || []).find(i => i.id === b.itemId)?.title || b.title, category: b.category || "extra" });
   for (const d of lib.docs) if (!m.has(d.itemId)) m.set(d.itemId, { id: d.itemId, title: d.item, category: d.category || "extra" });
+  if (lib.parts) m.set("parts", { id: "parts", title: "Parts & materials", category: "practical" });
   m.set("documents",{ id:"documents",title:"Ark Documents",category:"documents" });
   m.set("guides", { id: "guides", title: "Learning guides", category: "guides" });
   return [...m.values()];
@@ -1890,7 +1897,7 @@ async function library() {
   if (!live()) return;
   const lib = await api("/api/library");
   if (!live()) return;
-  const groups = { practical: { books: [], docs: [] } };
+  const groups = lib.parts ? { practical: { books: [], docs: [] } } : {};
   for (const b of lib.books) (groups[b.category || "extra"] ||= { books: [], docs: [] }).books.push(b);
   for (const d of lib.docs) (groups[d.category || "extra"] ||= { books: [], docs: [] }).docs.push(d);
   const order = (lib.categories || []).map(c => c.id);
@@ -1907,15 +1914,16 @@ async function library() {
   const docCard = d => `<div class="book-wrap"><a class="card book" href="#/read?u=${encodeURIComponent(d.link)}&t=${encodeURIComponent(d.title)}">
       <div class="bi">${ic("file")}</div><div><h3>${esc(d.title)}</h3><p>${esc(d.item)} · ${fmtBytes(d.size)}</p></div></a></div>`;
   const recordings = lib.docs.filter(d => isAudio(d.link)).length;
-  main.innerHTML = `<div class="row"><h1>Library</h1><span class="spacer"></span><button class="btn" id="libtoggle"></button></div><p class="muted">${lib.books.length} collections and ${lib.docs.length - recordings} documents${recordings ? `, with ${recordings} recordings of music,` : ""} on <b>${esc(st?.name)}</b>.</p>
+  const collections = lib.books.length + Number(!!lib.parts);
+  main.innerHTML = `<div class="row"><h1>Library</h1><span class="spacer"></span><button class="btn" id="libtoggle"></button></div><p class="muted">${collections} collections and ${lib.docs.length - recordings} documents${recordings ? `, with ${recordings} recordings of music,` : ""} on <b>${esc(st?.name)}</b>.</p>
     ${st?.kiwix?.error ? `<div class="notice warn">${esc(st.kiwix.error)}</div>` : ""}
     ${Object.entries(st?.kiwix?.bad || {}).map(([f, m]) => `<div class="notice error"><b>${esc(f)}</b>: ${esc(m)}</div>`).join("")}
     ${searchForm({ placeholder: "Search titles, headings and keywords…", top: true })}
-    ${!lib.books.length && !lib.docs.length ? `<p><a href="#/manage">Choose content to download ${ic("arrow-right", "xs")}</a></p>` : ""}
+    ${!collections && !lib.docs.length ? `<p><a href="#/manage">Choose content to download ${ic("arrow-right", "xs")}</a></p>` : ""}
     ${keys.map(k => {
       const c = catInfo(k), cards = groups[k].books.map(bookCard).concat(docCards(k, groups[k].docs));
-      if (k === "practical") cards.unshift(`<div class="book-wrap"><a class="card book" href="#/parts">
-        <div class="bi">${ic("nut")}</div><div><h3>Parts &amp; materials</h3><p>Identify parts by shape and size, compare materials and print a measurement sheet. Built in.</p></div></a></div>`);
+      if (lib.parts && k === "practical") cards.unshift(`<div class="book-wrap"><a class="card book" href="#/parts">
+        <div class="bi">${ic("nut")}</div><div><h3>Parts &amp; materials</h3><p>Identify parts by shape and size, compare materials and print a measurement sheet.</p></div></a></div>`);
       const n = cards.length;
       return `<details class="lib-sec" data-cat="${esc(k)}" ${closed.has(k) ? "" : "open"}><summary><span class="chev">${ic("chevron", "sm")}</span>${ic(c.icon)}<span class="lib-t">${esc(c.title)}</span><span class="muted small">${n}</span></summary>
         <div class="grid">${cards.join("")}</div></details>`;
@@ -3043,7 +3051,10 @@ function resizeImage(file, max) {
 }
 
 // ---------- Manage ----------
-function itemsById() { return Object.fromEntries((state.catalog?.items || []).map(i => [i.id, i])); }
+const individualKiwixKey = () => "ark.individualKiwix:" + state.status.root;
+function itemsById() {
+  return Object.fromEntries([...(state.individualKiwix || []), ...(state.catalog?.items || [])].map(i => [i.id, i]));
+}
 function selectionInfo() {
   const byId = itemsById();
   const sel = [...state.selection].filter(id => byId[id]);
@@ -3051,8 +3062,8 @@ function selectionInfo() {
   // Anything already queued has its own progress row and space set aside.
   const pending = new Set(state.status?.downloads?.pending || []);
   const toInstall = sel.filter(id => !byId[id].installed && !covered.has(id) && !pending.has(id));
-  const download = toInstall.reduce((n, id) => n + byId[id].size, 0);
-  return { sel, download, toInstall, pending };
+  const selected = toInstall.map(id => byId[id]);
+  return { sel, download: presetBytes(selected), indexBytes: presetIndexBytes(selected), toInstall, pending };
 }
 
 // The item that already provides this one's content, among those chosen.
@@ -3080,12 +3091,13 @@ async function manage(params, returning) {
   await currentStatus();
   if (!live()) return;
   const coverage = params.get("tab") === "coverage";
-  const heading = `<h1>Get Content</h1><nav class="tabs" aria-label="Get Content">
-    <a class="chip ${coverage ? "" : "active"}" href="#/manage">${ic("library", "sm")}Catalog</a>
-    <a class="chip ${coverage ? "active" : ""}" href="#/manage?tab=coverage">${ic("map", "sm")}Offline map coverage</a></nav>`;
+  const heading = `<h1>Get Content</h1><nav class="tabs content-tabs" aria-label="Get Content">
+    <a class="chip ${coverage ? "" : "active"}" ${coverage ? "" : 'aria-current="page"'} href="#/manage">${ic("library", "sm")}Catalog</a>
+    <a class="chip ${coverage ? "active" : ""}" ${coverage ? 'aria-current="page"' : ""} href="#/manage?tab=coverage">${ic("map", "sm")}Offline map coverage</a></nav>`;
   await loadCatalog(true);
   if (!live()) return;
   const cat = state.catalog;
+  state.individualKiwix = JSON.parse(profileLocal.getItem(individualKiwixKey()) || "[]");
   // Installed items always count as part of the plan.
   for (const it of cat.items) if (it.installed && !it.required) state.selection.add(it.id);
   if (coverage) {
@@ -3105,41 +3117,69 @@ async function manage(params, returning) {
   }
   state.presetPlaces = JSON.parse(profileLocal.getItem("ark.presetPlaces") || "[]");
   const empty = !cat.items.some(i => !i.required && (i.installed || state.status.downloads?.pending?.includes(i.id)));
-  if (empty && !params.has("cat") && !state.presetPlaces.length && !profileSession.getItem("ark.skipPlaces")) {
-    return choosePresetPlaces(heading, true);
+  let setup = params.get("setup");
+  if (setup === "review" && params.has("customize")) {
+    setup = "individual";
+    history.replaceState(null, "", "#/manage?setup=individual");
   }
-  state.coverageData = null;
-  if (state.presetPlaces.length || JSON.parse(state.geographicDraft || "null")?.catalogTiles) {
-    state.coverageData = await api("/api/map/coverage", {}).catch(() => null);
-    if (!live()) return;
+  if (setup === "catalog") {
+    profileLocal.setItem(contentSetupDoneKey(), "1");
+    history.replaceState(null, "", "#/manage");
+  }
+  const setupDone = profileLocal.getItem(contentSetupDoneKey());
+  if (!contentSetupSteps.some(([id]) => id === setup) || params.has("cat") || setupDone) {
+    setup = null;
+  }
+  if (!setup && empty && !params.has("cat") && !setupDone) {
+    setup = "storage";
+    history.replaceState(null, "", "#/manage?setup=storage");
+  }
+  if (setup === "storage") return chooseContentStorage();
+  if (setup === "places") return choosePresetPlaces(contentSetupHeading(setup), true);
+  state.coverageData = await api("/api/map/coverage", {}).catch(() => null);
+  if (!live()) return;
+  if (setup === "preset") {
+    const hasSelection = selectionInfo().toInstall.length || selectedCoverage().ids.size;
+    main.innerHTML = `${contentSetupHeading(setup)}
+      <h2 class="content-step-title" tabindex="-1">Set your storage target</h2>
+      <div id="presets"></div>
+      <div class="row wrap content-step-actions"><a class="btn" href="#/manage?setup=places">${ic("arrow-left", "sm")}Back</a>
+        <a class="btn" href="#/manage?setup=individual">${hasSelection ? "Keep my selection" : "Choose collections myself"} ${ic("arrow-right", "sm")}</a></div>`;
+    drawPresets(() => { location.hash = "#/manage?setup=individual"; });
+    $(".content-step-title").focus({ preventScroll: true });
+    return;
   }
   if (params.get("cat")) state.openCats.add(params.get("cat"));
-  state.samples ??= await fetch("/samples/samples.json").then(r => r.json()).catch(() => ({}));
+  const review = setup === "review", individual = setup === "individual";
+  if (!review) state.samples ??= await fetch("/samples/samples.json").then(r => r.json()).catch(() => ({}));
   if (!live()) return;
-  main.innerHTML = `${heading}
-    <p class="muted">Pick what you want on <b>${esc(state.status.name)}</b>. Start with a preset, then add or remove anything. <span class="internet-only">Downloads resume automatically if your connection drops.</span></p>
-    ${floatingBanner()}<div id="online"></div>
-    <div class="card" id="storage"></div>
-    <div class="row split preset-heading"><h2>Start from a preset</h2>
-      <button class="btn small" id="edit-places">${ic("pin", "sm")}${state.presetPlaces.length ? "Change places" : "Personalize by place"}</button></div>
-    ${state.presetPlaces.length ? `<p class="muted small">For ${esc(state.presetPlaces.map(p => p.name).join(" · "))}</p>` : ""}
-    <div class="presets" id="presets"></div>
-    <div id="preset-routing" class="small"></div>
-    <div id="jobs"></div>
-    <div class="row split" style="margin-top:22px"><h2 style="margin:0">Choose individually</h2>
+  const catalogChoices = !review && `<div class="row split preset-heading"><h2>${individual ? "Catalog" : "Choose individually"}</h2>
       <div class="row wrap"><button class="btn small" id="expand">Expand all</button>
       <button class="btn small" id="refresh">Check for updates</button></div></div>
     <div id="cats"></div>
     <h2 class="ttl">${ic("library")}Browse the full Kiwix library</h2>
     <p class="muted small">Thousands more archives in many languages: other Wikipedias, Stack Exchange sites, TED talks, textbooks, and more.</p>
     <input type="search" id="kq" aria-label="Search the Kiwix library" autocomplete="off" placeholder="Search the Kiwix library (e.g. ${esc(arkIdeas.pick("kiwix", 3).join(", "))})">
-    <div id="kres" aria-live="polite"></div>
-    <div class="actionbar" id="actionbar"></div>`;
-  $("#edit-places").onclick = () => { stopPolling(); choosePresetPlaces(heading, false); };
+    <div id="kres" aria-live="polite"></div>`;
+  main.innerHTML = `${setup ? contentSetupHeading(setup) : heading}
+    ${setup ? `<h2 class="content-step-title" tabindex="-1">${review ? "Review your downloads" : "Choose individually"}</h2>` : `<p class="muted">Pick what you want on <b>${esc(state.status.name)}</b>. Start with a preset, then add or remove anything. <span class="internet-only">Downloads resume automatically if your connection drops.</span></p>`}
+    ${individual ? '<p class="muted">Add collections from the catalog or remove anything you don’t need.</p>' : ""}
+    ${setup ? "" : floatingBanner()}${individual ? "" : '<div id="online"></div><div class="card" id="storage"></div>'}
+    ${review ? '<div id="setup-selection"></div>' : individual ? "" : `<div class="row split preset-heading"><h2>Choose how much to store</h2>
+      <button class="btn small" id="edit-places">${ic("pin", "sm")}${state.presetPlaces.length ? "Change places" : "Personalize by place"}</button></div>
+      <div id="presets"></div>`}
+    <div id="preset-routing" class="small"></div>
+    <div id="jobs"></div>
+    ${review ? `<div class="row content-step-actions"><a class="btn" href="#/manage?setup=individual">${ic("arrow-left", "sm")}Edit selection</a></div>` : catalogChoices}
+    <div class="actionbar${individual ? " setup-pick-actions" : ""}" id="actionbar"></div>`;
+  if (setup) $(".content-step-title").focus({ preventScroll: true });
+  else $("#edit-places").onclick = () => { stopPolling(); choosePresetPlaces(heading, false); };
   drawPresets();
   drawCats();
   drawStorage();
   drawJobs();
+  startPolling(drawJobs, 1000);
+  if (review) return;
   if (!returning && params.has("cat")) requestAnimationFrame(() => {
     if (live()) $$(".cat").find(c => c.dataset.cat === params.get("cat"))?.scrollIntoView({ block: "start" });
   });
@@ -3152,45 +3192,101 @@ async function manage(params, returning) {
   };
   const results = $("#kres");
   liveSearch($("#kq"), results, (q, signal) => requestJSON("/api/kiwix-library?" + new URLSearchParams({ q, lang: "all" }), undefined, signal),
-    r => drawKiwixResults(results, r), { delay: 200 });
-  startPolling(drawJobs, 1000);
+    r => drawKiwixResults(results, r, individual), { delay: 200 });
 }
 
-function drawPresets() {
-  if (!$("#presets")) return;
+function drawPresets(onChoose) {
+  const box = $("#presets");
+  if (!box) return;
+  const live = onScreen();
   const cat = state.catalog;
   const byId = itemsById();
-  const { draft, ids, active: installed } = selectedCoverage();
-  const places = state.presetPlaces;
-  const presets = cat.presets.map(p => contentPreset(p, cat, places, state.coverageData?.tiles || []));
-  const chosen = manageChosen();
-  $("#presets").innerHTML = presets.map(p => {
-    const over = p.bytes > p.budget;
-    const sameRegions = !draft?.catalogTiles || JSON.stringify(draft.zones) === JSON.stringify(p.zones);
-    const active = sameRegions && p.items.every(id => chosen.has(id) || includedBy(byId[id], chosen)) &&
-      p.files.every(t => ids.has(t.id) || installed.has(t.id));
-    const routing = p.files.length ? `Local routing · ${p.zones[0].km} km radius · ${fmtBytes(p.tileBytes)}`
-      : state.coverageData ? "No nearby tiles available within budget" : "Routing data unavailable";
-    return `<div class="card preset ${active ? "selected" : ""}" data-p="${esc(p.id)}">
-      <div class="row wrap"><h3>${esc(p.title)}</h3><span class="spacer"></span><span class="size">${esc(fmtBytes(p.bytes))}</span></div>
-      <p class="muted small">${esc(p.description)}</p>
-      ${p.omitted.length ? `<p class="small muted">To fit this drive size, Ark left out ${esc(p.omitted.join(", "))}.</p>` : ""}
-      <div class="small preset-map">${ic("map", "sm")}${esc(p.street?.title || "Overview only · no street map")}
-        ${places.length ? `<div class="muted">${esc(routing)}</div>` : ""}</div>
-      <button class="btn small ${active || over ? "" : "primary"}" ${over ? "disabled" : ""}>${over ? "Over budget" : active ? "Selected" : "Use this preset"}</button></div>`;
-  }).join("");
-  $("#presets").onclick = async e => {
-    const card = e.target.closest(".preset"); if (!card || $("button", card).disabled) return;
-    const p = presets.find(x => x.id === card.dataset.p);
-    const extra = [...state.selection].filter(id => !p.items.includes(id) && !byId[id]?.installed);
-    const replace = draft && !draft.example && (p.files.length || draft.catalogTiles);
-    if ((extra.length || replace) && !(await modal({ title: `Switch to ${p.title}?`, body: `This replaces your current choices${replace ? " and map coverage draft" : ""}. Installed content and saved plans are kept.`, ok: "Switch" }))) return;
-    if (p.files.length || draft?.catalogTiles) saveCoverageDraft(p.files.length ? presetCoverage(p) : null);
-    state.selection = new Set([...state.selection].filter(id => byId[id]?.installed));
-    for (const id of p.items) toggleItem(id, true);
-    saveSelection();
-    drawPresets(); drawCats(); drawStorage();
+  const { active: installed } = selectedCoverage();
+  const coverage = state.coverageData || {};
+  const free = contentSpaceAvailable(state.status);
+  const presets = storagePresets(cat);
+  const max = presets.length * presetStep;
+  if (!max) return;
+  const position = savedPresetPosition(presets);
+  box.innerHTML = `<section class="card stack preset-planner">
+    <div class="row split wrap"><label for="preset-size"><b>Storage target</b></label>
+      <output id="preset-limit" for="preset-size"></output></div>
+    <input id="preset-size" type="range" min="0" max="${max}" step="1" value="${position}" list="preset-stops" aria-describedby="preset-space">
+    <datalist id="preset-stops">${presets.map((_, i) => `<option value="${(i + 1) * presetStep}"></option>`).join("")}</datalist>
+    <div class="row wrap preset-shortcuts" aria-label="Storage presets">
+      ${presets.map((p, i) => `<button class="btn small" data-size="${(i + 1) * presetStep}" type="button">
+        <b>${esc(p.title)}</b><span class="muted">${esc(presetSizes[p.id] || fmtBytes(p.budget))}</span>
+      </button>`).join("")}</div>
+    <p class="small muted" id="preset-space">${onChoose ? "Set the total space Ark can use, including what’s already installed or queued." :
+      `${fmtBytes(free)} free for downloads on <b>${esc(state.status.name)}</b>. Installed and queued content counts toward the target.`}</p>
+    <div id="preset-preview"></div>
+    <button class="btn primary" id="apply-preset"></button>
+  </section>`;
+  const slider = $("#preset-size", box), preview = $("#preset-preview", box), button = $("#apply-preset", box);
+  let plan;
+  function update() {
+    const budget = presetBudget(presets, +slider.value);
+    const limit = fmtBytes(budget);
+    $("#preset-limit", box).textContent = limit;
+    slider.setAttribute("aria-valuetext", limit);
+    for (const shortcut of $$("[data-size]", box)) shortcut.setAttribute("aria-pressed", shortcut.dataset.size === slider.value);
+
+    plan = recommendContent(cat, state.presetPlaces, coverage, state.status, budget, !!onChoose);
+    const open = $("details", preview)?.open;
+    const count = plan.items.length;
+    const { files, missing } = selectedCoverage();
+    const current = new Set(selectionInfo().toInstall);
+    const currentFiles = new Set(files.map(t => t.id));
+    const newFiles = plan.files.filter(t => !installed.has(t.id));
+    const applied = plan.bytes && !missing && count === current.size && plan.items.every(id => current.has(id)) &&
+      newFiles.length === currentFiles.size && newFiles.every(t => currentFiles.has(t.id));
+    button.disabled = !plan.bytes || (applied && !onChoose);
+    button.textContent = onChoose ? "Use recommendations" : applied ? "Recommendation selected" : "Use this recommendation";
+    const forPicks = Math.max(0, plan.target - plan.used - plan.bytes - plan.indexBytes);
+    preview.innerHTML = `<div class="row split wrap"><b>Recommended downloads</b><strong aria-live="polite">${fmtBytes(plan.bytes)}</strong></div>
+      ${plan.indexBytes ? `<div class="row split wrap"><span>Estimated search index space</span><b>${fmtBytes(plan.indexBytes)}</b></div>` : ""}
+      ${onChoose ? `<div class="row split wrap"><span>Room for your picks</span><b>${fmtBytes(forPicks)}</b></div>
+        ${plan.bytes ? `<p class="small muted">Ark leaves at least 10% of ${budget > plan.target ? "what fits on this drive" : "your target"} for the next step.</p>` : ""}` : ""}
+      ${plan.used ? `<p class="small muted">${fmtBytes(plan.used)} used or reserved for existing content and its indexes.</p>` : ""}
+      ${budget > plan.target ? `<p class="small muted">This drive can fit up to ${fmtBytes(plan.target)} of Ark content.</p>` : ""}
+      ${plan.street ? `<div class="small preset-map">${ic("map", "sm")}${esc(plan.street.title)}</div>` : ""}
+      ${plan.zones.length ? `<ul class="preset-zones small muted">
+        ${plan.zones.map(zone => `<li>${esc(zone.name)} · ${zone.km} km local coverage</li>`).join("")}</ul>` : ""}
+      ${state.presetPlaces.some(place => !plan.zones.some(zone => zone.name === place.name)) ?
+        '<p class="small muted">Some places have no local files available within this target.</p>' : ""}
+      ${count ? `<details ${open ? "open" : ""}><summary>See ${count} recommended collection${count === 1 ? "" : "s"}</summary>
+        <ul>${plan.items.map(id => `<li>${esc(byId[id].title)} <span class="muted">${fmtBytes(byId[id].size)}</span></li>`).join("")}</ul></details>` : ""}
+      ${!plan.bytes ? '<p class="small muted">No new recommendations fit at this target.</p>' : ""}`;
+  }
+  function change() {
+    profileSession.setItem(presetSizeKey(), slider.value);
+    update();
+  }
+  slider.oninput = change;
+  for (const shortcut of $$("[data-size]", box)) shortcut.onclick = () => {
+    slider.value = shortcut.dataset.size;
+    change();
   };
+  button.onclick = async () => {
+    const { items, zones, files } = plan;
+    const { draft } = selectedCoverage();
+    const filesToAdd = files.filter(t => !installed.has(t.id)).map(t => t.id);
+    const current = selectionInfo().toInstall;
+    const extra = current.some(id => !items.includes(id));
+    const priorFiles = draft?.catalogTiles?.filter(id => !installed.has(id)) || [];
+    const replace = draft && !draft.example &&
+      (priorFiles.some(id => !filesToAdd.includes(id)) || (!draft.catalogTiles && files.length));
+    if ((extra || replace) && !(await modal({ title: "Use these recommended downloads?",
+      body: `This replaces your current download choices${replace ? " and map coverage draft" : ""}. Installed content and saved plans are kept.`, ok: "Use recommendation" }))) return;
+    if (!live()) return;
+    if (files.length || draft?.catalogTiles) saveCoverageDraft(files.length ? presetCoverage({ zones, files }) : null);
+    const pending = new Set(state.status.downloads?.pending);
+    state.selection = new Set([...state.selection].filter(id => byId[id]?.installed || pending.has(id)).concat(items));
+    saveSelection();
+    if (onChoose) return onChoose();
+    drawCats(); drawStorage(); update();
+  };
+  update();
 }
 
 // Voice and dictation samples (web/samples, made by `ark speech-samples`), so
@@ -3228,7 +3324,7 @@ function markMisheard(said, wrote) {
 }
 
 // One row per subject. Existing copies stay removable when planning an upgrade.
-function editionRow(full, items, chosen, pending) {
+function editionRow(full, items, chosen, pending, individual) {
   // Keep the catalog order. Without pictures a complete subject can be smaller than Large.
   const options = items.filter(i => i.edition && i.group === full.id && i !== full).concat(full);
   const installed = options.filter(i => i.installed);
@@ -3256,8 +3352,8 @@ function editionRow(full, items, chosen, pending) {
       </div>
       ${installed.map(i => `<div class="meta">
         <span class="pill ok">${ic("check", "xs")}${esc(i.edition)} on this drive · ${fmtBytes(i.installedSize || i.size)} ${esc(i.installedVersion)}</span>
-        <button class="btn small danger" type="button" data-remove="${esc(i.id)}">Remove</button>
-        ${i.updateAvailable ? `<button class="btn small" type="button" data-update="${esc(i.id)}">Update to ${esc(i.updated)}</button>` : ""}
+        ${individual ? "" : `<button class="btn small danger" type="button" data-remove="${esc(i.id)}">Remove</button>`}
+        ${!individual && i.updateAvailable ? `<button class="btn small" type="button" data-update="${esc(i.id)}">Update to ${esc(i.updated)}</button>` : ""}
       </div>`).join("")}
     </div>
     <select data-edition="${esc(full.id)}" aria-label="${esc(title)} download size" ${queued || by ? "disabled" : ""}>
@@ -3271,10 +3367,12 @@ function drawCats() {
   const cat = state.catalog;
   const box = $("#cats");
   if (!box) return;
+  const individual = !!$(".setup-pick-actions");
+  const choices = Object.values(itemsById());
   const chosen = manageChosen();
   const pending = new Set(state.status.downloads?.pending || []);
   box.innerHTML = cat.categories.filter(c => c.id !== "system").map(c => {
-    const items = cat.items.filter(i => i.category === c.id && !i.required);
+    const items = choices.filter(i => i.category === c.id && !i.required);
     if (!items.length) return "";
     const selected = items.filter(i => state.selection.has(i.id) && !includedBy(i, chosen));
     const selN = selected.length;
@@ -3288,14 +3386,14 @@ function drawCats() {
           <div class="main"><b>Offline map coverage</b><div class="desc">Plan street maps, terrain, routing and places together.</div></div>${ic("chevron", "sm")}</a>` : ""}
         ${items.some(i => i.edition) ? `<p class="muted small">Every size has a “minus illustrations” option. XSmall through Large keep the same books either way, with popular titles from a mix of authors. Full uses the Kiwix archive. Full minus illustrations uses Gutenberg’s text catalog.</p>` : ""}
         ${items.map(i => {
-        if (i.edition) return i.id === i.group ? editionRow(i, items, chosen, pending) : "";
+        if (i.edition) return i.id === i.group ? editionRow(i, items, chosen, pending, individual) : "";
         const by = i.installed ? null : includedBy(i, chosen);
         const sel = state.selection.has(i.id) && !by;
         const samples = i.speech ? speechSamplesHTML(i) : "";
         const noAI = i.model && state.status.llm?.unsupported;
         const ram = noAI ? `<span class="pill warn">won't run on this version of macOS</span>` : i.model ? `<span class="pill ${state.status.ramGB >= i.model.minRamGB ? "ok" : "warn"}">needs ${i.model.minRamGB} GB memory${state.status.ramGB >= i.model.minRamGB ? "" : ` (this Mac has ${state.status.ramGB})`}</span>` : "";
         return `<label class="item ${sel ? "selected" : ""} ${i.installed ? "installed" : ""} ${by ? "included" : ""}" ${by ? `data-tip="This is included via ${esc(by.title)}"` : ""}>
-          <input type="checkbox" data-id="${esc(i.id)}" ${sel ? "checked" : ""} ${by ? "disabled data-half" : ""}>
+          <input type="checkbox" data-id="${esc(i.id)}" ${sel || individual && pending.has(i.id) ? "checked" : ""} ${by ? "disabled data-half" : individual && (i.installed || pending.has(i.id)) ? "disabled" : ""}>
           <div class="main"><div class="row"><h3>${esc(i.title)}</h3><span class="spacer"></span><span class="sz">${by ? "Included" : fmtBytes(i.installed ? i.installedSize || i.size : i.size)}</span></div>
             <div class="desc">${esc(i.description)}</div>${samples}
             <div class="meta">${pending.has(i.id) ? `<span class="pill">${ic("download", "xs")}${state.status.offline ? "In queue" : "Downloading"}</span>` : ""}${i.installed ? `<span class="pill ok">${ic("check", "xs")}On this drive${i.installedVersion ? " · " + esc(i.installedVersion) : ""}</span>` : ""}
@@ -3303,11 +3401,12 @@ function drawCats() {
               ${by ? `<span class="pill ok">${ic("check", "xs")}Included in ${esc(by.title)}</span>` : ""}
               ${(i.tags || []).includes("essential") ? `<span class="pill">essential</span>` : ""}
               ${ram}${i.license ? `<span class="pill">${esc(i.license)}</span>` : ""}
-              ${i.installed ? `<button class="btn small danger" data-remove="${esc(i.id)}" type="button">Remove</button>` : ""}
-              ${i.updateAvailable ? `<button class="btn small" data-update="${esc(i.id)}" type="button">Update</button>` : ""}</div></div></label>`;
+              ${!individual && i.installed ? `<button class="btn small danger" data-remove="${esc(i.id)}" type="button">Remove</button>` : ""}
+              ${!individual && i.updateAvailable ? `<button class="btn small" data-update="${esc(i.id)}" type="button">Update</button>` : ""}</div></div></label>`;
       }).join("")}</div></div>`;
   }).join("");
   markHalfChecked(box);
+  for (const pick of $$("#kres [data-pick]")) pick.checked = state.selection.has(pick.dataset.pick);
   box.onclick = async e => {
     const head = e.target.closest(".cat-head");
     if (head) {
@@ -3360,13 +3459,17 @@ function drawCats() {
 }
 
 function drawStorage() {
-  if (!$("#storage")) return;
+  const bar = $("#actionbar"), storage = $("#storage");
+  const individual = bar?.classList.contains("setup-pick-actions");
+  if (!storage && !individual) return;
+  const live = onScreen();
   const s = state.status;
   const disk = s.disk || {};
-  const { download: collections, toInstall, pending } = selectionInfo();
+  const { download: collections, indexBytes, toInstall, pending } = selectionInfo();
   const { draft, ids, files, missing } = selectedCoverage();
   const tools = state.catalog.bundledRuntime ? [] : state.catalog.items.filter(i => i.required && !i.installed && !pending.has(i.id));
   const download = collections + presetBytes(files) + (toInstall.length ? presetBytes(tools) : 0);
+  const needed = download + indexBytes;
   const routing = $("#preset-routing");
   if (ids.size) {
     const regions = draft.zones.filter(z => !z.exclude).map(z => z.name).filter(Boolean).join(" · ");
@@ -3381,40 +3484,77 @@ function drawStorage() {
       drawPresets(); drawStorage();
     };
   } else routing.innerHTML = "";
+  if (individual) {
+    const presets = storagePresets(state.catalog);
+    let summary = `${fmtBytes(download)} selected`, detail = "", over = false;
+    if (presets.length) {
+      const budget = presetBudget(presets, savedPresetPosition(presets));
+      const { used, available, target } = contentTargetSpace(s, state.coverageData || {}, budget, state.catalog);
+      const driveLimited = target < budget;
+      const remaining = target - used - needed;
+      over = disk.readOnly || needed > available || remaining < 0;
+      summary = disk.readOnly ? "This drive is read-only"
+        : needed > available ? `${fmtBytes(needed - available)} more than fits on this drive`
+        : remaining < 0 ? `${fmtBytes(-remaining)} over your target`
+        : remaining ? `${fmtBytes(remaining)} left for your picks`
+        : driveLimited ? "No space left for more downloads" : "Storage target reached";
+      detail = `${fmtBytes(download)} selected${indexBytes ? ` + ${fmtBytes(indexBytes)} for search` : ""} · ${driveLimited ? `${fmtBytes(target)} fits on this drive` : `${fmtBytes(budget)} target`}`;
+    }
+    bar.innerHTML = `<div class="setup-pick-summary" aria-live="polite"><b class="${over ? "setup-over-target" : ""}">${summary}</b>
+      ${detail ? `<div class="small muted">${detail}</div>` : ""}</div>
+      <span class="spacer"></span><a class="btn" href="#/manage?setup=preset">${ic("arrow-left", "sm")}Change target</a>
+      <a class="btn primary" href="#/manage?setup=review">Review downloads ${ic("arrow-right", "sm")}</a>`;
+    return;
+  }
+  const review = $("#setup-selection");
   const total = disk.total || 1;
-  const ark = s.installedBytes;
   const dl = s.downloads || { held: 0, promised: 0, available: disk.free };
+  const ark = s.installedBytes + (dl.indexBytes || 0);
   const other = Math.max(0, total - disk.free - ark - dl.held);
-  const available = dl.available ?? disk.free;
-  const fits = download <= available - 256e6;
+  const available = contentSpaceAvailable(s);
+  const fits = needed <= available;
   const pct = n => (100 * Math.max(0, n) / total).toFixed(2) + "%";
-  $("#storage").innerHTML = `<div class="row"><b>${esc(s.name)}</b><span class="muted small">${esc(disk.fsType || "")} · ${fmtBytes(disk.total)}</span>
+  const sizeWarning = disk.maxFileSize ? '<div class="notice warn">This FAT32 drive can only store individual files smaller than 4 GB.</div>' : "";
+  storage.innerHTML = review ? `<div class="row wrap">${ic(s.mode?.state === "floating" ? "drive" : "laptop")}
+      <b>Save to ${esc(s.mode?.state === "floating" ? s.mode.volume || s.name : "this Mac")}</b>
+      <span class="muted small review-location">${esc(s.root)}</span></div>
+      ${indexBytes ? `<div class="small muted">Estimated space for search indexes · ${fmtBytes(indexBytes)}</div>` : ""}${sizeWarning}`
+    : `<div class="row"><b>${esc(s.name)}</b><span class="muted small">${esc(disk.fsType || "")} · ${fmtBytes(disk.total)}</span>
       <span class="spacer"></span><span class="${fits ? "muted" : ""}" style="${fits ? "" : "color:var(--danger);font-weight:600"}">${fmtBytes(available)} available</span></div>
     <div class="meter" style="margin-top:10px"><div class="used" style="width:${pct(other)}"></div><div class="ark" style="width:${pct(ark)}"></div>
-      <div class="dling" style="width:${pct(dl.promised)}"></div><div class="${fits ? "sel" : "over"}" style="width:${pct(Math.min(download, available))}"></div></div>
+      <div class="dling" style="width:${pct(dl.promised + (dl.indexReserve || 0))}"></div><div class="${fits ? "sel" : "over"}" style="width:${pct(Math.min(needed, available))}"></div></div>
     <div class="legend"><span><i style="background:#9b978c"></i>Other files ${fmtBytes(other)}</span><span><i style="background:var(--accent)"></i>Ark content ${fmtBytes(ark)}</span>
-      ${dl.promised ? `<span><i class="dling"></i>Downloading ${fmtBytes(dl.promised)}</span>` : ""}<span><i style="background:#d99a2b"></i>To download ${fmtBytes(download)}</span>${ark ? `<span class="spacer"></span><a href="#/storage">See what's using space ${ic("arrow-right", "xs")}</a>` : ""}</div>
-    ${disk.maxFileSize ? `<div class="notice warn">This drive is formatted FAT32, which can't store files over 4 GB (Wikipedia and maps are bigger). Reformat it as exFAT in Disk Utility.</div>` : ""}`;
-  const bar = $("#actionbar");
+      ${dl.promised || dl.indexReserve ? `<span><i class="dling"></i>Pending downloads and indexes ${fmtBytes(dl.promised + (dl.indexReserve || 0))}</span>` : ""}<span><i style="background:#d99a2b"></i>Selected downloads and indexes ${fmtBytes(needed)}</span>${ark ? `<span class="spacer"></span><a href="#/storage">See what's using space ${ic("arrow-right", "xs")}</a>` : ""}</div>
+    ${sizeWarning}`;
   const online = canDownload();
   $("#online").innerHTML = online ? "" : `<div class="notice">${s.offline ? "Offline mode is on. Turn it off in More to download or check for updates." : "No internet connection."} You can still browse the saved catalog and add collections included with Ark.</div>`;
   const byId = itemsById();
+  if (review) {
+    const open = $("details", review)?.open ?? true;
+    review.innerHTML = toInstall.length ? `<details class="card setup-selection" ${open ? "open" : ""}>
+      <summary>${toInstall.length} collection${toInstall.length === 1 ? "" : "s"} to add</summary>
+      <ul>${toInstall.map(id => `<li>${esc(byId[id].title)} <span class="muted">${fmtBytes(byId[id].size)}</span></li>`).join("")}</ul></details>` : "";
+  }
   const needsTools = !state.catalog.bundledRuntime && state.catalog.items.some(i => i.required && !i.installed);
   const ready = online ? toInstall : needsTools ? [] : toInstall.filter(id => byId[id].sources?.length && byId[id].sources.every(s => s.bundled));
   const tiles = files.filter(t => online || t.layer !== "rd5");
   const nReady = ready.length + tiles.length;
   const bytes = online ? download : ready.reduce((n, id) => n + byId[id].size, presetBytes(tiles));
-  const fitsNow = bytes <= available - 256e6;
+  const readyIndex = online ? indexBytes : presetIndexBytes(ready.map(id => byId[id]));
+  const fitsNow = !disk.readOnly && bytes + readyIndex <= available;
+  const freeAfter = (dl.available ?? disk.free) - (dl.indexReserve || 0) - bytes - readyIndex;
   const waiting = toInstall.length + files.length - nReady;
   const count = n => `${n} item${n === 1 ? "" : "s"}`;
   bar.innerHTML = `<div><b>${nReady ? `${count(nReady)} ${online ? "to download" : "available offline"} · ${fmtBytes(bytes)}` : waiting ? `${count(waiting)} require${waiting === 1 ? "s" : ""} internet` : pending.size ? `${count(pending.size)} in queue` : "Nothing new selected"}</b>
-      <div class="small muted">${nReady ? (fitsNow ? `Fits, leaving ${fmtBytes(available - bytes)} available.` : `<span style="color:var(--danger)">Doesn't fit. Deselect something or use a bigger drive.</span>`) : waiting ? "Your selection is saved." : pending.size ? `Their space is set aside, with ${fmtBytes(available)} left over.` : "Choose items above or pick a preset."}
+      <div class="small muted">${nReady ? (fitsNow ? `${fmtBytes(freeAfter)} free after ${readyIndex ? "building search indexes" : online ? "downloading" : "adding these items"}.` : disk.readOnly ? "This drive is read-only." : "There isn’t enough free space for the selected downloads and search indexes.") : waiting ? "Your selection is saved." : pending.size ? `Their space is set aside, with ${fmtBytes(available)} left over.` : review ? "Use Edit selection to add something." : "Choose items above or pick a preset."}
         ${nReady && waiting ? ` ${count(waiting)} require${waiting === 1 ? "s" : ""} internet.` : ""}</div></div>
     <span class="spacer"></span>
     <button class="btn primary big" id="dl" ${nReady && fitsNow && !state.installingTiles && !missing ? "" : "disabled"}>${online ? "Download" : nReady ? "Add offline" : "Offline"}</button>`;
-  $("#dl").onclick = async () => {
+  $("#dl").onclick = async e => {
+    const button = e.currentTarget;
     if (online && bytes > 20e9 && !(await modal({ title: `Download ${fmtBytes(bytes)}?`, body: `On a typical home connection this can take many hours. You can keep using Ark meanwhile, and if the connection drops it picks up where it left off.`, ok: "Start download" }))) return;
-    if (state.installingTiles) return;
+    if (!live() || state.installingTiles) return;
+    button.disabled = true;
     state.installingTiles = !!tiles.length;
     try {
       if (ready.length) {
@@ -3430,11 +3570,15 @@ function drawStorage() {
         toast("Routing files installed");
         state.coverageData = await api("/api/map/coverage", {});
       }
+      if (review) {
+        profileLocal.setItem(contentSetupDoneKey(), "1");
+        if (live()) goReplace("#/downloads");
+      }
     } catch (e) { toast(e.message, 5000); }
     finally {
       state.installingTiles = false;
       await loadStatus();
-      drawStorage(); drawCats(); drawPresets(); drawJobs();
+      if (live()) { drawStorage(); drawCats(); drawPresets(); drawJobs(); }
     }
   };
 }
@@ -3447,7 +3591,7 @@ async function drawJobs() {
   if (!box) return;
   const visible = jobs.filter(j => j.kind === "install");
   const unfinished = visible.filter(j => j.state !== "done").map(j => j.key).sort().join(",");
-  if (unfinished !== drawJobs._unfinished) { drawJobs._unfinished = unfinished; await loadStatus(); if ($("#storage")) { drawStorage(); drawCats(); } }
+  if (unfinished !== drawJobs._unfinished) { drawJobs._unfinished = unfinished; await loadStatus(); if ($("#storage, .setup-pick-actions")) { drawStorage(); drawCats(); drawPresets(); } }
   if (!visible.length) { box.innerHTML = ""; return; }
   const active = visible.filter(j => j.state === "running" || j.state === "queued");
   const remain = active.reduce((a, j) => a + Math.max(0, (j.total || 0) - (j.done || 0)), 0);
@@ -3463,12 +3607,30 @@ async function drawJobs() {
   }
 }
 
-function drawKiwixResults(box, r) {
+function drawKiwixResults(box, r, individual) {
+  const live = onScreen();
+  const pending = new Set(state.status.downloads?.pending);
   box.innerHTML = r.entries?.length ? r.entries.slice(0, 60).map(e => `<div class="item"><div class="main"><div class="row"><h3>${esc(e.title)} ${e.flavour ? `<span class="pill">${esc(e.flavour)}</span>` : ""}</h3>
       <span class="spacer"></span><span class="sz">${fmtBytes(e.size)}</span>
-      ${e.installed ? `<span class="pill ok">${ic("check", "xs")}Installed</span>` : `<button class="btn small internet-only" data-add="${esc(e.id)}">Download</button>`}</div>
+      ${e.installed ? `<span class="pill ok">${ic("check", "xs")}Installed</span>` :
+        pending.has(e.id) ? '<span class="pill">Queued</span>' :
+        individual ? `<label class="row"><input type="checkbox" data-pick="${esc(e.id)}" ${state.selection.has(e.id) ? "checked" : ""} aria-label="Select ${esc(e.title)}">Select</label>` :
+          `<button class="btn small internet-only" data-add="${esc(e.id)}">Download</button>`}</div>
       <div class="desc">${esc(e.summary)} <span class="pill">${esc(e.lang)}</span> <span class="pill">${esc(e.date)}</span></div></div></div>`).join("")
     : `<p class="muted">No matches.</p>`;
+  if (individual) {
+    box.onchange = e => {
+      const id = e.target.dataset.pick;
+      const entry = r.entries.find(item => item.id === id);
+      if (!entry || !live()) return;
+      if (e.target.checked && !itemsById()[id]) {
+        state.individualKiwix.push({ id, title: entry.title, description: entry.summary, size: entry.size, indexBytes: entry.indexBytes, category: "extra" });
+      }
+      toggleItem(id, e.target.checked);
+      drawCats(); drawStorage();
+    };
+    return;
+  }
   box.onclick = async e => {
     const id = e.target.dataset.add; if (!id) return;
     try { await api("/api/install", { ids: [id] }); e.target.outerHTML = `<span class="pill">Queued</span>`; drawJobs(); }
@@ -4159,11 +4321,11 @@ async function learn(params) {
   const live = onScreen(); // see render()
   await currentStatus();
   if (!live()) return;
-  const { guides } = await api("/api/guides");
+  const { guides, parts } = await api("/api/guides");
   if (!live()) return;
   const id = params.get("g"), topic = params.get("topic");
   if (id) {
-    guideView(guides.find(g => g.id === id) || guides[0]);
+    guideView(guides.find(g => g.id === id) || guides[0], parts);
     const at = $$(".stage")[+params.get("s")];
     if (params.has("s") && at) at.scrollIntoView();
     return;
@@ -4180,7 +4342,7 @@ async function learn(params) {
   attachSearch($("#lf"), q => ({ q, type: ["guide", "article", "pdf"], lang: preferredLang() }));
   $("#lq").focus();
 }
-function guideView(g) {
+function guideView(g, hasParts) {
   const planning = g.planner;
   const relatedTools = arkCalculators.starters.filter(t => t.guide === g.id);
   const hasAI = (state.status.llm?.models || []).length && !state.status.llm?.unsupported;
@@ -4188,7 +4350,7 @@ function guideView(g) {
   main.innerHTML = `<a class="backlink" href="#/learn">${ic("arrow-left", "sm")}All paths</a><h1 class="ttl" style="margin-top:8px">${ic(g.icon, "lg")}${esc(g.title)}</h1><p class="muted">${esc(g.summary)} ${esc(g.time)}</p>
     <div class="notice warn"><b>Safety first</b><ul style="margin:6px 0 0;padding-left:1.2rem">${g.safety.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
     ${relatedTools.length ? `<div class="row wrap notice"><a href="#/calculators"><b>Calculator</b></a>${relatedTools.map(t => `<a href="#/calculators?starter=${esc(t.id)}">${esc(t.title)}</a>`).join("")}</div>` : ""}
-    ${g.id === "shelter" ? `<p><a class="btn" href="#/parts">${ic("nut", "sm")}Identify parts &amp; compare repair materials</a></p>` : ""}
+    ${g.id === "shelter" && hasParts ? `<p><a class="btn" href="#/parts">${ic("nut", "sm")}Identify parts &amp; compare repair materials</a></p>` : ""}
     ${planning ? `<div id="planner"></div>` : ""}${g.scratchpad ? scratchpadHTML() : ""}
     ${g.stages.map((st, i) => `<div class="card stage"><h2 style="margin:0"><span class="stage-num">${i + 1}</span>${esc(st.title)}</h2><p class="muted" style="margin-top:6px">${esc(st.goal)}</p>
       <h4>Understand</h4><ul>${st.learn.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
@@ -4493,6 +4655,16 @@ loadStatus().then(async () => {
     const hash = arkAddress.hash(params.get("uri") || "");
     nativeReplace(null, "", hash || "#/");
     if (!hash) toast("This Ark address isn’t valid.");
+  } else if (!navSeq && !route && !params.size && state.status && !state.status.driveMissing) {
+    const hash = location.hash;
+    const firstOpen = !incognito && !profileLocal.getItem("ark.opened");
+    // Check what is installed even if Kiwix is still opening its books.
+    const catalog = firstOpen ? null : await loadCatalog().catch(() => null);
+    if (navSeq || location.hash !== hash) return;
+    if (firstOpen) profileLocal.setItem("ark.opened", "1");
+    if (firstOpen || catalog && !catalog.items.some(item => item.installed && !item.required)) {
+      nativeReplace(null, "", "#/manage");
+    }
   }
   render();
 });

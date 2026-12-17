@@ -1,20 +1,110 @@
 package server
 
 import (
+	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/gbdubs/offline-internet/catalog"
 	"github.com/gbdubs/offline-internet/internal/findex"
+	"github.com/gbdubs/offline-internet/internal/install"
+	"github.com/gbdubs/offline-internet/internal/jobs"
 	"github.com/gbdubs/offline-internet/internal/library"
 )
 
-func TestPartsBuiltinsOnEmptyDrive(t *testing.T) {
+func installPartsFixture(t *testing.T, lib *library.Library) {
+	t.Helper()
+	cat, err := catalog.Load("", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile("../../web/parts.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write(data)
+	}))
+	defer source.Close()
+	item := cat.Item("parts")
+	item.Sources[0].URL = source.URL + "/parts.json"
+	if err := (&install.Installer{Lib: lib}).Install(t.Context(), item, &jobs.Job{}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestPartsAvailability(t *testing.T) {
 	lib, err := library.Open(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
+	s, err := New(lib)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := s.Handler()
+	request := func(method, path, body string) *httptest.ResponseRecorder {
+		t.Helper()
+		r := httptest.NewRequest(method, "http://localhost"+path, strings.NewReader(body))
+		r.RemoteAddr = "127.0.0.1:5000"
+		r.Header.Set("X-Ark", "1")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w
+	}
+	check := func(installed bool) {
+		t.Helper()
+		w := request("GET", "/api/parts", "")
+		var parts struct {
+			Installed *bool
+			Families  []json.RawMessage
+		}
+		if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &parts) != nil {
+			t.Fatalf("parts API returned %d: %.200s", w.Code, w.Body.String())
+		}
+		if installed && len(parts.Families) == 0 || !installed && (parts.Installed == nil || *parts.Installed || len(parts.Families) != 0) {
+			t.Fatalf("parts API availability disagrees with installation state %v", installed)
+		}
+		w = request("GET", "/api/library", "")
+		var list struct{ Parts *bool }
+		if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &list) != nil || list.Parts == nil || *list.Parts != installed {
+			t.Fatalf("library availability disagrees with installation state %v: %.200s", installed, w.Body.String())
+		}
+		for _, entry := range s.indexBuiltins() {
+			if strings.HasPrefix(entry.Stored.Link, "#/parts") {
+				if !installed {
+					t.Errorf("uninstalled reference in search: %s", entry.Stored.Link)
+				}
+				return
+			}
+		}
+		if installed {
+			t.Error("installed reference is missing from search")
+		}
+	}
+	check(false)
+	installPartsFixture(t, lib)
+	check(true)
+	if w := request("GET", "/parts.json", ""); w.Code != 404 {
+		t.Fatalf("former static data URL returned %d", w.Code)
+	}
+	if w := request("POST", "/api/remove", `{"id":"parts"}`); w.Code != 200 {
+		t.Fatalf("remove returned %d: %s", w.Code, w.Body.String())
+	}
+	check(false)
+}
+
+func TestInstalledPartsBuiltins(t *testing.T) {
+	lib, err := library.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	installPartsFixture(t, lib)
 	s := &Server{Lib: lib}
 	want := map[string]string{
 		"#/parts?family=needle":     "roller",
@@ -49,11 +139,12 @@ func TestPartsBuiltinsOnEmptyDrive(t *testing.T) {
 	}
 }
 
-func TestPartsSearchOnEmptyDrive(t *testing.T) {
+func TestInstalledPartsSearch(t *testing.T) {
 	lib, err := library.Open(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
+	installPartsFixture(t, lib)
 	s := &Server{Lib: lib}
 	m := findex.NewManager(lib.Path("index"), findex.Hooks{Archives: s.indexArchives, Builtins: s.indexBuiltins})
 	m.Start()
@@ -92,6 +183,8 @@ func TestPartsSearchOnEmptyDrive(t *testing.T) {
 	}
 	for q, want := range map[string]string{
 		"AS568-116":               "ring-116",
+		"AS568-116 in:parts":      "ring-116",
+		"AS568-116 -in:parts":     "",
 		"M10x1":                   "m10x1",
 		"M10x1.0":                 "m10x1",
 		"M10 × 1.250":             "m10x1-25",

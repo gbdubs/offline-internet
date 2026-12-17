@@ -52,7 +52,7 @@ func TestItemsWellFormed(t *testing.T) {
 			t.Errorf("%s: unknown size", it.ID)
 		}
 		for _, s := range it.Sources {
-			if (it.Kind == KindModel || it.Kind == KindFile || it.Kind == KindWeb) && (s.SHA256 == "" || s.Size == 0 || s.Name == "") {
+			if (it.Kind == KindModel || it.Kind == KindFile || it.Kind == KindWeb || it.Kind == KindParts) && (s.SHA256 == "" || s.Size == 0 || s.Name == "") {
 				t.Errorf("%s: %s sources need name, size and sha256", it.ID, it.Kind)
 			}
 			if it.Kind == KindWeb && (len(it.Sources) != 1 || s.Unpack != "tar.gz") {

@@ -27,68 +27,131 @@ test("bundled lookup finds leading-zero ZIPs, disambiguates towns and uses the w
   assert.equal((await find("Toronto, Canada"))[0].country, "Canada");
 });
 
-const catalog = { items: [
-  { id: "tools", size: 1, required: true },
-  { id: "maps-usa", size: 10 },
-  { id: "maps-north-america", size: 15, covers: ["maps-usa"] },
-  { id: "maps-world", size: 70, covers: ["maps-usa", "maps-north-america"] },
-  { id: "places-health", size: 2 },
-  { id: "wiki", size: 30, covers: ["short"] },
-  { id: "short", size: 3 },
-  { id: "qa-home", title: "Home", size: 6 },
-] };
-const pocket = { id: "pocket", budget: 56, items: ["maps-usa", "places-health", "wiki", "short", "qa-home"] };
-const places = [{ name: "West", lat: 2, lon: 2, country: "US" }, { name: "East", lat: 2, lon: 12, country: "US" }];
-const tiles = [
-  { id: "west", layer: "rd5", bounds: [0, 0, 5, 5], size: 3 },
-  { id: "east", layer: "rd5", bounds: [0, 10, 5, 15], size: 3 },
-  { id: "far", layer: "roads", bounds: [3, 2, 3.1, 2.1], size: 4 },
+const GB = 1e9;
+const item = (id, size, options) => ({ id, size: size * GB, ...options });
+const presets = [
+  { id: "pocket", budget: 56 * GB, items: ["wikipedia-top1m", "maps-usa", "qa-repair", "docs-field-medicine"] },
+  { id: "standard", budget: 240 * GB, items: ["wikipedia-nopic", "maps-usa", "qa-repair", "docs-field-medicine", "ifixit", "docs-openstax"] },
+  { id: "complete", budget: 930 * GB, items: ["wikipedia-maxi", "maps-north-america", "qa-repair", "docs-field-medicine", "ifixit"] },
 ];
-test("personalized tiers count tools and shared tiles once and seed the coverage grid", () => {
-  const both = [...places, { ...places[0], lat: 2.1 }];
-  for (const [id, km, bytes] of [["pocket", 25, 55], ["standard", 150, 59], ["complete", 500, 64]]) {
-    const p = ctx.contentPreset({ ...pocket, id, budget: id === "pocket" ? 56 : 100 }, catalog, both, tiles);
-    assert.equal(p.bytes, bytes);
-    assert.equal(p.zones[0].km, km);
-    assert.equal(p.zones.length, 3);
-    const draft = ctx.presetCoverage(p);
-    const { rows } = ctx.coverageChoices(draft.zones, tiles, draft.plan);
-    assert.deepEqual(Object.entries(rows).flatMap(([k, row]) => row[draft.plan.scopes[k]] || []), p.files);
-    ctx.saveCoverageDraft(draft);
-    ctx.state.coverageData = { tiles, active: [tiles[0]] };
-    assert.deepEqual(ctx.selectedCoverage().files, p.files.slice(1));
-    ctx.saveCoverageDraft({ zones: [] });
-    assert.equal(ctx.selectedCoverage().files.length, 0);
+const catalog = { presets, items: [
+  item("tools", 1, { required: true }),
+  item("maps-usa", 10, { group: "maps" }),
+  item("maps-north-america", 15, { group: "maps", covers: ["maps-usa"] }),
+  item("maps-world", 120, { group: "maps", covers: ["maps-usa", "maps-north-america"] }),
+  item("wikipedia-top1m", 30, { group: "wiki", covers: ["wikipedia-top"] }),
+  item("wikipedia-top", 3, { group: "wiki" }),
+  item("wikipedia-nopic", 95, { group: "wiki", covers: ["wikipedia-top1m", "wikipedia-top"] }),
+  item("wikipedia-maxi", 180, { group: "wiki", covers: ["wikipedia-nopic", "wikipedia-top1m", "wikipedia-top"] }),
+  item("docs-field-medicine", 1),
+  item("qa-repair", 5),
+  item("ifixit", 6),
+  item("docs-openstax", 8),
+] };
+const planFor = (gb, { cat = catalog, places = [], coverage = {}, status = {}, leaveRoom = false } = {}) =>
+  ctx.recommendContent(cat, places, coverage, { disk: { free: 1e12 }, ...status }, gb * GB, leaveRoom);
+
+test("the slider includes all three presets and recommends different collections between them", () => {
+  const at = position => ctx.presetBudget(presets, position) / GB;
+  assert.deepEqual([0, 100, 200, 300].map(at), [1, 56, 240, 930]);
+  assert.ok(at(140) > 56 && at(140) < 240);
+  const small = planFor(9);
+  assert.deepEqual([...small.items], ["docs-field-medicine", "wikipedia-top"]);
+  const pocket = planFor(56);
+  assert.ok(pocket.items.includes("wikipedia-top1m"));
+  const middle = planFor(70);
+  assert.ok(middle.items.includes("ifixit"));
+  assert.ok(middle.items.includes("docs-openstax"));
+  const standard = planFor(240);
+  assert.ok(standard.items.includes("wikipedia-nopic"));
+  assert.ok(!standard.items.includes("wikipedia-top1m"));
+  const complete = planFor(930);
+  assert.ok(complete.items.includes("wikipedia-maxi"));
+  assert.ok(!complete.items.includes("wikipedia-nopic"));
+  assert.ok(complete.bytes <= 930 * GB);
+});
+
+test("recommendations use remaining space and account for installed and queued collections", () => {
+  const kept = { ...catalog, items: catalog.items.map(i => i.id === "wikipedia-nopic" ? { ...i, installed: true } : i) };
+  const plan = planFor(120, { cat: kept, status: {
+    installedBytes: 100 * GB, downloads: { pending: ["docs-field-medicine"], promised: 1 * GB, available: 14 * GB },
+    disk: { maxFileSize: 8 * GB },
+  } });
+  assert.equal(plan.used, 101 * GB);
+  for (const id of ["wikipedia-nopic", "wikipedia-top1m", "wikipedia-top", "maps-usa", "docs-field-medicine"]) {
+    assert.ok(!plan.items.includes(id), id);
   }
-  assert.equal(ctx.contentPreset(pocket, catalog, [], tiles).bytes, 49);
-  assert.equal(ctx.contentPreset(pocket, { ...catalog, bundledRuntime: true }, [], tiles).bytes, 48);
-  assert.equal(pocket.items.length, 5);
+  assert.deepEqual(new Set(plan.items), new Set(["qa-repair", "ifixit"]));
+  assert.equal(plan.bytes, 12 * GB);
+  assert.equal(planFor(80, { status: { installedBytes: 100 * GB } }).bytes, 0);
 });
 
-test("larger files reduce radius or omit extras without losing a town", () => {
-  const plan = ctx.contentPreset({ ...pocket, id: "standard" }, catalog, places, tiles);
-  assert.equal(plan.zones[0].km, 25);
-  const expanded = tiles.map(t => ({ ...t, size: 5 }));
-  const p = ctx.contentPreset(pocket, catalog, places, expanded);
-  assert.ok(p.bytes <= pocket.budget);
-  assert.equal(p.files.length, 2);
-  assert.equal(p.omitted[0], "Home");
-  assert.ok(!p.items.includes("qa-home"));
-  const impossible = ctx.contentPreset(pocket, catalog, places, tiles.map(t => ({ ...t, size: 100 })));
-  assert.equal(impossible.files.length, 0);
-  assert.ok(impossible.items.includes("qa-home"));
+const west = { name: "West", lat: 2, lon: 2, country: "US", priority: "primary" };
+const east = { name: "East", lat: 2, lon: 12, country: "US", priority: "secondary" };
+const coast = { name: "Coast", lat: 2, lon: 22, country: "US", priority: "occasional" };
+const tiles = [
+  { id: "west", layer: "rd5", bounds: [0, 0, 5, 5], size: 2 * GB },
+  { id: "east", layer: "rd5", bounds: [0, 10, 5, 15], size: 2 * GB },
+  { id: "coast", layer: "rd5", bounds: [0, 20, 5, 25], size: 2 * GB },
+  { id: "far", layer: "roads", bounds: [3, 2, 3.1, 2.1], size: 4 * GB },
+];
+test("place priority affects radius, shared tiles count once, and older places keep primary coverage", () => {
+  const legacy = { ...west, name: "Nearby", lat: 2.1, priority: undefined };
+  const coverage = { tiles, active: [tiles[0]] };
+  const plan = planFor(240, { places: [east, coast, west, legacy], coverage });
+  assert.deepEqual(Array.from(plan.zones, z => [z.name, z.km]), [
+    ["West", 150], ["Nearby", 150], ["East", 50], ["Coast", 25],
+  ]);
+  assert.equal(plan.files.length, 4);
+  assert.equal(plan.tileBytes, 8 * GB);
+  assert.equal(plan.used, 2 * GB);
+  const draft = ctx.presetCoverage(plan);
+  const { rows } = ctx.coverageChoices(draft.zones, tiles, draft.plan);
+  assert.deepEqual(new Set(Object.entries(rows).flatMap(([k, row]) => row[draft.plan.scopes[k]] || [])), new Set(plan.files));
+  ctx.saveCoverageDraft(draft);
+  ctx.state.coverageData = coverage;
+  assert.equal(ctx.selectedCoverage().files.length, 3);
+  ctx.saveCoverageDraft({ zones: [] });
+  assert.equal(ctx.selectedCoverage().files.length, 0);
 });
 
-test("street maps match all countries where possible and US-only lists stay local", () => {
-  const canada = { ...places[1], country: "Canada" }, france = { ...places[0], country: "France" };
-  const mixed = ctx.contentPreset(pocket, catalog, [places[0], canada], tiles);
-  assert.equal(mixed.street.id, "maps-north-america");
-  assert.ok(mixed.items.includes("places-health"));
-  assert.ok(!mixed.items.includes("maps-usa"));
-  const abroad = ctx.contentPreset(pocket, catalog, [france], tiles);
-  assert.equal(abroad.street, undefined);
-  assert.ok(!abroad.items.includes("places-health"));
-  assert.equal(abroad.files.length, 1);
-  const standard = ctx.contentPreset({ ...pocket, id: "standard", budget: 240 }, catalog, [france], tiles);
+test("tight budgets serve primary places first while broad street maps require enough space", () => {
+  const limited = planFor(12, { places: [east, west], coverage: { tiles } });
+  assert.deepEqual(Array.from(limited.files, t => t.id), ["west"]);
+  const france = { ...east, country: "France" };
+  const pocket = planFor(56, { places: [west, france] });
+  assert.equal(pocket.street.id, "maps-usa");
+  const standard = planFor(240, { places: [west, france] });
   assert.equal(standard.street.id, "maps-world");
+  assert.ok(!standard.items.includes("maps-usa"));
+});
+
+test("setup recommendations leave a tenth for individual picks after counting existing content", () => {
+  const status = { installedBytes: 2 * GB, downloads: { promised: 1 * GB, available: 1e12 } };
+  const coverage = { tiles, active: [tiles[0]] };
+  const plan = planFor(56, { places: [west, east], coverage, status, leaveRoom: true });
+  assert.equal(plan.used, 5 * GB);
+  assert.equal(plan.reserved, 5.6 * GB);
+  assert.ok(plan.used + plan.bytes <= plan.target - plan.reserved);
+  assert.equal(planFor(56).reserved, 0);
+  const smallerDrive = planFor(56, { status: { disk: { free: 30.256 * GB } }, leaveRoom: true });
+  assert.equal(smallerDrive.target, 30 * GB);
+  assert.equal(smallerDrive.reserved, 3 * GB);
+  assert.ok(smallerDrive.bytes <= 27 * GB);
+  assert.equal(planFor(56, { status: { installedBytes: 51 * GB }, leaveRoom: true }).bytes, 0);
+});
+
+test("setup budgets for each selected index as well as completed and pending indexes", () => {
+  const indexed = { ...catalog, items: catalog.items.map(i =>
+    i.id === "wikipedia-top1m" ? { ...i, size: 37 * GB, indexBytes: 6 * GB } : i) };
+  const status = { installedBytes: 1 * GB, downloads: {
+    promised: 2 * GB, indexBytes: 1 * GB, indexReserve: 1 * GB, availableForContent: 100 * GB,
+  } };
+  const plan = planFor(56, { cat: indexed, status, leaveRoom: true });
+  assert.equal(plan.used, 5 * GB);
+  assert.ok(!plan.items.includes("wikipedia-top1m"));
+  const larger = planFor(92, { cat: indexed, status, leaveRoom: true });
+  assert.ok(larger.items.includes("wikipedia-top1m"));
+  assert.equal(larger.indexBytes, 6 * GB);
+  assert.ok(larger.used + larger.bytes + larger.indexBytes <= larger.target - larger.reserved);
 });

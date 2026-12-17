@@ -188,6 +188,8 @@ func (l *Library) ContentDir(kind string) string {
 		return l.Path("content", "docs")
 	case catalog.KindWeb:
 		return l.Path("content", "web")
+	case catalog.KindParts:
+		return l.Path("content", "parts")
 	case catalog.KindPlaces:
 		return l.Path("content", "places")
 	case catalog.KindTerrain:

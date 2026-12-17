@@ -782,7 +782,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     @objc func goBack(_ sender: Any?) { current?.goBack() }
     @objc func goForward(_ sender: Any?) { current?.goForward() }
     @objc func focusAddress(_ sender: Any?) { current?.evaluateJavaScript("toolbar.focusAddress()") }
-    @objc func goHome(_ sender: Any?) { if let u = serverURL { current?.load(URLRequest(url: u)) } }
+    @objc func goHome(_ sender: Any?) { current?.evaluateJavaScript("location.hash = '#/'") }
     @objc func openInBrowser(_ sender: Any?) {
         if NSApp.currentEvent?.type == .keyDown { editorCommand("b") { self.openPageInBrowser() } }
         else { openPageInBrowser() }

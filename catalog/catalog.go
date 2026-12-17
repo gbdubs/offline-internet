@@ -29,6 +29,7 @@ const (
 	KindTool    = "tool"    // helper binaries (kiwix-serve, llama-server)
 	KindFile    = "file"    // standalone document (PDF, EPUB...)
 	KindWeb     = "web"     // offline HTML collection, opened at index.html
+	KindParts   = "parts"   // data for the Parts & materials reference
 	KindPlaces  = "places"  // named points shown on maps, distilled from public data
 	KindTerrain = "terrain" // ground elevation for maps: contours, shaded relief, profiles
 )
