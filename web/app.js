@@ -370,10 +370,7 @@ document.addEventListener("keydown", e => {
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "") || document.activeElement?.isContentEditable;
   const slash = e.key === "/" && !typing && !e.metaKey && !e.ctrlKey && currentRoute !== "maps", cmdK = e.metaKey && e.key === "k";
   if (e.metaKey && e.key === "l") { e.preventDefault(); toolbar.focusAddress(); return; }
-  if (slash || cmdK) {
-    const q = document.body.classList.contains("no-tb-search") ? $("#q") : $("#tq");
-    if (q) { e.preventDefault(); q.focus(); q.select(); }
-  }
+  if (slash || cmdK) { e.preventDefault(); toolbar.focusSearch(); }
 });
 if (window.arkWindowControls) document.documentElement.classList.add("window-controls");
 const bookmarks = setupBookmarks();
@@ -758,7 +755,6 @@ const kindInfo = r => r.kind === "pdf" && isAudio(r.link) ? ["Recording", "music
 const TYPE_CHIPS = [["article", "Articles"], ["place", "Places"], ["street", "Streets"], ["pdf", "PDFs"], ["guide", "Guides"]];
 const SORTS = [["best", "Best match"], ["az", "Title A to Z"], ["za", "Title Z to A"], ["source", "Source"], ["newest", "Newest source"], ["longest", "Longest first"]];
 const WHY_LABEL = { alias: "Also known by this name", typo: "Similar spelling", begins: "Starts with your search", section: "Matches a section" };
-const OPERATOR_RE = /(^|\s)(-?)(in|source|from|not|type|kind|is|cat|category|sort|match|scope|lang|language):("[^"]*"|\S+)/gi;
 const csv = v => (v || "").split(",").map(x => x.trim()).filter(Boolean);
 const searchDefaults = () => { try { return JSON.parse(profileLocal.getItem("ark.search.keep") || "null"); } catch { return null; } };
 
@@ -804,6 +800,10 @@ function attachSearch(form, queryFor = freshSearch) {
   const input = $("input", form), box = $(".suggest-box", form), mic = $("#qmic", form);
   const learn = form.id === "lf", bar = form.id === "tb-search";
   const mode = () => form.dataset.searchMode || "search";
+  if (!learn && input.defaultValue) {
+    form.dataset.defaultMode = "search";
+    if (/^ark:/i.test(input.value.trim())) form.dataset.asText = "true";
+  }
   if (!learn) toolbar.refreshSearch();
   let blurTimer, items = [], at = -1, calculation;
   const hide = () => {
@@ -815,30 +815,47 @@ function attachSearch(form, queryFor = freshSearch) {
     close();
     if (mic && arkSpeech.finishDictation(input)) return;
     if (!q) return;
-    if (/^ark:/i.test(q)) {
+    if (!learn) toolbar.refreshSearchMode(form);
+    if (mode() === "page") { input.blur(); return; }
+    if (mode() === "address" || (learn && /^ark:/i.test(q))) {
       const hash = arkAddress.hash(q);
       if (!hash) { toast("This Ark address isn’t valid."); input.select(); return; }
-      input.value = form.id === "sf" && currentRoute === "search" ? parseHash().params.get("q") || "" : "";
       input.blur();
-      if (!learn) toolbar.refreshSearchMode(form);
+      if (bar) toolbar.resetBar();
+      else {
+        input.value = input.defaultValue;
+        if (!learn) { delete form.dataset.choice; toolbar.refreshSearchMode(form); }
+      }
       location.hash = hash;
       return;
     }
-    if (!learn) toolbar.refreshSearchMode(form);
     if (mode() === "ask") {
-      if (currentRoute === "ask") location.hash = "#/ask?q=" + encodeURIComponent(q);
-      else openSidebar(q);
-      if (bar && !toolbar.showsAddress && state.status?.llm?.models?.length) { input.value = ""; toolbar.refreshSearchMode(form); }
+      if (currentRoute === "ask") {
+        if (!$("#ci", main)) { toast("Ask needs an available model."); return; }
+        if (bar) { input.blur(); toolbar.resetBar(); }
+        location.hash = "#/ask?q=" + encodeURIComponent(q);
+      } else {
+        input.blur();
+        openSidebar(q).then(opened => {
+          if (opened && bar && mode() === "ask" && input.value.trim() === q) toolbar.resetBar();
+        });
+      }
       return;
     }
     const calculate = mode() === "calculate";
-    if (bar) { input.value = ""; input.blur(); toolbar.refreshSearchMode(form); }
+    if (bar) { input.blur(); toolbar.resetBar(); }
     if (calculate) location.hash = "#/calculators?q=" + encodeURIComponent(q);
     else if (learn) location.hash = "#/learn?topic=" + encodeURIComponent(q);
     else goSearch(queryFor(q));
   };
   if (mic) arkSpeech.dictateInto(mic, input, { onText: () => submit(input.value.trim()) });
-  if (!learn) input.addEventListener("input", () => { calculation = toolbar.refreshSearchMode(form); });
+  if (!learn) {
+    input.addEventListener("input", e => { calculation = toolbar.refreshSearchMode(form, e); });
+    // Resume suggestions or the calculation preview when returning to a draft.
+    input.addEventListener("focus", () => {
+      if (mode() !== "page" && input.value) input.dispatchEvent(new Event("input"));
+    });
+  }
   const mark = () => $$(".sg", box).forEach((el, i) => el.classList.toggle("on", i === at));
   const cancel = liveSearch(input, box, (q, signal) => {
     const qs = searchQS(queryFor(q), { live: 1, limit: 7, scope: "names" });
@@ -850,7 +867,7 @@ function attachSearch(form, queryFor = freshSearch) {
       '<div class="muted small sg-empty">No indexed matches.</div>') +
       `<button type="button" class="sg all">${ic("search", "sm")}${learn ? "Build a reading list" : "See results"} for “${esc(q)}”</button>`;
     box.hidden = false;
-  }, { delay: 70, reset: hide, submit, enabled: () => mode() === "search" && !/^ark:/i.test(input.value.trim()) });
+  }, { delay: 70, reset: hide, submit, enabled: () => mode() === "search" && !(learn && /^ark:/i.test(input.value.trim())) });
   if (!learn) input.addEventListener("input", () => {
     if (!calculation || input.readOnly || document.activeElement !== input) return;
     box.innerHTML = `<button type="button" class="sg all">${ic("calculator", "sm")}<span class="sg-t">${esc(calculation.text)}</span><span class="sg-s">Open in Calculator</span></button>`;
@@ -1174,15 +1191,15 @@ async function searchPage(st, lib) {
   const qi = r?.query || findLocalQuery(st);
   // Filters typed into the box move into the controls, where they can be seen and removed.
   if (OPERATOR_RE.test(st.q)) {
-    OPERATOR_RE.lastIndex = 0;
-    const text = st.q.replace(OPERATOR_RE, (m, sp, neg, key, val) => (key.toLowerCase() === "is" && !/^(articles?|pages?|places?|maps?|pdfs?|docs?|documents?|books?|guides?|collections?)$/i.test(val)) ? m : sp).replace(/\s+/g, " ").trim();
+    const text = st.q.replace(new RegExp(OPERATOR_RE, "gi"), (m, sp, neg, key, val) => (key.toLowerCase() === "is" && !/^(articles?|pages?|places?|maps?|pdfs?|docs?|documents?|books?|guides?|collections?)$/i.test(val)) ? m : sp).replace(/\s+/g, " ").trim();
     Object.assign(st, { q: text, in: [...new Set(qi.in || [])], not: [...new Set(qi.not || [])], type: [...new Set(qi.types || [])], xtype: [...new Set(qi.notTypes || [])], sort: qi.sort === "best" ? "" : qi.sort || st.sort, match: qi.match === "smart" ? "" : qi.match || st.match, scope: qi.scope === "all" ? "" : qi.scope || st.scope, lang: qi.lang === "en" ? "" : qi.lang || st.lang });
     history.replaceState(null, "", "#/search?" + searchQS(st));
-    $("#q").value = st.q;
+    const input = $("#q");
+    if (input.value === input.defaultValue) input.value = st.q;
+    input.defaultValue = st.q;
     toolbar.refreshSearchMode($("#sf"));
     if (!st.q) { drawTools(); $("#results").innerHTML = `<p class="muted">Filters set. Type something to search.</p>`; return; }
   }
-  OPERATOR_RE.lastIndex = 0;
   if (r?.response) {
     const x = r.response;
     run.names = x.results; run.nameTotal = x.total; run.nameMore = !!x.more; run.partial = !!x.partial; run.millis = x.millis; run.index = r.index;
@@ -1218,7 +1235,7 @@ function setupBookmarks() {
     return stableLink(url.pathname + url.search);
   }
   function paint() {
-    const star = $("#address-mark"), button = star.hidden ? $("#mark") : star;
+    const button = document.body.classList.contains("show-address") ? $("#address-mark") : $("#mark");
     if (!button || !state.status) return;
     if (loaded !== navSeq) {
       loaded = navSeq;
@@ -2535,7 +2552,11 @@ document.addEventListener("click", e => { if (e.target.closest("[data-ainote-x]"
 
 // popMenu shows a small menu below a button: items are [label, action].
 function popMenu(anchor, items, point) {
-  $(".pop-menu")?.remove();
+  const toggle = anchor.matches(".search-options");
+  const expanded = toggle && anchor.getAttribute("aria-expanded") === "true";
+  $(".pop-menu")?.close();
+  if (expanded) return;
+  if (toggle) anchor.setAttribute("aria-expanded", "true");
   const m = document.createElement("div");
   m.className = "ctx-menu pop-menu"; m.setAttribute("role", "menu");
   m.innerHTML = items.map(([label, , checked], i) => `<button type="button" ${checked == null ? 'role="menuitem"' : `role="menuitemradio" aria-checked="${!!checked}"`} data-i="${i}">${checked ? ic("check", "xs") : ""}${esc(label)}</button>`).join("");
@@ -2543,13 +2564,27 @@ function popMenu(anchor, items, point) {
   const a = point ? { left:point.x, top:point.y, bottom:point.y } : anchor.getBoundingClientRect(), r = m.getBoundingClientRect();
   m.style.left = `${Math.max(6, Math.min(a.left, innerWidth - r.width - 6))}px`;
   m.style.top = `${a.bottom + 4 + r.height > innerHeight - 6 ? Math.max(6, a.top - r.height - 4) : a.bottom + 4}px`;
-  const close = () => { m.remove(); document.removeEventListener("mousedown", away, true); document.removeEventListener("keydown", key, true); };
-  const away = e => { if (!m.contains(e.target)) close(); };
-  const key = e => { if (e.key === "Escape") { e.stopPropagation(); close(); anchor.focus(); } };
+  const close = m.close = () => {
+    if (toggle) anchor.setAttribute("aria-expanded", "false");
+    m.remove();
+    document.removeEventListener("mousedown", away, true);
+    document.removeEventListener("keydown", key, true);
+  };
+  const away = e => { if (!m.contains(e.target) && !(toggle && anchor.contains(e.target))) close(); };
+  const key = e => {
+    if (e.key === "Escape") { e.stopPropagation(); close(); anchor.focus(); }
+    if (!m.contains(e.target)) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const next = e.key === "ArrowDown" ? e.target.nextElementSibling || m.firstElementChild : e.target.previousElementSibling || m.lastElementChild;
+      next.focus();
+    }
+    if (e.key === "Tab" && toggle) { close(); anchor.focus(); }
+  };
   document.addEventListener("mousedown", away, true);
   document.addEventListener("keydown", key, true);
   m.onclick = e => { const b = e.target.closest("[data-i]"); if (b) { close(); items[+b.dataset.i][1](); } };
-  m.querySelector("button")?.focus();
+  (m.querySelector('[aria-checked="true"]') || m.querySelector("button"))?.focus();
 }
 // askName asks for a name in a dialog; it returns "" if cancelled.
 async function askName(title, value = "") {
@@ -2617,6 +2652,7 @@ async function openSidebar(question = "") {
   $("#side-new").hidden = true;
   try {
     await ask(new URLSearchParams(question ? { q: question } : {}), false, view);
+    return view.isConnected && !!$("#ci", view);
   } catch (e) {
     view.textContent = e.message;
   }

@@ -1,5 +1,24 @@
 "use strict";
 
+// Filters that move into the results controls. Keep this non-global so testing
+// the same draft on input, focus and submit always gives the same answer.
+const OPERATOR_RE = /(^|\s)(-?)(in|source|from|not|type|kind|is|cat|category|sort|match|scope|lang|language):("[^"]*"|\S+)/i;
+
+// Only switch on recognizable syntax. A short topic could be either a search
+// or a prompt, and words like "who" and "how" also start names and titles.
+function typedSearchMode(q, preferred, canAsk) {
+  // Only ark: addresses can be opened here. Look up other URLs literally.
+  if (/^https?:\/\/\S+$/i.test(q)) return "search";
+  if (OPERATOR_RE.test(q) || /(?:^|\s)-?(?:title|intitle):\S/i.test(q)) return "search";
+  if (/^["“]\S/.test(q)) return "search";
+  if (canAsk && (/[?？؟]$/.test(q) ||
+      /^(how|what|when|where|why|who|which)\s+(do|does|did|is|are|was|were|can|could|should|would|will)\s+\S/i.test(q) ||
+      /^how\s+(to|many|much|long|far)\s+\S/i.test(q) ||
+      /^(can|could|should|would|do)\s+(i|we|you)\s+\S/i.test(q))) return "ask";
+  if (/(?:^|\s)(?:[-=]\p{L}|\p{L}+\*(?:\s|$))/u.test(q)) return "search";
+  return preferred;
+}
+
 // Require a real operation before taking over keyword search. Bare numbers,
 // measurements and hyphenated dates or IDs are common library queries.
 function searchCalculation(q, automatic) {
