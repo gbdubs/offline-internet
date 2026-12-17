@@ -107,7 +107,7 @@ const arkLinks = (() => {
     const searchable = text && !/^https?:/i.test(text) && text.length > 1;
     const p = modal({ title: "Leave Ark?", ok: "Open in browser", extra: searchable ? "Search Ark instead" : "", extraStyle: "",
       body: `<p>This link goes to <b>${esc(host)}</b> on the internet, so it only opens when this computer is online. None of your collections has a copy.</p>
-        <div class="leave-url"><span>${esc(url)}</span><button class="btn small" id="leave-copy" type="button">${ic("file", "sm")}Copy</button></div>
+        <div class="leave-url"><span>${esc(url)}</span><button class="btn small" id="leave-copy" type="button">${ic("copy", "sm")}Copy</button></div>
         <label class="leave-ok"><input type="checkbox" id="leave-ok"> Don't ask again until Ark restarts</label>`,
       onOk: root => { if (root.querySelector("#leave-ok")?.checked) profileSession.setItem("ark.leaveOk", "1"); } });
     const copy = document.getElementById("leave-copy");

@@ -46,9 +46,9 @@ const calculatorView = (() => {
         : `<div class="sd-row${l.kind === "value" ? " sd-val" : ""}"><code>${esc(line.trim())}</code><span class="${l.kind === "error" ? "calc-err" : ""}">${esc(l.kind === "error" ? l.error : l.kind === "unit" ? (l.unit.def ? "= " + l.unit.def : "new unit") : l.values.map(v => display(v)).join(" · "))}</span></div>`).join("");
     } catch {}
     const status = pending ? "Checking…" : problems ? `${problems} line${problems === 1 ? "" : "s"} need${problems === 1 ? "s" : ""} attention` : "Every line works";
-    return `<div class="card sheet-draft"><div class="row sd-top">${ic("sliders")}<b class="spacer">${esc(sheet.title)}</b><span class="small ${problems && !pending ? "calc-err" : "muted"}">${esc(status)}</span></div>
+    return `<div class="card sheet-draft"><div class="row sd-top">${ic("calculator")}<b class="spacer">${esc(sheet.title)}</b><span class="small ${problems && !pending ? "calc-err" : "muted"}">${esc(status)}</span></div>
       <div class="sd-rows">${rows}</div>${more ? `<div class="small muted">${more} more line${more === 1 ? "" : "s"} in the calculator</div>` : ""}
-      ${pending ? "" : `<div class="row"><button class="btn small primary" data-open-sheet="${i}">${ic("sliders", "sm")}Open in Calculator</button></div>`}</div>`;
+      ${pending ? "" : `<div class="row"><button class="btn small primary" data-open-sheet="${i}">${ic("calculator", "sm")}Open in Calculator</button></div>`}</div>`;
   }
   // A calculation as plain text, each line followed by its result.
   function withResults(text, r = evaluateSheet(text)) {
@@ -85,7 +85,7 @@ const calculatorView = (() => {
     if (/\d/.test(q) || /\b(today|now|pi)\b/.test(q)) {
       try {
         const r = evaluate(q, { strict: true });
-        answer = `<a class="card calc-answer" href="${esc(href("q", q))}">${ic("sliders")}<span><span class="small muted">${esc(q)} =</span>
+        answer = `<a class="card calc-answer" href="${esc(href("q", q))}">${ic("calculator")}<span><span class="small muted">${esc(q)} =</span>
           <b>${esc(r.text)}</b></span><span class="small spacer muted" style="text-align:right">Open in Calculator</span></a>`;
       } catch {}
     }
@@ -228,12 +228,12 @@ const calculatorView = (() => {
       <aside class="calc-side" data-resize="right" data-resize-key="calc-sheets" data-resize-min="170" data-resize-max="40%" data-resize-label="Drag to change the width of the calculation list">
         <div class="calc-new-row"><a class="btn small" href="#/calculators?new=1">${ic("plus", "sm")}New calculation</a>
         ${canAsk ? `<a class="btn small" href="#/calculators?new=1&ai=1" title="Describe what to work out and the assistant drafts the calculation">${ic("message", "sm")}Draft with assistant</a>` : ""}</div>
-        ${local ? sec("mine", "Your calculations", '<div class="calc-list" id="calc-mine"></div>', `<button type="button" class="icon-btn calc-newfold" id="calc-newfold" title="New folder" aria-label="New folder">${ic("folder", "sm")}</button>`) : ""}
+        ${local ? sec("mine", "Your calculations", '<div class="calc-list" id="calc-mine"></div>', `<button type="button" class="icon-btn calc-newfold" id="calc-newfold" title="New folder" aria-label="New folder">${ic("folder-plus", "sm")}</button>`) : ""}
         ${sec("starters", "Starters", `<div class="calc-list" id="calc-starters">${starters.map(s => `<a class="calc-item${sheet.starter === s ? " on" : ""}" href="${esc(href("starter", s.id))}" title="${esc(s.purpose)}">${ic(s.icon, "sm")}<span>${esc(s.title)}</span></a>`).join("")}</div>`)}
-        ${sec("reference", "Reference", `<div class="calc-list"><button type="button" class="calc-item" id="calc-guide-link">${ic("question", "sm")}<span>Guide to the language</span></button><a class="calc-item" href="#/calculators?tool=glossary">${ic("book", "sm")}<span>Unit glossary</span></a></div>`)}
+        ${sec("reference", "Reference", `<div class="calc-list"><button type="button" class="calc-item" id="calc-guide-link">${ic("help", "sm")}<span>Guide to the language</span></button><a class="calc-item" href="#/calculators?tool=glossary">${ic("book", "sm")}<span>Unit glossary</span></a></div>`)}
       </aside>
       <section class="calc-main">
-        <div class="row calc-top"><button class="icon-btn" id="calc-side-toggle" aria-label="Show or hide the calculation list">${ic("list")}</button><input id="calc-title" aria-label="Calculation name" placeholder="${esc(titleFrom(sheet.text) || "Untitled calculation")}" value="${esc(sheet.title)}" autocomplete="off">
+        <div class="row calc-top"><button class="icon-btn" id="calc-side-toggle" title="Show or hide the calculation list" aria-label="Show or hide the calculation list">${ic("sidebar")}</button><input id="calc-title" aria-label="Calculation name" placeholder="${esc(titleFrom(sheet.text) || "Untitled calculation")}" value="${esc(sheet.title)}" autocomplete="off">
           <span id="calc-status" class="small muted" role="status"></span>
           ${canAsk ? `<button class="btn small" id="calc-ai-toggle" aria-expanded="false" title="Ask the assistant to draft or change this calculation">${ic("message", "sm")}Assistant</button>` : ""}
           <button class="icon-btn" id="calc-copy" title="Copy the calculation with its results" aria-label="Copy the calculation with its results">${ic("copy")}</button>
@@ -268,7 +268,7 @@ const calculatorView = (() => {
       for (let f = cur && folders.find(x => x.id === home(cur)); f; f = folders.find(x => x.id === f.parent)) openFolds.add(f.id); // keep the open one in view
       const pad = d => `style="padding-left:${8 + d * 14}px"`;
       const more = (kind, id, what) => `<button type="button" class="conv-more" data-more-${kind}="${esc(id)}" aria-label="More actions for this ${what}">${ic("more", "sm")}</button>`;
-      const item = (s, d) => `<a class="calc-item${s.id === sheet.id ? " on" : ""}" draggable="true" data-sheet="${esc(s.id)}" ${pad(d)} href="${esc(href("sheet", s.id))}" title="${esc(s.title)}">${ic("file", "sm")}<span>${esc(s.title)}</span>${more("sheet", s.id, "calculation")}</a>`;
+      const item = (s, d) => `<a class="calc-item${s.id === sheet.id ? " on" : ""}" draggable="true" data-sheet="${esc(s.id)}" ${pad(d)} href="${esc(href("sheet", s.id))}" title="${esc(s.title)}">${ic("calculator", "sm")}<span>${esc(s.title)}</span>${more("sheet", s.id, "calculation")}</a>`;
       const folder = (f, d) => {
         const ids = new Set(under(f.id)), n = sheets.filter(s => ids.has(home(s))).length, open = openFolds.has(f.id);
         return `<div class="cfold calc-fold${open ? " open" : ""}" draggable="true" data-fold="${esc(f.id)}" ${pad(d)} role="button" tabindex="0" aria-expanded="${open}" title="${esc(f.name)}">${ic("chevron", "xs")}${ic("folder", "sm")}<span class="grow">${esc(f.name)}</span><span class="small muted">${n || ""}</span>${more("fold", f.id, "folder")}</div>`

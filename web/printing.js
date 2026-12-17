@@ -1,6 +1,6 @@
 "use strict";
 function manualActions() {
-  return `<button id="print-article" class="btn small">Print</button>
+  return `<button id="print-article" class="btn small">${ic("printer","sm")}Print</button>
     <button id="clip-article" class="btn small">${ic("plus","xs")}Add to manual</button>`;
 }
 
