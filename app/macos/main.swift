@@ -54,6 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     var windows: [ArkWindow] = []
     var server: Process?
     var serverURL: URL?
+    private var pendingAddresses: [URL] = []
     var logTail = ""
     var quitting = false
     private var readerEventMonitor: Any?
@@ -70,6 +71,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         if selfTest { runSelfTest(); return }
         webView.loadHTMLString(Self.page("Starting Ark…", "Opening your offline library."), baseURL: nil)
         startServer()
+    }
+
+    // Launch Services can deliver links before either the window or the server
+    // exists. Pass them as data to the same parser used for pasted addresses.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls where url.scheme?.lowercased() == "ark" {
+            if serverURL == nil { pendingAddresses.append(url) }
+            else { openAddress(url, from: current) }
+        }
+    }
+
+    static func addressURL(_ address: URL, server: URL) -> URL? {
+        guard address.scheme?.lowercased() == "ark",
+              let encoded = address.absoluteString.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
+              var target = URLComponents(url: server, resolvingAgainstBaseURL: false) else { return nil }
+        target.percentEncodedFragment = "/open?uri=" + encoded
+        return target.url
+    }
+
+    func openAddress(_ address: URL, from source: ArkWebView?) {
+        guard let serverURL, let target = Self.addressURL(address, server: serverURL) else { return }
+        if let w = source?.window as? ArkWindow {
+            addTab(in: w, from: source, url: target, group: source?.group)
+            if !selfTest { w.makeKeyAndOrderFront(nil) }
+        } else {
+            openWindow(target)
+        }
     }
 
     func makeConfig(profile: String, incognito: Bool) -> WKWebViewConfiguration {
@@ -263,6 +291,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     func runSelfTest() {
         // Checks the window without a server or a visible window: ARK_UI_SELFTEST=1
         var failures: [String] = []
+        let server = URL(string: "http://127.0.0.1:9/")!
+        let address = URL(string: "ark://read/books/A%20B?query=x%3D1%26y%3D2#First")!
+        let target = Self.addressURL(address, server: server)
+        if target?.host != server.host || target?.port != server.port || target?.path != "/" || target?.query != nil ||
+            target?.fragment?.removingPercentEncoding != "/open?uri=" + address.absoluteString ||
+            Self.addressURL(server, server: server) != nil {
+            failures.append("Ark address failed to round trip through the local shell")
+        }
         let w = windows[0]
         let webView = w.selected!
         w.layoutIfNeeded()
@@ -301,6 +337,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
                     failures += self.testTabs(w, webView)
                     webView.evaluateJavaScript("document.querySelector('input').value") { value, _ in
                         if value as? String != "draft" { failures.append("moving a tab lost its draft") }
+                        self.application(NSApp, open: [server, address])
+                        if self.pendingAddresses != [address] { failures.append("startup lost an Ark address") }
+                        self.handleOutput("ARK_URL=\(server.absoluteString)\n")
+                        if !self.pendingAddresses.isEmpty { failures.append("startup left a link queued") }
+                        let count = w.tabs.count
+                        self.application(NSApp, open: [address])
+                        if w.tabs.count != count + 1 || w.selected === webView || w.selected?.profile != webView.profile {
+                            failures.append("opening an Ark address lost the active tab or profile")
+                        }
                         print(failures.isEmpty ? "SELFTEST PASS" : "SELFTEST FAIL: " + failures.joined(separator: "; "))
                         exit(failures.isEmpty ? 0 : 1)
                     }
@@ -427,7 +472,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         for line in s.split(separator: "\n") where line.hasPrefix("ARK_URL=") {
             if let url = URL(string: String(line.dropFirst("ARK_URL=".count))) {
                 serverURL = url
-                for page in windows.flatMap(\.tabs) { page.load(URLRequest(url: url)) }
+                for page in windows.flatMap(\.tabs) {
+                    let target = pendingAddresses.isEmpty ? url : Self.addressURL(pendingAddresses.removeFirst(), server: url) ?? url
+                    page.load(URLRequest(url: target))
+                }
+                for address in pendingAddresses { openAddress(address, from: current) }
+                pendingAddresses.removeAll()
             }
         }
     }
@@ -466,6 +516,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        if let url = action.request.url, url.scheme?.lowercased() == "ark" {
+            if action.navigationType == .linkActivated { openAddress(url, from: webView as? ArkWebView) }
+            decisionHandler(.cancel)
+            return
+        }
         if let url = action.request.url, !isLocal(url) {
             if action.navigationType == .linkActivated || action.targetFrame == nil {
                 openExternal(url)
@@ -494,7 +549,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     // target=_blank and window.open: Ark pages open in a new Ark window, web links in the browser.
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         guard let url = action.request.url else { return nil }
-        if isLocal(url) && url.scheme?.hasPrefix("http") == true {
+        if url.scheme?.lowercased() == "ark" {
+            if action.navigationType == .linkActivated { openAddress(url, from: webView as? ArkWebView) }
+        } else if isLocal(url) && url.scheme?.hasPrefix("http") == true {
             let target = shellURL(url)
             lastOpened = target.absoluteString
             openWindow(target, from: webView as? ArkWebView)
@@ -606,6 +663,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     }
     @objc func goBack(_ sender: Any?) { current?.goBack() }
     @objc func goForward(_ sender: Any?) { current?.goForward() }
+    @objc func focusAddress(_ sender: Any?) { current?.evaluateJavaScript("toolbar.focusAddress()") }
     @objc func goHome(_ sender: Any?) { if let u = serverURL { current?.load(URLRequest(url: u)) } }
     @objc func openInBrowser(_ sender: Any?) {
         if NSApp.currentEvent?.type == .keyDown { editorCommand("b") { self.openPageInBrowser() } }
@@ -700,6 +758,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         ])
         add("View", [
             item("Home", #selector(goHome(_:)), "H", [.command, .shift]),
+            item("Open Location…", #selector(focusAddress(_:)), "l"),
             item("Back", #selector(goBack(_:)), "["),
             item("Forward", #selector(goForward(_:)), "]"),
             item("Reload", #selector(reload(_:)), "r"),

@@ -103,6 +103,14 @@ func validLink(link string) bool {
 	return strings.HasPrefix(link, "/kiwix/content/") || strings.HasPrefix(link, "/files/")
 }
 
+// Screen bookmarks are portable Ark addresses. Only the interface knows the
+// current routes and their allowed parameters. Keep history library-only.
+var screenLink = regexp.MustCompile(`^ark://[a-z][a-z0-9-]*([/?][^[:space:]\\]*)?$`)
+
+func validBookmark(link string) bool {
+	return validLink(link) || screenLink.MatchString(link)
+}
+
 func readJSON(path string, v any) {
 	for _, p := range []string{path, path + ".bak"} {
 		if b, err := os.ReadFile(p); err == nil && json.Unmarshal(b, v) == nil {
@@ -161,7 +169,7 @@ func (s *Store) BookmarkFiles() ([]Bookmark, []Folder, error) {
 		}
 		data, err := d.read(f, 1<<20)
 		var b Bookmark
-		if err != nil || json.Unmarshal(data, &b) != nil || !validLink(b.Link) {
+		if err != nil || json.Unmarshal(data, &b) != nil || !validBookmark(b.Link) {
 			continue
 		}
 		if b.Title == "" {
@@ -184,8 +192,8 @@ func bookmarkBytes(b Bookmark) []byte {
 }
 
 func (s *Store) SaveBookmark(b Bookmark) (Bookmark, error) {
-	if !validLink(b.Link) {
-		return b, errors.New("not a library link")
+	if !validBookmark(b.Link) {
+		return b, errors.New("invalid Ark bookmark")
 	}
 	b.Link = StableLink(b.Link)
 	b.Fraction = min(max(b.Fraction, 0), 1)

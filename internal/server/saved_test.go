@@ -3,10 +3,12 @@ package server
 import (
 	"encoding/json"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 
 	"github.com/gbdubs/offline-internet/internal/kiwix"
+	"github.com/gbdubs/offline-internet/internal/library"
 	"github.com/gbdubs/offline-internet/internal/userdata"
 )
 
@@ -69,4 +71,46 @@ func TestSavedIconUsesCurrentArchive(t *testing.T) {
 	if !ok || link != "/kiwix/content/garden_2026-10/pear" || icon != book.Icon {
 		t.Fatal(link, icon, ok)
 	}
+}
+
+func TestSavedFileAddress(t *testing.T) {
+	lib, err := library.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &Server{Lib: lib}
+	if err := os.MkdirAll(lib.Path("content", "docs"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(lib.Path("content", "docs", "First Aid.pdf"), nil, 0644); err != nil {
+		t.Fatal(err)
+	}
+	for _, link := range []string{"/files/docs/First Aid.pdf", "/files/docs/First%20Aid.pdf#page=7"} {
+		if got, _, ok := s.currentLink(link, nil); !ok || got != link {
+			t.Errorf("could not reopen %q", link)
+		}
+	}
+	if _, _, ok := s.currentLink("/files/%2e%2e/content/docs/First%20Aid.pdf", nil); ok {
+		t.Fatal("accepted a path outside content")
+	}
+}
+
+func TestSettingsBookmark(t *testing.T) {
+	h := newTestServer(t)
+	for _, method := range []string{"POST", "GET"} {
+		r := httptest.NewRequest(method, "/api/saved/bookmarks", strings.NewReader(`{"link":"ark://settings","title":"Settings"}`))
+		r.RemoteAddr, r.Host = "127.0.0.1:8888", "localhost"
+		r.Header.Set("X-Ark", "1")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != 200 || !strings.Contains(w.Body.String(), `"link":"ark://settings"`) || method == "GET" && !strings.Contains(w.Body.String(), `"available":true`) {
+			t.Fatalf("%s: %d %s", method, w.Code, w.Body)
+		}
+	}
+	for _, page := range arkPages {
+		if page.link == "#/settings" && page.title == "Settings" {
+			return
+		}
+	}
+	t.Fatal("Settings missing from built-in search")
 }

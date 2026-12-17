@@ -161,6 +161,21 @@ marching squares (`/api/terrain/contours`), re-encodes tiles for MapLibre's shad
 terrain (`/api/terrain/tiles/{z}/{x}/{y}`), and answers heights (`/api/terrain/at`) and path
 profiles with climb and descent (`POST /api/terrain/profile`).
 
+**Ark addresses** (`web/address.js`) use the screen name as the host, as in `ark://settings`,
+`ark://help?p=addresses` and `ark://search?q=drinking+water`. The path identifies content in
+the receiving library. For example, `ark://read/garden/A/Pear#Care` opens an entry in the
+installed release of the garden archive and `ark://file/docs/First%20Aid.pdf?page=7` opens a
+local PDF. Query parameters use `URLSearchParams` encoding. Only destination parameters listed
+in `web/address.js` travel with a page. Private files and conversations require the matching
+profile. An address may contain search terms, coordinates or file names.
+
+To handle links on another platform, register the `ark` scheme and open a new Ark shell at
+the local server root with the fragment `#/open?uri=` followed by `encodeURIComponent(uri)`
+for the entire incoming address, including its fragment. Keep the original escapes intact
+before encoding. The shell validates and replaces that fragment using the same code as
+paste into search. The platform chooses the server and profile. See `app/macos/main.swift`
+for startup and running-app handling.
+
 **Links to the web** (`internal/findex/links.go`, `web/links.js`): each installed archive says which
 web addresses it holds copies of, from its name and its Source metadata: Wikimedia projects by
 language (`en.wikipedia.org/wiki/Title`, mobile and `index.php?title=` forms too), Stack Exchange

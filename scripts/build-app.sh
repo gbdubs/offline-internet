@@ -96,6 +96,11 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleName</key><string>Ark</string>
   <key>CFBundleDisplayName</key><string>Ark</string>
   <key>CFBundleIdentifier</key><string>software.ark.offline-library</string>
+  <key>CFBundleURLTypes</key><array><dict>
+    <key>CFBundleURLName</key><string>software.ark.offline-library.address</string>
+    <key>CFBundleTypeRole</key><string>Viewer</string>
+    <key>CFBundleURLSchemes</key><array><string>ark</string></array>
+  </dict></array>
   <key>CFBundleExecutable</key><string>Ark</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>

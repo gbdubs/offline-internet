@@ -101,7 +101,7 @@ if (incognito) {
 function pageTitle(title) { document.title = incognito ? "Incognito · " + title : title; }
 
 // ---------- router ----------
-const routes = { "": home, ask, translate: arkTranslate.screen, learn, calculators, library, parts, music, maps, manage, storage, downloads, copy, land, care, saved, documents, manuals: () => goReplace("#/documents"), about, help, read, related, browse, workshop, radio, "weather-radio": weatherRadio, search: home };
+const routes = { "": home, ask, translate: arkTranslate.screen, learn, calculators, library, parts, music, maps, manage, storage, downloads, copy, land, care, saved, documents, manuals: () => goReplace("#/documents"), about, settings, help, read, related, browse, workshop, radio, "weather-radio": weatherRadio, search: home };
 // Home shortcuts and their tabs share a name and icon.
 const sections = {
   home: ["search", "Search"], library: ["library", "Library"], ask: ["message", "Ask"],
@@ -112,15 +112,25 @@ const sections = {
 let currentRoute = null;
 function parseHash() {
   const h = location.hash.replace(/^#\/?/, "");
-  const [path, qs] = h.split("?");
-  return { route: path.split("/")[0], params: new URLSearchParams(qs || "") };
+  const at = h.indexOf("?");
+  const path = at < 0 ? h : h.slice(0, at);
+  return { route: path.split("/")[0], params: new URLSearchParams(at < 0 ? "" : h.slice(at + 1)) };
 }
 // Every screen is one entry in the browser's history, so Back and Forward work
 // across the whole app. Entries are numbered to know when either is possible.
 let histAt = 0, histMax = +profileSession.getItem("ark.histMax") || 0, replacingEntry = false;
 const nativeReplace = history.replaceState.bind(history);
-history.replaceState = (s, t, u) => nativeReplace({ ...(history.state || {}), ...(s || {}) }, t, u);
+history.replaceState = (s, t, u) => {
+  nativeReplace({ ...(history.state || {}), ...(s || {}) }, t, u);
+  if (u) toolbar.syncAddress(); // No hashchange for a filter, map or saved draft.
+};
 function goReplace(hash) { replacingEntry = true; location.replace(hash); }
+// Filters update the current entry in place. Keep Back for page changes.
+function replaceFilters(route, fields, state = null) {
+  const p = new URLSearchParams();
+  for (const [key, value] of Object.entries(fields)) if (value) p.set(key, value);
+  history.replaceState(state, "", "#/" + route + (p.toString() ? "?" + p : ""));
+}
 function trackHistory() {
   const known = history.state?.ark;
   if (known) histAt = known;
@@ -208,7 +218,7 @@ function localIcon(src) {
   return src?.startsWith("/kiwix/") && new URL(src, location.origin).origin === location.origin ? src : "";
 }
 let tabSymbols;
-async function tabIcon(route, params, symbol, seq) {
+async function tabIcon(route, params, symbol, seq, archive) {
   const colors = getComputedStyle(document.documentElement);
   const palette = colors.getPropertyValue("--tab-colors").split(",");
   const extras = { read: params.get("u")?.startsWith("/files/") ? "file" : "book", related: "graph", browse: "list", parts: "nut", land: "drive" };
@@ -220,10 +230,8 @@ async function tabIcon(route, params, symbol, seq) {
     return image;
   };
   let image;
-  const book = /^\/kiwix\/content\/([^/]+)/.exec(params.get("u") || "")?.[1] || params.get("book");
-  if (book && ["read", "browse", "related"].includes(route)) {
-    const lib = await api("/api/library").catch(() => null);
-    const src = lib?.books?.find(b => b.name === book)?.icon;
+  if (archive) {
+    const src = (await archive)?.icon;
     if (localIcon(src)) image = await artwork(src).catch(() => null);
   }
   if (!image && name && route) {
@@ -273,7 +281,7 @@ async function render() {
   arkReaderZoom.close();
   const returning = trackHistory();
   const { route, params } = parseHash();
-  const fn = routes[route] || home;
+  const fn = Object.prototype.hasOwnProperty.call(routes, route) ? routes[route] : home;
   currentRoute = route;
   const here = route === "search" || !route ? "home" : route === "weather-radio" ? "radio" : route === "manuals" ? "documents" : route;
   $$(".more-links a").forEach(a => a.classList.toggle("active", a.dataset.route === here));
@@ -284,11 +292,16 @@ async function render() {
   const detail = route === "read" ? params.get("t") || params.get("u")?.split("/").pop()
     : here === "home" ? params.get("q") : here === "maps" ? params.get("label") || params.get("q") : "";
   pageTitle(detail || titles[route] || label || "Ark");
-  tabIcon(route, params, symbol, seq).catch(() => {});
+  const book = ["read", "related"].includes(route) ? /^\/kiwix\/content\/([^/?#]+)/.exec(params.get("u") || "")?.[1]
+    : route === "browse" ? params.get("book") : "";
+  const resolve = book && book === arkAddress.stem(book);
+  const archive = book && api(resolve ? "/api/library?wait=1" : "/api/library").then(lib => arkAddress.archive(lib.books, book));
+  tabIcon(route, params, symbol, seq, archive).catch(() => {});
   $("#more-btn").classList.toggle("active", !!nav);
   document.body.classList.toggle("no-tb-search", here === "home" || here === "library"); // these pages have their own search box
   arkTranslate.close();
   pageBar("");
+  toolbar.syncAddress(true);
   showMore(false);
   main.className = "";
   main.onclick = null;
@@ -296,7 +309,21 @@ async function render() {
   arkSpeech.stop();
   arkSpeech.cancelDictation();
   unwatchChat();
-  try { await fn(params, returning); } catch (e) { if (seq === navSeq) main.innerHTML = `<div class="notice error">${esc(e.message)}</div>`; }
+  try {
+    // Public addresses omit the release. Resolve it before opening the
+    // reader, using the same library lookup as the tab artwork.
+    if (resolve) {
+      const installed = await archive;
+      if (seq !== navSeq) return;
+      if (!installed) throw Error("This collection isn’t installed in this Ark.");
+      if (book !== installed.name) {
+        if (route === "browse") params.set("book", installed.name);
+        else params.set("u", installed.link + params.get("u").slice(("/kiwix/content/" + book).length));
+        history.replaceState(null, "", "#/" + route + "?" + params);
+      }
+    }
+    await fn(params, returning);
+  } catch (e) { if (seq === navSeq) main.innerHTML = `<div class="notice error">${esc(e.message)}</div>`; }
   if (seq !== navSeq) return; // another screen has taken over
   updatePageContext();
   if (main.className !== "full") main.insertAdjacentHTML("afterbegin", noticesHTML());
@@ -325,12 +352,14 @@ document.addEventListener("keydown", e => {
   // "/" or Command-K jumps to search, like most search-first apps. Maps keeps "/" for its own search.
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "") || document.activeElement?.isContentEditable;
   const slash = e.key === "/" && !typing && !e.metaKey && !e.ctrlKey && currentRoute !== "maps", cmdK = e.metaKey && e.key === "k";
+  if (e.metaKey && e.key === "l") { e.preventDefault(); toolbar.focusAddress(); return; }
   if (slash || cmdK) {
     const q = document.body.classList.contains("no-tb-search") ? $("#q") : $("#tq");
     if (q) { e.preventDefault(); q.focus(); q.select(); }
   }
 });
 if (window.arkWindowControls) document.documentElement.classList.add("window-controls");
+const bookmarks = setupBookmarks();
 const toolbar = setupToolbar();
 attachSearch($("#tb-search"));
 
@@ -767,15 +796,24 @@ function attachSearch(form, queryFor = freshSearch) {
     close();
     if (mic && arkSpeech.finishDictation(input)) return;
     if (!q) return;
+    if (/^ark:/i.test(q)) {
+      const hash = arkAddress.hash(q);
+      if (!hash) { toast("This Ark address isn’t valid."); input.select(); return; }
+      input.value = form.id === "sf" && currentRoute === "search" ? parseHash().params.get("q") || "" : "";
+      input.blur();
+      if (!learn) toolbar.refreshSearchMode(form);
+      location.hash = hash;
+      return;
+    }
     if (!learn) toolbar.refreshSearchMode(form);
     if (mode() === "ask") {
       if (currentRoute === "ask") location.hash = "#/ask?q=" + encodeURIComponent(q);
       else openSidebar(q);
-      if (bar && state.status?.llm?.models?.length) { input.value = ""; toolbar.refreshSearchMode(form); }
+      if (bar && !toolbar.showsAddress && state.status?.llm?.models?.length) { input.value = ""; toolbar.refreshSearchMode(form); }
       return;
     }
     const calculate = mode() === "calculate";
-    if (bar) { input.blur(); input.value = ""; toolbar.refreshSearchMode(form); }
+    if (bar) { input.value = ""; input.blur(); toolbar.refreshSearchMode(form); }
     if (calculate) location.hash = "#/calculators?q=" + encodeURIComponent(q);
     else if (learn) location.hash = "#/learn?topic=" + encodeURIComponent(q);
     else goSearch(queryFor(q));
@@ -793,7 +831,7 @@ function attachSearch(form, queryFor = freshSearch) {
       '<div class="muted small sg-empty">No indexed matches.</div>') +
       `<button type="button" class="sg all">${ic("search", "sm")}${learn ? "Build a reading list" : "See results"} for “${esc(q)}”</button>`;
     box.hidden = false;
-  }, { delay: 70, reset: hide, submit, enabled: () => mode() === "search" });
+  }, { delay: 70, reset: hide, submit, enabled: () => mode() === "search" && !/^ark:/i.test(input.value.trim()) });
   if (!learn) input.addEventListener("input", () => {
     if (!calculation || input.readOnly || document.activeElement !== input) return;
     box.innerHTML = `<button type="button" class="sg all">${ic("calculator", "sm")}<span class="sg-t">${esc(calculation.text)}</span><span class="sg-s">Open in Calculator</span></button>`;
@@ -808,7 +846,7 @@ function attachSearch(form, queryFor = freshSearch) {
       at = e.key === "ArrowDown" ? (at + 1 > n - 1 ? -1 : at + 1) : (at < 0 ? n - 1 : at - 1);
       mark();
     } else if (e.key === "Enter" && at >= 0) {
-      e.preventDefault(); const x = items[at]; close(); location.hash = resultHref(x);
+      e.preventDefault(); const x = items[at]; close(); input.blur(); location.hash = resultHref(x);
     }
   });
   input.addEventListener("blur", () => { cancel(); blurTimer = setTimeout(hide, 160); });
@@ -1137,13 +1175,89 @@ async function searchPage(st, lib) {
 function findLocalQuery(st) { return { in: st.in, not: st.not, types: st.type, notTypes: st.xtype, sort: st.sort, match: st.match, scope: st.scope }; }
 
 // ---------- Reader ----------
-const stableLink = l => l.replace(/^(\/kiwix\/content\/[^/?#]+?)_\d{4}-\d{2}[a-z]?(?=[/?#]|$)/, "$1");
 function readHref(x) {
+  if (x.link.startsWith("ark://")) return arkAddress.hash(x.link);
   let h = `#/read?u=${encodeURIComponent(x.link)}&t=${encodeURIComponent(x.title || "")}`;
   if (x.fraction) h += `&at=${x.fraction.toFixed(4)}`;
   if (x.page) h += `&page=${x.page}`;
   return h;
 }
+// The address star and the optional reader button edit the same bookmark
+// files. Keep the reader's established link, section and PDF page format.
+function setupBookmarks() {
+  let loaded = -1;
+  const keys = new Set();
+  function target() {
+    const { route, params } = parseHash();
+    const link = route === "read" ? params.get("u") : arkAddress.format({ route, params });
+    return link || "";
+  }
+  function key(link) {
+    if (link.startsWith("ark://")) return link;
+    const url = new URL(link, location.origin);
+    return stableLink(url.pathname + url.search);
+  }
+  function paint() {
+    const star = $("#address-mark"), button = star.hidden ? $("#mark") : star;
+    if (!button || !state.status) return;
+    if (loaded !== navSeq) {
+      loaded = navSeq;
+      keys.clear();
+      const live = onScreen(), { route, params } = parseHash();
+      // Saved already fetches these files to draw the list.
+      if (route !== "saved" || (params.get("tab") || "bookmarks") !== "bookmarks") {
+        api("/api/saved/bookmarks").then(data => { if (live()) update(data.items); }).catch(() => {});
+      }
+    }
+    const on = keys.has(key(target()));
+    button.classList.toggle("on", on);
+    button.dataset.tip = on ? "Edit bookmark" : "Bookmark";
+    button.setAttribute("aria-label", button.dataset.tip);
+    button.onclick = () => edit().catch(documentError);
+  }
+  function update(items) {
+    keys.clear();
+    for (const item of items) keys.add(key(item.link));
+    loaded = navSeq;
+    paint();
+  }
+  async function edit() {
+    const live = onScreen(), link = target();
+    const { items, folders = [] } = await api("/api/saved/bookmarks");
+    if (!live() || link !== target()) return;
+    const current = key(link), existing = items.find(m => key(m.link) === current), { route, params } = parseHash();
+    const isDoc = link.startsWith("/files/"), isWeb = link.startsWith("/files/web/");
+    const page = route === "read" ? +params.get("page") : 0;
+    let place = { fraction: 0, section: "" };
+    try { if (route === "read" && !isDoc) place = readingPlace($("#frame").contentDocument); } catch {}
+    const title = document.title.replace(/^Incognito · /, "");
+    const cur = { link, title: !route ? "Home" : route === "search" ? "Search · " + title :
+      route === "saved" ? $(".tabs .active", main)?.textContent || title :
+      $("#calc-title")?.value || $("h1", main)?.textContent.trim() || title };
+    let note = existing?.note || "", pg = existing?.page || page || "";
+    let folder = existing?.folder ?? (profileLocal.getItem("ark.lastFolder") || "");
+    if (!folders.some(f => f.id === folder)) folder = "";
+    const kids = (id, d) => folders.filter(f => (f.parent || "") === id).map(f => `<option value="${esc(f.id)}" ${f.id === folder ? "selected" : ""}>${"\u00a0\u00a0".repeat(d)}${esc(f.name)}</option>` + kids(f.id, d + 1)).join("");
+    const r = await modal({ title: existing ? "Edit bookmark" : "Save bookmark", ok: "Save", extra: existing ? "Remove" : "",
+      body: `<p><b>${esc(cur.title)}</b>${place.section ? `<br>${esc(place.section)}` : ""}${place.fraction ? `<br>${Math.round(place.fraction * 100)}% through` : ""}</p>
+        ${isDoc && !isWeb ? `<label class="fld">Page you're on<input type="number" min="1" id="bm-page" value="${esc(pg)}"></label>` : ""}
+        <label class="fld">Folder<select id="bm-folder"><option value="">Ark Documents</option>${kids("", 0)}</select></label>
+        <label class="fld">Note (optional)<textarea id="bm-note" rows="2">${esc(note)}</textarea></label>`,
+      onOk: root => { note = $("#bm-note", root).value; pg = +($("#bm-page", root)?.value || 0); folder = $("#bm-folder", root).value; } });
+    if (r === "extra") { await api("/api/saved/bookmarks/remove", { id: existing.id }); toast("Bookmark removed"); }
+    else if (r === true) {
+      await api("/api/saved/bookmarks", { id: existing?.id || "", revision: existing?.revision, link: cur.link, title: cur.title, section: place.section, fraction: place.fraction, page: pg || 0, note, folder });
+      profileLocal.setItem("ark.lastFolder", folder);
+      toast("Bookmark saved");
+    }
+    else return;
+    if (!live()) return;
+    if (route === "saved" || route === "documents" && !params.has("file")) await render();
+    else { loaded = -1; paint(); }
+  }
+  return { paint, update };
+}
+
 // Library pages may scroll the window or an inner panel.
 function scrollerOf(doc) {
   const root = doc.scrollingElement || doc.documentElement;
@@ -1220,6 +1334,8 @@ function routeFrameLinks(doc, pageTitle) {
     e.preventDefault();
     if (url.pathname === here.pathname && url.search === here.search) {
       if (url.hash) (doc.getElementById(decodeURIComponent(url.hash.slice(1))) || doc.getElementsByName(decodeURIComponent(url.hash.slice(1)))[0])?.scrollIntoView();
+      doc.defaultView.history.replaceState(doc.defaultView.history.state, "", url.href);
+      history.replaceState(null, "", "#/read?" + new URLSearchParams({ u: url.pathname + url.search + url.hash, t: pageTitle() }));
       return;
     }
     location.hash = `#/read?u=${encodeURIComponent(url.pathname + url.search + url.hash)}&t=${encodeURIComponent(a.textContent.trim().slice(0, 120))}`;
@@ -1252,7 +1368,7 @@ async function read(params, returning) {
       stale = frame.contentDocument; // still showing the page being left; it is not the new one
       const to = new URL(u, location.origin);
       if (to.pathname + to.search !== here.pathname + here.search) frame.contentWindow.location.replace(to.href);
-      else { stale = null; if (to.hash) frame.contentWindow.location.hash = to.hash; }
+      else { stale = null; if (here.hash !== to.hash) here.replace(to.href); }
     } else frame = null;
   } catch { frame = null; }
   if (!frame) {
@@ -1275,16 +1391,20 @@ async function read(params, returning) {
   }
   arkReaderZoom.open(frame, stale, /\.pdf(?:[?#]|$)/i.test(u));
   const backTo = returning ? savedScroll().frac || 0 : 0;
+  const requested = new URL(u, location.origin);
   const cur = { link: u, title: params.get("t") || "" };
-  let marks = (await api("/api/saved/bookmarks").catch(() => ({ items: [] }))).items;
-  if (!live()) return;
-  const markFor = () => marks.find(m => stableLink(m.link) === stableLink(cur.link));
-  const paintMark = () => { const b = $("#mark"); if (!b) return; const on = !!markFor(); b.classList.toggle("on", on); b.dataset.tip = on ? "Edit bookmark" : "Bookmark"; b.setAttribute("aria-label", b.dataset.tip); };
+  bookmarks.paint();
   let first = true, lastSent = 0, seenDoc = null;
   const onFrame = async () => {
     if (!live()) return;
-    let doc;
-    if (!isWeb) try { doc = frame.contentDocument; cur.link = frame.contentWindow.location.pathname + frame.contentWindow.location.search; } catch (e) { doc = null; }
+    let doc, destination = u;
+    if (!isWeb) try {
+      doc = frame.contentDocument;
+      const here = frame.contentWindow.location;
+      if (here.href === "about:blank") return;
+      cur.link = here.pathname + here.search;
+      destination = cur.link + (page ? "" : here.hash);
+    } catch (e) { doc = null; }
     if (doc && (doc === seenDoc || doc === stale)) return; // this page has already been set up, or is the one being left
     if (seenDoc) { arkSpeech.stop(); arkTranslate.close(); } // a link led to another page
     seenDoc = doc;
@@ -1308,7 +1428,12 @@ async function read(params, returning) {
       const m = /^\/kiwix\/content\/([^/]+)/.exec(cur.link);
       $("#srcb").href = m ? `#/browse?book=${encodeURIComponent(m[1])}&at=${encodeURIComponent(cur.title)}` : "#/library";
     }
-    paintMark();
+    // A redirect can change the article. Keep anchors in the address and
+    // track reading progress against the whole page as before.
+    if (!isWeb && /^(\/kiwix\/content|\/files)\//.test(destination) &&
+        destination !== requested.pathname + requested.search + requested.hash) {
+      history.replaceState(null, "", shellLink(destination, cur.title));
+    }
     if (trackReading) api("/api/saved/history", { link: cur.link, title: cur.title }).catch(() => {});
     const textDoc = doc && doc.documentElement && !isDoc;
     if (textDoc) {
@@ -1389,30 +1514,6 @@ async function read(params, returning) {
     if (!stale && frame.contentDocument?.readyState === "complete" && frame.contentWindow.location.href !== "about:blank") frame.onload();
   }
   wireReaderActions(frame, cur, page, () => stale);
-  const mb = $("#mark");
-  if (mb) mb.onclick = () => editBookmark().catch(documentError);
-  async function editBookmark() {
-    const existing = markFor(); let place = { fraction: 0, section: "" };
-    try { if (!isDoc) place = readingPlace(frame.contentDocument); } catch (e) {}
-    let note = existing?.note || "", pg = existing?.page || page || "";
-    const { folders = [] } = await api("/api/saved/bookmarks").catch(() => ({}));
-    let folder = existing?.folder ?? (profileLocal.getItem("ark.lastFolder") || "");
-    if (!folders.some(f => f.id === folder)) folder = "";
-    const kids = (id, d) => folders.filter(f => (f.parent || "") === id).map(f => `<option value="${esc(f.id)}" ${f.id === folder ? "selected" : ""}>${"\u00a0\u00a0".repeat(d)}${esc(f.name)}</option>` + kids(f.id, d + 1)).join("");
-    const r = await modal({ title: existing ? "Edit bookmark" : "Save bookmark", ok: "Save", extra: existing ? "Remove" : "",
-      body: `<p><b>${esc(cur.title)}</b>${place.section ? `<br>${esc(place.section)}` : ""}${place.fraction ? `<br>${Math.round(place.fraction * 100)}% through` : ""}</p>
-        ${isDoc && !isWeb ? `<label class="fld">Page you're on<input type="number" min="1" id="bm-page" value="${esc(pg)}"></label>` : ""}
-        <label class="fld">Folder<select id="bm-folder"><option value="">Ark Documents</option>${kids("", 0)}</select></label>
-        <label class="fld">Note (optional)<textarea id="bm-note" rows="2">${esc(note)}</textarea></label>`,
-      onOk: root => { note = $("#bm-note", root).value; pg = +($("#bm-page", root)?.value || 0); folder = $("#bm-folder", root).value; } });
-    if (r === "extra") { await api("/api/saved/bookmarks/remove", { id: existing.id }); marks = marks.filter(m => m !== existing); toast("Bookmark removed"); }
-    else if (r === true) {
-      const saved = await api("/api/saved/bookmarks", { id: existing?.id || "", revision: existing?.revision, link: cur.link, title: cur.title, section: place.section, fraction: place.fraction, page: pg || 0, note, folder });
-      profileLocal.setItem("ark.lastFolder", folder);
-      marks = [saved, ...marks.filter(m => m !== existing)]; toast("Bookmark saved");
-    }
-    paintMark();
-  };
   const speak = $("#speak");
   if (speak) {
     const paint = (on, waiting) => paintSpeechButton(speak, on, waiting, "Read aloud", "", { iconOnly: true });
@@ -1559,6 +1660,7 @@ async function browse(params) {
 // ---------- Saved ----------
 function whenText(iso) { const d = new Date(iso), t = new Date(); return d.toDateString() === t.toDateString() ? d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: d.getFullYear() === t.getFullYear() ? undefined : "numeric" }); }
 function savedIcon(item) {
+  if (item.link.startsWith("ark://")) return `<span class="src-ic saved-icon" title="Ark page">${ic("link", "xs")}</span>`;
   const file = item.link.startsWith("/files/");
   const src = localIcon(item.icon);
   return `<span class="src-ic saved-icon ${file ? "document" : ""}" title="${esc(item.book || (file ? "Document" : "Article"))}">${ic(file ? "file" : "book", "xs")}${src ? `<img src="${esc(src)}" alt="" loading="lazy" draggable="false" onerror="this.remove()">` : ""}</span>`;
@@ -1715,6 +1817,9 @@ async function saved(params) {
   const place = x => [x.section, x.page ? `page ${x.page}` : "", x.fraction > 0.03 ? `${Math.round(x.fraction * 100)}% through` : ""].filter(Boolean);
   if (tab === "bookmarks") {
     const { items, folders } = await api("/api/saved/bookmarks");
+    if (!live()) return;
+    bookmarks.update(items);
+    for (const b of items) if (b.available && !readHref(b)) b.available = false;
     const cur = params.get("f") || "all", open = folders.find(f => f.id === cur);
     const kids = id => folders.filter(f => (f.parent || "") === id);
     const under = id => [id, ...kids(id).flatMap(f => under(f.id))];
@@ -1727,7 +1832,7 @@ async function saved(params) {
     box.innerHTML = `<div class="marks"><aside class="folds" data-resize="right" data-resize-key="saved-folders" data-resize-min="150" data-resize-max="45%" data-resize-label="Drag to change the width of the folder list">${link("all", "All bookmarks", items.length, 0, "bookmark")}${link("none", "Not in a folder", items.filter(b => !b.folder).length, 0, "file")}${tree("", 0)}<button class="btn small" id="newf">${ic("folder-plus", "sm")}New folder</button></aside>
       <div class="grow marks-main">${open ? `<div class="row split"><h2 class="ttl" style="margin:0">${ic("folder")}${esc(pathOf(open.id).join(" / "))}</h2><div class="row wrap"><button class="btn small" id="subf">New folder inside</button><button class="btn small" id="renf">Rename</button><button class="btn small" id="delf">Delete</button></div></div>` : ""}
       ${shown.length ? `<div class="card">${shown.map(b => `<div class="res mark" draggable="true" data-id="${esc(b.id)}">${savedIcon(b)}<div class="grow">${b.available ? `<a href="${esc(readHref(b))}"><b>${esc(b.title)}</b></a>` : `<b class="muted">${esc(b.title)}</b>`}<div class="small muted">${esc([b.book, ...place(b), whenText(b.at), b.note, b.available ? "" : "Not in this library"].filter(Boolean).join(" · "))}</div></div>
-        <button class="btn small" data-finder>Show in Finder</button><select class="mv" aria-label="Move to folder"><option value="">${folders.length ? "No folder" : "No folders yet"}</option>${opts(b.folder || "")}</select><button class="icon-btn" data-del="${esc(b.id)}" title="Remove bookmark" aria-label="Remove bookmark">${ic("trash", "sm")}</button></div>`).join("")}</div>` : `<div class="card muted">${items.length ? "Nothing in this folder yet. Drag a bookmark here, or use the menu beside it." : "Open any article and press Bookmark to save your place."}</div>`}</div></div>`;
+        <button class="btn small" data-finder>Show in Finder</button><select class="mv" aria-label="Move to folder"><option value="">${folders.length ? "No folder" : "No folders yet"}</option>${opts(b.folder || "")}</select><button class="icon-btn" data-del="${esc(b.id)}" title="Remove bookmark" aria-label="Remove bookmark">${ic("trash", "sm")}</button></div>`).join("")}</div>` : `<div class="card muted">${items.length ? "Nothing in this folder yet. Drag a bookmark here, or use the menu beside it." : "Use Bookmark while reading or the star in the address bar to save a page."}</div>`}</div></div>`;
     const handle = fn => (...args) => fn(...args).catch(documentError);
     const addIn = handle(async parent => { const name = await askName("New folder", ""); if (name) { const f = await api("/api/saved/folders", { name, parent }); location.hash = `#/saved?tab=bookmarks&f=${f.id}`; } });
     $("#newf").onclick = () => addIn("");
@@ -1986,8 +2091,12 @@ async function music(params) {
     if (all) player.play(albums[+all.dataset.playall].tracks, 0, { shuffle: false });
     if (sh) { const a = albums[+sh.dataset.shuffle]; player.play(a.tracks, Math.floor(Math.random() * a.tracks.length), { shuffle: true }); }
   };
+  const want = params.get("play");
+  const focus = params.get("c") || (want && albums.find(a => a.tracks.some(t => t.link === want))?.id);
   const q = $("#musq");
+  q.value = params.get("q") || "";
   q.oninput = () => {
+    replaceFilters("music", { c: focus, q: q.value });
     const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
     let any = false;
     for (const s of $$(".album")) {
@@ -1998,14 +2107,13 @@ async function music(params) {
     }
     $("#musnone").hidden = any;
   };
-  const want = params.get("play");
+  if (q.value || want) q.oninput();
   if (want) {
     for (const a of albums) {
       const i = a.tracks.findIndex(t => t.link === want);
       if (i >= 0) { if (player.current()?.link !== want) player.play(a.tracks, i); break; }
     }
   }
-  const focus = params.get("c") || (want && albums.find(a => a.tracks.some(t => t.link === want))?.id);
   if (focus) $$(".album").find(s => s.dataset.album === focus)?.scrollIntoView({ block: "start" });
 }
 
@@ -2128,7 +2236,7 @@ async function maps(params) {
   const live = onScreen(); // see render()
   await currentStatus();
   if (!live()) return;
-  const lib = await api("/api/library");
+  const lib = await api(params.has("book") ? "/api/library?wait=1" : "/api/library");
   if (!live()) return;
   const books = lib.books.filter(b => /^maps_/.test(b.name));
   if (!books.length) {
@@ -2142,7 +2250,7 @@ async function maps(params) {
   const lat = parseFloat(params.get("lat")), lon = parseFloat(params.get("lon")), hasSpot = isFinite(lat) && isFinite(lon);
   const covering = hasSpot ? books.filter(b => boxHas(b.box, lat, lon)).sort((a, b) => boxArea(a.box) - boxArea(b.box)) : [];
   const saved = profileLocal.getItem("ark.map");
-  const book = books.find(b => b.name === params.get("book")) || covering[0] || books.find(b => b.name === saved) || books[0];
+  const book = arkAddress.archive(books, params.get("book")) || covering[0] || books.find(b => b.name === saved) || books[0];
   profileLocal.setItem("ark.map", book.name);
   const covered = hasSpot && boxHas(book.box, lat, lon) !== false;
   const zoom = Math.min(+params.get("zoom") || 13, 14);
@@ -2244,7 +2352,10 @@ async function maps(params) {
     const q = input.value.trim(), id = ++run;
     ctl?.abort();
     area.hidden = true;
-    history.replaceState(null, "", "#/maps?" + new URLSearchParams({ ...(q ? { q } : {}), book: book.name, ...(hasSpot ? { lat, lon, zoom, label: params.get("label") || "" } : {}) }));
+    const destination = parseHash().params;
+    destination.set("book", book.name);
+    if (q) destination.set("q", q); else destination.delete("q");
+    history.replaceState(null, "", "#/maps?" + destination);
     if (!q) { reset(); return; }
     ctl = new AbortController();
     const fix = !useMap && /\b(?:near|around) me$/i.test(q) && tools.location();
@@ -2552,6 +2663,7 @@ async function ask(params, returning, side = null) {
     if (c) { state.chat = c.chat || []; state.convId = c.id; state.chatState = c.state; }
   }
   profileSession.setItem("ark.convId", state.convId);
+  if (!side && state.convId && !params.has("c")) history.replaceState(null, "", "#/ask?c=" + encodeURIComponent(state.convId));
   const list = !side;
   target.innerHTML = `<div class="chat-wrap${list ? " has-list" : ""}">${list ? `<aside class="convs" data-resize="right" data-resize-key="chat-list" data-resize-min="160" data-resize-max="40%" data-resize-label="Drag to change the width of the conversation list"><div class="convs-top"><button class="btn small" id="newchat2">${ic("plus", "sm")}New conversation</button><button class="icon-btn" id="newfold" title="New folder" aria-label="New folder">${ic("folder-plus")}</button></div><div id="convlist"></div>${aiNoteHTML("in-list")}</aside>` : ""}<div class="chat">
     <div class="msgs" id="msgs"></div>
@@ -3416,7 +3528,9 @@ async function storage(params) {
   if (!live()) return;
   usageView.data = data;
   usageView.cat = params.get("cat") || "";
-  if (USAGE_MEASURES.some(([k]) => k === params.get("m"))) usageView.measure = params.get("m");
+  usageView.measure = USAGE_MEASURES.some(([k]) => k === params.get("m")) ? params.get("m") : "size";
+  usageView.safe = params.get("safe") === "1";
+  usageView.sort = ["title", "size", "index", "docs"].includes(params.get("sort")) ? params.get("sort") : "";
   // A category keeps its color whatever is measured: the seven largest on the
   // drive have their own, and any more share gray as "Other".
   const bySize = usageCats("size", true);
@@ -3512,6 +3626,7 @@ function usageDonut(slices, total, name) {
 
 function drawUsageTable(total) {
   const m = usageView.measure, sort = usageView.sort || m;
+  replaceFilters("storage", { cat: usageView.cat, m: m !== "size" && m, safe: usageView.safe && "1", sort: sort !== m && sort });
   const items = usageView.data.items.filter(u => (!usageView.cat || usageCatOf(u) === usageView.cat) && (!usageView.safe || usageSafe(u)));
   const key = { size: u => u.size, index: u => u.indexBytes, docs: u => u.indexDocs };
   items.sort(sort === "title" ? (a, b) => a.title.localeCompare(b.title) : (a, b) => key[sort](b) - key[sort](a));
@@ -3545,8 +3660,7 @@ function drawUsageTable(total) {
       state.selection.delete(id); saveSelection();
       toast(`Removed ${u.title}`);
       await loadStatus();
-      const p = new URLSearchParams(usageView.cat ? { cat: usageView.cat } : {});
-      await storage(p);
+      if (currentRoute === "storage") await storage(parseHash().params);
     } catch (err) { toast(err.message, 5000); }
   };
 }
@@ -3825,8 +3939,11 @@ async function help(params) {
     <input type="search" id="hq" placeholder="Search help…" aria-label="Search help" style="width:100%;margin-bottom:12px">
     <p class="muted" id="help-none" role="status" hidden>No matching help pages.</p>
     <div class="card list-card" id="hl">${pages.map(x => `<div class="list-row" data-find="${esc(`${x.title} ${x.summary} ${x.keywords}`.toLowerCase())}">${ic("help", "sm")}<div class="grow"><a href="#/help?p=${esc(x.id)}"><b>${esc(x.title)}</b></a><div class="small muted">${esc(x.summary)}</div></div></div>`).join("")}</div>`;
-  $("#hq").oninput = e => {
-    const words = e.target.value.toLowerCase().trim().split(/\s+/);
+  const filter = $("#hq");
+  filter.value = params.get("q") || "";
+  filter.oninput = () => {
+    replaceFilters("help", { q: filter.value });
+    const words = filter.value.toLowerCase().trim().split(/\s+/);
     let found = false;
     $$("#hl .list-row").forEach(r => {
       const match = words.every(x => r.dataset.find.includes(x));
@@ -3836,6 +3953,25 @@ async function help(params) {
     $("#hl").hidden = !found;
     $("#help-none").hidden = found;
   };
+  if (filter.value) filter.oninput();
+}
+
+function settingsHTML() {
+  return `<h2>Appearance</h2><div class="theme-sw">${themeSwitch()}</div>
+    <h2 id="speech">Reading aloud and dictation</h2><div class="card" id="speechset"><span class="muted">Loading…</span></div>`;
+}
+function settings() {
+  main.innerHTML = `<h1>Settings</h1>
+    <h2>Toolbar</h2>
+    <div class="card stack">
+      <label class="check"><input type="checkbox" id="show-address" ${toolbar.showsAddress ? "checked" : ""}>Show the Ark address in the search bar with a bookmark star</label>
+      <div class="small muted">Paste an address like <a href="ark://help">ark://help</a> into search and press Return to open it. <a href="#/help?p=addresses">Learn about Ark addresses</a></div>
+      <div><button class="btn small" id="settings-customize">${ic("sliders","sm")}Customize toolbar…</button></div>
+    </div>
+    ${settingsHTML()}`;
+  $("#show-address").onchange = e => toolbar.showAddress(e.target.checked);
+  $("#settings-customize").onclick = () => toolbar.customize();
+  drawSpeechSettings();
 }
 
 async function about() {
@@ -3849,8 +3985,7 @@ async function about() {
   main.innerHTML = `<h1>About Ark</h1>
     <p>Ark is an offline library: a copy of the most useful parts of the internet that runs from a drive with no connection.</p>
     <p>Ark's own code is free to use, change, sell and share with no conditions, under the BSD Zero Clause License. Its source is included, and you can <a href="#/workshop">change it in the Workshop</a>.</p>
-    <h2>Appearance</h2><div class="theme-sw">${themeSwitch()}</div>
-    <h2 id="speech">Reading aloud and dictation</h2><div class="card" id="speechset"><span class="muted">Loading…</span></div><h2>This Ark</h2>
+    ${settingsHTML()}<h2>This Ark</h2>
     <div class="card"><table class="simple">
       <tr><th>Version</th><td>${esc(s.version)}</td></tr>
       <tr><th>Mode</th><td>${s.mode?.state === "floating" ? "Floating" : "Landed"}</td></tr>
@@ -4237,6 +4372,13 @@ loadStatus().then(async () => {
       if (profileID !== "default" && e.message === "Unknown Ark profile") { sessionStorage.setItem("ark.profile", "default"); location.reload(); return; }
       toast(e.message);
     }
+  }
+  // Native handlers pass the complete, encoded URI as data in the fragment.
+  const { route, params } = parseHash();
+  if (route === "open") {
+    const hash = arkAddress.hash(params.get("uri") || "");
+    nativeReplace(null, "", hash || "#/");
+    if (!hash) toast("This Ark address isn’t valid.");
   }
   render();
 });

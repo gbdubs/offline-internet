@@ -59,6 +59,7 @@ const arkLinks = (() => {
   async function describe(a) {
     const raw = a.getAttribute("href") || "";
     if (raw.startsWith("#") || raw.startsWith("javascript:")) return null;
+    if (/^ark:/i.test(raw)) return { in: true, text: raw };
     if (/^geo:/i.test(raw)) return { in: true, text: "Maps" };
     const href = hrefOf(a);
     if (isWeb(href)) {
@@ -171,6 +172,17 @@ const arkLinks = (() => {
       const a = e.target.closest?.("a[href],area[href]");
       if (!a || e.button > 1) return;
       const newTab = window.arkTabs && (e.metaKey || e.button === 1);
+      if (/^ark:/i.test(hrefOf(a))) {
+        e.preventDefault();
+        e.stopPropagation();
+        unhover();
+        const hash = arkAddress.hash(a.getAttribute("href") || hrefOf(a));
+        if (!hash) return toast("This Ark address isn’t valid.");
+        if (newTab) openTab(hash, e);
+        else if (e.metaKey || e.ctrlKey || e.button === 1 || a.target === "_blank") window.open(hash, "_blank");
+        else location.hash = hash;
+        return;
+      }
       if (isWeb(hrefOf(a))) return follow(a, e, newTab);
       if (e.button || e.ctrlKey || a.hasAttribute("download")) return;
       if (newTab) {

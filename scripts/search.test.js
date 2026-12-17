@@ -140,15 +140,19 @@ test("Home and toolbar share the chosen mode while automatic calculations stay t
   const { ctx } = setup();
   const forms = ["tb-search", "sf"].map(id => ({
     id, dataset: {},
-    input: { value: "", placeholder: "Search Ark", dataset: {}, setAttribute() {}, focus() {}, dispatchEvent() {} },
+    input: { value: "", placeholder: "Search Ark", dataset: {}, setAttribute() {}, focus() {}, dispatchEvent() {}, addEventListener(k, fn) { this[k] = fn; } },
     ".search-action": { setAttribute() {} }, ".search-options": { setAttribute() {} },
   }));
   const [bar, home] = forms;
   const page = { addEventListener() {}, contains: () => true, children: Object.assign([], { namedItem: () => null }) };
+  const copy = {}, elements = { "#tb-page": page, "#tb-search": bar, "#tq": bar.input, "#copy-address": copy };
+  const classes = new Set();
   let saved = null, menu;
   Object.assign(ctx, {
     Event, window: { addEventListener() {} }, ic: name => name, esc: String,
-    $: (sel, form) => form ? form[sel] : sel === "#tb-page" ? page : {},
+    document: { body: { classList: { contains: k => classes.has(k), toggle: (k, on) => on ? classes.add(k) : classes.delete(k) } } },
+    arkAddress: { format: () => "ark://home" }, parseHash() {}, bookmarks: { paint() {} },
+    $: (sel, form) => form ? form[sel] : elements[sel] || {},
     $$: sel => sel === "#tb-search, #sf" ? forms : [],
     popMenu: (_, items) => { menu = items; },
     profileLocal: { getItem: () => saved, setItem: (_, value) => { saved = value; } },
@@ -176,4 +180,19 @@ test("Home and toolbar share the chosen mode while automatic calculations stay t
   type("");
   assert.equal(home.dataset.searchMode, "search");
   assert.equal(home[".search-action"].disabled, true);
+  toolbar.showAddress(true);
+  assert.equal(bar.dataset.searchMode, "address");
+  assert.equal(copy.hidden, false);
+  assert.equal(bar[".search-action"].hidden, true);
+  bar.input.value = "ark://settings";
+  bar.input.input();
+  toolbar.refreshSearchMode(bar);
+  assert.equal(copy.hidden, true);
+  assert.equal(bar[".search-action"].hidden, false);
+  bar.input.blur();
+  assert.equal(bar.input.value, "ark://home");
+  assert.equal(copy.hidden, false);
+  toolbar.showAddress(false);
+  assert.equal(bar.dataset.searchMode, "search");
+  assert.equal(bar[".search-action"].disabled, true);
 });

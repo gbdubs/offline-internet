@@ -112,3 +112,25 @@ func TestConversations(t *testing.T) {
 		t.Errorf("%+v", l)
 	}
 }
+
+func TestScreenBookmarks(t *testing.T) {
+	dir := t.TempDir()
+	s := Open(dir)
+	const address = "ark://search?q=water+filter&type=article"
+	b, err := s.SaveBookmark(Bookmark{Link: address, Title: "Water", Note: "Supplies"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := Open(dir).Bookmarks()
+	if len(got) != 1 || got[0].Link != address || got[0].ID != b.ID || got[0].Note != "Supplies" {
+		t.Fatalf("bookmark did not survive restart: %+v", got)
+	}
+	if s.Visit(address, "Water", "") == nil {
+		t.Fatal("screen bookmark became a reading history entry")
+	}
+	for _, bad := range []string{"https://example.org", "ark://", "ark://user@search", "ark://home:123", "ark:///api", "ark://bad name", "#/settings"} {
+		if _, err := s.SaveBookmark(Bookmark{Link: bad}); err == nil {
+			t.Errorf("saved invalid address %q", bad)
+		}
+	}
+}

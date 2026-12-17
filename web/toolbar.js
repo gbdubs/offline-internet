@@ -25,7 +25,47 @@ function setupToolbar() {
   const side = $("#ask-side");
   const key = "ark.toolbar";
   const searchOverrides = new WeakMap();
-  let prefs;
+  const bar = $("#tb-search"), field = $("#tq"), copy = $("#copy-address"), star = $("#address-mark");
+  let prefs, address = "", editing = false;
+  function syncAddress(navigating = false) {
+    address = arkAddress.format(parseHash());
+    if (navigating && prefs.address) editing = false;
+    if (prefs.address && !editing) {
+      field.value = address;
+      field.scrollLeft = 0;
+      refreshSearchMode(bar);
+    }
+    bookmarks.paint();
+  }
+  function focusAddress() {
+    const input = !prefs.address && document.body.classList.contains("no-tb-search") ? $("#q") : field;
+    input?.focus();
+    input?.select();
+  }
+  field.addEventListener("focus", () => {
+    if (prefs.address && field.value === address) field.select();
+  });
+  // WebKit places the caret after focus. Select on the first click and
+  // leave subsequent clicks and drags to the normal text editor.
+  field.addEventListener("mousedown", e => {
+    if (e.button || !prefs.address || document.activeElement === field) return;
+    e.preventDefault();
+    focusAddress();
+  });
+  field.addEventListener("input", () => { editing = !!prefs.address; });
+  field.addEventListener("blur", () => {
+    if (!prefs.address) return;
+    editing = false;
+    syncAddress();
+  });
+  field.addEventListener("keydown", e => {
+    if (prefs.address && e.key === "Escape") { e.preventDefault(); field.blur(); }
+  });
+  copy.onclick = async () => { if (await copyText(address)) toast("Ark address copied"); };
+  function showAddress(on) {
+    prefs.address = on;
+    save(prefs.actions);
+  }
   const preferredSearchMode = () => prefs.searchMode || (prefs.ai === false ? "search" : "ask");
   function load() {
     try { prefs = JSON.parse(profileLocal.getItem(key)); } catch { prefs = null; }
@@ -33,13 +73,21 @@ function setupToolbar() {
     // Resume and the sidebar were always available, outside the old reader list.
     const legacy = prefs.reader && ["resume", ...prefs.reader, "ask-side"];
     prefs.actions = (prefs.actions || legacy || defaults).filter(id => defaults.includes(id));
+    const wasShown = document.body.classList.contains("show-address");
+    document.body.classList.toggle("show-address", !!prefs.address);
+    if (wasShown !== !!prefs.address) { editing = false; field.value = ""; }
+    field.type = prefs.address ? "text" : "search";
+    star.hidden = !prefs.address;
+    const setting = $("#show-address");
+    if (setting) setting.checked = !!prefs.address;
+    syncAddress();
     refreshSearch();
     layout();
   }
   function layout() {
     if (!page.contains(side)) page.append(side);
     for (const b of page.children) {
-      b.hidden = !prefs.actions.includes(b.id) || (b === side && currentRoute === "ask");
+      b.hidden = !prefs.actions.includes(b.id) || (b === side && currentRoute === "ask") || (b.id === "mark" && !!prefs.address);
     }
     // Match tab order to the visible order, including on pages with fewer tools.
     let next = page.firstElementChild;
@@ -54,24 +102,29 @@ function setupToolbar() {
     prefs.actions = actions;
     delete prefs.reader;
     profileLocal.setItem(key, JSON.stringify(prefs));
-    layout();
+    load();
   }
 
   function refreshSearchMode(form) {
     const input = $("input", form), action = $(".search-action", form), options = $(".search-options", form);
     const q = input.value.trim();
     action.disabled = !q;
+    if (form === bar) {
+      copy.hidden = !prefs.address || input.value !== address;
+      action.hidden = !copy.hidden;
+    }
     const preferred = preferredSearchMode();
     if (preferred === "calculate" || searchOverrides.get(form) !== q) searchOverrides.delete(form);
-    const calculation = searchOverrides.has(form) ? null : searchCalculation(q, preferred !== "calculate");
-    const mode = calculation ? "calculate" : preferred;
+    const isAddress = /^ark:/i.test(q);
+    const calculation = isAddress || searchOverrides.has(form) ? null : searchCalculation(q, preferred !== "calculate");
+    const mode = isAddress ? "address" : calculation ? "calculate" : preferred;
     if (form.dataset.searchMode === mode) return calculation;
-    const [icon, label] = mode === "calculate" ? ["calculator", "Calculate"]
+    const [icon, label] = mode === "address" ? ["link", "Open Ark address"] : mode === "calculate" ? ["calculator", "Calculate"]
       : mode === "ask" ? ["message", "Ask"] : ["search", "Search Ark"];
     form.dataset.searchMode = mode;
     input.dataset.placeholder ??= input.placeholder;
     input.placeholder = mode === "search" ? input.dataset.placeholder : label;
-    input.setAttribute("aria-label", label);
+    input.setAttribute("aria-label", form === bar && prefs.address ? "Ark address or search" : label);
     options.innerHTML = ic(icon, "sm") + ic("chevron", "xs");
     options.title = "Search options: " + label;
     options.setAttribute("aria-label", options.title);
@@ -84,9 +137,13 @@ function setupToolbar() {
     for (const form of $$("#tb-search, #sf")) {
       const input = $("input", form), options = $(".search-options", form);
       refreshSearchMode(form);
+      // Keep the draft until the button submits or the menu takes focus.
+      if (form === bar) options.onmousedown = $(".search-action", form).onmousedown = e => e.preventDefault();
       options.onclick = () => {
-        const mode = form.dataset.searchMode;
+        const mode = form.dataset.searchMode === "address" ? preferredSearchMode() : form.dataset.searchMode;
+        const draft = input.value;
         const selectMode = value => {
+          if (form === bar) input.value = draft;
           // An explicit choice wins over automatic math until the query changes.
           const q = input.value.trim();
           if (value !== "calculate" && q) searchOverrides.set(form, q);
@@ -195,6 +252,7 @@ function setupToolbar() {
     selected ||= $(".tb-icon:not([hidden])", page)?.id || on[0] || defaults[0];
     modal({ title: "Customize toolbar", ok: "Done", body: `
       <div class="tool-editor">
+        <label class="check"><input type="checkbox" id="tool-address" ${prefs.address ? "checked" : ""}>Show the Ark address in the search bar with a bookmark star</label>
         <p class="small">Drag buttons to move or hide them. You can also select a button and use the controls below. Some buttons only appear on certain pages.</p>
         <strong>On the toolbar</strong><div data-zone="on" role="group" aria-label="On the toolbar"></div>
         <strong>Hidden</strong><div data-zone="off" role="group" aria-label="Hidden"></div>
@@ -204,10 +262,10 @@ function setupToolbar() {
           <button class="tb-icon" data-move="1" data-tip="Move later" aria-label="Move later">${ic("arrow-right","sm")}</button>
           <button class="btn small" id="tool-toggle"></button>
         </div>
-      </div>`, onOk: () => save(on) });
+      </div>`, onOk: () => { prefs.address = $("#tool-address").checked; save(on); } });
     const editor = $(".tool-editor");
     $(".modal > .row").insertAdjacentHTML("afterbegin", '<button class="btn" id="tool-reset">Restore defaults</button>');
-    $("#tool-reset").onclick = () => draw(defaults, selected);
+    $("#tool-reset").onclick = () => { $("#tool-address").checked = false; draw(defaults, selected); };
     const toggle = $("#tool-toggle");
     function select(id) {
       selected = id;
@@ -248,5 +306,6 @@ function setupToolbar() {
     if (mode !== preferredSearchMode() && document.activeElement.matches("#tq, #q")) document.activeElement.dispatchEvent(new Event("input"));
   });
   load();
-  return { button, layout, refreshSearch, refreshSearchMode };
+  return { button, layout, refreshSearch, refreshSearchMode, syncAddress, showAddress, customize, focusAddress,
+    get showsAddress() { return !!prefs.address; } };
 }

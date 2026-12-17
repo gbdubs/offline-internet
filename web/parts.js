@@ -751,7 +751,7 @@ const parts = (() => {
     };
   }
 
-  function browse(families, all, jobs, initial) {
+  function browse(families, all, jobs, params) {
     // Keep the two inputs and their tolerances in mm across unit changes and Back.
     const saved = history.state?.parts;
     const expanded = new Set(saved?.expanded);
@@ -799,8 +799,8 @@ const parts = (() => {
     const query = $("#pt-query"), family = $("#pt-family"), measure = $("#pt-measure"), units = $("#pt-unit");
     const results = $("#pt-results"), tray = $("#pt-chosen"), status = $("#pt-status");
     const controls = $$(".pt-test"), guideList = $("#pt-jobs");
-    query.value = saved?.query || "";
-    family.value = saved?.family ?? initial ?? "";
+    query.value = params.get("q") ?? saved?.query ?? "";
+    family.value = params.get("family") ?? saved?.family ?? "";
     if (family.selectedIndex < 0) family.value = "";
     measure.open = !!saved?.open;
     guideList.open = !!saved?.jobs;
@@ -839,7 +839,8 @@ const parts = (() => {
       });
     }
     function save() {
-      history.replaceState({parts:{query:query.value,family:family.value,jobs:guideList.open,expanded:[...expanded],open:measure.open,limit,unit,fields,chosen:[...chosen]}}, "");
+      replaceFilters("parts", { family: family.value, q: query.value },
+        {parts:{jobs:guideList.open,expanded:[...expanded],open:measure.open,limit,unit,fields,chosen:[...chosen]}});
     }
     function selection() {
       tray.hidden = !chosen.size;
@@ -986,7 +987,7 @@ const parts = (() => {
     main.className = "parts";
     const all = records(families);
     if (params.get("sheet") === "1") return sheet(all);
-    if (!params.has("id")) return browse(families,all,jobs,params.get("family"));
+    if (!params.has("id")) return browse(families,all,jobs,params);
     const rows = params.get("id").split(",").map(id => all.find(r => r.id === id));
     if (rows.length > 2 || rows.some(r => !r) || new Set(rows).size !== rows.length) {
       main.innerHTML = `${back()}<p>That entry is unavailable in this edition.</p>`;
