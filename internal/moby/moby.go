@@ -1,8 +1,9 @@
-// Package moby builds a thesaurus archive from Grady Ward's Moby Thesaurus II,
-// which Project Gutenberg publishes (ebook 3202) as a public-domain list: one
-// line per headword, followed by its synonyms and related terms. Each headword
-// becomes a page whose words link to their own pages, and the pages are
-// written into one ZIM that Ark installs like any other collection.
+// Package moby builds an archive from Moby Thesaurus II, compiled by software
+// engineer Grady Ward. Project Gutenberg publishes it (ebook 3202) as a
+// public-domain list with one line per headword, followed by its synonyms and
+// related terms. Each headword becomes a page whose words link to their own
+// pages, and the pages are written into one ZIM that Ark installs like any
+// other collection.
 package moby
 
 import (
@@ -25,9 +26,10 @@ import (
 
 // Name and Title describe the archive.
 const (
-	Name  = "ark_en_moby-thesaurus"
-	Title = "Moby Thesaurus"
-	desc  = "30,000 words with 2.5 million synonyms and related terms"
+	Name   = "ark_en_moby-thesaurus"
+	Title  = "Moby Thesaurus"
+	desc   = "30,000 words with 2.5 million synonyms and related terms"
+	author = "Grady Ward"
 )
 
 // Mirrors are tried in order for the zip that holds the list.
@@ -249,11 +251,11 @@ func Assemble(entries []Entry, date time.Time) zim.Book {
 		b.WriteString("</p></main>")
 		items = append(items, zim.Item{Path: "_letter-" + l, Title: Title + ": " + letterName(l), Mime: "text/html", Data: []byte(doc(Title+": "+letterName(l), desc, b.String()))})
 	}
-	home.WriteString(`</nav>` + "\n" + `<p class="credit">The Moby Thesaurus II is by Grady Ward, who placed it in the public domain. It comes from <a href="https://www.gutenberg.org/ebooks/3202" class="ext">Project Gutenberg</a>. It lists related words without saying how they differ, so check a word's meaning in a dictionary.</p></main>`)
+	fmt.Fprintf(&home, `</nav>`+"\n"+`<p class="credit">Software engineer %s compiled Moby Thesaurus II and placed it in the public domain. Grady Berry Ward develops Ark. The thesaurus comes from <a href="https://www.gutenberg.org/ebooks/3202" class="ext">Project Gutenberg</a>. It lists related words without saying how they differ, so check a word's meaning in a dictionary.</p></main>`, esc(author))
 	items = append(items, zim.Item{Path: "_index", Title: Title, Mime: "text/html", Data: []byte(doc(Title, desc, home.String())), Front: true})
 	return zim.Book{Main: "_index", Items: items, Metadata: map[string]string{
 		"Name": Name, "Title": Title, "Description": desc, "Language": "eng",
-		"Creator": "Grady Ward", "Publisher": "Ark", "Date": date.Format("2006-01-02"),
+		"Creator": author + " (Moby Thesaurus II author)", "Publisher": "Ark", "Date": date.Format("2006-01-02"),
 		"Tags": "_category:gutenberg;gutenberg;_pictures:no;_videos:no;_details:yes",
 	}}
 }

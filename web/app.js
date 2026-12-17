@@ -155,6 +155,7 @@ function themeSwitch() {
 }
 function applyTheme() {
   const dark = isDark();
+  if (window.arkTabs) window.webkit.messageHandlers.ark.postMessage({ dark, profile: profileID });
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   document.documentElement.style.colorScheme = dark ? "dark" : "light";
   $$(".theme-sw").forEach(el => { el.innerHTML = themeSwitch(); });
@@ -162,6 +163,7 @@ function applyTheme() {
   const m = $("#mapf"); if (m) { try { themeMap(m); } catch {} }
 }
 darkQuery.addEventListener("change", applyTheme);
+window.addEventListener("storage", e => { if (e.key === "ark.theme") applyTheme(); });
 document.addEventListener("click", e => { const b = e.target.closest("[data-theme-set]"); if (b) { localStorage.setItem("ark.theme", b.dataset.themeSet); applyTheme(); } });
 applyTheme();
 
@@ -172,15 +174,66 @@ applyTheme();
 let navSeq = 0;
 function onScreen() { const seq = navSeq; return () => seq === navSeq; }
 
+// Rasterize only local artwork. The Mac tab bar and the browser use the same
+// favicon, including the installed collection's thumbnail when available.
+let tabSymbols;
+async function tabIcon(route, params, nav, seq) {
+  const colors = getComputedStyle(document.documentElement);
+  const palette = colors.getPropertyValue("--tab-colors").split(",");
+  const symbol = nav?.querySelector("use")?.getAttribute("href")?.split("#i-")[1];
+  const extras = { read: params.get("u")?.startsWith("/files/") ? "file" : "book", related: "graph", browse: "list", parts: "wrench", land: "drive" };
+  const name = extras[route] || symbol;
+  const artwork = async url => {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    return image;
+  };
+  let image;
+  const book = /^\/kiwix\/content\/([^/]+)/.exec(params.get("u") || "")?.[1] || params.get("book");
+  if (book && ["read", "browse", "related"].includes(route)) {
+    const lib = await api("/api/library").catch(() => null);
+    const src = lib?.books?.find(b => b.name === book)?.icon;
+    if (src && src.startsWith("/kiwix/") && new URL(src, location.origin).origin === location.origin)
+      image = await artwork(src).catch(() => null);
+  }
+  if (!image && name && route) {
+    tabSymbols ||= fetch("/icons.svg").then(r => r.text()).then(s => new DOMParser().parseFromString(s, "image/svg+xml"));
+    const shape = (await tabSymbols).getElementById("i-" + name);
+    if (shape) {
+      const tint = { search: 0, map: 1, message: 2, bookmark: 5, library: 3, file: 4, compass: 6, book: 0 };
+      const bg = palette[tint[name] ?? name.length % palette.length].trim();
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="${esc(bg)}"/><g transform="translate(4 4)" fill="none" stroke="${esc(colors.getPropertyValue("--tab-icon").trim())}" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">${shape.innerHTML}</g></svg>`;
+      image = await artwork("data:image/svg+xml," + encodeURIComponent(svg));
+    }
+  }
+  image ||= await artwork("/icon.svg");
+  if (seq !== navSeq) return;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 32;
+  canvas.getContext("2d").drawImage(image, 0, 0, 32, 32);
+  const png = canvas.toDataURL();
+  $('link[rel="icon"]').href = png;
+  if (window.arkTabs) window.webkit.messageHandlers.ark.postMessage({ favicon: png.split(",")[1] });
+}
+
 async function render() {
   const seq = ++navSeq;
   rememberScroll();
+  arkReaderZoom.close();
   const returning = trackHistory();
   const { route, params } = parseHash();
   const fn = routes[route] || home;
   currentRoute = route;
   const here = route === "search" || !route ? "home" : route === "weather-radio" ? "radio" : route;
   $$(".nav-links a, .more-links a").forEach(a => a.classList.toggle("active", a.dataset.route === here));
+  const nav = $(".nav-links a.active, .more-links a.active");
+  const label = nav?.getAttribute("aria-label") || nav?.querySelector("span")?.textContent;
+  const titles = { read: "Reader", related: "Related pages", browse: "Browse", land: "Land Ark", parts: "Parts & materials", "weather-radio": "Weather Radio" };
+  const detail = route === "read" ? params.get("t") || params.get("u")?.split("/").pop()
+    : here === "home" ? params.get("q") : here === "maps" ? params.get("label") || params.get("q") : "";
+  document.title = detail || titles[route] || label || "Ark";
+  tabIcon(route, params, nav, seq).catch(() => {});
   $("#more-btn").classList.toggle("active", $$(".more-links a").some(a => a.dataset.route === here));
   document.body.classList.toggle("no-tb-search", here === "home"); // the home page has its own search box
   arkTranslate.close();
@@ -305,7 +358,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#act-p
 pollActivity();
 arkLinks.watch(document); // links to the web anywhere in Ark open in Ark when they can
 
-// In the Mac app the header is the title bar: drag it to move the window, double-click to zoom.
+// In the Mac app the header also acts as a title bar: drag it to move the window, double-click to zoom.
 {
   const native = () => window.webkit?.messageHandlers?.ark;
   const bare = e => !e.target.closest("a, button, input, select, textarea, label, form, .more-menu, .suggest-box, [data-tip]");
@@ -1075,7 +1128,7 @@ async function read(params, returning) {
   // the new page paints before it has its theme and margins.
   let frame = $("#frame"), stale = null;
   try {
-    const here = frame?.parentElement === main.firstElementChild && main.firstElementChild.className === "reader" && frame.contentWindow.location;
+    const here = frame?.closest(".reader") === main.firstElementChild && frame?.contentWindow.location;
     if (here && !isDoc && !page && here.pathname.startsWith("/kiwix/")) {
       stale = frame.contentDocument; // still showing the page being left; it is not the new one
       const to = new URL(u, location.origin);
@@ -1085,9 +1138,23 @@ async function read(params, returning) {
   } catch { frame = null; }
   if (!frame) {
     stale = null;
-    main.innerHTML = `<div class="reader"><iframe id="frame" title="Page" ${isWeb ? 'sandbox="allow-scripts"' : ""} src="${esc(page ? `${u}#page=${page}` : u)}"></iframe></div>`;
+    main.innerHTML = `<div class="reader"><div class="reader-view">
+      <div class="reader-viewport">
+        <div class="reader-controls">
+          <button class="reader-tools-toggle" type="button" aria-controls="reader-tools" aria-expanded="false" title="Zoom and pan" aria-label="Zoom and pan">${ic("zoom", "sm")}</button>
+          <div class="reader-tools" id="reader-tools" role="group" aria-label="Viewer controls" hidden>
+            <button type="button" data-zoom="-1" title="Zoom out (Ctrl or Command with −)" aria-label="Zoom out">${ic("minus", "sm")}</button>
+            <button type="button" data-zoom="0" title="Reset zoom (Ctrl or Command with 0)" aria-label="Reset zoom">100%</button>
+            <button type="button" data-zoom="1" title="Zoom in (Ctrl or Command with +)" aria-label="Zoom in">${ic("plus", "sm")}</button>
+            <button type="button" data-pan aria-pressed="false" title="Drag to pan the page">Pan</button>
+          </div>
+        </div>
+        <div class="reader-scroll"><iframe id="frame" title="Page" ${isWeb ? 'sandbox="allow-scripts"' : ""} src="${esc(page ? `${u}#page=${page}` : u)}"></iframe></div>
+        <div class="reader-pan" role="region" tabindex="-1" aria-label="Pan the page with the arrow keys" hidden></div>
+      </div></div></div>`;
     frame = $("#frame");
   }
+  arkReaderZoom.open(frame, stale, /\.pdf(?:[?#]|$)/i.test(u));
   const backTo = returning ? savedScroll().frac || 0 : 0;
   const cur = { link: u, title: params.get("t") || "" };
   let marks = local ? (await api("/api/saved/bookmarks").catch(() => ({ items: [] }))).items : [];
@@ -1113,7 +1180,7 @@ async function read(params, returning) {
         printSlot.replaceChildren(button);
       }
     }
-    if (doc?.title) { cur.title = doc.title; $("#rt").textContent = doc.title; }
+    if (doc?.title) { document.title = cur.title = doc.title; $("#rt").textContent = doc.title; }
     $("#newtab").href = shellLink(cur.link, cur.title);
     if (!isDoc) {
       $("#rel").href = `#/related?u=${encodeURIComponent(cur.link)}&t=${encodeURIComponent(cur.title)}`;
@@ -2127,6 +2194,7 @@ async function ask(params) {
     const kids = id => folders.filter(f => (f.parent || "") === id);
     const under = id => [id, ...kids(id).flatMap(f => under(f.id))];
     const cur = items.find(c => c.id === state.convId);
+    document.title = cur?.title || "Ask";
     for (let f = cur && folders.find(x => x.id === home(cur)); f; f = folders.find(x => x.id === f.parent)) openFolds.add(f.id); // keep the open conversation in view
     const pad = d => `style="padding-left:${9 + d * 14}px"`;
     const conv = (c, d) => `<a class="conv${c.id === state.convId ? " on" : ""}${c.unread ? " unread" : ""}" draggable="true" data-conv="${esc(c.id)}" ${pad(d)} href="#/ask?c=${esc(c.id)}" title="${esc(c.title)}">${esc(c.title)}<span class="small ${c.state ? "conv-busy" : "muted"}">${esc(chatStateText(c.state) || (c.unread ? "New answer · " : "") + whenText(c.updated))}</span><button type="button" class="conv-more" data-more-conv="${esc(c.id)}" aria-label="More actions for this conversation">${ic("more", "sm")}</button></a>`;
@@ -3687,7 +3755,7 @@ loadStatus().then(async () => {
   if (state.status?.local) {
     try { await refreshProfiles(); }
     catch (e) {
-      if (profileID !== "default" && e.message === "Unknown Ark profile") { sessionStorage.removeItem("ark.profile"); location.reload(); return; }
+      if (profileID !== "default" && e.message === "Unknown Ark profile") { sessionStorage.setItem("ark.profile", "default"); location.reload(); return; }
       toast(e.message);
     }
   }

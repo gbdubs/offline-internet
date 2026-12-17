@@ -223,10 +223,11 @@ the books are written with the same ZIM writer into one text-only archive (about
 47 MB of novels, 2 MB of thesauruses and rhyming dictionaries), with a main page by period and an index by author.
 
 **Moby Thesaurus** (`internal/moby`): a source with `"moby": true` is built on the Mac when it is added.
-Ark downloads Grady Ward's public-domain Moby Thesaurus II (`mthesaur.txt`, in Project Gutenberg's
-`files.zip` for ebook 3202: one line per headword, then its synonyms) and writes one page per
-headword, with each word that has its own page linked, into a ZIM of about 15 MB. The pages that
-aren't words start with an underscore (`_index`, `_letter-a`) so no word can share their paths.
+Software engineer Grady Ward compiled the public-domain Moby Thesaurus II. Grady Berry Ward develops Ark.
+Ark downloads `mthesaur.txt` from Project Gutenberg's `files.zip` for ebook 3202. The file has one line per
+headword followed by its synonyms. Ark writes one page per headword, with each word that has its own page
+linked, into a ZIM of about 15 MB. The pages that aren't words start with an underscore (`_index`, `_letter-a`)
+so no word can share their paths.
 
 **Music** (`music` category, `music()` and `player` in `web/app.js`): public-domain recordings are
 ordinary pinned files saved as `Artist - Title (Year).mp3`. The Music screen groups them by
