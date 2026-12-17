@@ -215,6 +215,12 @@ with outer pipes and a row of `---` cells makes a cut list. Both use plain text.
 FAQ titles are searchable through Ark’s name index. The six original designs have
 been checked on paper only and need field testing.
 
+**Pet care for dogs and cats** (`catalog/pet-care/`) is an optional, printable
+collection in Health & Medicine. Run
+`ark articles pet-care catalog/pet-care ark_en_pet-care.zim` to build it alone.
+The first aid, poisoning and feeding guides cite their references and have
+not been reviewed by a veterinarian.
+
 **Classic poetry, novels and word books** (`catalog/shelves.json`, `internal/shelf`): hand-picked lists of
 Project Gutenberg ebook numbers. A catalog source with `"shelf"` is built on the Mac when it is
 added: each book's HTML edition is fetched from a Gutenberg mirror, its pictures are stripped and

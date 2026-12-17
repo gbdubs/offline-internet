@@ -50,6 +50,10 @@ drafted with AI assistance and released under Ark’s 0BSD license. The source l
 in each article credit technical and safety references. No third-party illustrations,
 plans or source documents are bundled with this collection.
 
+The guides in `catalog/pet-care/` are original Ark text drafted with AI assistance
+and released under Ark’s 0BSD license. Each guide links to its references.
+The collection does not include copies of the source documents.
+
 Downloaded archives, books, maps, AI models and voice and dictation models have their own terms, listed
 under **About** in Ark.
 

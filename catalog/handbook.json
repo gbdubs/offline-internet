@@ -200,6 +200,19 @@
    ]
   },
   {
+   "id": "pet-care",
+   "title": "Pet care for dogs and cats",
+   "summary": "Find emergency first aid, feeding instructions, food hazards and a printable vet contact card.",
+   "keywords": "pet care dogs cats veterinary vet emergency first aid poison chocolate grapes raisins xylitol lilies food feeding water evacuation",
+   "link": "#/manage?cat=medical",
+   "linkLabel": "Find it in Get Content",
+   "text": [
+    "In Get Content, open Health & Medicine and add Pet care for dogs and cats. This optional collection comes with Ark and installs offline.",
+    "Open the collection for a checklist of signs that need emergency care, or search Ark for dog ate chocolate, cat can’t pee or safe foods. Print the emergency kit and fill in the contact card before you need it.",
+    "The guides were drafted with AI assistance and have not been reviewed by a veterinarian. Seek veterinary help for emergencies. The articles work offline, though their source links may need internet."
+   ]
+  },
+  {
    "id": "construction",
    "title": "Construction guides and FAQs",
    "summary": "Six printable projects for beginners, with drawings, cut lists, workshop skills and common fixes.",

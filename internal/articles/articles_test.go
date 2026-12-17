@@ -105,6 +105,7 @@ func TestShippedArticles(t *testing.T) {
 	}{
 		{"without-power", WithoutPower, 100},
 		{"construction", Construction, 20},
+		{"pet-care", PetCare, 23},
 	} {
 		t.Run(tc.dir, func(t *testing.T) {
 			c := tc.collection
@@ -142,11 +143,11 @@ func TestShippedArticles(t *testing.T) {
 					t.Errorf("missing link to %s", art.Slug)
 				}
 			}
+			if c.Printable && !strings.Contains(read("style.css"), "@media print") {
+				t.Error("missing print styles")
+			}
 			if tc.dir != "construction" {
 				return
-			}
-			if !strings.Contains(read("style.css"), "@media print") {
-				t.Error("missing print styles")
 			}
 			chooser := read(c.Start)
 			for _, slug := range []string{"window-screen", "storage-crate", "drying-rack", "work-surface", "weather-cover", "handwashing-stand"} {
