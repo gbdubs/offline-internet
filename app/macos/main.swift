@@ -71,10 +71,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         startServer()
     }
 
-    func makeConfig(profile: String) -> WKWebViewConfiguration {
+    func makeConfig(profile: String, incognito: Bool) -> WKWebViewConfiguration {
         let c = WKWebViewConfiguration()
         let content = WKUserContentController()
         var script = "document.documentElement.classList.add('native','tabbed');window.arkNative=true;window.arkTabs=true;"
+        if incognito {
+            c.websiteDataStore = .nonPersistent()
+            script += "window.arkIncognito=true;"
+        }
         if let serverURL, let json = try? JSONEncoder().encode([serverURL.absoluteString, profile]) {
             script += """
             const [arkServer, arkProfile] = \(String(decoding: json, as: UTF8.self));
@@ -102,7 +106,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     @discardableResult
     func addTab(in w: ArkWindow, from source: ArkWebView?, url: URL? = nil, group: TabGroup? = nil, foreground: Bool = true) -> ArkWebView {
         let profile = source?.profile ?? "default"
-        let page = ArkWebView(frame: .zero, configuration: makeConfig(profile: profile))
+        // Links opened from an incognito page stay private. A fresh Command-T
+        // (no target URL) always starts a normal tab.
+        var target = url ?? serverURL
+        if let url, url.path == "/", source?.configuration.websiteDataStore.isPersistent == false,
+           var components = URLComponents(url: url, resolvingAgainstBaseURL: false) {
+            components.query = "incognito=1"
+            target = components.url
+        }
+        let page = ArkWebView(frame: .zero, configuration: makeConfig(profile: profile, incognito: target?.query == "incognito=1"))
         page.profile = profile
         page.navigationDelegate = self
         page.uiDelegate = self
@@ -113,7 +125,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             window.strip.updateTitle(page)
         }
         w.insert(page, at: w.end(of: group), group: group, foreground: foreground)
-        if let url = url ?? serverURL { page.load(URLRequest(url: url)) }
+        if let target { page.load(URLRequest(url: target)) }
         return page
     }
 
@@ -331,6 +343,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         if windows.contains(detached) || w.tabs != [original] || original.isHidden || !w.groups.isEmpty {
             failures.append("moving the last tab or closing background tabs failed")
         }
+        let privatePage = addTab(in: w, from: original, url: URL(string: "http://127.0.0.1:9/?incognito=1#/"))
+        let linked = addTab(in: w, from: privatePage, url: URL(string: "http://127.0.0.1:9/#/saved"))
+        let regular = addTab(in: w, from: privatePage)
+        if privatePage.configuration.websiteDataStore.isPersistent || linked.configuration.websiteDataStore.isPersistent
+            || !regular.configuration.websiteDataStore.isPersistent {
+            failures.append("incognito mode didn't follow the opened links")
+        }
+        for page in [privatePage, linked, regular] { w.remove(page) }
         return failures
     }
 
@@ -493,6 +513,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         openWindow(target, from: current)
     }
 
+    @objc func newIncognitoWindow(_ sender: Any?) {
+        guard let serverURL, let url = URL(string: "?incognito=1#/", relativeTo: serverURL) else { return }
+        openWindow(url.absoluteURL, from: current)
+    }
+
     @objc func newTab(_ sender: Any?) {
         if let active { addTab(in: active, from: active.selected) }
     }
@@ -593,6 +618,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         ])
         add("File", [
             item("New Window", #selector(newWindow(_:)), "n"),
+            item("New Incognito Window", #selector(newIncognitoWindow(_:)), "N", [.command, .shift]),
             item("New Tab", #selector(newTab(_:)), "t"),
             item("New Tab Group…", #selector(newGroup(_:)), ""),
             .separator(),

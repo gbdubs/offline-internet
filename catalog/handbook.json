@@ -9,7 +9,7 @@
    "linkLabel": "Open the Library",
    "text": [
     "Ark is an offline library for Macs. It keeps useful parts of the internet on a drive or on the Mac itself, so they still work with no connection: Wikipedia, medical references, survival and repair guides, books, poetry and novels, public-domain music, maps, programming documentation and a private AI assistant.",
-    "The bar across the top has Back and Forward, a search box, and icons for Search, Ask (the assistant), Learn (guided study paths), Library, Manuals, Saved and Maps, and Music once music has been added. Point at an icon to see its name. More, the ⋯ button, holds Get Content, Storage, Downloads, Copy to Drive, Calculator, Phone, Translate, Radio, Workshop, Care & Updates, Help and About, along with light and dark appearance. When you read a page, its own buttons, such as Bookmark and Open in new window, appear in the top bar too. Press / or Command-K to jump to search.",
+    "The bar across the top has Back and Forward, a search box, and icons for Search, Ask (the assistant), Learn (guided study paths), Library, Manuals, Saved and Maps, and Music once music has been added. Point at an icon to see its name. More, the ⋯ button, holds New incognito window, Get Content, Storage, Downloads, Copy to Drive, Calculator, Phone, Translate, Radio, Workshop, Care & Updates, Help and About, along with light and dark appearance. When you read a page, its own buttons, such as Bookmark and Open in new window, appear in the top bar too. Press / or Command-K to jump to search.",
     "Ark belongs to whoever has the copy. There is no account, administrator or online service behind it."
    ]
   },
@@ -529,11 +529,14 @@
    "id": "saved",
    "title": "Bookmarks, history and privacy",
    "summary": "Your saved data stays on this Ark and isn't included in copies for other people.",
-   "keywords": "bookmark bookmarks folder folders history saved privacy private conversations data tracking dark mode theme appearance",
+   "keywords": "bookmark bookmarks folder folders history saved privacy private incognito conversations data tracking storage limit clear delete visits dark mode theme appearance",
    "link": "#/saved",
    "linkLabel": "Open Saved",
    "text": [
     "Saved holds your bookmarks, which can be organized into folders, along with reading history and past conversations. They stay on this Ark and are left out of copies made for other people.",
+    "In Saved → History, turn off Keep history to stop saving visits and reading positions for this profile. Click the MB limit to change the space they can use. The default is 10 MB. Ark removes the oldest entries first, including when you lower the limit.",
+    "Use the trash button to remove one visit. Check several visits, Shift-click another checkbox to select a range, or choose Select all shown, then Delete selected. Removing the last visit to a page also forgets your reading position there. With Clear history, choose All time or enter how many minutes, hours or days to clear. This deletes visits and reading positions across the profile, even outside the search results.",
+    "Choose More → New incognito window, or press Shift-Command-N in Ark.app. The shield marks a window where Ark skips saving visits and reading positions. Links opened from it in Ark.app stay incognito. Command-T starts a regular tab. Bookmarks you add and Ask conversations still save. A separate web browser can keep its own history.",
     "Ark doesn't need an account. Light and dark appearance can be changed in the More menu or under About."
    ]
   },
