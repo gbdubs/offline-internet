@@ -46,6 +46,9 @@ type UIMessage struct {
 	Text   string   `json:"text"`
 	Images []string `json:"images,omitempty"` // data: URLs
 	Files  []File   `json:"files,omitempty"`
+	// Calc is the calculator sheet open when the question was asked from the
+	// calculator, which asks for a sheet to be written or changed.
+	Calc *SheetDraft `json:"calc,omitempty"`
 }
 
 // File is a file the user attached, as text.
@@ -55,9 +58,10 @@ type File struct {
 }
 
 type Event struct {
-	Type    string   `json:"type"` // status, tool, sources, thinking, delta, done, error
-	Text    string   `json:"text,omitempty"`
-	Sources []Source `json:"sources,omitempty"`
+	Type    string      `json:"type"` // status, tool, sources, thinking, delta, sheet, done, error
+	Text    string      `json:"text,omitempty"`
+	Sources []Source    `json:"sources,omitempty"`
+	Sheet   *SheetDraft `json:"sheet,omitempty"` // a calculator sheet the assistant wrote
 }
 
 type Source struct {
@@ -193,12 +197,12 @@ Safety:
 	return sb.String()
 }
 
-func tools(collections []string) []map[string]any {
+func tools(collections []string, sheets bool) []map[string]any {
 	collProp := map[string]any{"type": "string", "description": "Optional: limit to one topic"}
 	if len(collections) > 0 {
 		collProp["enum"] = append([]string{"any"}, collections...)
 	}
-	return []map[string]any{
+	defs := []map[string]any{
 		{"type": "function", "function": map[string]any{
 			"name":        "search_library",
 			"description": "Full-text search across the offline library (encyclopedias, medical references, survival guides, books, Q&A). Returns numbered results with snippets.",
@@ -217,6 +221,10 @@ func tools(collections []string) []map[string]any {
 			}},
 		}},
 	}
+	if sheets {
+		defs = append(defs, sheetTool())
+	}
+	return defs
 }
 
 type session struct {
@@ -225,6 +233,10 @@ type session struct {
 	byLink  map[string]int
 	files   map[int]string // text of attached files, by source number
 	emit    func(Event)
+
+	sheet         *SheetDraft // the newest calculator sheet written
+	sheetCalls    int
+	sheetProblems int // lines of that sheet Ark couldn't work out
 }
 
 // part returns part p of a long text, counting from 1, and how many parts it has.
@@ -268,6 +280,8 @@ func (s *session) runTool(ctx context.Context, name, args string) string {
 		return "Invalid arguments: " + err.Error()
 	}
 	switch name {
+	case "write_calculator":
+		return s.writeSheet(ctx, args)
 	case "search_library":
 		if a.Collection == "any" {
 			a.Collection = ""
@@ -365,13 +379,23 @@ func (e *Engine) Chat(ctx context.Context, lib Library, modelID string, history 
 		}
 	}
 	system, rounds := systemPrompt(lib), maxToolRounds
+	_, canSheet := lib.(SheetChecker)
+	calc := history[len(history)-1].Calc
+	if canSheet {
+		system += sheetPrompt
+	}
+	if calc != nil {
+		canSheet = true
+		system += calcPrompt(calc)
+	}
 	fallback, direct := noAnswer, false
 	if hasFiles {
 		system += filesPrompt
 		fallback = fileFallback
 	}
 	// A question about an attached file isn't about Ark, whatever its words.
-	if help := lib.AboutArk(asked); help != nil && len(help.Pages) > 0 && len(history[len(history)-1].Files) == 0 {
+	// Nor is a request from the calculator to write a sheet.
+	if help := lib.AboutArk(asked); calc == nil && help != nil && len(help.Pages) > 0 && len(history[len(history)-1].Files) == 0 {
 		emit(Event{Type: "tool", Text: "Checking Ark's handbook"})
 		for _, p := range help.Pages {
 			s.addSource(Hit{Title: p.Title, Link: p.Link, Source: "Ark handbook"})
@@ -395,10 +419,11 @@ func (e *Engine) Chat(ctx context.Context, lib Library, modelID string, history 
 	// The newest message, with its photos if the model can see them.
 	content := func(note string) any {
 		m := history[newest]
+		text := sheetMessage(m.Text, m.Calc, true)
 		if len(m.Images) == 0 || !vision {
-			return m.Text + note
+			return text + note
 		}
-		parts := []map[string]any{{"type": "text", "text": m.Text + note}}
+		parts := []map[string]any{{"type": "text", "text": text + note}}
 		for _, img := range m.Images {
 			parts = append(parts, map[string]any{"type": "image_url", "image_url": map[string]string{"url": img}})
 		}
@@ -410,7 +435,7 @@ func (e *Engine) Chat(ctx context.Context, lib Library, modelID string, history 
 		case i == newest:
 			msgs = append(msgs, chatMsg{Role: "user", Content: content(notes[i])})
 		case m.Role == "user":
-			msgs = append(msgs, chatMsg{Role: "user", Content: m.Text + notes[i]})
+			msgs = append(msgs, chatMsg{Role: "user", Content: sheetMessage(m.Text, m.Calc, false) + notes[i]})
 		case m.Role == "assistant":
 			msgs = append(msgs, chatMsg{Role: "assistant", Content: cleanReply(m.Text)})
 		}
@@ -428,7 +453,8 @@ func (e *Engine) Chat(ctx context.Context, lib Library, modelID string, history 
 			return content(n[newest])
 		}
 	}
-	toolDefs := tools(colNames)
+	toolDefs := tools(colNames, canSheet)
+	fixes, nudged := 0, false
 	for round := 0; ; round++ {
 		e.Touch()
 		useTools := round < rounds
@@ -459,6 +485,17 @@ func (e *Engine) Chat(ctx context.Context, lib Library, modelID string, history 
 		if err != nil {
 			return err
 		}
+		if len(calls) == 0 && calc != nil && s.sheet == nil {
+			// Asked for a sheet but answered in words: rescue a sheet written in
+			// the reply, or else ask once more for the tool.
+			if s.sheetFromReply(ctx, text); s.sheet == nil && useTools && !nudged {
+				nudged = true
+				msgs = append(msgs, chatMsg{Role: "assistant", Content: text},
+					chatMsg{Role: "user", Content: "Write the sheet now by calling write_calculator with the whole sheet."})
+				emit(Event{Type: "delta", Text: "\n\n"})
+				continue
+			}
+		}
 		if len(calls) == 0 || !useTools {
 			notices := r.notices(partial)
 			switch {
@@ -479,6 +516,11 @@ func (e *Engine) Chat(ctx context.Context, lib Library, modelID string, history 
 		for _, c := range calls {
 			out := s.runTool(ctx, c.Function.Name, c.Function.Arguments)
 			msgs = append(msgs, chatMsg{Role: "tool", ToolCallID: c.ID, Content: out})
+		}
+		// A sheet with mistakes earns more turns to fix it, beyond the usual limit.
+		if s.sheetProblems > 0 && round+1 >= rounds && fixes < maxSheetFixes {
+			rounds++
+			fixes++
 		}
 	}
 }

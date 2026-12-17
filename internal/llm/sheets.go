@@ -1,0 +1,247 @@
+package llm
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"regexp"
+	"strings"
+)
+
+// SheetDraft is a calculator sheet: one the assistant wrote, or the one the
+// person had open when they asked.
+type SheetDraft struct {
+	Title    string `json:"title"`
+	Text     string `json:"text"`
+	Problems int    `json:"problems,omitempty"` // lines Ark couldn't work out
+	Checked  bool   `json:"checked,omitempty"`  // Ark worked it out before showing it
+}
+
+// SheetLine is how Ark worked out one line of a sheet.
+type SheetLine struct {
+	Line   int    `json:"line"` // from 1
+	Source string `json:"source"`
+	Kind   string `json:"kind"` // value, assign, unit, comment, blank or error
+	Result string `json:"result,omitempty"`
+	Error  string `json:"error,omitempty"`
+}
+
+// SheetChecker works out a sheet with the calculator's own engine, so the
+// assistant can see its mistakes and fix them before anyone else does.
+type SheetChecker interface {
+	CheckSheet(ctx context.Context, text string) ([]SheetLine, error)
+}
+
+const (
+	maxSheetFixes = 3      // extra turns allowed for fixing a sheet
+	maxSheetText  = 20_000 // characters in a drafted sheet
+)
+
+// sheetGuide teaches the calculator's language. It is short because it is
+// sent with every question, and plain because small models follow it closely.
+const sheetGuide = `Ark's calculator works out a sheet of plain-text lines, one calculation per line, top to bottom.
+- Numbers carry units: 36 L, 2 L/person/day, 5 ft 6 in, 12 V, 100 Ah, 60 W, 4 h/day, 38.5 °C, 30 US gal, 2 lb.
+- Name a value with name = value (letters, digits and _ only), then use the name on later lines. Define every name before it is used.
+- A short label before a colon names a result: Supply lasts: stock / use
+- Convert with "to": stock / use to days. Several targets: distance to km, mi
+- Ark knows every unit conversion. Write amounts in the units you were given (0.5 US gal/dog/day) and end a line with "to weeks" for the unit you want. Never convert by hand or divide by 7, 24, 60 or 3.785.
+- Give every input its unit, counts and rates too: 5 people, 2 per day (twice a day), 2000 kcal/person/day, 400 mg/(5 mL). Never leave an input as a bare number. Then results come out in days, kg or L by themselves, and Ark catches mistakes. A result that should be days or an amount but comes out as a plain number means a unit is missing.
+- Counted things become units by themselves: 3 people, 60 tablets, 2 servings/person/day. They cancel (people * L/person/day gives L/day) but never convert to anything else. Use one word for each thing.
+- A unit of your own with a size: unit cup_rice = 185 g
+- Percent: 85%, usable * 85%, price + 15%, 25% of total
+- Dates: today + 30 days, 2027-03-01 - today. A date plus a result needs the result in time units: Runs out: today + stock / use, with use in L/day.
+- Lists: [128, 132, 125] mmHg, with sum, mean, median, min, max
+- Functions: sqrt, round, ceil, floor, min, max, abs. Operators: + - * / ^ and parentheses.
+- A line starting with # is a heading or note. Use notes to explain inputs and to name sources.
+- Write each input once, as a named line near the top with a # note above it, and use its name after that. Don't repeat an input's number later.
+- Never put two calculations on one line. No commas inside numbers (1500, not 1,500). No currency symbols: 4.50 USD.
+Example:
+# Water for the household
+# Who and what you have
+people = 4 people
+stock = 30 US gal
+# About 1 US gal per person per day for drinking and cooking (source)
+drink = 1 US gal/person/day
+
+use = people * drink
+Supply lasts: stock / use to days`
+
+func sheetTool() map[string]any {
+	return map[string]any{"type": "function", "function": map[string]any{
+		"name":        "write_calculator",
+		"description": "Create or replace a calculator sheet the user can open and change. Ark works out every line and tells you each result or error. If any line has an error, fix it and call write_calculator again with the whole sheet.\n\n" + sheetGuide,
+		"parameters": map[string]any{"type": "object", "required": []string{"title", "text"}, "properties": map[string]any{
+			"title": map[string]any{"type": "string", "description": "A short name for the sheet, like Water plan"},
+			"text":  map[string]any{"type": "string", "description": "The whole sheet, one line per calculation, separated by newlines"},
+		}},
+	}}
+}
+
+const sheetPrompt = `- When the user wants to plan or work out quantities over several steps (supplies, rations, power, budgets, doses over time, conversions with several inputs), or asks for a calculator or sheet, draft one with write_calculator so they can change the numbers later. For a single quick conversion or fact, just answer.
+`
+
+// calcPrompt is added when the question comes from the calculator itself.
+func calcPrompt(open *SheetDraft) string {
+	var sb strings.Builder
+	sb.WriteString(`
+The user is in Ark's calculator and wants you to write or change a calculator sheet.
+- Do it by calling write_calculator with the complete sheet. Never write the sheet in your reply.
+- Put the values a person would change at the top, each on its own named line, with a # note saying what it is.
+- If you need a fact, such as how much water a person needs a day, search the library first and name the source in a # note. Never search for unit conversions: Ark knows them.
+- When the sheet works, reply in one to three short sentences: the main answer with its number, then which values to change. Don't repeat the sheet.
+- The user calls a sheet a calculation, so say calculation, not sheet, when you talk to them.
+`)
+	if open != nil && strings.TrimSpace(open.Text) != "" {
+		sb.WriteString(`- The user has a sheet open. Change it as they ask, keeping their lines, names and notes otherwise.
+`)
+	}
+	return sb.String()
+}
+
+// sheetMessage is what the model reads of a question sent from the calculator.
+func sheetMessage(text string, open *SheetDraft, newest bool) string {
+	if open == nil {
+		return text
+	}
+	if !newest {
+		return text + "\n\n(Sent from the calculator.)"
+	}
+	if strings.TrimSpace(open.Text) == "" {
+		return text + "\n\n(The calculator sheet is empty: write a new one.)"
+	}
+	title := open.Title
+	if title == "" {
+		title = "Untitled sheet"
+	}
+	return fmt.Sprintf("%s\n\nThe calculator sheet I have open, “%s”:\n```\n%s\n```", text, title, strings.TrimRight(open.Text, "\n"))
+}
+
+// writeSheet checks a drafted sheet, shows it to the person, and tells the
+// model what Ark made of it.
+func (s *session) writeSheet(ctx context.Context, args string) string {
+	var a struct {
+		Title string `json:"title"`
+		Text  string `json:"text"`
+	}
+	if err := json.Unmarshal([]byte(args), &a); err != nil {
+		return "Invalid arguments: " + err.Error() + ". Send the title and the whole sheet as text."
+	}
+	a.Text = strings.TrimSpace(strings.ReplaceAll(a.Text, "\r\n", "\n"))
+	if a.Text == "" {
+		return "The sheet is empty. Send the whole sheet as text, one calculation per line."
+	}
+	if len(a.Text) > maxSheetText {
+		return "The sheet is too long. Keep it under 300 lines."
+	}
+	if a.Title = strings.TrimSpace(a.Title); a.Title == "" {
+		a.Title = "Calculator"
+	}
+	s.sheetCalls++
+	verb := "Checking the calculator"
+	if s.sheetCalls > 1 {
+		verb = "Checking the corrected calculator"
+	}
+	s.emit(Event{Type: "tool", Text: verb})
+	report, problems, checked := s.checkSheet(ctx, a.Text)
+	s.sheet = &SheetDraft{Title: a.Title, Text: a.Text + "\n", Problems: problems, Checked: checked}
+	s.sheetProblems = problems
+	s.emit(Event{Type: "sheet", Sheet: s.sheet})
+	return report
+}
+
+func (s *session) checkSheet(ctx context.Context, text string) (string, int, bool) {
+	checker, ok := s.lib.(SheetChecker)
+	if !ok {
+		return "The sheet is shown to the user. Ark couldn't check it here. Reply in one to three short sentences.", 0, false
+	}
+	lines, err := checker.CheckSheet(ctx, text)
+	if err != nil {
+		return "The sheet is shown to the user, but Ark couldn't check it (" + err.Error() + "). Reply in one to three short sentences.", 0, false
+	}
+	var bad, good, odd strings.Builder
+	var bare []string // inputs given as plain numbers
+	problems, values := 0, 0
+	for _, l := range lines {
+		src := strings.TrimSpace(l.Source)
+		switch l.Kind {
+		case "error":
+			problems++
+			fmt.Fprintf(&bad, "line %d: %s\n  error: %s\n", l.Line, src, l.Error)
+		case "value", "assign", "unit":
+			values++
+			fmt.Fprintf(&good, "line %d: %s  =  %s\n", l.Line, src, l.Result)
+			if plainNumber.MatchString(l.Result) {
+				if worksOut.MatchString(src) {
+					fmt.Fprintf(&odd, "line %d gives a plain number, %s, with no unit.\n", l.Line, l.Result)
+				} else if l.Kind == "assign" {
+					bare = append(bare, src)
+				}
+			}
+		}
+	}
+	if problems == 0 && values == 0 {
+		return "The sheet has no calculations, only notes. Call write_calculator again with lines that work something out.", 1, true
+	}
+	check := ""
+	if odd.Len() > 0 {
+		check = "\nCheck these: " + strings.TrimSpace(odd.String()) + " If a result should be days, kg, L or another unit, an input is missing its unit.\n"
+		if len(bare) > 0 {
+			check += "These inputs have no unit: " + strings.Join(bare, "; ") + ". Give each its unit, such as " + unitHint(bare[0]) + ", and call write_calculator again.\n"
+		}
+	}
+	if problems > 0 {
+		return fmt.Sprintf("Ark couldn't work out %d line(s). The user sees them marked as errors:\n%s\nFix those lines and call write_calculator again with the whole sheet. Lines that worked:\n%s%s", problems, bad.String(), good.String(), check), problems, true
+	}
+	return "Ark worked out every line. The user now sees this sheet:\n" + good.String() + check +
+		"\nCheck that the results make sense. If one is wrong, fix the sheet with write_calculator. Otherwise reply in one to three short sentences: start with the main answer and its number (like “The water lasts about 2.8 days”), then say which values to change. Don't repeat the sheet.", 0, true
+}
+
+var (
+	plainNumber = regexp.MustCompile(`^-?[\d.,]+(e-?\d+)?$`)
+	worksOut    = regexp.MustCompile(`[=:].*[\p{L}_].*[*/]|[=:].*[*/].*[\p{L}_]`) // a formula using names, not just an input
+)
+
+// unitHint suggests how to write an input that was given as a plain number.
+func unitHint(line string) string {
+	name, num, _ := strings.Cut(line, "=")
+	name, num = strings.TrimSpace(name), strings.TrimSpace(num)
+	if i := strings.IndexAny(num, " #"); i >= 0 {
+		num = num[:i]
+	}
+	if m := perName.FindStringSubmatch(name); m != nil {
+		return name + " = " + num + " per " + m[1]
+	}
+	for word, per := range map[string]string{"daily": "day", "weekly": "week", "hourly": "hour", "monthly": "month"} {
+		if strings.Contains(strings.ToLower(name), word) {
+			return name + " = " + num + " per " + per
+		}
+	}
+	return name + " = " + num + " per day, " + name + " = " + num + " people or " + name + " = " + num + " kg"
+}
+
+var perName = regexp.MustCompile(`(?i)per_?(day|week|hour|month|year|person|meal)s?$`)
+
+var fenced = regexp.MustCompile("(?s)```[a-zA-Z]*\\n(.*?)```")
+
+// sheetFromReply rescues a sheet a model wrote into its reply instead of
+// calling write_calculator, which small models sometimes do.
+func (s *session) sheetFromReply(ctx context.Context, reply string) {
+	best := ""
+	for _, m := range fenced.FindAllStringSubmatch(reply, -1) {
+		if len(m[1]) > len(best) && strings.Count(m[1], "\n") >= 1 {
+			best = m[1]
+		}
+	}
+	if best == "" {
+		return
+	}
+	title := "Calculator"
+	for _, l := range strings.Split(best, "\n") {
+		if t, ok := strings.CutPrefix(strings.TrimSpace(l), "#"); ok && strings.TrimSpace(t) != "" {
+			title = strings.TrimSpace(strings.TrimLeft(t, "#"))
+			break
+		}
+	}
+	args, _ := json.Marshal(map[string]string{"title": title, "text": best})
+	s.writeSheet(ctx, string(args))
+}

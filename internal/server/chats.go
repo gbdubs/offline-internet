@@ -27,17 +27,19 @@ import (
 // on the Mac are private to it.
 
 type chatMessage struct {
-	Role     string       `json:"role"`
-	Text     string       `json:"text"`
-	Images   []string     `json:"images,omitempty"`
-	Files    []llm.File   `json:"files,omitempty"` // attached files, as text; pages see only their names
-	Steps    []string     `json:"steps,omitempty"`
-	Notices  []string     `json:"notices,omitempty"` // what the model had no room for
-	Sources  []llm.Source `json:"sources,omitempty"`
-	Thinking string       `json:"thinking,omitempty"`
-	Error    string       `json:"error,omitempty"`
-	Pending  bool         `json:"pending,omitempty"` // the answer being written
-	Queued   bool         `json:"queued,omitempty"`  // a question waiting its turn
+	Role     string          `json:"role"`
+	Text     string          `json:"text"`
+	Images   []string        `json:"images,omitempty"`
+	Files    []llm.File      `json:"files,omitempty"` // attached files, as text; pages see only their names
+	Calc     *llm.SheetDraft `json:"calc,omitempty"`  // the calculator sheet open when this was asked from the calculator
+	Sheet    *llm.SheetDraft `json:"sheet,omitempty"` // a calculator sheet the assistant wrote
+	Steps    []string        `json:"steps,omitempty"`
+	Notices  []string        `json:"notices,omitempty"` // what the model had no room for
+	Sources  []llm.Source    `json:"sources,omitempty"`
+	Thinking string          `json:"thinking,omitempty"`
+	Error    string          `json:"error,omitempty"`
+	Pending  bool            `json:"pending,omitempty"` // the answer being written
+	Queued   bool            `json:"queued,omitempty"`  // a question waiting its turn
 }
 
 const (
@@ -197,6 +199,11 @@ var readingNote = regexp.MustCompile(`^\(I'm reading[^\n]*\n+`)
 // Send adds a question to a conversation, starting the conversation if it's
 // new (in folder), and queues it to be answered.
 func (r *chatRunner) Send(id, folder, model, text string, images []string, files []llm.File) error {
+	return r.SendFrom(id, folder, model, text, images, files, nil)
+}
+
+// SendFrom is Send from the calculator, with the sheet that is open there.
+func (r *chatRunner) SendFrom(id, folder, model, text string, images []string, files []llm.File, calc *llm.SheetDraft) error {
 	if !validChatID(id) {
 		return errors.New("bad conversation id")
 	}
@@ -217,7 +224,7 @@ func (r *chatRunner) Send(id, folder, model, text string, images []string, files
 		}
 		r.live[id] = c
 	}
-	c.msgs = append(c.msgs, chatMessage{Role: "user", Text: text, Images: images, Files: files, Queued: true})
+	c.msgs = append(c.msgs, chatMessage{Role: "user", Text: text, Images: images, Files: files, Calc: calc, Queued: true})
 	c.info.Updated = time.Now()
 	r.queue = append(r.queue, chatTurn{id, model})
 	r.changedLocked(c, true)
@@ -425,6 +432,8 @@ func (r *chatRunner) work() {
 				}
 			case "notice":
 				m.Notices = append(m.Notices, e.Text)
+			case "sheet":
+				m.Sheet = e.Sheet
 			case "error":
 				m.Error = e.Text
 			default:
@@ -468,9 +477,12 @@ func uiHistory(msgs []chatMessage) []llm.UIMessage {
 		if m.Role == "assistant" && m.Text == "" {
 			continue // one that failed
 		}
-		u := llm.UIMessage{Role: m.Role, Text: m.Text, Files: m.Files}
+		u := llm.UIMessage{Role: m.Role, Text: m.Text, Files: m.Files, Calc: m.Calc}
 		if i == len(msgs)-1 {
 			u.Images = m.Images
+		}
+		if m.Sheet != nil { // so a later question can change the sheet written here
+			u.Text += "\n\n(The calculator sheet I wrote, “" + m.Sheet.Title + "”:)\n```\n" + strings.TrimRight(m.Sheet.Text, "\n") + "\n```"
 		}
 		out = append(out, u)
 	}
@@ -632,11 +644,12 @@ func (s *Server) apiChatEvents(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) apiChatSend(w http.ResponseWriter, r *http.Request) (any, error) {
 	var req struct {
-		Model  string     `json:"model"`
-		Text   string     `json:"text"`
-		Images []string   `json:"images"`
-		Files  []llm.File `json:"files"`
-		Folder string     `json:"folder"` // for a new conversation
+		Model  string          `json:"model"`
+		Text   string          `json:"text"`
+		Images []string        `json:"images"`
+		Files  []llm.File      `json:"files"`
+		Folder string          `json:"folder"` // for a new conversation
+		Calc   *llm.SheetDraft `json:"calc"`   // sent from the calculator, with its open sheet
 	}
 	if err := decode(r, &req); err != nil {
 		return nil, err
@@ -645,7 +658,13 @@ func (s *Server) apiChatSend(w http.ResponseWriter, r *http.Request) (any, error
 	if !validChatID(id) {
 		return nil, errors.New("bad conversation id")
 	}
-	return map[string]bool{"ok": true}, person(r).chats.Send(id, req.Folder, req.Model, req.Text, req.Images, req.Files)
+	if req.Calc != nil {
+		if len(req.Calc.Text) > 200_000 {
+			return nil, errors.New("the sheet is too long to send")
+		}
+		req.Calc.Problems, req.Calc.Checked = 0, false
+	}
+	return map[string]bool{"ok": true}, person(r).chats.SendFrom(id, req.Folder, req.Model, req.Text, req.Images, req.Files, req.Calc)
 }
 
 func (s *Server) apiChatRetry(w http.ResponseWriter, r *http.Request) (any, error) {
