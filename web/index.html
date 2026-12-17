@@ -15,7 +15,12 @@
   <header id="top">
     <a class="brand" href="#/" data-tip="Home" aria-label="Ark home"><img src="/icon.svg" alt=""><span>Ark</span></a>
     <div class="hist"><button id="h-back" data-tip="Back" aria-label="Back"><svg class="icon sm" aria-hidden="true"><use href="/icons.svg#i-arrow-left"/></svg></button><button id="h-fwd" data-tip="Forward" aria-label="Forward"><svg class="icon sm" aria-hidden="true"><use href="/icons.svg#i-arrow-right"/></svg></button></div>
-    <form class="tb-search" id="tb-search" role="search"><button type="button" class="search-action"></button><input type="search" id="tq" placeholder="Search Ark" autocomplete="off" spellcheck="false" aria-label="Search Ark"><button type="button" class="search-options" aria-label="Search options" aria-haspopup="menu"></button><div class="suggest-box" id="tq-sg" aria-live="polite" hidden></div></form>
+    <form class="tb-search search-field" id="tb-search" role="search">
+      <button type="button" class="search-options" aria-label="Search options" aria-haspopup="menu"></button>
+      <input type="search" id="tq" placeholder="Search Ark" autocomplete="off" spellcheck="false" aria-label="Search Ark">
+      <button class="search-action" aria-label="Search Ark" disabled><svg class="icon sm" aria-hidden="true"><use href="/icons.svg#i-send"/></svg></button>
+      <div class="suggest-box" id="tq-sg" aria-live="polite" hidden></div>
+    </form>
     <div class="tb-page" id="tb-page"></div>
     <button class="btn small" id="profile" hidden aria-haspopup="dialog"></button>
     <button id="ask-side" class="tb-icon" aria-label="Ask in sidebar" data-tip="Ask in sidebar" aria-expanded="false" aria-controls="ask-panel"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-sidebar"/></svg><span class="dot" id="ask-dot" hidden></span></button>

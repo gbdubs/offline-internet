@@ -135,3 +135,44 @@ test("search recognizes arithmetic and unit conversions without taking over libr
   }
   assert.equal(ctx.searchCalculation("22 lb", false).text, "22 lb");
 });
+
+test("Home and toolbar share the chosen mode while automatic calculations stay temporary", () => {
+  const { ctx } = setup();
+  const forms = ["tb-search", "sf"].map(id => ({
+    id, dataset: {},
+    input: { value: "", placeholder: "Search Ark", dataset: {}, setAttribute() {}, focus() {}, dispatchEvent() {} },
+    ".search-action": { setAttribute() {} }, ".search-options": { setAttribute() {} },
+  }));
+  const [bar, home] = forms;
+  let saved = null, menu;
+  Object.assign(ctx, {
+    Event, window: { addEventListener() {} }, ic: name => name,
+    $: (sel, form) => form ? form[sel] : {},
+    $$: sel => sel === "#tb-search, #sf" ? forms : [],
+    popMenu: (_, items) => { menu = items; },
+    profileLocal: { getItem: () => saved, setItem: (_, value) => { saved = value; } },
+  });
+  vm.runInContext(fs.readFileSync("web/toolbar.js", "utf8"), ctx);
+  const toolbar = ctx.setupToolbar();
+  const type = value => { home.input.value = value; return toolbar.refreshSearchMode(home); };
+  assert.equal(home.dataset.searchMode, "ask");
+  type("   ");
+  assert.equal(home[".search-action"].disabled, true);
+  assert.equal(type("18 * 4").value, 72);
+  assert.equal(home[".search-action"].disabled, false);
+  assert.equal(home.dataset.searchMode, "calculate");
+  assert.equal(bar.dataset.searchMode, "ask");
+  type("bread");
+  assert.equal(home.dataset.searchMode, "ask");
+  type("18 * 4");
+  home[".search-options"].onclick();
+  assert.equal(menu.length, 3);
+  menu.find(([label]) => label === "Search library")[1]();
+  assert.equal(home.dataset.searchMode, "search");
+  assert.equal(bar.dataset.searchMode, "search");
+  assert.equal(type("18 * 5").value, 90);
+  assert.equal(JSON.parse(saved).searchMode, "search");
+  type("");
+  assert.equal(home.dataset.searchMode, "search");
+  assert.equal(home[".search-action"].disabled, true);
+});
