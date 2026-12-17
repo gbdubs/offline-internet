@@ -6,11 +6,11 @@ const calculatorView = (() => {
   const { starters } = arkCalculators;
   const { units, evaluate, evaluateSheet, highlight, equivalents, display, format, convert } = arkUnits;
   const nist = "NIST Special Publication 811, Appendix B, conversion factors. US kitchen measures use the customary cup (1/16 US gallon).";
-  const draftKey = "ark.calc.draft", handoffKey = "ark.calc.handoff";
+  const handoffKey = "ark.calc.handoff";
   // Remembered on this device: closed list sections, a hidden list, open folders.
   const secKey = "ark.calc.sections", sideKey = "ark.calc.side", foldKey = "ark.calc.folds";
   // The assistant can write sheets on the Mac, when a model is installed.
-  const aiReady = () => !!state.status?.local && !!state.status?.llm?.models?.length && !state.status.llm.unsupported;
+  const aiReady = () => !!state.status?.llm?.models?.length && !state.status.llm.unsupported;
   const ideas = [
     "How long will 30 gallons of water last 4 people and a dog?",
     "How long do two 12 V 100 Ah batteries run a 60 W fridge that runs half the time, plus four 8 W lights for 5 hours a day?",
@@ -193,14 +193,9 @@ const calculatorView = (() => {
         <div id="calc-editor"><h1>Unit glossary</h1><div id="calc-units"></div></div>`;
       return glossaryView($("#calc-units"));
     }
-    const local = !!state.status?.local;
-    let sheets = [], folders = [];
-    if (local) {
-      const saved = await api("/api/saved/sheets");
-      if (!live()) return;
-      sheets = saved.sheets || [];
-      folders = saved.folders || [];
-    }
+    const saved = await api("/api/saved/sheets");
+    if (!live()) return;
+    const sheets = saved.sheets || [], folders = saved.folders || [];
     // What to open: a saved sheet, a starter copy, a calculation from search, or the last sheet.
     const starter = starters.find(s => s.id === params.get("starter"));
     let sheet = sheets.find(s => s.id === params.get("sheet"));
@@ -212,16 +207,12 @@ const calculatorView = (() => {
       try { h = JSON.parse(sessionStorage.getItem(handoffKey)); } catch {}
       if (h?.text) sheet = { id: "", title: h.title || "", text: h.text, chat: h.chat || "", drafted: true };
     }
-    else if (!sheet && !local) {
-      try { sheet = JSON.parse(localStorage.getItem(draftKey)); } catch {}
-      sheet = sheet?.text ? { id: "", title: sheet.title || "", text: sheet.text } : null;
-    }
-    if (!sheet && params.has("sheet") && local) throw Error("This calculation is missing or unreadable. Check the file in Documents.");
+    if (!sheet && params.has("sheet")) throw Error("This calculation is missing or unreadable. Check the file in Documents.");
     if (!sheet) sheet = sheets[0] || { id: "", title: starters[0].title, text: starters[0].text, starter: starters[0] };
-    render(sheet, sheets, local, params.has("ai"), folders);
+    render(sheet, sheets, params.has("ai"), folders);
   }
 
-  function render(sheet, sheets, local, askFirst, folders = []) {
+  function render(sheet, sheets, askFirst, folders = []) {
     const canAsk = aiReady();
     const shut = new Set(JSON.parse(profileLocal.getItem(secKey) || "[]")); // closed sections of the list
     const sec = (key, title, body, extra = "") => `<section class="calc-sec${shut.has(key) ? " shut" : ""}" data-sec="${key}">
@@ -230,7 +221,7 @@ const calculatorView = (() => {
       <aside class="calc-side" data-resize="right" data-resize-key="calc-sheets" data-resize-min="170" data-resize-max="40%" data-resize-label="Drag to change the width of the calculation list">
         <div class="calc-new-row"><a class="btn small" href="#/calculators?new=1">${ic("plus", "sm")}New calculation</a>
         ${canAsk ? `<a class="btn small" href="#/calculators?new=1&ai=1" title="Describe what to work out and the assistant drafts the calculation">${ic("message", "sm")}Draft with assistant</a>` : ""}</div>
-        ${local ? sec("mine", "Your calculations", '<div class="calc-list" id="calc-mine"></div>', `<button type="button" class="icon-btn calc-newfold" id="calc-newfold" title="New folder" aria-label="New folder">${ic("folder-plus", "sm")}</button>`) : ""}
+        ${sec("mine", "Your calculations", '<div class="calc-list" id="calc-mine"></div>', `<button type="button" class="icon-btn calc-newfold" id="calc-newfold" title="New folder" aria-label="New folder">${ic("folder-plus", "sm")}</button>`)}
         ${sec("starters", "Starters", `<div class="calc-list" id="calc-starters">${starters.map(s => `<a class="calc-item${sheet.starter === s ? " on" : ""}" href="${esc(href("starter", s.id))}" title="${esc(s.purpose)}">${ic(s.icon, "sm")}<span>${esc(s.title)}</span></a>`).join("")}</div>`)}
         ${sec("reference", "Reference", `<div class="calc-list"><button type="button" class="calc-item" id="calc-guide-link">${ic("help", "sm")}<span>Guide to the language</span></button><a class="calc-item" href="#/calculators?tool=glossary">${ic("book", "sm")}<span>Unit glossary</span></a></div>`)}
       </aside>
@@ -239,10 +230,9 @@ const calculatorView = (() => {
           <span id="calc-status" class="small muted" role="status"></span>
           ${canAsk ? `<button class="btn small" id="calc-ai-toggle" aria-expanded="false" title="Ask the assistant to draft or change this calculation">${ic("message", "sm")}Assistant</button>` : ""}
           <button class="icon-btn" id="calc-copy" title="Copy the calculation with its results" aria-label="Copy the calculation with its results">${ic("copy")}</button>
-          ${local ? `<button class="btn small" id="calc-files">File</button><button class="icon-btn" id="calc-delete" title="Delete this calculation" aria-label="Delete this calculation"${sheet.id ? "" : " hidden"}>${ic("trash")}</button>` : ""}</div>
-        ${sheet.starter ? `<p class="small muted calc-note">${esc(sheet.starter.purpose)} ${local ? "Your changes save as a new calculation." : ""}${sheet.starter.guide ? ` Related guide · <a href="#/learn?g=${esc(sheet.starter.guide)}">${esc(sheet.starter.guideTitle)}</a>` : ""}</p>` : ""}
-        ${sheet.drafted ? `<p class="small muted calc-note">Drafted by the assistant. ${local ? "Your changes save as a new calculation." : ""}</p>` : ""}
-        ${local ? "" : '<p class="small muted calc-note">On this device only. Calculations are saved on the Mac running Ark.</p>'}
+          <button class="btn small" id="calc-files">File</button><button class="icon-btn" id="calc-delete" title="Delete this calculation" aria-label="Delete this calculation"${sheet.id ? "" : " hidden"}>${ic("trash")}</button></div>
+        ${sheet.starter ? `<p class="small muted calc-note">${esc(sheet.starter.purpose)} Your changes save as a new calculation.${sheet.starter.guide ? ` Related guide · <a href="#/learn?g=${esc(sheet.starter.guide)}">${esc(sheet.starter.guideTitle)}</a>` : ""}</p>` : ""}
+        ${sheet.drafted ? `<p class="small muted calc-note">Drafted by the assistant. Your changes save as a new calculation.</p>` : ""}
         ${canAsk ? `<form class="card calc-ai" id="calc-ai" hidden>
           <div id="calc-ai-log" aria-live="polite"></div>
           <div class="calc-ai-ask"><textarea id="calc-ai-q" rows="2" aria-label="What should the assistant work out or change?"></textarea>
@@ -262,7 +252,6 @@ const calculatorView = (() => {
     const openFolds = new Set(JSON.parse(profileLocal.getItem(foldKey) || "[]"));
     const saveFolds = () => profileLocal.setItem(foldKey, JSON.stringify([...openFolds]));
     const list = () => {
-      if (!mine) return;
       const known = new Set(folders.map(f => f.id)), home = s => known.has(s.folder) ? s.folder : "";
       const kids = id => folders.filter(f => (f.parent || "") === id);
       const under = id => [id, ...kids(id).flatMap(f => under(f.id))];
@@ -378,7 +367,7 @@ const calculatorView = (() => {
     // Results line up with the lines they belong to.
     text.onscroll = () => { results.scrollTop = text.scrollTop; hl.scrollLeft = text.scrollLeft; hl.scrollTop = text.scrollTop; };
 
-    // Saving: sheets on the Mac save as you type; elsewhere a draft stays on this device.
+    // Save changes as you type.
     let timer = 0, chain = Promise.resolve(), id = sheet.id, failure;
     const live = onScreen(), initialURL = location.hash;
     currentURL = () => id ? href("sheet",id) : initialURL;
@@ -386,10 +375,6 @@ const calculatorView = (() => {
       clearTimeout(timer);
       timer = 0;
       const body = { title: title.value.trim() || titleFrom(text.value) || "Untitled calculation", text: text.value, chat, folder: sheet.folder || "" };
-      if (!local) {
-        localStorage.setItem(draftKey, JSON.stringify(body));
-        return;
-      }
       status.textContent = "Saving…";
       chain = chain.then(async () => {
         try {
@@ -406,7 +391,7 @@ const calculatorView = (() => {
             delete sheet.starter;
             $$(".calc-item.on", $("#calc-starters")).forEach(a => a.classList.remove("on"));
             const del = $("#calc-delete");
-            if (del) del.hidden = false;
+            del.hidden = false;
           }
           sheets = [saved, ...sheets.filter(s => s.id !== saved.id)];
           if (main.contains(mine)) list();
@@ -437,7 +422,7 @@ const calculatorView = (() => {
     };
     const settled = async () => { if (timer) save(); await chain; if (failure) throw failure; };
     flushPending = settled;
-    if (local) $("#calc-files").onclick = e => {
+    $("#calc-files").onclick = e => {
       const base = title.value.trim() || titleFrom(text.value) || "Calculation";
       popMenu(e.currentTarget, [
         ["Save a copy…", () => saveTextFile(base + " copy",text.value,".calc.txt",sheet.folder).then(result => {
@@ -450,7 +435,7 @@ const calculatorView = (() => {
     };
     $("#calc-copy").onclick = () => copy(withResults(text.value, sheetResult));
     const del = $("#calc-delete");
-    if (del) del.onclick = async () => {
+    del.onclick = async () => {
       const name = title.value.trim() || titleFrom(text.value) || "this calculation";
       if (!await modal({ title: `Delete ${name}?`, body: "The calculation and everything written in it will be removed.", ok: "Delete", danger: true })) return;
       clearTimeout(timer);
@@ -478,7 +463,7 @@ const calculatorView = (() => {
       b.setAttribute("aria-expanded", !closed);
       profileLocal.setItem(secKey, JSON.stringify($$(".calc-sec.shut", main).map(x => x.dataset.sec)));
     });
-    if (mine) {
+    {
       const findSheet = sid => sheets.find(s => s.id === sid), findFold = fid => folders.find(f => f.id === fid);
       const refresh = async () => {
         const saved = await api("/api/saved/sheets").catch(() => null);
@@ -592,7 +577,7 @@ const calculatorView = (() => {
       bar.innerHTML = `<div class="row wrap"><span class="spacer"><b>${before.text.trim() ? "The assistant changed this calculation" : "The assistant drafted this calculation"}</b>
         <span class="small muted">${fresh.size ? `${fresh.size} line${fresh.size === 1 ? "" : "s"} new or changed, marked at the side. ` : ""}${n ? `${n} line${n === 1 ? "" : "s"} still need${n === 1 ? "s" : ""} attention.` : "Ark worked out every line."}</span></span>
         <button class="btn small primary" data-keep>${ic("check", "sm")}Keep</button><button class="btn small" data-undo>${ic("undo", "sm")}Undo</button></div>`;
-      $("[data-keep]", bar).onclick = () => { settle(true); toast(local ? "Calculation saved" : "Kept"); };
+      $("[data-keep]", bar).onclick = () => { settle(true); toast("Calculation saved"); };
       $("[data-undo]", bar).onclick = () => settle(false);
     }
     if (ai) {

@@ -488,7 +488,7 @@ func (m *Manager) PreviewHandler(dir string) http.Handler {
 	files := http.FileServer(http.Dir(dir))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := r.URL.Path
-		if !strings.HasPrefix(path, "/api/") && !strings.HasPrefix(path, "/kiwix/") && !strings.HasPrefix(path, "/files/") && !strings.HasPrefix(path, "/android/") && !strings.HasPrefix(path, "/phone/") {
+		if !strings.HasPrefix(path, "/api/") && !strings.HasPrefix(path, "/kiwix/") && !strings.HasPrefix(path, "/files/") {
 			w.Header().Set("Cache-Control", "no-store")
 			w.Header().Set("Content-Security-Policy", web.LocalAssets)
 			w.Header().Set("X-DNS-Prefetch-Control", "off")

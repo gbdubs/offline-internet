@@ -11,7 +11,6 @@
 //	<root>/ark/content/models/  AI models
 //	<root>/ark/content/docs/    PDFs and other documents
 //	<root>/ark/content/web/     offline websites
-//	<root>/ark/content/apps/    installers for other devices
 //	<root>/ark/downloads/       partial downloads
 package library
 
@@ -82,8 +81,6 @@ type File struct {
 
 type Settings struct {
 	Model string `json:"model,omitempty"`
-	// Tether lets a phone connected by cable use this library.
-	Tether bool `json:"tether,omitempty"`
 	// NoHistory stops recording reading history.
 	NoHistory bool `json:"noHistory,omitempty"`
 	// Offline blocks internet access for this library across all profiles.
@@ -191,8 +188,6 @@ func (l *Library) ContentDir(kind string) string {
 		return l.Path("content", "docs")
 	case catalog.KindWeb:
 		return l.Path("content", "web")
-	case catalog.KindApp:
-		return l.Path("content", "apps")
 	case catalog.KindPlaces:
 		return l.Path("content", "places")
 	case catalog.KindTerrain:
@@ -407,7 +402,12 @@ func (l *Library) SetName(name string) error {
 func (l *Library) Get(id string) *Installed {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	return l.state.Items[id]
+	// Keep legacy records and files on disk without offering them for use or copying.
+	in := l.state.Items[id]
+	if in != nil && in.Item.IsLegacyInstaller() {
+		return nil
+	}
+	return in
 }
 
 func (l *Library) List() []*Installed {
@@ -415,6 +415,9 @@ func (l *Library) List() []*Installed {
 	defer l.mu.Unlock()
 	out := make([]*Installed, 0, len(l.state.Items))
 	for _, it := range l.state.Items {
+		if it.Item.IsLegacyInstaller() {
+			continue
+		}
 		out = append(out, it)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })

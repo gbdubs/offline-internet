@@ -12,7 +12,7 @@ update preferences. Resume paused downloads in **Downloads**.
 |---|---|
 | Startup and catalog | Ark no longer contacts Kiwix to test connectivity. The catalog and full Kiwix listing work from saved data. The browser's network status is only a hint for download controls. |
 | Downloads and updates | Offline mode cancels current internet transfers, stops queued downloads, blocks retries and suppresses automatic checks. The server enforces the setting independently of the buttons. Care hides update controls, including the combined check for connected drives. |
-| Local content | Get Content can still add included collections if the runtime is present. Search, reading, installed models, local indexing, verification, copying, repair from included files or a second Ark, and phone access over cable remain available. |
+| Local content | Get Content can still add included collections if the runtime is present. Search, reading, installed models, local indexing, verification, copying, and repair from included files or a second Ark remain available. |
 | Maps and radio | Existing maps, local routing packs, USB GPS and manual coordinates remain usable. Downloading BRouter tiles, refreshing their listing and requesting browser location are disabled in offline mode. |
 | Ask and Workshop | Ark skips ready-made passage index downloads in offline mode. Local indexing still depends on installed models, selection and disk space. Ark accepts inline photos for the assistant and prevents launching Pi with internet enabled in offline mode. |
 | Reader | Ark looks for local copies of web links first. Offline mode offers copying the address or searching instead of opening a website. The Mac wrapper also checks before handing links or popups to other apps. |
@@ -64,7 +64,7 @@ references when serving the collection. The sandbox keeps play local.
   Knots archive's database could stall. **Browse these documents in Ark**
   uses Ark's own index once built. A native Mac web view opened a linked PDF.
 - An isolated test library added and opened Without power and Pet care with
-  offline mode enabled. Server tests cover persistence, phone permissions,
+  offline mode enabled. Server tests cover persistence, local-only access,
   rejected operations, queued jobs, cancellation of a live transfer from a
   local test server, and continued access to local APIs.
 - The tests did not exercise every page, script or feature. Blocking a request

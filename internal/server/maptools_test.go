@@ -123,7 +123,7 @@ func TestMapRoutes(t *testing.T) {
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, req)
 		if w.Code != http.StatusForbidden {
-			t.Fatalf("a phone used %s on maps: %d", method, w.Code)
+			t.Fatalf("a remote client used %s on maps: %d", method, w.Code)
 		}
 	}
 }

@@ -25,7 +25,7 @@ func speechRequest(h http.Handler, method, path, body, remote string) *httptest.
 
 func TestSpeechRoutes(t *testing.T) {
 	h := newTestServer(t)
-	local, phone := "127.0.0.1:5000", "192.168.1.20:5000"
+	local, remote := "127.0.0.1:5000", "192.168.1.20:5000"
 
 	w := speechRequest(h, "GET", "/api/speech", "", local)
 	var st struct {
@@ -41,15 +41,16 @@ func TestSpeechRoutes(t *testing.T) {
 	if w := speechRequest(h, "POST", "/api/speech/settings", `{"rate":9}`, local); w.Code != 400 {
 		t.Errorf("a silly rate was accepted: %d", w.Code)
 	}
-	// Phones may listen and dictate, but not change the settings.
-	if w := speechRequest(h, "POST", "/api/speech/settings", `{"rate":1}`, phone); w.Code != 403 {
-		t.Errorf("phone changed speech settings: %d", w.Code)
+	for _, path := range []string{"/api/speech/settings", "/api/speech/say", "/api/speech/transcribe"} {
+		if w := speechRequest(h, "POST", path, "{}", remote); w.Code != 403 {
+			t.Errorf("remote %s: %d", path, w.Code)
+		}
 	}
-	if w := speechRequest(h, "POST", "/api/speech/say", `{"text":""}`, phone); w.Code != 400 || !strings.Contains(w.Body.String(), "nothing to read") {
-		t.Errorf("phone say: %d %s", w.Code, w.Body)
+	if w := speechRequest(h, "POST", "/api/speech/say", `{"text":""}`, local); w.Code != 400 || !strings.Contains(w.Body.String(), "nothing to read") {
+		t.Errorf("say: %d %s", w.Code, w.Body)
 	}
-	if w := speechRequest(h, "POST", "/api/speech/transcribe", "not audio", phone); w.Code != 400 || !strings.Contains(w.Body.String(), "WAV") {
-		t.Errorf("phone transcribe: %d %s", w.Code, w.Body)
+	if w := speechRequest(h, "POST", "/api/speech/transcribe", "not audio", local); w.Code != 400 || !strings.Contains(w.Body.String(), "WAV") {
+		t.Errorf("transcribe: %d %s", w.Code, w.Body)
 	}
 }
 

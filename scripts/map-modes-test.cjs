@@ -12,7 +12,8 @@ const ctx = vm.createContext({
 });
 vm.runInContext(fs.readFileSync("web/maplayers.js", "utf8"), ctx);
 
-function setup(views) {
+function setup(save) {
+  const views = { save, event: () => false };
   const events = {}, label = {};
   const picker = { selectedOptions: [], parentElement: { querySelector: () => label }, addEventListener: (_, fn) => events.pick = fn };
   const panel = { hidden: true, querySelector: () => null, addEventListener: (type, fn) => events[type] = fn };
@@ -36,12 +37,14 @@ function setup(views) {
 }
 
 async function test() {
-  const current = () => JSON.parse(storage.get("ark.mapLayers"));
-  storage.set("ark.mapLayers", '{"fade":65}');
-  const ui = setup();
+  let current = { fade: 65 };
+  const ui = setup(v => current = v);
+  assert.equal(ui.picker.disabled, true);
+  ui.layers.useState(current);
+  assert.equal(ui.picker.disabled, false);
   ui.layers.attach();
   assert.equal(ui.label.textContent, "Custom");
-  assert.equal(current().fade, 65);
+  assert.equal(current.fade, 65);
   ui.pick("Bike Navigation");
   assert.ok(ui.style.has("ark-hi-streets"));
   assert.ok(ui.style.has("ark-hi-trails"));
@@ -54,7 +57,7 @@ async function test() {
   assert.equal(ui.layers.shown("lands"), false);
   ui.pick("Land Rights");
   assert.equal(ui.layers.shown("lands"), true);
-  assert.equal(current().ark.lands, "hi");
+  assert.equal(current.ark.lands, "hi");
   assert.equal(ui.service.visibility, "none");
   terrain = true;
   await ui.layers.checkTerrain();
@@ -67,15 +70,15 @@ async function test() {
   ui.click({ l: "ark.services", v: "on" });
   assert.equal(ui.picker.value, "Exploration");
   ui.pick("Drinking Water");
-  assert.equal(current().ark["drinking-water"], "hi");
+  assert.equal(current.ark["drinking-water"], "hi");
   ui.pick("Health Care");
   assert.ok(!JSON.stringify(ui.service.filter).includes("health"));
   assert.ok(JSON.stringify(ui.service.filter).includes("food"));
   ui.pick("Backcountry Navigation");
-  assert.equal(current().contours, "hi");
+  assert.equal(current.contours, "hi");
   ui.pick("Trail Navigation");
-  assert.equal(current().contours, "on");
-  assert.equal(current().ark.outdoors, "hi");
+  assert.equal(current.contours, "on");
+  assert.equal(current.ark.outdoors, "hi");
   ui.pick("Stores");
   assert.ok(JSON.stringify(ui.service.filter).includes("health"));
   ui.click({ l: "base.trails", v: "hi" });
@@ -87,23 +90,23 @@ async function test() {
   assert.ok(!storage.has("ark.mapModes"));
   name = "Errands";
   await ui.click({ a: "save-mode" });
-  const snapshot = storage.get("ark.mapLayers");
+  const snapshot = current;
   ui.input({ a: "fade" }, "35");
   assert.equal(ui.label.textContent, "Custom");
   confirm = false;
   await ui.click({ a: "save-mode" });
   ui.pick("Stores");
-  assert.equal(current().base.trails, "off");
-  assert.equal(current().colors["base.trails"], undefined);
+  assert.equal(current.base.trails, "off");
+  assert.equal(current.colors["base.trails"], undefined);
   ui.pick(name);
-  assert.equal(storage.get("ark.mapLayers"), snapshot);
+  assert.deepEqual(current, snapshot);
+  assert.ok(!storage.has("ark.mapLayers"));
   assert.equal(ui.style.get("ark-hi-trails").paint["line-color"], "#112233");
-  assert.equal(setup().picker.value, name);
 
   // The Mac keeps independent layer copies per view, sharing named modes.
   let view;
-  const mac = setup({ save: v => view = v, event: () => false });
-  mac.layers.useState(current());
+  const mac = setup(v => view = v);
+  mac.layers.useState(current);
   mac.layers.attach();
   assert.equal(mac.picker.value, name);
   mac.pick("Exploration");

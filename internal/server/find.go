@@ -88,7 +88,6 @@ var arkPages = []struct{ title, link, words string }{
 	{"Get Content", "#/manage", "download add install more catalog"},
 	{"Downloads", "#/downloads", "queue progress speed manager"},
 	{"Copy to Drive", "#/copy", "clone usb backup share friend"},
-	{"Phone", "#/phone", "tethering android iphone kiwix mobile"},
 	{"Care & Updates", "#/care", "health repair corruption update version index"},
 	{"Workshop", "#/workshop", "edit change modify source code editor vim pi coding build"},
 	{"Help", "#/help", "handbook instructions how documentation support"},
@@ -383,7 +382,7 @@ func (s *Server) apiFindText(w http.ResponseWriter, r *http.Request) (any, error
 	limit, offset := intParam(r, "limit", 30, 1, 100), intParam(r, "offset", 0, 0, 5000)
 	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 	defer cancel()
-	personalHits := requestProfile(r).search(ctx, q, false)
+	personalHits := person(r).search(ctx, q, false)
 	// Page the two independent indexes together. Filtering a Kiwix page
 	// can hide hits, so advance by the requested count, not the rows shown.
 	end := min(offset+limit, len(personalHits))

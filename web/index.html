@@ -17,21 +17,21 @@
     <div class="hist"><button id="h-back" data-tip="Back" aria-label="Back"><svg class="icon sm" aria-hidden="true"><use href="/icons.svg#i-arrow-left"/></svg></button><button id="h-fwd" data-tip="Forward" aria-label="Forward"><svg class="icon sm" aria-hidden="true"><use href="/icons.svg#i-arrow-right"/></svg></button></div>
     <form class="tb-search" id="tb-search" role="search"><button type="button" class="search-action"></button><input type="search" id="tq" placeholder="Search Ark" autocomplete="off" spellcheck="false" aria-label="Search Ark"><button type="button" class="search-options" aria-label="Search options" aria-haspopup="menu"></button><div class="suggest-box" id="tq-sg" aria-live="polite" hidden></div></form>
     <div class="tb-page" id="tb-page"></div>
-    <button class="btn small local-only" id="profile" hidden aria-haspopup="dialog"></button>
+    <button class="btn small" id="profile" hidden aria-haspopup="dialog"></button>
     <button id="ask-side" class="tb-icon" aria-label="Ask in sidebar" data-tip="Ask in sidebar" aria-expanded="false" aria-controls="ask-panel"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-sidebar"/></svg><span class="dot" id="ask-dot" hidden></span></button>
-    <div class="tb-act local-only" id="tb-act" hidden><button id="act-btn" data-tip="Working…" aria-label="Background work" aria-haspopup="dialog" aria-expanded="false"><svg class="icon act-spin" aria-hidden="true"><use href="/icons.svg#i-refresh"/></svg><span class="act-n" id="act-n"></span></button>
+    <div class="tb-act" id="tb-act" hidden><button id="act-btn" data-tip="Working…" aria-label="Background work" aria-haspopup="dialog" aria-expanded="false"><svg class="icon act-spin" aria-hidden="true"><use href="/icons.svg#i-refresh"/></svg><span class="act-n" id="act-n"></span></button>
       <div class="act-panel" id="act-panel" role="dialog" aria-label="Background work" hidden></div></div>
     <div class="tb-more"><button id="more-btn" data-tip="More" aria-label="More" aria-haspopup="true" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-more"/></svg><span class="dot" id="more-dot" hidden></span></button>
       <div class="more-menu" id="more-menu" hidden>
-        <label class="offline-switch local-only"><input type="checkbox" role="switch" id="offline-mode" disabled><span>Offline mode<small>Block internet access for this library</small></span></label>
+        <label class="offline-switch"><input type="checkbox" role="switch" id="offline-mode" disabled><span>Offline mode<small>Block internet access for this library</small></span></label>
         <div class="more-links">
-          <a href="/?incognito=1#/" target="_blank" rel="opener" class="local-only" title="Browse without saving visits or reading positions"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-shield"/></svg><span>New incognito window</span></a>
-          <a href="#/manage" data-route="manage" class="local-only"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-library-plus"/></svg><span>Get Content</span></a>
-          <a href="#/storage" data-route="storage" class="local-only"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-drive"/></svg><span>Storage</span></a>
-          <a href="#/downloads" data-route="downloads" class="local-only"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-download"/></svg><span>Downloads</span><span class="badge" id="jobs-badge" hidden></span></a>
-          <a href="#/copy" data-route="copy" class="local-only"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-drive-copy"/></svg><span>Copy to Drive</span></a>
-          <a href="#/workshop" data-route="workshop" class="local-only"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-wrench"/></svg><span>Workshop</span></a>
-          <a href="#/care" data-route="care" class="local-only"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-lifebuoy"/></svg><span>Care &amp; Updates</span><span class="badge" id="care-badge" hidden></span></a>
+          <a href="/?incognito=1#/" target="_blank" rel="opener" title="Browse without saving visits or reading positions"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-shield"/></svg><span>New incognito window</span></a>
+          <a href="#/manage" data-route="manage"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-library-plus"/></svg><span>Get Content</span></a>
+          <a href="#/storage" data-route="storage"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-drive"/></svg><span>Storage</span></a>
+          <a href="#/downloads" data-route="downloads"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-download"/></svg><span>Downloads</span><span class="badge" id="jobs-badge" hidden></span></a>
+          <a href="#/copy" data-route="copy"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-drive-copy"/></svg><span>Copy to Drive</span></a>
+          <a href="#/workshop" data-route="workshop"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-wrench"/></svg><span>Workshop</span></a>
+          <a href="#/care" data-route="care"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-lifebuoy"/></svg><span>Care &amp; Updates</span><span class="badge" id="care-badge" hidden></span></a>
           <a href="#/help" data-route="help"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-help"/></svg><span>Help</span></a>
           <a href="#/about" data-route="about"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-info"/></svg><span>About</span></a>
         </div>

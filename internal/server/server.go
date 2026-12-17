@@ -98,13 +98,12 @@ type Server struct {
 	volume   string
 
 	port    int
-	tether  map[string]*http.Server
 	handler http.Handler
 }
 
 func New(lib *library.Library) (*Server, error) {
 	s := &Server{Lib: lib, Kiwix: kiwix.New(lib), LLM: llm.NewEngine(lib), Speech: speech.NewEngine(lib), Jobs: jobs.NewManager(2), quit: make(chan struct{}),
-		Saved: userdata.Open(lib.Path("user")), tether: map[string]*http.Server{}}
+		Saved: userdata.Open(lib.Path("user"))}
 	snap, err := catalog.LoadSnapshot(nil)
 	if err != nil {
 		return nil, err
@@ -348,8 +347,6 @@ func (s *Server) Handler() http.Handler {
 	api("GET /api/downloads", s.apiDownloads)
 	api("POST /api/downloads/pause", s.apiDownloadsPause)
 	api("POST /api/downloads/resume", s.apiDownloadsResume)
-	api("GET /api/phone", s.apiPhone)
-	api("POST /api/phone", s.apiPhoneSet)
 	api("GET /api/saved/documents", s.apiDocuments)
 	api("POST /api/saved/documents", s.apiDocument)
 	api("POST /api/saved/documents/pdf", s.apiDocumentPDF)
@@ -401,8 +398,6 @@ func (s *Server) Handler() http.Handler {
 	api("POST /api/conversations/folders", s.apiChatFolderSave)
 	api("POST /api/conversations/folders/remove", s.apiChatFolderRemove)
 	mux.HandleFunc("GET /api/conversations/events", s.apiChatEvents)
-	mux.HandleFunc("GET /android/Kiwix-Android.apk", s.serveAPK)
-	mux.HandleFunc("GET /phone/file/{name}", s.servePhoneFile)
 	mux.HandleFunc("POST /api/chat", s.apiChat)
 	mux.HandleFunc("POST /api/translate", s.apiTranslate)
 	api("POST /api/chat/attachment", s.apiChatAttachment)
@@ -439,61 +434,35 @@ func isLoopback(r *http.Request) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
-// Phones and other devices on the network may browse, search and ask
-// questions; only the Mac itself may download, delete or copy.
-var remoteAllowedPost = map[string]bool{"/api/chat": true, "/api/translate": true, "/api/chat/attachment": true, "/api/planner": true, "/api/links/resolve": true, "/api/terrain/profile": true,
-	"/api/speech/say": true, "/api/speech/transcribe": true}
-
-// phonePort is where a cabled phone reaches Ark.
-const phonePort = 8080
-
-var remoteBlockedGet = map[string]bool{"/api/gps": true, "/api/volumes": true, "/api/land/plan": true, "/api/updates": true, "/api/health": true, "/api/downloads": true}
-
 func (s *Server) guard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Apply this before the browser parses a page, including direct
 		// archive URLs. The web collection handler sets a stricter sandbox.
 		w.Header().Set("X-DNS-Prefetch-Control", "off")
 		w.Header().Set("Content-Security-Policy", web.LocalAssets)
-		local := isLoopback(r)
-		if !local { // phones connect by address, so a hostname means a rebinding attempt
-			host := r.Host
-			if h, _, err := net.SplitHostPort(host); err == nil {
-				host = h
-			}
-			if net.ParseIP(host) == nil {
-				http.Error(w, "forbidden host", http.StatusForbidden)
-				return
-			}
+		if !isLoopback(r) {
+			http.Error(w, "local connections only", http.StatusForbidden)
+			return
 		}
-		if local {
-			// Block DNS-rebinding: a loopback request must name a loopback host.
-			host := r.Host
-			if h, _, err := net.SplitHostPort(host); err == nil {
-				host = h
-			}
-			if host != "localhost" && host != "127.0.0.1" && host != "::1" && host != "[::1]" {
-				http.Error(w, "forbidden host", http.StatusForbidden)
-				return
-			}
+		// Block DNS rebinding even when the connection is local.
+		host := r.Host
+		if h, _, err := net.SplitHostPort(host); err == nil {
+			host = h
 		}
-		path := r.URL.Path
-		private := strings.HasPrefix(path, "/api/saved/") || strings.HasPrefix(path, "/api/maps") || strings.HasPrefix(path, "/api/conversations") || path == "/api/activity"
+		if host != "localhost" && host != "127.0.0.1" && host != "::1" && host != "[::1]" {
+			http.Error(w, "forbidden host", http.StatusForbidden)
+			return
+		}
 		if r.Method != "GET" && r.Method != "HEAD" {
 			// Custom header defeats cross-site form posts from other web pages.
 			if r.Header.Get("X-Ark") != "1" {
 				http.Error(w, "missing X-Ark header", http.StatusForbidden)
 				return
 			}
-			if !local && !remoteAllowedPost[r.URL.Path] {
-				writeJSON(w, http.StatusForbidden, map[string]string{"error": "Changes can only be made on the Mac running Ark."})
-				return
-			}
-		} else if !local && (private || remoteBlockedGet[path] || strings.HasPrefix(path, "/api/workshop")) {
-			writeJSON(w, http.StatusForbidden, map[string]string{"error": "Only available on the Mac running Ark."})
-			return
 		}
-		if private || (local && (path == "/api/map/route" || path == "/api/find/text" || path == "/api/search" || path == "/api/chat")) {
+		path := r.URL.Path
+		if strings.HasPrefix(path, "/api/saved/") || strings.HasPrefix(path, "/api/maps") || strings.HasPrefix(path, "/api/conversations") ||
+			path == "/api/activity" || path == "/api/map/route" || path == "/api/find/text" || path == "/api/search" || path == "/api/chat" {
 			id := r.Header.Get("X-Ark-Profile")
 			if id == "" {
 				id = r.URL.Query().Get("profile")
@@ -546,7 +515,7 @@ func (s *Server) serveFile(w http.ResponseWriter, r *http.Request) {
 			http.ServeContent(w, r, rel, time.Time{}, strings.NewReader(html))
 			return
 		}
-	} else if !strings.HasPrefix(rel, "docs/") && !strings.HasPrefix(rel, "apps/") {
+	} else if !strings.HasPrefix(rel, "docs/") {
 		http.NotFound(w, r)
 		return
 	}
@@ -577,7 +546,6 @@ func (s *Server) Listen(port int) (string, error) {
 	go s.monitor()
 	go s.sampleRates()
 	go s.autoUpdateLoop()
-	go s.tetherLoop()
 	go s.flushSaved()
 	return fmt.Sprintf("http://127.0.0.1:%d/", s.port), nil
 }
@@ -592,7 +560,6 @@ func (s *Server) Shutdown() {
 	}
 	s.mu.Unlock()
 	s.Lib.ClearRunning()
-	s.stopTether()
 	s.flushProfiles()
 	s.Workshop.StopAll()
 	s.Find.Close()

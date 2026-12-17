@@ -56,7 +56,6 @@ func (s *Server) apiStatus(w http.ResponseWriter, r *http.Request) (any, error) 
 		"installedBytes": s.Lib.InstalledSize(),
 		"installedCount": len(s.Lib.List()),
 		"music":          musicTracks(s.Lib),
-		"local":          isLoopback(r),
 		"offline":        s.offline(),
 		"kiwix":          map[string]any{"running": running, "books": books, "error": kerr, "bad": bad},
 		"llm":            s.LLM.Status(),
@@ -291,23 +290,12 @@ func (s *Server) apiLibrary(w http.ResponseWriter, r *http.Request) (any, error)
 		docs = []docsearch.Doc{}
 	}
 	licenses := map[string]string{}
-	apps := []map[string]any{}
-	_, apkSize := androidAPK()
-	if apkSize > 0 {
-		apps = append(apps, map[string]any{"title": "Kiwix for Android", "description": "Install this on an Android phone to read the archives directly.", "link": "/android/Kiwix-Android.apk", "size": apkSize})
-	}
 	for _, in := range s.Lib.List() {
 		if in.Item != nil && in.Item.License != "" {
 			licenses[in.ID] = in.Item.License
 		}
-		if in.Item != nil && in.Item.Kind == catalog.KindApp && !(apkSize > 0 && in.ID == "android-kiwix") {
-			for _, f := range in.Files {
-				apps = append(apps, map[string]any{"title": in.Item.Title, "description": in.Item.Description,
-					"link": "/files/" + strings.TrimPrefix(f.Path, "content/"), "size": f.Size})
-			}
-		}
 	}
-	return map[string]any{"books": books, "docs": docs, "licenses": licenses, "apps": apps, "categories": s.catalog().Categories}, nil
+	return map[string]any{"books": books, "docs": docs, "licenses": licenses, "categories": s.catalog().Categories}, nil
 }
 
 func (s *Server) apiSearch(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -360,7 +348,7 @@ func (s *Server) apiSearch(w http.ResponseWriter, r *http.Request) (any, error) 
 		docs = []docsearch.Doc{}
 	}
 	if (item == "" || item == "documents") && (cat == "" || cat == "documents") {
-		for _, hit := range requestProfile(r).search(ctx, findex.ParseQuery(q), false) {
+		for _, hit := range person(r).search(ctx, findex.ParseQuery(q), false) {
 			docs = append(docs, docsearch.Doc{ItemID: "documents", Title: hit.Title, Item: hit.Source, Link: hit.Link, Size: int64(hit.Size)})
 		}
 	}
@@ -687,7 +675,7 @@ func (s *Server) apiChat(w http.ResponseWriter, r *http.Request) {
 	}
 	emit := modelStream(w)
 	done := s.track("assistant", "The assistant is answering", "#/ask")
-	err := s.LLM.Chat(r.Context(), &agentLibrary{s: s, profile: requestProfile(r)}, req.Model, req.Messages, emit)
+	err := s.LLM.Chat(r.Context(), &agentLibrary{s: s, profile: person(r)}, req.Model, req.Messages, emit)
 	done()
 	if err != nil && r.Context().Err() == nil {
 		emit(llm.Event{Type: "error", Text: err.Error()})
@@ -734,11 +722,6 @@ func (s *Server) apiChatAttachment(w http.ResponseWriter, r *http.Request) (any,
 type agentLibrary struct {
 	s       *Server
 	profile *personal
-}
-
-func requestProfile(r *http.Request) *personal {
-	p, _ := r.Context().Value(profileKey{}).(*personal)
-	return p
 }
 
 func (a *agentLibrary) Search(ctx context.Context, q, collection string, limit int) ([]llm.Hit, error) {
