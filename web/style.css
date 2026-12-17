@@ -7,6 +7,10 @@
   --line: #e2dfd6;
   --accent: #2f6b4f;
   --accent-2: #e6f0ea;
+  --visited-light: #713d94;
+  --visited-dark: #dcb2fa;
+  --visited: var(--visited-light);
+  --visited-on-accent: #f7e5ff;
   --warn: #9a5b00;
   --warn-bg: #fdf3e1;
   --danger: #b3261e;
@@ -32,6 +36,7 @@
     --tab-panel: #3c3c3c;
     --bg: #161715; --panel: #1f201d; --panel-2: #282925; --text: #ecebe6; --muted: #a29f95;
     --line: #34352f; --accent: #6fbf95; --accent-2: #20352a; --warn: #f0b252; --warn-bg: #3a2d14;
+    --visited: var(--visited-dark); --visited-on-accent: #351750;
     --danger: #ff8a80; --danger-bg: #3b1d1a; --shadow: none;
 }
 * { box-sizing: border-box; }
@@ -45,6 +50,8 @@ body { margin: 0; }
 .ttl .icon { color: var(--accent); }
 .backlink { display: inline-flex; align-items: center; gap: 5px; }
 a { color: var(--accent); text-decoration: none; }
+a[href]:not([download]):is([data-ark-visited], :visited:not([href^="#/"])) { color: var(--visited) !important; }
+a:is(.btn.primary, .chip.active) { --visited: var(--visited-on-accent); }
 a:hover { text-decoration: underline; }
 button, input, select, textarea { font: inherit; color: inherit; }
 h1 { font-size: 1.6rem; margin: 0 0 .3rem; letter-spacing: -.01em; }
@@ -1540,14 +1547,14 @@ mark.misheard { background: var(--warn-bg); color: var(--warn); border-radius: 3
 .paper .plain, .paper pre { white-space: pre-wrap; margin-bottom: 1em; }
 .paper .code-head { display: none; }
 .paper .credit { color: #555; }
-.paper a { color: #25503d; text-decoration: underline; }
+.paper a { --visited: var(--visited-light); color: #25503d; text-decoration: underline; }
 .paper table { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 1em 0; }
 .paper td, .paper th { border: .6pt solid #888; padding: .25em; text-align: left; vertical-align: top; white-space: pre-wrap; }
 .paper thead { display: table-header-group; }
 .paper tr, .paper .photo { break-inside: avoid; }
 .paper img { display: block; margin: 0 auto; max-width: 100%; max-height: calc(var(--page-height) - 32mm); object-fit: contain; }
 .paper.low-ink img { filter: grayscale(1) brightness(1.12); }
-.paper.low-ink * { color: black; background: transparent; }
+.paper.low-ink * { --visited: black; color: black; background: transparent; }
 .paper.low-ink td, .paper.low-ink th { border-color: #bbb; }
 .page-break { border: 0; border-top: 1px dashed var(--muted); margin: 2em 0; }
 #print-copy { position: absolute; left: -200vw; top: 0; visibility: hidden; }

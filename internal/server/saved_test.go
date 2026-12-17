@@ -12,6 +12,33 @@ import (
 	"github.com/gbdubs/offline-internet/internal/userdata"
 )
 
+func TestVisitedLinksAPI(t *testing.T) {
+	handler := newTestServer(t)
+	post := func(path, body string) string {
+		t.Helper()
+		r := httptest.NewRequest("POST", "/api/saved/history"+path, strings.NewReader(body))
+		r.RemoteAddr, r.Host = "127.0.0.1:8888", "localhost"
+		r.Header.Set("X-Ark", "1")
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		if w.Code != 200 {
+			t.Fatalf("%s %d: %s", path, w.Code, w.Body)
+		}
+		return strings.TrimSpace(w.Body.String())
+	}
+	post("", `{"link":"/kiwix/content/garden_2026-10/pear"}`)
+	post("", `{"link":"/files/docs/planting.pdf"}`)
+	const links = `{"links":["/kiwix/content/garden_2026-11/pear#Planting","/kiwix/content/garden_2026-11/apple","/files/docs/planting.pdf","https://example.com"]}`
+	got := post("/visited", links)
+	if got != `["/files/docs/planting.pdf","/kiwix/content/garden_2026-11/pear#Planting"]` {
+		t.Fatal(got)
+	}
+	post("/clear", `{"all":true}`)
+	if got := post("/visited", links); got != `[]` {
+		t.Fatal(got)
+	}
+}
+
 func TestHistoryAPI(t *testing.T) {
 	handler := newTestServer(t)
 	call := func(path, body string, want int) string {

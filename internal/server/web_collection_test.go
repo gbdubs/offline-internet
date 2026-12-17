@@ -81,12 +81,16 @@ func TestInstallAndOpenWebCollection(t *testing.T) {
 		t.Fatalf("library should list one launch page for the collection: %+v", listing.Docs)
 	}
 	response := get(link)
-	if response.Code != http.StatusOK || response.Body.String() != html {
+	if response.Code != http.StatusOK || !strings.HasPrefix(response.Body.String(), html) ||
+		!strings.Contains(response.Body.String(), `<script src="/collection-visits.js" defer></script>`) {
 		t.Fatalf("GET launch page: %d %s", response.Code, response.Body)
 	}
 	policy := response.Header().Get("Content-Security-Policy")
 	if !strings.HasPrefix(policy, "sandbox allow-scripts;") || !strings.Contains(policy, "default-src 'none'") {
 		t.Fatalf("launch page policy: %q", policy)
+	}
+	if response := get("/collection-visits.js"); response.Code != http.StatusOK {
+		t.Fatalf("GET collection visit script: %d %s", response.Code, response.Body)
 	}
 	if response := get(link + "game.js"); response.Code != http.StatusOK || response.Body.String() != js {
 		t.Fatalf("GET game script: %d %s", response.Code, response.Body)

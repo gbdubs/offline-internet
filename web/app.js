@@ -166,12 +166,17 @@ function savedScroll() { try { return JSON.parse(profileSession.getItem(scrollKe
 const themeChoice = () => localStorage.getItem("ark.theme") || "auto";
 const darkQuery = matchMedia("(prefers-color-scheme: dark)");
 const isDark = () => themeChoice() === "dark" || (themeChoice() === "auto" && darkQuery.matches);
-function themePage(doc) {
+function themePage(doc, invert = true) {
   doc.getElementById("ark-dark")?.remove();
-  if (!isDark() || !/html/i.test(doc.contentType || "") || !doc.body) return;
+  doc.documentElement?.style.removeProperty("--ark-visited");
+  if (!/html/i.test(doc.contentType || "") || !doc.body) return;
   const win = doc.defaultView, rgb = el => (win.getComputedStyle(el).backgroundColor.match(/[\d.]+/g) || []).map(Number);
   const bg = [doc.body, doc.documentElement].map(rgb).find(c => c.length === 3 || (c.length === 4 && c[3] > 0));
-  if (bg && 0.2126 * bg[0] + 0.7152 * bg[1] + 0.0722 * bg[2] < 90) return; // already dark
+  if (bg && 0.2126 * bg[0] + 0.7152 * bg[1] + 0.0722 * bg[2] < 90) {
+    doc.documentElement.style.setProperty("--ark-visited", getComputedStyle(document.documentElement).getPropertyValue("--visited-dark"));
+    return; // already dark
+  }
+  if (!invert || !isDark()) return;
   const style = doc.createElement("style");
   style.id = "ark-dark";
   style.textContent = `html{filter:invert(.9) hue-rotate(180deg)!important;background:#fff!important}
@@ -329,6 +334,7 @@ async function render() {
   if (main.className !== "full") main.insertAdjacentHTML("afterbegin", noticesHTML());
   if (returning) { const s = savedScroll(); document.scrollingElement.scrollTop = s.y || 0; main.scrollTop = s.m || 0; }
   else if (!returning) { document.scrollingElement.scrollTop = 0; main.scrollTop = 0; }
+  arkLinks.recordOpened();
 }
 function noticesHTML() {
   return (state.status?.notices || []).filter(n => !state.status.driveMissing).map(n => `<div class="notice notice-row ${n.level === "error" ? "error" : "warn"}"><span>${esc(n.text)}</span>${n.link ? `<a class="btn small" href="${esc(n.link)}">${esc(n.label)}</a>` : ""}</div>`).join("");
@@ -1435,7 +1441,7 @@ async function read(params, returning) {
         destination !== requested.pathname + requested.search + requested.hash) {
       history.replaceState(null, "", shellLink(destination, cur.title));
     }
-    if (trackReading) api("/api/saved/history", { link: cur.link, title: cur.title }).catch(() => {});
+    if (trackReading) api("/api/saved/history", { link: cur.link, title: cur.title }).then(arkLinks.refreshVisited).catch(() => {});
     const textDoc = doc && doc.documentElement && !isDoc;
     if (textDoc) {
       // Some WebKit sessions stall while the archive opens its browser
@@ -1487,7 +1493,7 @@ async function read(params, returning) {
     try { doc = frame.contentDocument; } catch { return; }
     if (!doc?.body || doc.URL === "about:blank" || doc === stale) return;
     if (isDoc) {
-      if (doc.contentType === "text/html") { arkLinks.watch(doc); arkInspect.watch(doc); }
+      if (doc.contentType === "text/html") { themePage(doc, false); arkLinks.watch(doc); arkInspect.watch(doc); }
       return;
     }
     // A page is drawn while it is still loading, so it is prepared then too, once its styles are in.
@@ -1738,6 +1744,7 @@ async function savedHistory(box, params, place) {
     if (!body || !box.isConnected) return;
     try {
       await api("/api/saved/history/" + action, body);
+      arkLinks.refreshVisited();
       if (box.isConnected) { cancel(); await savedHistory(box, params, place); }
     } catch (err) { toast(err.message); }
   };

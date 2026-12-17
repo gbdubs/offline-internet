@@ -430,6 +430,7 @@
    "text": [
     "Articles often link to websites. When one of your collections has a copy of the page, the link opens in Ark instead: a link to en.wikipedia.org reads the article from your Wikipedia, a link to a Project Gutenberg book opens the book, a link to a Stack Exchange question opens the archived question, and a link to an archived website such as ready.gov opens its copy. Links to OpenStreetMap, Google Maps or Wikipedia's coordinates open Ark's own maps.",
     "Hover over any link to see where it goes in a line at the bottom of the window: In Ark, with the collection and page, or Leaves Ark, with the website, which needs an internet connection. Links that leave Ark also have a small arrow after them.",
+    "Purple links point to library pages in your reading history or to destinations you opened earlier in the current tab. Downloaded websites such as PaperGames color links to pages you opened in that collection during the current tab. A browser can also color website links using its own history.",
     "Offline mode prevents opening outside links through Ark. Otherwise, clicking a link that leaves Ark asks first. You can open it in your browser if you're online, copy the address, or search Ark for the link's words instead, and you can stop the question until Ark restarts. When you have more than one copy of a site, such as a full Wikipedia and a smaller one, Ark uses the largest."
    ]
   },
