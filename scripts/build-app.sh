@@ -6,10 +6,19 @@ cd "$(dirname "$0")/.."
 
 VERSION="${VERSION:-$(cat VERSION)}"
 PUBLIC_KEY=""
-[ -f release/public-key.txt ] && PUBLIC_KEY=$(tr -d '[:space:]' < release/public-key.txt)
 BUILD=build
 APP=dist/Ark.app
-rm -rf "$BUILD" "$APP"
+if [ "${1:-}" = --release-stage ]; then
+  # A new staging directory keeps a release independent of local builds.
+  PUBLIC_KEY=$(tr -d '[:space:]' < release/public-key.txt)
+  [ -n "$PUBLIC_KEY" ] || { echo "Missing Ark update public key" >&2; exit 1; }
+  BUILD="${2:?missing staging directory}/build"
+  APP="$2/Ark.app"
+  [ ! -e "$BUILD" ] && [ ! -e "$APP" ] || { echo "Release stage is not empty" >&2; exit 1; }
+  unset SIGN_IDENTITY
+else
+  rm -rf "$BUILD" "$APP"
+fi
 mkdir -p "$BUILD" "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
 echo "› Go server (arm64 + amd64)"
@@ -17,6 +26,12 @@ LDFLAGS="-s -w -X github.com/gbdubs/offline-internet/internal/server.Version=$VE
 CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -ldflags "$LDFLAGS" -o "$BUILD/ark-arm64" ./cmd/ark
 CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -trimpath -ldflags "$LDFLAGS" -o "$BUILD/ark-amd64" ./cmd/ark
 lipo -create -output "$APP/Contents/Resources/ark-server" "$BUILD/ark-arm64" "$BUILD/ark-amd64"
+
+# The Swift wrapper and Info.plist must support the same macOS versions as
+# the Go server. Go 1.26 targets macOS 12 and Go 1.27 targets macOS 13.
+APP_MIN_MACOS=$(vtool -show-build "$APP/Contents/Resources/ark-server" |
+  awk '$1 == "minos" {print $2; exit}')
+[ -n "$APP_MIN_MACOS" ] || { echo "Cannot determine ark-server minimum macOS" >&2; exit 1; }
 
 echo "› Swift wrapper"
 if command -v swiftc >/dev/null; then
@@ -38,8 +53,8 @@ icon = ET.Element(f"{{{svg}}}svg", {
 icon.extend(symbol)
 ET.ElementTree(icon).write(sys.argv[1], encoding="utf-8")
 PY
-  swiftc -O -target arm64-apple-macos12 app/macos/main.swift app/macos/tabs.swift -o "$BUILD/Ark-arm64"
-  swiftc -O -target x86_64-apple-macos12 app/macos/main.swift app/macos/tabs.swift -o "$BUILD/Ark-x86_64"
+  swiftc -O -target arm64-apple-macos${APP_MIN_MACOS} app/macos/main.swift app/macos/tabs.swift -o "$BUILD/Ark-arm64"
+  swiftc -O -target x86_64-apple-macos${APP_MIN_MACOS} app/macos/main.swift app/macos/tabs.swift -o "$BUILD/Ark-x86_64"
   # Check the window without showing one: header clicks reach the page, new windows open.
   if [ "$(uname -m)" = arm64 ]; then ARK_UI_SELFTEST=1 "$BUILD/Ark-arm64" || { echo "The app's window self-test failed" >&2; exit 1; }; fi
   lipo -create -output "$APP/Contents/MacOS/Ark" "$BUILD/Ark-arm64" "$BUILD/Ark-x86_64"
@@ -53,10 +68,9 @@ echo "› Search server, AI and speech runtime (arm64 + amd64)"
 scripts/fetch-runtime.sh "$APP/Contents/Resources/runtime"
 # pdftext lets the assistant read inside PDF documents (internal/rag).
 if command -v swiftc >/dev/null; then
-  swiftc -O -target arm64-apple-macos12 app/macos/pdftext.swift -o "$APP/Contents/Resources/runtime/darwin-arm64/pdftext"
-  swiftc -O -target x86_64-apple-macos12 app/macos/pdftext.swift -o "$APP/Contents/Resources/runtime/darwin-amd64/pdftext"
+  swiftc -O -target arm64-apple-macos${APP_MIN_MACOS} app/macos/pdftext.swift -o "$APP/Contents/Resources/runtime/darwin-arm64/pdftext"
+  swiftc -O -target x86_64-apple-macos${APP_MIN_MACOS} app/macos/pdftext.swift -o "$APP/Contents/Resources/runtime/darwin-amd64/pdftext"
 fi
-APP_MIN_MACOS=12.0
 python3 - "$APP/Contents/Resources/runtime" "$APP_MIN_MACOS" <<'PY'
 import json, sys
 root, app_min = sys.argv[1:]
