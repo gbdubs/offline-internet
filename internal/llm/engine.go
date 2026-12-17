@@ -216,6 +216,20 @@ func (e *Engine) release() {
 	<-e.inUse
 }
 
+// Allow room for the passage models and the rest of Ark on smaller Macs.
+func modelContext(m Model, ram int) int {
+	ctxSize := m.Context
+	if ctxSize == 0 {
+		ctxSize = 16384
+	}
+	if ram > 0 && ram < 16 {
+		ctxSize = min(ctxSize, 8192)
+	} else if m.ID == readerModel && ram == 16 {
+		ctxSize = min(ctxSize, 16384)
+	}
+	return ctxSize
+}
+
 // ensure starts llama-server with the given model. The caller holds inUse.
 func (e *Engine) ensure(ctx context.Context, modelID string) (string, bool, error) {
 	if msg := e.Unsupported(); msg != "" {
@@ -251,15 +265,15 @@ func (e *Engine) ensure(ctx context.Context, modelID string) (string, bool, erro
 	if err != nil {
 		return "", false, err
 	}
-	ctxSize := m.Context
-	if ctxSize == 0 {
-		ctxSize = 16384
-	}
-	if ram := ramGB(); ram > 0 && ram < 16 && ctxSize > 8192 {
-		ctxSize = 8192
-	}
+	ctxSize := modelContext(*m, ramGB())
 	args := []string{"-m", m.Weights, "--host", "127.0.0.1", "--port", fmt.Sprint(port),
 		"--jinja", "-c", fmt.Sprint(ctxSize), "-ngl", "999", "--no-webui"}
+	if m.ID == readerModel {
+		// Ask and Translate serialize inference. Keep one full context and
+		// reserve room to answer after Qwen's private thinking.
+		args = append(args, "-np", "1", "-b", "512", "-ub", "128", "--cache-ram", "0",
+			"--reasoning", "auto", "--reasoning-format", "deepseek", "--reasoning-budget", "1024")
+	}
 	if m.MMProj != "" {
 		args = append(args, "--mmproj", m.MMProj)
 	}

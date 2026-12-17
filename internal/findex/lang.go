@@ -265,3 +265,16 @@ func archiveLang(meta string) uint8 {
 	}
 	return langEnglish
 }
+
+// LikelyEnglish identifies translations that would otherwise crowd out other
+// results for a short English query. Unknown languages count as English.
+func LikelyEnglish(text, path string) bool {
+	if pathLang(path) != langEnglish || scriptLang(text[:min(len(text), 600)]) != langEnglish {
+		return false
+	}
+	if l, _ := subpageLang(path, path); l != langEnglish {
+		return false
+	}
+	l, _ := textLang(text, 6)
+	return l == langEnglish
+}

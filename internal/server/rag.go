@@ -636,3 +636,56 @@ func (s *Server) documentText(ctx context.Context, link string) (title, text str
 	}
 	return title, strings.ReplaceAll(text, "\f", "\n"), true
 }
+
+// ReaderPassages looks only in published library material. Personal searches
+// and opening a particular article belong to the regular tool loop.
+func (a *agentLibrary) ReaderPassages(ctx context.Context, query string) ([]llm.Hit, error) {
+	hits, err := a.s.findPassages(ctx, query, nil, 12)
+	if err != nil {
+		return nil, err
+	}
+	return readerHits(hits, query), nil
+}
+
+// Take six distinct results after reranking. The same section often turns
+// up in several books, or in many translations on a single site.
+func readerHits(hits []rag.Hit, query string) []llm.Hit {
+	type section struct {
+		title, heading string
+		page           int
+	}
+	sections := make(map[section]bool)
+	seen := make(map[string]bool)
+	if findex.LikelyEnglish(query, "") {
+		var english []rag.Hit
+		for _, h := range hits {
+			path := h.Link
+			if rest, ok := strings.CutPrefix(path, kiwix.Root+"/content/"); ok {
+				_, path, _ = strings.Cut(rest, "/")
+			}
+			if findex.LikelyEnglish(h.Text, path) {
+				english = append(english, h)
+			}
+		}
+		// A short query can be ambiguous. Keep the original candidates
+		// if the language filter would discard the whole set.
+		if len(english) > 0 {
+			hits = english
+		}
+	}
+	var out []llm.Hit
+	for _, h := range hits {
+		text := strings.Join(strings.Fields(strings.ToLower(h.Text)), " ")
+		key := text[:min(len(text), 160)]
+		sec := section{strings.ToLower(h.Title), strings.ToLower(h.Section), h.Page}
+		if key == "" || seen[key] || sections[sec] {
+			continue
+		}
+		seen[key], sections[sec] = true, true
+		out = append(out, llm.Hit{Title: h.Title, Link: h.Href(), Source: h.Source, Passage: h.Text})
+		if len(out) == 6 {
+			break
+		}
+	}
+	return out
+}

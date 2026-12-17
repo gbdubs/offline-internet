@@ -785,3 +785,21 @@ func TestBaseMapWaterHonorsRestrictions(t *testing.T) {
 		}
 	}
 }
+
+func TestEnglishPassages(t *testing.T) {
+	for _, c := range []struct {
+		text, path string
+		want       bool
+	}{
+		{"Store at least one gallon of water per person per day for drinking and sanitation.", "www.ready.gov/water", true},
+		{"Store at least one gallon of water per person per day.", "www.ready.gov/ko/water", false},
+		{"각 사람당 하루에 최소 1갤런의 물을 보관하십시오. 식수와 위생을 위해 필요합니다.", "www.ready.gov/water", false},
+		{"Храните не менее одного галлона воды на человека в день для питья и санитарии.", "A/Water", false},
+		{"Almacene al menos un galón de agua por persona por día para beber y para la higiene de la casa y de los niños.", "A/Agua", false},
+		{"Boil water for one minute (at 6,500 ft, three minutes) and let it cool.", "A/Water/es", false},
+	} {
+		if got := LikelyEnglish(c.text, c.path); got != c.want {
+			t.Errorf("%q %q: got %v", c.text[:20], c.path, got)
+		}
+	}
+}

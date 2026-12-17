@@ -33,6 +33,7 @@ type chatMessage struct {
 	Steps    []string        `json:"steps,omitempty"`
 	Notices  []string        `json:"notices,omitempty"` // what the model had no room for
 	Sources  []llm.Source    `json:"sources,omitempty"`
+	Reading  *llm.Reading    `json:"reading,omitempty"`
 	Thinking string          `json:"thinking,omitempty"`
 	Error    string          `json:"error,omitempty"`
 	Pending  bool            `json:"pending,omitempty"` // the answer being written
@@ -455,6 +456,7 @@ func (r *chatRunner) work() {
 			case "delta":
 				m.Text += e.Text
 			case "sources", "done":
+				m.Reading = e.Reading
 				if e.Sources != nil {
 					m.Sources = e.Sources
 				}
@@ -517,7 +519,7 @@ func uiHistory(msgs []chatMessage) []llm.UIMessage {
 		if m.Role == "assistant" && m.Text == "" {
 			continue // one that failed
 		}
-		u := llm.UIMessage{Role: m.Role, Text: m.Text, Files: m.Files, Calc: m.Calc}
+		u := llm.UIMessage{Role: m.Role, Text: m.Text, Files: m.Files, Calc: m.Calc, Reading: m.Reading}
 		if i == len(msgs)-1 {
 			u.Images = m.Images
 		}
@@ -540,7 +542,7 @@ type chatView struct {
 func (r *chatRunner) viewLocked(id string, c *liveChat, from int) chatView {
 	from = min(from, len(c.msgs))
 	chat := c.msgs[from:]
-	if slices.ContainsFunc(chat, func(m chatMessage) bool { return len(m.Files) > 0 }) {
+	if slices.ContainsFunc(chat, func(m chatMessage) bool { return len(m.Files) > 0 || m.Reading != nil }) {
 		chat = slices.Clone(chat) // pages need only the files' names, not their text each time
 		for i, m := range chat {
 			names := make([]llm.File, len(m.Files))
@@ -548,6 +550,7 @@ func (r *chatRunner) viewLocked(id string, c *liveChat, from int) chatView {
 				names[j] = llm.File{Name: f.Name}
 			}
 			chat[i].Files = names
+			chat[i].Reading = nil // the browser only needs the source cards
 		}
 	}
 	return chatView{ConversationInfo: c.info, State: r.stateLocked(id, c.msgs), From: from, Chat: chat}

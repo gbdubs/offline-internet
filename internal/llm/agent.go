@@ -48,7 +48,8 @@ type UIMessage struct {
 	Files  []File   `json:"files,omitempty"`
 	// Calc is the calculator sheet open when the question was asked from the
 	// calculator, which asks for a sheet to be written or changed.
-	Calc *SheetDraft `json:"calc,omitempty"`
+	Calc    *SheetDraft `json:"calc,omitempty"`
+	Reading *Reading    `json:"reading,omitempty"`
 }
 
 // File is a file the user attached, as text.
@@ -62,6 +63,7 @@ type Event struct {
 	Text    string      `json:"text,omitempty"`
 	Sources []Source    `json:"sources,omitempty"`
 	Sheet   *SheetDraft `json:"sheet,omitempty"` // a calculator sheet the assistant wrote
+	Reading *Reading    `json:"reading,omitempty"`
 }
 
 type Source struct {
@@ -361,6 +363,9 @@ func (e *Engine) Chat(ctx context.Context, lib Library, modelID string, history 
 	}
 	defer e.release()
 	st := e.Status()
+	if modelID == "" {
+		modelID = st.Default
+	}
 	if st.Unsupported != "" {
 		return errors.New(st.Unsupported)
 	}
@@ -463,6 +468,17 @@ func (e *Engine) Chat(ctx context.Context, lib Library, modelID string, history 
 			return content(n[newest])
 		}
 	}
+	var reading *Reading
+	useReader := false
+	if passages, ok := lib.(passageLibrary); !direct && ok && canRead(modelID, passages, history) {
+		reading, useReader = s.prepareReading(ctx, base, passages, history, msgs, r)
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if useReader {
+			rounds = 0
+		}
+	}
 	toolDefs := tools(colNames, canSheet)
 	fixes, nudged := 0, false
 	for round := 0; ; round++ {
@@ -482,7 +498,11 @@ func (e *Engine) Chat(ctx context.Context, lib Library, modelID string, history 
 			if msgs, err = r.fit(ctx, msgs, defs); err != nil {
 				return err
 			}
-			text, calls, cut, err = e.complete(ctx, base, msgs, defs, direct, emit)
+			if useReader {
+				text, cut, err = answerReading(ctx, base, msgs, emit)
+			} else {
+				text, calls, cut, err = e.complete(ctx, base, msgs, defs, direct, emit)
+			}
 			var full ctxFullError
 			if !errors.As(err, &full) {
 				break
@@ -519,7 +539,7 @@ func (e *Engine) Chat(ctx context.Context, lib Library, modelID string, history 
 			for _, n := range notices {
 				emit(Event{Type: "notice", Text: n})
 			}
-			emit(Event{Type: "done", Sources: s.sources})
+			emit(Event{Type: "done", Sources: s.sources, Reading: reading})
 			return nil
 		}
 		msgs = append(msgs, chatMsg{Role: "assistant", Content: text, ToolCalls: calls})

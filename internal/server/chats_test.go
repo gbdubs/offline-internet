@@ -352,3 +352,44 @@ func TestConversationCopiedWithCitations(t *testing.T) {
 	}
 	t.Fatal("missing recovered answer")
 }
+
+func TestChatKeepsReadingForFollowUpsOnly(t *testing.T) {
+	store := userdata.Open(t.TempDir())
+	reading := &llm.Reading{Queries: []string{"lookup"}, Excerpts: []llm.Excerpt{{Title: "Manual", Link: "/files/manual.pdf", Text: "Selected fact"}}}
+	answer := func(ctx context.Context, model string, h []llm.UIMessage, emit func(llm.Event)) error {
+		emit(llm.Event{Type: "delta", Text: "Reply [1]"})
+		emit(llm.Event{Type: "done", Sources: []llm.Source{{N: 1, Title: "Manual", Link: "/files/manual.pdf"}}, Reading: reading})
+		return nil
+	}
+	track := func(string) func() { return func() {} }
+	r := newChatRunner(store, answer, track)
+	if err := r.Send("chat-a", "", "", "Question", nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	v := waitIdle(t, r, "chat-a")
+	if len(v.Chat) != 2 || len(v.Chat[1].Sources) != 1 || v.Chat[1].Reading != nil {
+		t.Fatalf("browser view: %+v", v.Chat)
+	}
+
+	// Restart with an empty in-memory cache. Only the same conversation
+	// should see the saved search, even after serving a browser view.
+	f := &fakeAssistant{asked: make(chan []llm.UIMessage, 2)}
+	r = newChatRunner(store, func(ctx context.Context, model string, h []llm.UIMessage, emit func(llm.Event)) error {
+		f.asked <- h
+		return answer(ctx, model, h, emit)
+	}, track)
+	for _, id := range []string{"chat-a", "chat-b"} {
+		if err := r.Send(id, "", "", "Next", nil, nil); err != nil {
+			t.Fatal(err)
+		}
+		h := f.next(t)
+		waitIdle(t, r, id)
+		if id == "chat-a" {
+			if len(h) != 3 || h[1].Reading == nil || len(h[1].Reading.Excerpts) != 1 || h[1].Reading.Excerpts[0] != reading.Excerpts[0] || len(h[1].Reading.Queries) != 1 {
+				t.Fatalf("lost reading: %+v", h)
+			}
+		} else if len(h) != 1 || h[0].Reading != nil {
+			t.Fatalf("leaked reading: %+v", h)
+		}
+	}
+}

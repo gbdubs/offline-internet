@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/gbdubs/offline-internet/internal/library"
+	"github.com/gbdubs/offline-internet/internal/rag"
 )
 
 func TestPassageSettings(t *testing.T) {
@@ -100,5 +101,32 @@ func TestBookOf(t *testing.T) {
 		if got := bookOf(link); got != want {
 			t.Errorf("bookOf(%q) = %q, want %q", link, got, want)
 		}
+	}
+}
+
+func TestReaderPassagesAreDistinct(t *testing.T) {
+	hit := func(link, title, text string) rag.Hit {
+		return rag.Hit{Article: rag.Article{Link: "/kiwix/content/" + link, Title: title}, Text: text}
+	}
+	first := hit("book/A", "A", "A useful fact.")
+	first.Anchor = "part"
+	second := hit("manual/guide.pdf", "Guide", "Another fact.")
+	second.Page = 7
+	hits := []rag.Hit{first, hit("other/A", "A", "A different paragraph."), hit("copy/B", "B", "A   USEFUL fact."), hit("site/page/es", "Spanish", "Traducción."), second}
+	got := readerHits(hits, "water storage")
+	if len(got) != 2 || got[0].Link != first.Href() || got[1].Link != second.Href() || got[0].Passage != first.Text {
+		t.Fatalf("got %+v", got)
+	}
+	if got := readerHits(hits[3:], "¿Cuál es la mejor manera de almacenar el agua para mi casa y mis hijos?"); len(got) != 2 {
+		t.Fatalf("lost a translation on a Spanish query: %+v", got)
+	}
+}
+
+func TestReaderPassagesShortQuery(t *testing.T) {
+	// A two-word query may not reveal the language. Don't throw away every
+	// match just because the heuristic defaults to English.
+	hits := []rag.Hit{{Article: rag.Article{Link: "/kiwix/content/site/page/es", Title: "Agua"}, Text: "Agua potable."}}
+	if got := readerHits(hits, "agua potable"); len(got) != 1 {
+		t.Fatalf("lost the sole match: %+v", got)
 	}
 }
