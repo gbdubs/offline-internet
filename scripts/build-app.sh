@@ -20,8 +20,8 @@ lipo -create -output "$APP/Contents/Resources/ark-server" "$BUILD/ark-arm64" "$B
 
 echo "› Swift wrapper"
 if command -v swiftc >/dev/null; then
-  swiftc -O -target arm64-apple-macos12 app/macos/main.swift -o "$BUILD/Ark-arm64"
-  swiftc -O -target x86_64-apple-macos12 app/macos/main.swift -o "$BUILD/Ark-x86_64"
+  swiftc -O -target arm64-apple-macos12 app/macos/main.swift app/macos/tabs.swift -o "$BUILD/Ark-arm64"
+  swiftc -O -target x86_64-apple-macos12 app/macos/main.swift app/macos/tabs.swift -o "$BUILD/Ark-x86_64"
   # Check the window without showing one: header clicks reach the page, new windows open.
   if [ "$(uname -m)" = arm64 ]; then ARK_UI_SELFTEST=1 "$BUILD/Ark-arm64" || { echo "The app's window self-test failed" >&2; exit 1; }; fi
   lipo -create -output "$APP/Contents/MacOS/Ark" "$BUILD/Ark-arm64" "$BUILD/Ark-x86_64"
