@@ -46,7 +46,7 @@ function navRoute(segs) {
     for (const r of s.parts || []) if (Number.isInteger(r.index)) roads.push({ at: at[offset + r.index], name: r.name });
     if (turns) for (const m of s.maneuvers) {
       if (Number.isInteger(m.index) && m.index >= 0 && m.index < s.points.length && m.instruction)
-        steps.push({ at: at[offset + m.index], type: m.type, text: m.instruction });
+        steps.push({ at: at[offset + m.index], type: m.type, text: m.instruction, detail: m.lanes && "Lanes · " + m.lanes });
     }
   }
   if (!turns && !overview) {
@@ -70,6 +70,135 @@ function navRoute(segs) {
   }
   steps.push({ at: total, type: "finish", text: "End of route" });
   return { points, at, total, ends, steps, minutes, overview, turns };
+}
+
+function directionsLabel(segs) {
+  if (segs.some(s => s.guidance === "overview")) return "Route overview";
+  return navHasTurns(segs) ? "Turn-by-turn directions" : "Estimated directions";
+}
+
+// Use the same distances and maneuvers as live guidance. A turn at the
+// beginning of a leg comes immediately after the stop at that junction.
+function directionsSheet(d) {
+  const r = navRoute(d.segs);
+  const mode = FOLLOW_MODES.find(([id]) => id === d.mode)?.[1];
+  const summary = [mode, navDistance(r.total), r.minutes && "about " + fmtMinutes(r.minutes), networkNames[d.segs[0].provider]].filter(Boolean);
+  const note = r.overview ? "Simplified main roads only. Turn directions are unavailable." :
+    r.turns ? "Check access and follow posted signs." :
+    "Bends are estimated from the route shape. They may be curves or junctions. Check turn restrictions and follow posted signs.";
+  const start = r.points[0], next = r.points.find(p => navMeters(start, p) > 1);
+  const heading = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"][(Math.round(navBearing(start, next) / 45) + 8) % 8];
+  const part = d.segs[0].parts?.[0], road = part && !part.index && part.name;
+  const pin = (i, point) => {
+    const [lat, lon] = d.waypoints[i], gap = navMeters(point, [lat, lon]);
+    return fmtCoords({ lat, lon }) + (gap > 15 ? " · Route passes " + navDistance(gap) + " from pin" : "");
+  };
+  const steps = [{ at: 0, text: r.overview ? "Starting point" : "Head " + heading + (road ? " on " + road : ""), detail: pin(0, start) }];
+  let turn = 0;
+  r.ends.forEach((at, i) => {
+    while (r.steps[turn].at < at) steps.push(r.steps[turn++]);
+    const last = i === r.ends.length - 1;
+    steps.push({ at, text: last ? "End of route" + (d.destination ? " · " + d.destination : "") : "Stop " + (i + 1),
+      detail: pin(i + 1, d.segs[i].points.at(-1)) });
+  });
+  const rows = steps.map((step, i) => {
+    const distance = i && step.at - steps[i - 1].at;
+    return { after: !i ? "Start" : distance < 1 ? "Then" : navDistance(distance), text: step.text, detail: step.detail };
+  });
+  return { title: directionsLabel(d.segs), summary: summary.join(" · "), note, rows, overview: r.overview,
+    credit: "© OpenStreetMap contributors · ODbL" };
+}
+
+function directionsHTML(sheet) {
+  return `<h2>${esc(sheet.title)}</h2>
+    <strong>${esc(sheet.summary)}</strong>
+    <p class="small">${esc(sheet.note)}</p>
+    <table class="route-steps"><thead><tr><th>#</th><th>After</th><th>${sheet.overview ? "Location" : "Instruction"}</th></tr></thead>
+    <tbody>${sheet.rows.map((row, i) => `<tr><td>${esc(i + 1)}</td><td>${esc(row.after)}</td>
+      <td>${esc(row.text)}${row.detail ? `<div class="small muted">${esc(row.detail)}</div>` : ""}</td></tr>`).join("")}</tbody></table>
+    <div class="small muted">${esc(sheet.credit)}</div>`;
+}
+
+function directionsMarkdown(sheet) {
+  // Keep road names and other map text literal, even in Markdown readers that allow HTML.
+  const plain = text => text.replace(/\s+/g, " ").replace(/[\\`*_\[\]<>~&|]/g, "\\$&");
+  const list = sheet.rows.map(({ after, text, detail }, i) => {
+    const when = i && after !== "Then" ? "After " + after : after;
+    return `${i + 1}. **${plain(when)}** · ${plain(text)}${detail ? " (" + plain(detail) + ")" : ""}`;
+  });
+  return [`# ${sheet.title}`, sheet.summary, sheet.note, list.join("\n"), sheet.credit].join("\n\n") + "\n";
+}
+
+function directionsPage(title, html) {
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<style>
+body { max-width: 46em; margin: 2em auto; padding: 0 1em; font: 1rem/1.5 system-ui, sans-serif; overflow-wrap: anywhere; }
+table { width: 100%; border-collapse: collapse; margin-bottom: 1em; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; vertical-align: top; padding: .5em; border-bottom: 1px solid currentColor; }
+td:nth-child(2) { white-space: nowrap; font-weight: bold; }
+tr { break-inside: avoid; }
+.small { font-size: .9em; }
+</style></head><body>${html}</body></html>`;
+}
+
+function showDirections(host, d) {
+  const sheet = directionsSheet(d), html = directionsHTML(sheet);
+  const dialog = document.createElement("dialog");
+  dialog.className = "directions";
+  dialog.setAttribute("aria-label", sheet.title);
+  dialog.autofocus = true;
+  dialog.innerHTML = `<div tabindex="0">${html}</div>
+    <footer class="row wrap"><button class="btn">Close</button><span class="spacer"></span>
+      <div class="directions-save">
+        <button class="btn primary" aria-expanded="false" aria-controls="directions-formats">Save ${ic("chevron", "xs")}</button>
+        <div id="directions-formats" hidden>
+          <button data-format="pdf">PDF / Print…</button>
+          <button data-format="md">Markdown</button>
+          <button data-format="html">HTML</button>
+        </div>
+      </div></footer>`;
+  dialog.onclose = () => dialog.remove();
+  dialog.querySelector("button").onclick = () => dialog.close();
+  const save = dialog.querySelector(".primary"), formats = dialog.querySelector("#directions-formats");
+  const choices = [...formats.querySelectorAll("button")];
+  function toggleFormats(open) {
+    formats.hidden = !open;
+    save.setAttribute("aria-expanded", String(open));
+  }
+  save.onclick = () => toggleFormats(formats.hidden);
+  dialog.onclick = dialog.onfocusin = e => {
+    if (!e.target.closest(".directions-save")) toggleFormats(false);
+  };
+  dialog.onkeydown = e => {
+    if (e.key === "Escape" && !formats.hidden) {
+      e.preventDefault();
+      toggleFormats(false);
+      save.focus();
+    } else if (e.target.closest(".directions-save") && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+      e.preventDefault();
+      toggleFormats(true);
+      const index = choices.indexOf(e.target);
+      const next = e.key === "ArrowDown" ? index + 1 : Math.max(index, 0) - 1;
+      choices.at(next % choices.length).focus();
+    }
+  };
+  for (const button of choices) button.onclick = () => {
+    toggleFormats(false);
+    save.focus();
+    const format = button.dataset.format;
+    if (format === "pdf") return printDocument(html, { font: "Helvetica", size: 11, ink: true }).catch(err => { dialog.close(); toast(err.message); });
+    const content = format === "md" ? directionsMarkdown(sheet) : directionsPage(sheet.title, html);
+    const type = format === "md" ? "text/markdown" : "text/html";
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([content], { type: type + ";charset=utf-8" }));
+    link.download = "directions." + format;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  };
+  host.append(dialog);
+  dialog.showModal();
 }
 
 // Project a fix onto nearby segments in local meters. Prefer the expected
@@ -103,6 +232,9 @@ function navMatch(route, fix, previous) {
 
 function navFresh(x) {
   return x && Number.isFinite(x.lat) && Number.isFinite(x.lon) && Math.abs(Date.now() - Date.parse(x.got)) < 4000 && x.quality !== 0 && !(x.accuracy > 40);
+}
+function navReady(gps) {
+  return gps?.state === "fix" && !!navFresh(gps.fix);
 }
 
 // Recompute all remaining legs together so a new approach to a stop can
