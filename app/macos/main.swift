@@ -55,10 +55,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     var serverURL: URL?
     var logTail = ""
     var quitting = false
+    private var readerEventMonitor: Any?
+    private var forwardingReaderEvent = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSWindow.allowsAutomaticWindowTabbing = false
         buildMenu()
+        readerEventMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .scrollWheel]) { [weak self] event in
+            guard let self else { return event }
+            return self.readerEvent(event)
+        }
         let webView = openWindow(nil)
         if selfTest { runSelfTest(); return }
         webView.loadHTMLString(Self.page("Starting Ark…", "Opening your offline library."), baseURL: nil)
@@ -331,6 +337,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
     func applicationWillTerminate(_ notification: Notification) {
+        if let monitor = readerEventMonitor { NSEvent.removeMonitor(monitor) }
         quitting = true
         server?.terminate()
     }
@@ -523,9 +530,46 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         if let u = current?.url, isLocal(u), u.scheme?.hasPrefix("http") == true { NSWorkspace.shared.open(u) }
         else if let u = serverURL { NSWorkspace.shared.open(u) }
     }
-    @objc func zoomIn(_ sender: Any?) { if let w = current { w.pageZoom = min(3, w.pageZoom + 0.1) } }
-    @objc func zoomOut(_ sender: Any?) { if let w = current { w.pageZoom = max(0.5, w.pageZoom - 0.1) } }
-    @objc func zoomReset(_ sender: Any?) { current?.pageZoom = 1 }
+    // A focused PDF or sandboxed frame can consume input before the reader
+    // sees it. Give the reader first chance at its shortcuts and Control-scroll.
+    private func readerEvent(_ event: NSEvent) -> NSEvent? {
+        guard !forwardingReaderEvent, let window = event.window as? ArkWindow, let view = window.selected,
+              view.url?.fragment?.hasPrefix("/read?") == true else { return event }
+        let modifiers = event.modifierFlags
+        let script: String
+        if event.type == .scrollWheel {
+            guard modifiers.contains(.control), event.scrollingDeltaY != 0 else { return event }
+            let point = view.convert(event.locationInWindow, from: nil)
+            guard view.bounds.contains(point) else { return event }
+            let x = point.x / view.pageZoom
+            let y = (view.isFlipped ? point.y : view.bounds.height - point.y) / view.pageZoom
+            let delta = -event.scrollingDeltaY * (event.hasPreciseScrollingDeltas ? 1 : 16)
+            script = "arkReaderZoom.wheel(\(delta), \(x), \(y))"
+        } else {
+            guard (modifiers.contains(.control) || modifiers.contains(.command)), !modifiers.contains(.option),
+                  let key = event.charactersIgnoringModifiers,
+                  let step = ["+": 1, "=": 1, "-": -1, "0": 0][key] else { return event }
+            script = "arkReaderZoom.change(\(step))"
+        }
+        view.evaluateJavaScript(script) { [weak self, weak window, weak view] result, _ in
+            guard let self, let view, window?.selected === view, (result as? Bool) != true else { return }
+            self.forwardingReaderEvent = true
+            NSApp.sendEvent(event)
+            self.forwardingReaderEvent = false
+        }
+        return nil
+    }
+
+    private func zoom(_ step: Int) {
+        guard let view = current else { return }
+        view.evaluateJavaScript("typeof arkReaderZoom !== 'undefined' && arkReaderZoom.change(\(step))") { result, _ in
+            guard (result as? Bool) != true else { return }
+            view.pageZoom = step == 0 ? 1 : max(0.5, min(3, view.pageZoom + Double(step) * 0.1))
+        }
+    }
+    @objc func zoomIn(_ sender: Any?) { zoom(1) }
+    @objc func zoomOut(_ sender: Any?) { zoom(-1) }
+    @objc func zoomReset(_ sender: Any?) { zoom(0) }
 
     func buildMenu() {
         let main = NSMenu()

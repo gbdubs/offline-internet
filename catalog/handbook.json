@@ -303,6 +303,18 @@
    ]
   },
   {
+   "id": "reader-zoom",
+   "title": "Zoom and pan in the reader",
+   "summary": "Change the size of an article, PDF or other library file inside its reading pane.",
+   "keywords": "reader viewer PDF HTML image zoom magnify in out pan drag scroll Ctrl Command reset actual size",
+   "link": "#/library",
+   "linkLabel": "Open the Library",
+   "text": [
+    "Hold Control and scroll over the page to zoom where you point. Control-plus, Control-minus and Control-0 also work, as do the same shortcuts with Command on the Mac. The zoom controls appear briefly when you zoom. Click the magnifier in the lower-left corner to open them anytime. Use plus and minus to zoom, or click the percentage to return to 100%.",
+    "Turn on Pan and drag to move around the page. The controls stay open while Pan is on. Press Escape or click Pan again to go back to following links, selecting text or using a PDF's own controls. In a web browser, open the zoom controls if an embedded PDF or interactive collection has taken keyboard focus."
+   ]
+  },
+  {
    "id": "links",
    "title": "Links inside and outside Ark",
    "summary": "Links to websites open in Ark when one of your collections has the page; the rest are marked and ask before leaving.",

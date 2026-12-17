@@ -220,6 +220,7 @@ async function tabIcon(route, params, nav, seq) {
 async function render() {
   const seq = ++navSeq;
   rememberScroll();
+  arkReaderZoom.close();
   const returning = trackHistory();
   const { route, params } = parseHash();
   const fn = routes[route] || home;
@@ -1127,7 +1128,7 @@ async function read(params, returning) {
   // the new page paints before it has its theme and margins.
   let frame = $("#frame"), stale = null;
   try {
-    const here = frame?.parentElement === main.firstElementChild && main.firstElementChild.className === "reader" && frame.contentWindow.location;
+    const here = frame?.closest(".reader") === main.firstElementChild && frame?.contentWindow.location;
     if (here && !isDoc && !page && here.pathname.startsWith("/kiwix/")) {
       stale = frame.contentDocument; // still showing the page being left; it is not the new one
       const to = new URL(u, location.origin);
@@ -1137,9 +1138,23 @@ async function read(params, returning) {
   } catch { frame = null; }
   if (!frame) {
     stale = null;
-    main.innerHTML = `<div class="reader"><iframe id="frame" title="Page" ${isWeb ? 'sandbox="allow-scripts"' : ""} src="${esc(page ? `${u}#page=${page}` : u)}"></iframe></div>`;
+    main.innerHTML = `<div class="reader"><div class="reader-view">
+      <div class="reader-viewport">
+        <div class="reader-controls">
+          <button class="reader-tools-toggle" type="button" aria-controls="reader-tools" aria-expanded="false" title="Zoom and pan" aria-label="Zoom and pan">${ic("zoom", "sm")}</button>
+          <div class="reader-tools" id="reader-tools" role="group" aria-label="Viewer controls" hidden>
+            <button type="button" data-zoom="-1" title="Zoom out (Ctrl or Command with −)" aria-label="Zoom out">${ic("minus", "sm")}</button>
+            <button type="button" data-zoom="0" title="Reset zoom (Ctrl or Command with 0)" aria-label="Reset zoom">100%</button>
+            <button type="button" data-zoom="1" title="Zoom in (Ctrl or Command with +)" aria-label="Zoom in">${ic("plus", "sm")}</button>
+            <button type="button" data-pan aria-pressed="false" title="Drag to pan the page">Pan</button>
+          </div>
+        </div>
+        <div class="reader-scroll"><iframe id="frame" title="Page" ${isWeb ? 'sandbox="allow-scripts"' : ""} src="${esc(page ? `${u}#page=${page}` : u)}"></iframe></div>
+        <div class="reader-pan" role="region" tabindex="-1" aria-label="Pan the page with the arrow keys" hidden></div>
+      </div></div></div>`;
     frame = $("#frame");
   }
+  arkReaderZoom.open(frame, stale, /\.pdf(?:[?#]|$)/i.test(u));
   const backTo = returning ? savedScroll().frac || 0 : 0;
   const cur = { link: u, title: params.get("t") || "" };
   let marks = local ? (await api("/api/saved/bookmarks").catch(() => ({ items: [] }))).items : [];
