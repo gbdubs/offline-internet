@@ -5,7 +5,7 @@
 // saves itself as it changes. Opened by mapTools (web/maptools.js).
 "use strict";
 
-const EDIT_TOOLS = [["select", "cursor", "Select and change", "v"], ["point", "pin", "Point", "p"], ["line", "polyline", "Line", "l"],
+const EDIT_TOOLS = [["select", "cursor", "Select and change", "v"], ["point", "pin-plus", "Add a point", "p"], ["line", "polyline", "Line", "l"],
   ["track", "route", "Track along trails or roads", "t"], ["area", "polygon", "Area", "a"], ["closed", "block", "Closed road or area", "c"]];
 const KIND_TITLE = { point: "Point", line: "Line", track: "Track", area: "Area", closed: "Closure" };
 const DEFAULT_WIDTH = { line: 3, track: 4, area: 2 };
@@ -448,7 +448,7 @@ function mapEditor(ctx, data, { select = "" } = {}) {
         acts += `<select data-b="mode" aria-label="How the track follows the map">${FOLLOW_MODES.map(([id, t]) => `<option value="${id}" ${id === drawing.mode ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
         if (drawing.busy) parts.push(`<span class="muted">Finding the way…</span>`);
       }
-      acts += `<button class="btn small" data-b="back" ${n ? "" : "disabled"} title="Remove the last point (Delete)">${ic("undo", "sm")}</button><button class="btn small" data-b="cancel">Cancel</button><button class="btn small primary" data-b="finish" ${n >= need ? "" : "disabled"}>Finish</button>`;
+      acts += `<button class="btn small" data-b="back" ${n ? "" : "disabled"} title="Remove the last point (Delete)" aria-label="Remove the last point">${ic("undo", "sm")}</button><button class="btn small" data-b="cancel">Cancel</button><button class="btn small primary" data-b="finish" ${n >= need ? "" : "disabled"}>Finish</button>`;
     } else if (tool === "point") parts.push("<b>Click</b> to place a point. Hold Shift to place several.");
     else if (tool === "closed") { parts.push("<b>Click a road</b> to mark it closed, or the middle of an area. Routes go around it."); acts += `<select data-b="closed" aria-label="How much is closed">${closedSizes().map(([v, t]) => `<option value="${v}" ${v === closedSize() ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>`; }
     else if (tool !== "select") parts.push(`<b>Click</b> to start ${tool === "area" ? "an area" : `a ${tool}`}.${tool === "track" ? " It follows trails or roads between the points you click." : ""}`);
@@ -492,7 +492,7 @@ function mapEditor(ctx, data, { select = "" } = {}) {
     const follow = f.kind === "track" && f.mode !== "gps" && (f.waypoints || []).length > 1 ? `<label class="fld">Follows<select data-p="mode">${FOLLOW_MODES.map(([id, t]) => `<option value="${id}" ${id === f.mode ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>` : "";
     const sizes = f.kind === "closed" ? (closedSizes().some(x => x[0] === f.meters) ? closedSizes() : [[f.meters, `${fmtDistance(f.meters / 1000)} around`], ...closedSizes()]) : [];
     const size = f.kind === "closed" ? `<label class="fld">Closed<select data-p="meters">${sizes.map(([v, t]) => `<option value="${v}" ${v === f.meters ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>` : "";
-    const acts = [["zoom", "search", "Zoom to"], ...(f.kind === "line" || f.kind === "track" ? [["profile", "mountain", "Elevation"], ["reverse", "refresh", "Reverse"]] : []), ...(f.kind === "line" && f.points.length >= 3 ? [["toarea", "polygon", "Make an area"]] : []),
+    const acts = [["zoom", "fit", "Zoom to"], ...(f.kind === "line" || f.kind === "track" ? [["profile", "elevation", "Elevation"], ["reverse", "swap", "Reverse"]] : []), ...(f.kind === "line" && f.points.length >= 3 ? [["toarea", "polygon", "Make an area"]] : []),
       ...(f.kind === "area" || f.kind === "track" ? [["toline", "polyline", "Make a line"]] : []), ["dup", "copy", "Duplicate"], ["move", "folder", "Move to map"]];
     return `<div class="me-props"><div class="me-ph"><b>${esc(KIND_TITLE[f.kind])}</b><span class="muted small grow">${esc(featureMeta(f))}</span><button class="map-x" data-e="deselect" title="Done with this (Escape)" aria-label="Deselect">${ic("x", "sm")}</button></div>
       <label class="fld">Name<input data-p="title" value="${esc(f.title || "")}" maxlength="200" placeholder="${esc(f.kind === "closed" ? "Bridge out, fire…" : `Name this ${f.kind}`)}"></label>
@@ -501,15 +501,19 @@ function mapEditor(ctx, data, { select = "" } = {}) {
       <div class="me-acts">${acts.map(([a, i, t]) => `<button class="btn small" data-e="${a}">${ic(i, "sm")}${t}</button>`).join("")}<button class="btn small danger" data-e="delete" title="Delete (Delete key)">${ic("trash", "sm")}Delete</button></div></div>`;
   }
   function listHTML() {
-    const shown = features.filter(f => !filter || (f.title || "").toLowerCase().includes(filter) || f.kind.includes(filter));
-    const groups = Object.keys(KIND_TITLE).map(k => [k, shown.filter(f => f.kind === k)]).filter(([, l]) => l.length);
-    const icon = f => f.kind === "point" ? `<span class="me-dot" style="background:${esc(f.color || MAP_COLORS[0])}">${ic(f.icon || "pin", "xs")}</span>` : `<span class="mm-sw ${f.kind === "area" ? "sq" : ""}" style="background:${esc(f.kind === "closed" ? CLOSED_COLOR : f.color || MAP_COLORS[0])}"></span>`;
     return `<div class="me-sec"><span>On this map</span><span class="muted small">${features.length}</span></div>
       ${features.length > 8 || filter ? `<input type="search" class="mm-filter" data-e="filter" placeholder="Find…" value="${esc(filter)}" aria-label="Find on this map">` : ""}
-      ${groups.map(([k, list]) => `<div class="me-kind">${esc(MAP_KIND_NAMES[k][1].replace(/^./, c => c.toUpperCase()))} <span class="muted">${list.length}</span></div>${list.map(f => `<div class="mm-item me-row ${f.id === sel ? "on" : ""}" data-f="${esc(f.id)}">
+      <div class="me-results">${rowsHTML()}</div>`;
+  }
+  function rowsHTML() {
+    const query = filter.trim().toLowerCase();
+    const shown = features.filter(f => (f.title || "").toLowerCase().includes(query) || f.kind.includes(query));
+    const groups = Object.keys(KIND_TITLE).map(k => [k, shown.filter(f => f.kind === k)]).filter(([, l]) => l.length);
+    const icon = f => f.kind === "point" ? `<span class="me-dot" style="background:${esc(f.color || MAP_COLORS[0])}">${ic(f.icon || "pin", "xs")}</span>` : `<span class="mm-sw ${f.kind === "area" ? "sq" : ""}" style="background:${esc(f.kind === "closed" ? CLOSED_COLOR : f.color || MAP_COLORS[0])}"></span>`;
+    return groups.map(([k, list]) => `<div class="me-kind">${esc(MAP_KIND_NAMES[k][1].replace(/^./, c => c.toUpperCase()))} <span class="muted">${list.length}</span></div>${list.map(f => `<div class="mm-item me-row ${f.id === sel ? "on" : ""}" data-f="${esc(f.id)}">
         <input type="checkbox" data-e="vis" ${f.hidden ? "" : "checked"} aria-label="Show on the map">${icon(f)}
         <button class="linkish grow" data-e="pick"><span>${esc(f.title || `Untitled ${f.kind === "closed" ? "closure" : f.kind}`)}</span><small class="muted">${esc(featureMeta(f))}</small></button></div>`).join("")}`).join("")
-      || `<p class="muted small">${filter ? "Nothing matches." : "Nothing here yet. Choose a tool above and click the map."}</p>`}`;
+      || `<p class="muted small">${filter ? "Nothing matches." : "Nothing here yet. Choose a tool above and click the map."}</p>`;
   }
   function renderPanel() {
     if (closed) return;
@@ -521,7 +525,6 @@ function mapEditor(ctx, data, { select = "" } = {}) {
       <div class="me-snap" title="Hold Option while clicking to place freely">${ic("magnet", "sm")}<span class="small muted">Snap to</span>${SNAP_KINDS.map(([k, t]) => `<button type="button" class="chip small ${snapTo[k] ? "active" : ""}" data-snap="${k}" aria-pressed="${!!snapTo[k]}">${esc(t)}</button>`).join("")}</div>
       <div class="map-body me-body">${f ? propsHTML(f) : ""}${listHTML()}</div>`;
     panel.querySelector(".me-body").scrollTop = keep;
-    if (filter) { const i = panel.querySelector("[data-e=filter]"); i?.focus(); i?.setSelectionRange(filter.length, filter.length); }
   }
   // A change typed or dragged in the panel applies to the map at once; the
   // panel isn't redrawn under the pointer.
@@ -539,7 +542,7 @@ function mapEditor(ctx, data, { select = "" } = {}) {
   panel.addEventListener("input", e => {
     const t = e.target, f = selF();
     if (t.dataset.e === "name") { change(() => { name = t.value; }, "name", { panelToo: false }); return; }
-    if (t.dataset.e === "filter") { filter = t.value.trim().toLowerCase(); renderPanel(); return; }
+    if (t.dataset.e === "filter") { filter = t.value; panel.querySelector(".me-results").innerHTML = rowsHTML(); return; }
     if (!f || !t.dataset.p) return;
     if (t.type === "radio") return;
     setProp(f, t.dataset.p, t.value, `${f.id}.${t.dataset.p}`);

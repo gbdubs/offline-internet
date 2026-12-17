@@ -9,8 +9,8 @@ async function routeAtlas(host, params, coveragePanel) {
     <span class="atlas-source small">Natural Earth · © OpenStreetMap contributors · BRouter · ODbL</span>
     ${coveragePanel ? `<div class="atlas-tools row">${zoomTools}</div>` : `
     <div class="atlas-tools small"><div class="row"><b>Overview map</b><span class="spacer"></span><a href="#/manage?tab=coverage&amp;item=maps-usa">Add street map</a></div>
-    <form class="row"><input required placeholder="City, address or lat, lon" aria-label="Find point"><button class="btn small">Find</button></form>
-    <div id="atlas-results"></div>
+    <form class="row"><input type="search" autocomplete="off" required placeholder="City, address or lat, lon" aria-label="Find point"><button class="btn small">Find</button></form>
+    <div id="atlas-results" aria-live="polite"></div>
     <div class="row">${zoomTools}<button class="btn small" id="atlas-fit">Fit trip</button></div></div>
     <div class="map-bottom"><div class="map-draw small"></div></div>`}`;
   const canvas = host.querySelector("canvas"),
@@ -142,7 +142,9 @@ async function routeAtlas(host, params, coveragePanel) {
     const trip = d.routes?.[d.choice || 0];
     bar.innerHTML = `<select aria-label="Travel mode">${FOLLOW_MODES.map(([k, label]) => `<option value="${k}" ${k === d.mode ? "selected" : ""}>${esc(label)}</option>`).join("")}</select>
       <span class="grow">${esc(preview ? "Previewing a detour. Choose Insert stop or Back." : d.busy ? "Finding the way…" : d.error || (trip ? routeSummary(trip) + " · " + trip.guidance : d.segs.length ? fmtDistance(d.segs.reduce((n, s) => n + s.meters, 0) / 1000) + " · straight lines" : "Click the map or search to add stops."))}</span>
-      <div class="row wrap"><button class="btn small" data-go="undo" ${d.waypoints.length ? "" : "disabled"}>Undo</button><button class="btn small" data-go="clear">Clear</button><button class="btn small primary" data-go="options">Trip options</button></div>`;
+      <div class="row wrap">
+        ${!preview && !d.busy && d.mode !== "straight" && !navProblem(d.segs, d.waypoints) ? `<button class="btn small" data-go="directions">${ic("list", "sm")}${esc(directionsLabel(d.segs))}</button>` : ""}
+        <button class="btn small" data-go="undo" ${d.waypoints.length ? "" : "disabled"}>Undo</button><button class="btn small" data-go="clear">Clear</button><button class="btn small primary" data-go="options">Trip options</button></div>`;
   }
   const change = () =>
     routeDraft(d, "", d.mode, () => {
@@ -221,7 +223,8 @@ async function routeAtlas(host, params, coveragePanel) {
     change();
   };
   bar.onclick = (e) => {
-    const act = e.target.dataset.go;
+    const act = e.target.closest("[data-go]")?.dataset.go;
+    if (act === "directions") return showDirections(host, d);
     if (act === "options") return options.open();
     if (act === "undo") d.waypoints.pop();
     else if (act === "clear") d.waypoints = [];
@@ -245,15 +248,12 @@ async function routeAtlas(host, params, coveragePanel) {
     draw();
   }
   host.querySelector("#atlas-fit").onclick = fitTrip;
-  host.querySelector(".atlas-tools form").onsubmit = async (e) => {
-    e.preventDefault();
-    const box = host.querySelector("#atlas-results");
-    box.textContent = "Searching…";
-    const list = await localLocations(e.target.querySelector("input").value, [lat, lng], "");
+  const box = host.querySelector("#atlas-results");
+  liveSearch(host.querySelector(".atlas-tools form input"), box, (q, signal, live) => localLocations(q, [lat, lng], "", signal, live), (list, q, live) => {
     box.innerHTML =
       list
         .map((p, i) => `<div>${esc(p.title)} ${esc(p.type)} <button class="linkish" data-add="${i}">Add stop</button></div>`)
-        .join("") || "No match";
+        .join("") || (live ? "No suggestions yet. Choose Find to search installed packs." : "No match.");
     box.onclick = (ev) => {
       const p = list[ev.target.dataset.add];
       if (!p) return;
@@ -264,7 +264,7 @@ async function routeAtlas(host, params, coveragePanel) {
       add([lat, lng]);
       draw();
     };
-  };
+  });
   redraw();
   if (params.has("lat")) map.easeTo({ center: [lng, lat], zoom: 12 });
 }

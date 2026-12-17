@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"slices"
 	"strings"
 	"testing"
@@ -18,7 +19,8 @@ import (
 	"github.com/gbdubs/offline-internet/internal/userdata"
 )
 
-func TestPackPinBookmark(t *testing.T) {
+func serverWithPlacePack(t *testing.T) *Server {
+	t.Helper()
 	lib, err := library.Open(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -43,6 +45,47 @@ func TestPackPinBookmark(t *testing.T) {
 	if err := plan.Install(t.Context(), lib.Path("routing"), nil); err != nil {
 		t.Fatal(err)
 	}
+	return s
+}
+
+func TestRoutePreview(t *testing.T) {
+	// Only place data is installed. A preview must not need a road network.
+	h := serverWithPlacePack(t).Handler()
+	for _, tc := range []struct {
+		points, q    string
+		valid, match bool
+	}{
+		{"39.73,-104.99;39.75,-104.99", "1200 Ban", true, true},
+		{"39.73,-104.99;39.75,-104.99", "grocery", true, false},
+		{"39.73,-104.92;39.75,-104.92", "1200 Ban", true, false},
+		{"39,-105", "gas", false, false},
+		{"39,-105;40,-105", "", false, false},
+		{"39,-105;40,-105", "g", false, false},
+		{strings.Repeat("39,-105;", 200) + "40,-105", "gas", false, false},
+	} {
+		v := url.Values{"live": {"1"}, "points": {tc.points}, "along": {tc.q}}
+		req := httptest.NewRequest("GET", "/api/map/route?"+v.Encode(), nil)
+		req.Host, req.RemoteAddr = "localhost", "127.0.0.1:1000"
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		if (w.Code == 200) != tc.valid {
+			t.Fatalf("%+v: %d %s", tc, w.Code, w.Body)
+		}
+		if !tc.valid {
+			continue
+		}
+		var stops []routing.Place
+		if err := json.Unmarshal(w.Body.Bytes(), &stops); err != nil || (len(stops) > 0) != tc.match {
+			t.Fatalf("%+v: %v %s", tc, err, w.Body)
+		}
+		if tc.match && (stops[0].Name != "1200 Bannock Street" || stops[0].Added != nil || stops[0].Ahead <= 0) {
+			t.Fatalf("unexpected preview: %+v", stops)
+		}
+	}
+}
+
+func TestPackPinBookmark(t *testing.T) {
+	s := serverWithPlacePack(t)
 	h := s.Handler()
 	request := func(method, path string, body []byte) []byte {
 		t.Helper()

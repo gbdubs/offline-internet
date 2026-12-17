@@ -35,6 +35,26 @@ func matches(q, kind, name string) bool {
 // Scan only place shards intersecting the requested area. Intersections
 // require identical OSM nodes on both named ways, never a line crossing.
 func Places(ctx context.Context, dir string, active []Tile, query string, near *Point, route *graph) ([]Place, error) {
+	if route != nil {
+		// Only search ahead, even when the graph includes earlier approach samples.
+		return places(ctx, dir, active, query, near, route.opt.Stops, route.radius)
+	}
+	return places(ctx, dir, active, query, near, nil, 0)
+}
+
+// PreviewAlong uses the displayed path, without loading a road network or
+// computing detours. Only a full search can determine where to insert a stop.
+func PreviewAlong(ctx context.Context, dir string, active []Tile, path []Point, extra []Place, query string) ([]Place, error) {
+	found, err := places(ctx, dir, active, query, nil, path, 0)
+	if err != nil {
+		return nil, err
+	}
+	trip := &Result{Segments: []Segment{{Points: path}}}
+	list := Along(ctx, nil, trip, Options{}, append(found, extra...), query)
+	return list[:min(7, len(list))], ctx.Err()
+}
+
+func places(ctx context.Context, dir string, active []Tile, query string, near *Point, path []Point, radius float64) ([]Place, error) {
 	q := strings.ToLower(strings.TrimSpace(query))
 	if len(q) < 2 {
 		return nil, nil
@@ -59,8 +79,10 @@ func Places(ctx context.Context, dir string, active []Tile, query string, near *
 		if (junction && t.Layer != "roads") || (!junction && t.Layer != "places") {
 			continue
 		}
-		// Only search ahead, even when the graph includes earlier approach samples.
-		if route != nil && !nearPath(t.center(), route.opt.Stops, route.radius+dist(t.center(), Point{t.Bounds[0], t.Bounds[1]})+2000) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		if path != nil && !nearPath(t.center(), path, radius+dist(t.center(), Point{t.Bounds[0], t.Bounds[1]})+2000) {
 			continue
 		}
 		if version != t.Version {
@@ -93,7 +115,7 @@ func Places(ctx context.Context, dir string, active []Tile, query string, near *
 		if err != nil {
 			return out, err
 		}
-		if route == nil && len(out) >= 30 || len(out) > 5000 {
+		if path == nil && len(out) >= 30 || len(out) > 5000 {
 			break
 		}
 	}

@@ -53,7 +53,7 @@ function radioTerrain(profile, band) {
 async function radio(params) {
   const live = onScreen();
   main.innerHTML = `<section class="radio-page">
-    <h1 class="ttl radio-screen-only">${ic("volume", "lg")}Radio</h1>
+    <h1 class="ttl radio-screen-only">${ic("radio", "lg")}Radio</h1>
     <div class="card radio-controls radio-screen-only">
       <label class="fld radio-query">Search radio<input type="search" id="radio-query" placeholder="Callsign, place, frequency or SAME code" autocomplete="off" spellcheck="false" value="${esc(params.get("q") || "")}"></label>
       <label class="fld">Kind<select id="radio-kind"><option value="">All kinds</option>${radioOptions(radioKinds)}</select></label>
