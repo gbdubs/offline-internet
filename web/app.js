@@ -2200,9 +2200,9 @@ async function ask(params) {
     const atEnd = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 80;
     if (drawn < 0 || from === 0 || from > drawn) msgs.innerHTML = state.chat.map(msgHTML).join("");
     else {
-      from -= 1; // the one before, which may lose its Ask again button
-      while (msgs.children.length > from) msgs.lastElementChild.remove();
-      msgs.insertAdjacentHTML("beforeend", state.chat.slice(from).map((m, k) => msgHTML(m, from + k)).join(""));
+      const start = from - 1; // the one before, which may lose its Ask again button
+      while (msgs.children.length > start) msgs.lastElementChild.remove();
+      msgs.insertAdjacentHTML("beforeend", state.chat.slice(start).map((m, k) => msgHTML(m, start + k)).join(""));
     }
     if (atEnd || drawn < 0 || from === 0) msgs.scrollTop = msgs.scrollHeight;
     drawn = state.chat.length;

@@ -306,7 +306,7 @@ input:focus, textarea:focus, select:focus { border-color: var(--accent); box-sha
 .msg.assistant .bubble pre code { background: none; padding: 0; }
 .steps { font-size: .85rem; color: var(--muted); margin-bottom: 6px; }
 .steps div::before { content: "› "; }
-.thinking { font-size: .82rem; color: var(--muted); border-left: 2px solid var(--line); padding-left: 10px; margin-bottom: 8px; white-space: pre-wrap; max-height: 140px; overflow-y: auto; }
+.thinking { font-size: .82rem; color: var(--muted); border-left: 2px solid var(--line); padding-left: 10px; margin-bottom: 8px; white-space: pre-wrap; }
 details.think summary { cursor: pointer; font-size: .82rem; color: var(--muted); }
 .cite { font-size: .75em; vertical-align: super; background: var(--accent-2); color: var(--accent); border-radius: 4px; padding: 0 4px; margin: 0 1px; cursor: pointer; }
 .sources { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
