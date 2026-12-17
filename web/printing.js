@@ -1,7 +1,6 @@
 "use strict";
 function readerActions(pdf = false) {
-  return `<button id="print-article" class="btn small">${ic("printer","sm")}Print</button>
-    <button id="save-article" class="btn small">${pdf ? "Save pages as PDF…" : "Save as…"}</button>`;
+  return toolbar.button("print-article") + toolbar.button("save-article", { label: pdf ? "Save pages as PDF…" : undefined });
 }
 
 async function sourceLicense(link) {

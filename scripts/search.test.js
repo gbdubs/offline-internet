@@ -144,10 +144,11 @@ test("Home and toolbar share the chosen mode while automatic calculations stay t
     ".search-action": { setAttribute() {} }, ".search-options": { setAttribute() {} },
   }));
   const [bar, home] = forms;
+  const page = { addEventListener() {}, contains: () => true, children: Object.assign([], { namedItem: () => null }) };
   let saved = null, menu;
   Object.assign(ctx, {
-    Event, window: { addEventListener() {} }, ic: name => name,
-    $: (sel, form) => form ? form[sel] : {},
+    Event, window: { addEventListener() {} }, ic: name => name, esc: String,
+    $: (sel, form) => form ? form[sel] : sel === "#tb-page" ? page : {},
     $$: sel => sel === "#tb-search, #sf" ? forms : [],
     popMenu: (_, items) => { menu = items; },
     profileLocal: { getItem: () => saved, setItem: (_, value) => { saved = value; } },

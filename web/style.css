@@ -125,15 +125,15 @@ button:disabled, select:disabled, textarea:disabled, input:disabled { opacity: .
 .tb-search input { flex: 1; min-width: 0; height: 100%; padding: 0; -webkit-user-select: text; user-select: text; }
 .tb-search .suggest-box { position: absolute; top: calc(100% + 6px); left: 0; right: auto; width: max(100%, 420px); max-width: calc(100vw - 24px); z-index: 60; }
 body.no-tb-search .tb-search { display: none; }
-body:not(.no-tb-search) .tb-page:empty { display: none; }
-.tb-page { margin-left: auto; min-width: 0; display: flex; align-items: center; gap: 4px; }
+body:not(.no-tb-search) .tb-page:not(:has(.tb-icon:not([hidden]))) { display: none; }
+.tb-page { margin-left: auto; min-width: 0; }
+.tb-page, .tool-editor [data-zone] { display: flex; align-items: center; gap: 4px; }
 .tb-page:has(.tb-icon:not([hidden])) { margin-right: 6px; padding-right: 8px; border-right: 1px solid var(--line); }
 .tb-icon, #more-btn { flex: none; position: relative; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 34px;
   border: 0; border-radius: var(--tool-radius); background: none; color: var(--text); cursor: pointer; text-decoration: none; padding: 0; }
 .tb-icon:hover, #more-btn:hover, #more-btn[aria-expanded="true"] { background: var(--panel-2); text-decoration: none; }
 #more-btn.active, .tb-icon.on { background: var(--accent-2); color: var(--accent); }
 .tb-icon[hidden] { display: none; }
-.tb-pill { flex: none; }
 .dot { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); border: 2px solid var(--panel); }
 
 /* Labels appear on hover, below the control, without taking room in the bar. */
@@ -1695,10 +1695,6 @@ mark.misheard { background: var(--warn-bg); color: var(--warn); border-radius: 3
 .tr-pane .tr-actions { gap: 6px; }
 .tr-pane .tr-actions:has(#tr-next:not([hidden])) .btn { font-size: .85rem; padding: 6px 9px; }
 .tr-original, .tr-return { display: none; }
-@media (max-width: 1220px) {
-  .tb-page .tb-pill { position: fixed; top: calc(var(--top-h) + 4px); left: 8px; }
-  body:has(.tr-pane:not(.show-original)) .tb-pill { display: none; }
-}
 @media (max-width: 760px) {
   .tr-texts { grid-template-columns: minmax(0,1fr); }
   .tr-langs { gap: 4px; }
@@ -1762,13 +1758,13 @@ mark.misheard { background: var(--warn-bg); color: var(--warn); border-radius: 3
 .pop-menu [role=menuitemradio] { position: relative; padding-left: 32px; }
 .pop-menu [role=menuitemradio] .icon { position: absolute; top: 9px; left: 9px; }
 @media (max-width: 980px) {
-  .tb-page { overflow-x: auto; scrollbar-width: none; gap: 0; }
+  .tb-page { overflow-x: auto; scrollbar-width: none; }
+  .tb-page, .tool-editor [data-zone] { gap: 0; }
   .tb-page::-webkit-scrollbar { display: none; }
   .tb-page:has(.tb-icon:not([hidden])) { margin-right: 0; padding: 0; border: 0; }
   .tb-page > :is(button, a) { flex-shrink: 0; }
   .tb-icon { width: 30px; }
   .tb-page .tb-icon::after { display: none; }
-  #print-article.btn { padding-inline: 5px; gap: 2px; }
   .brand span { display: none; }
 }
 @media (max-width: 560px) {
@@ -1776,9 +1772,10 @@ mark.misheard { background: var(--warn-bg); color: var(--warn); border-radius: 3
   .tiles .tile { padding: 12px; }
 }
 @media (max-width: 620px) {
-  body:has(.tb-page > :not([hidden], #resume)) { --top-h: 90px; }
-  #top:has(.tb-page > :not([hidden], #resume)) { flex-wrap: wrap; align-content: center; row-gap: 6px; }
-  .tb-page:has(> :not([hidden], #resume)) { order: 1; flex-basis: 100%; gap: 2px; }
+  body:has(.tb-page > :not([hidden], #ask-side)) { --top-h: 90px; }
+  #top:has(.tb-page > :not([hidden], #ask-side)) { flex-wrap: wrap; align-content: center; row-gap: 6px; }
+  .tb-page:has(> :not([hidden], #ask-side)) { order: 1; flex-basis: 100%; }
+  .tb-page, .tool-editor [data-zone] { gap: 2px; }
 }
 @media (max-width: 420px) {
   body:not(.no-tb-search) .hist { display: none; }
@@ -1787,16 +1784,29 @@ mark.misheard { background: var(--warn-bg); color: var(--warn); border-radius: 3
 
 /* Toolbar customization */
 #customize { margin: 0 4px 10px; }
-.modal:has(.tool-editor) { max-width: 660px; }
+.modal:has(.tool-editor) { max-width: 500px; }
 .tool-editor strong { color: var(--text); font-size: .9rem; }
-.tool-editor [data-zone] { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 14px; border: 1px dashed var(--line); padding: 10px; min-height: 58px; border-radius: var(--radius); background: var(--bg); font-size: .85rem; }
+.tool-editor [data-zone] { flex-wrap: wrap; margin: 6px 0 16px; border: 1px solid var(--line); padding: 8px; min-height: 52px; border-radius: var(--radius); font-size: .85rem; }
+.tool-editor [data-zone="off"] { background: var(--bg); border-style: dashed; }
 .tool-editor [data-zone].target { background: var(--accent-2); border-color: var(--accent); }
-.tool-editor [data-tool] { display: inline-flex; align-items: center; gap: 3px; color: var(--text); cursor: grab; user-select: none; padding: 4px 4px 4px 9px; background: var(--panel); border: var(--control-border); border-radius: var(--control-radius); }
-.tool-editor [data-tool] > .icon { margin-right: 3px; color: var(--accent); }
-.tool-editor .icon-btn { padding: 3px; line-height: 1; }
-.tool-editor .before { box-shadow: -3px 0 var(--accent); }
-.tool-editor .after { box-shadow: 3px 0 var(--accent); }
-#tool-reset { margin-top: 12px; }
+.tool-editor [data-tool] { cursor: grab; touch-action: none; }
+@media (min-width: 981px), (min-width: 340px) and (max-width: 620px) {
+  .tb-page .tb-icon { touch-action: pan-y; }
+}
+.tool-editor [aria-pressed=true] { background: var(--accent-2); color: var(--accent); }
+.tool-controls { display: flex; align-items: center; gap: 4px; color: var(--text); }
+#tool-reset { margin-right: auto; }
+@media (max-width: 450px) {
+  .modal:has(.tool-editor) > .row { gap: 6px; }
+  .modal:has(.tool-editor) > .row .btn { padding-inline: 8px; font-size: .85rem; }
+}
+.tool-editor [data-tool]:first-child::after { left: 0; transform: none; }
+.tool-editor [data-tool]:last-child:not(:first-child)::after { left: auto; right: 0; transform: none; }
+.tb-icon.dragging { opacity: .35; cursor: grabbing; }
+.tb-icon.dragging::after { display: none; }
+.tb-icon.before { box-shadow: inset 3px 0 var(--accent); }
+.tb-icon.after { box-shadow: inset -3px 0 var(--accent); }
+.tool-ghost { position: fixed; z-index: 110; transform: translate(-50%, -50%); background: var(--panel); box-shadow: 0 2px 8px rgba(0,0,0,.2); pointer-events: none; }
 
 /* Leave the active page mounted and make room alongside it for Ask. */
 #ask-side[aria-expanded=true] { color: var(--accent); background: var(--accent-2); }
