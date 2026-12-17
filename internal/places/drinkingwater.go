@@ -23,7 +23,7 @@ const (
 	BottleFiller     = "Bottle filler"
 )
 
-// WaterDetails are mapped attributes. Date is the date of the source snapshot.
+// WaterDetails describe mapped water sources. Date is the date of the source snapshot.
 type WaterDetails struct {
 	Date       string `json:"date,omitempty"`
 	Access     string `json:"access,omitempty"`
@@ -32,6 +32,7 @@ type WaterDetails struct {
 	Fee        string `json:"fee,omitempty"`
 	Hours      string `json:"hours,omitempty"`
 	Wheelchair string `json:"wheelchair,omitempty"`
+	Note       string `json:"note,omitempty"`
 }
 
 const waterEndpoint = "https://maps.mail.ru/osm/tools/overpass/api/interpreter"

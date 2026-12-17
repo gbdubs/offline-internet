@@ -1774,6 +1774,13 @@ func (m *Manager) SearchMap(ctx context.Context, raw string, opt MapOptions) *Ma
 		ms.searchDrinkingWater(resp, waterSet, streets, location, bottlesOnly, limit)
 		return resp
 	}
+	if publicSpringQuery(q) {
+		cands := ms.nearby(m, streets, true)
+		slices.SortStableFunc(cands, func(a, b mapCand) int { return cmp.Compare(b.score, a.score) })
+		resp.Total = len(cands)
+		resp.Pins, _ = dedupeCands(cands, streets, limit)
+		return resp
+	}
 	// Places sets have no towns of their own: they borrow the map's, for
 	// reading "near Moab" and for labels.
 	for _, c := range points {
@@ -1829,7 +1836,7 @@ func (m *Manager) SearchMap(ctx context.Context, raw string, opt MapOptions) *Ma
 			bestScore, best = x.score, nil
 		}
 	}
-	cands = append(cands, ms.nearby(m, streets)...)
+	cands = append(cands, ms.nearby(m, streets, false)...)
 	if len(cands) == 0 && q.state != nil && q.ambiguousState { // "Hollywood LA" isn't in Louisiana
 		q.state, resp.Understood.State = nil, ""
 		run(0)

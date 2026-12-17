@@ -170,6 +170,7 @@ var featureTypes = []featureType{{},
 	{"Produce market", "produce fruit vegetables market", 45, 16},
 	{"Water point", "water", 85, 14}, {mappedDrinkingWater, "water", 85, 14},
 	{places.DrinkingWater, "drinking water fountain", 90, 14}, {places.BottleFiller, "drinking water fountain refill bottle", 95, 14},
+	{places.PublicSpring, "public spring water", 110, 14}, {places.HistoricSpring, "historic spring", 110, 14},
 }
 
 const mappedDrinkingWater = "Mapped drinking water"
