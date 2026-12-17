@@ -165,8 +165,7 @@ func TestLocalAssetPolicy(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.Shutdown()
-	w := httptest.NewRecorder()
-	s.Handler().ServeHTTP(w, httptest.NewRequest("GET", "http://127.0.0.1/", nil))
+	w := speechRequest(s.Handler(), "GET", "/", "", "127.0.0.1:5000")
 	if w.Code != 200 || w.Header().Get("Content-Security-Policy") != web.LocalAssets || w.Header().Get("X-DNS-Prefetch-Control") != "off" {
 		t.Fatal(w.Code, w.Header())
 	}
