@@ -50,7 +50,7 @@ const contentSetupDoneKey = () => "ark.contentSetupDone:" + state.status.root;
 
 function contentSetupHeading(step) {
   const current = contentSetupSteps.findIndex(([id]) => id === step);
-  return `<div class="row split wrap"><h1>Get Content</h1><a class="btn small" href="#/manage?setup=catalog">Browse catalog</a></div>
+  return `<div class="row split wrap"><h1>Get Content</h1><a class="btn small" href="#/manage?setup=catalog">Browse catalog instead</a></div>
     <ol class="content-steps" aria-label="Content setup">
       ${contentSetupSteps.map(([, label], i) => `<li${i < current ? ' class="done"' : ""}${i === current ? ' aria-current="step"' : ""}>
         <span aria-hidden="true">${i < current ? ic("check", "sm") : i + 1}</span>${esc(label)}</li>`).join("")}
@@ -191,7 +191,7 @@ const placePriority = place => placePriorities.find(p => p.id === place.priority
 
 function choosePresetPlaces(heading, initial) {
   const places = state.presetPlaces.map(p => ({ ...p, priority: placePriority(p).id }));
-  main.innerHTML = heading + floatingBanner() + `
+  main.innerHTML = heading + (initial ? "" : floatingBanner()) + `
     <section class="card preset-setup">
       <h2 class="ttl">${ic("pin", "lg")}Which places matter most to you?</h2>
       <p class="muted">Mark where you live or spend the most time as Primary. Use Secondary for places you visit often and Occasional for places you want to keep in mind. Ark gives higher-priority places more local map coverage.</p>
@@ -339,7 +339,7 @@ function contentTargetSpace(status, coverage, budget, catalog) {
   const used = installed + promised + presetBytes(coverage.active || []);
   const free = status.downloads?.available ?? status.disk?.free ?? 0;
   const available = status.disk?.readOnly ? 0 : Math.max(0, free - 256e6);
-  return { used, target: Math.min(budget, used + available) };
+  return { used, available, target: Math.min(budget, used + available) };
 }
 
 function recommendContent(catalog, places, coverage, status, budget, leaveRoom = false) {

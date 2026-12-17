@@ -418,6 +418,8 @@ body:not(.offline) .offline-only, .offline :is(.internet-only, #refresh, [data-u
   position: fixed; bottom: 0; left: 0; right: 0; background: var(--panel); border-top: 1px solid var(--line);
   padding: 12px 36px; display: flex; align-items: center; gap: 14px; z-index: 20; box-shadow: 0 -4px 16px rgba(0,0,0,.05);
 }
+.setup-over-target { color: var(--warn); }
+.review-location { overflow-wrap: anywhere; }
 @media (max-width: 560px) {
   .content-steps li { display: grid; align-content: start; font-size: .78rem; overflow-wrap: anywhere; }
   .setup-pick-actions { flex-wrap: wrap; }
