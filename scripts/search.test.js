@@ -101,3 +101,24 @@ test("route preview samples the selected path including both endpoints", () => {
   assert.deepEqual(sampled[0], points[0]);
   assert.deepEqual(sampled.at(-1), points.at(-1));
 });
+
+test("Ask mode suppresses indexed suggestions and still accepts questions", async () => {
+  let ai = false, question;
+  const s = setup({ enabled: () => !ai, submit: q => { question = q; } });
+  s.type("bakery");
+  ai = true; s.tick();
+  assert.equal(s.calls.length, 0);
+  ai = false;
+  s.type("bread"); s.tick();
+  ai = true;
+  s.calls[0].resolve("late library result");
+  await flush();
+  assert.notEqual(s.box.textContent, "late library result");
+  s.type("How do I bake bread?"); s.tick();
+  assert.equal(s.calls.length, 1);
+  s.submit();
+  assert.equal(question, "How do I bake bread?");
+  ai = false;
+  s.type("flour"); s.tick();
+  assert.equal(s.calls[1].q, "flour");
+});
