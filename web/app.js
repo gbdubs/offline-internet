@@ -102,6 +102,13 @@ function pageTitle(title) { document.title = incognito ? "Incognito · " + title
 
 // ---------- router ----------
 const routes = { "": home, ask, translate: arkTranslate.screen, learn, calculators, library, parts, music, maps, manage, storage, downloads, copy, land, care, phone, saved, documents, manuals: () => goReplace("#/documents"), about, help, read, related, browse, workshop, radio, "weather-radio": weatherRadio, search: home };
+// Home shortcuts and their tabs share a name and icon.
+const sections = {
+  home: ["search", "Search"], library: ["library", "Library"], ask: ["message", "Ask"],
+  learn: ["cap", "Learn"], documents: ["file", "Documents"], saved: ["bookmark", "Saved"],
+  maps: ["map", "Maps"], calculators: ["calculator", "Calculator"], translate: ["translate", "Translate"],
+  radio: ["radio", "Radio"], music: ["music", "Music"], phone: ["phone", "Phone"]
+};
 let currentRoute = null;
 function parseHash() {
   const h = location.hash.replace(/^#\/?/, "");
@@ -201,10 +208,9 @@ function localIcon(src) {
   return src?.startsWith("/kiwix/") && new URL(src, location.origin).origin === location.origin ? src : "";
 }
 let tabSymbols;
-async function tabIcon(route, params, nav, seq) {
+async function tabIcon(route, params, symbol, seq) {
   const colors = getComputedStyle(document.documentElement);
   const palette = colors.getPropertyValue("--tab-colors").split(",");
-  const symbol = nav?.querySelector("use")?.getAttribute("href")?.split("#i-")[1];
   const extras = { read: params.get("u")?.startsWith("/files/") ? "file" : "book", related: "graph", browse: "list", parts: "nut", land: "drive" };
   const name = extras[route] || symbol;
   const artwork = async url => {
@@ -271,15 +277,16 @@ async function render() {
   currentRoute = route;
   $("#ask-side").hidden = route === "ask";
   const here = route === "search" || !route ? "home" : route === "weather-radio" ? "radio" : route === "manuals" ? "documents" : route;
-  $$(".nav-links a, .more-links a").forEach(a => a.classList.toggle("active", a.dataset.route === here));
-  const nav = $(".nav-links a.active, .more-links a.active");
-  const label = nav?.getAttribute("aria-label") || nav?.querySelector("span")?.textContent;
+  $$(".more-links a").forEach(a => a.classList.toggle("active", a.dataset.route === here));
+  const nav = $(".more-links a.active");
+  const symbol = sections[here]?.[0] || nav?.querySelector("use")?.getAttribute("href")?.split("#i-")[1];
+  const label = sections[here]?.[1] || nav?.querySelector("span")?.textContent;
   const titles = { read: "Reader", related: "Related pages", browse: "Browse", land: "Land Ark", parts: "Parts & materials", "weather-radio": "Weather Radio" };
   const detail = route === "read" ? params.get("t") || params.get("u")?.split("/").pop()
     : here === "home" ? params.get("q") : here === "maps" ? params.get("label") || params.get("q") : "";
   pageTitle(detail || titles[route] || label || "Ark");
-  tabIcon(route, params, nav, seq).catch(() => {});
-  $("#more-btn").classList.toggle("active", $$(".more-links a").some(a => a.dataset.route === here));
+  tabIcon(route, params, symbol, seq).catch(() => {});
+  $("#more-btn").classList.toggle("active", !!nav);
   document.body.classList.toggle("no-tb-search", here === "home" || here === "library"); // these pages have their own search box
   arkTranslate.close();
   pageBar("");
@@ -467,8 +474,8 @@ async function loadStatus() {
     document.body.classList.toggle("remote", !state.status.local);
     const s = state.status;
     $("#drive-lost").hidden = !s.driveMissing;
-    const music = $("#nav-music");
-    if (music.hidden !== !s.music) { music.hidden = !s.music; toolbar.layout(); }
+    const music = $('.tiles a[href="#/music"]');
+    if (music) music.hidden = !s.music;
     const care = (s.problems || 0) + (s.offline ? 0 : s.updates || 0), badge = $("#care-badge");
     badge.hidden = !care; badge.textContent = care;
     $("#more-dot").hidden = !care && $("#jobs-badge").hidden;
@@ -743,9 +750,10 @@ function searchForm({ placeholder = "Search Ark", value = "", mic = false, top =
 // The toolbar and page forms share indexed suggestions and submission.
 function attachSearch(form, queryFor = freshSearch) {
   const input = $("input", form), box = $(".suggest-box", form), mic = $("#qmic", form);
-  const learn = form.id === "lf", ai = () => !learn && toolbar.useAI();
+  const learn = form.id === "lf", bar = form.id === "tb-search";
+  const mode = () => form.dataset.searchMode || "search";
   if (!learn) toolbar.refreshSearch();
-  let blurTimer, items = [], at = -1;
+  let blurTimer, items = [], at = -1, calculation;
   const hide = () => {
     clearTimeout(blurTimer);
     box.hidden = true; box.innerHTML = ""; items = []; at = -1;
@@ -755,17 +763,21 @@ function attachSearch(form, queryFor = freshSearch) {
     close();
     if (mic && arkSpeech.finishDictation(input)) return;
     if (!q) return;
-    if (ai()) {
+    if (!learn) toolbar.refreshSearchMode(form);
+    if (mode() === "ask") {
       if (currentRoute === "ask") location.hash = "#/ask?q=" + encodeURIComponent(q);
       else openSidebar(q);
-      if (form.id === "tb-search" && state.status?.llm?.models?.length) input.value = "";
+      if (bar && state.status?.llm?.models?.length) input.value = "";
       return;
     }
-    if (form.id === "tb-search") { input.blur(); input.value = ""; }
-    if (learn) location.hash = "#/learn?topic=" + encodeURIComponent(q);
+    const calculate = mode() === "calculate";
+    if (bar) { input.blur(); input.value = ""; toolbar.refreshSearchMode(form); }
+    if (calculate) location.hash = "#/calculators?q=" + encodeURIComponent(q);
+    else if (learn) location.hash = "#/learn?topic=" + encodeURIComponent(q);
     else goSearch(queryFor(q));
   };
   if (mic) arkSpeech.dictateInto(mic, input, { onText: () => submit(input.value.trim()) });
+  if (!learn) input.addEventListener("input", () => { calculation = toolbar.refreshSearchMode(form); });
   const mark = () => $$(".sg", box).forEach((el, i) => el.classList.toggle("on", i === at));
   const cancel = liveSearch(input, box, (q, signal) => {
     const qs = searchQS(queryFor(q), { live: 1, limit: 7, scope: "names" });
@@ -777,10 +789,15 @@ function attachSearch(form, queryFor = freshSearch) {
       '<div class="muted small sg-empty">No indexed matches.</div>') +
       `<button type="button" class="sg all">${ic("search", "sm")}${learn ? "Build a reading list" : "See results"} for “${esc(q)}”</button>`;
     box.hidden = false;
-  }, { delay: 70, reset: hide, submit, enabled: () => !ai() });
+  }, { delay: 70, reset: hide, submit, enabled: () => mode() === "search" });
+  if (!learn) input.addEventListener("input", () => {
+    if (!calculation || document.activeElement !== input) return;
+    box.innerHTML = `<button type="button" class="sg all">${ic("calculator", "sm")}<span class="sg-t">${esc(calculation.text)}</span><span class="sg-s">Open in Calculator</span></button>`;
+    box.hidden = false;
+  });
   input.addEventListener("keydown", e => {
     if (e.key === "Escape") return close();
-    if (box.hidden) return;
+    if (box.hidden || !items.length) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       const n = items.length;
@@ -823,23 +840,26 @@ async function home(params) {
            <div class="row" style="justify-content:center"><a class="btn primary big" href="#/land">Land this Ark</a><a class="btn big" href="#/manage">Download to this drive</a></div>`
         : `<a class="btn primary big" href="#/manage">Choose content</a>`}</div>`
       : `<div class="notice">No downloads yet. <a href="#/parts">Browse Parts &amp; materials</a> or search the built-in guides.</div>`;
-    $("#results").insertAdjacentHTML("beforeend", '<p style="text-align:center"><a href="#/calculators">Open the calculator</a></p>');
-    return;
   }
-  const hasMaps = lib.books.some(b => b.category === "maps");
-  const tile = (href, icon, title, sub) => `<a class="card tile" href="${href}"><div class="t-icon">${ic(icon)}</div><h3>${title}</h3><div class="muted small">${sub}</div></a>`;
-  const recent = s?.local && !incognito ? (await api("/api/saved/history?limit=25").catch(() => ({ items: [] }))).items.find(v => v.available && v.fraction > 0.03 && v.fraction < 0.97) : null;
+  const recent = !empty && s?.local && !incognito ? (await api("/api/saved/history?limit=25").catch(() => ({ items: [] }))).items.find(v => v.available && v.fraction > 0.03 && v.fraction < 0.97) : null;
   if (!live()) return;
-  $("#results").innerHTML = `${recent ? `<a class="card continue" href="${readHref(recent)}">${ic("book")}<div><div class="small muted">Continue reading</div><b>${esc(recent.title)}</b><div class="small muted">${esc(recent.section || recent.book || "")} · ${Math.round(recent.fraction * 100)}% through</div></div></a>` : ""}<div class="tiles">
-    ${tile("#/ask", "message", "Ask a question", s?.llm?.models?.length ? "Your AI assistant reads the library for you" : "Add an AI model to enable")}
-    ${hasMaps ? tile("#/maps", "map", "Maps", "Offline street maps") : ""}
-    ${lib.books.some(b => b.category === "medical") ? tile("#/learn?g=first-aid", "medical", "First aid", "What to do in the first minutes") : ""}
-    ${tile("#/calculators", "calculator", "Calculator", "Math with units, variables and saved calculations")}
-    ${tile("#/learn", "cap", "Learn something", "Guided paths for any subject")}
-    ${s?.local ? tile("#/documents", "folder", "Documents", "Notes, files, calculations and maps") : ""}
-    ${s?.local ? tile("#/saved", "bookmark", "Saved", "Bookmarks, history and conversations") : ""}
-    ${tile("#/library", "library", "Browse the library", `${lib.books.length} collections, ${lib.docs.length} documents`)}
-  </div>`;
+  if (recent) $("#results").insertAdjacentHTML("beforeend", `<a class="card continue" href="${readHref(recent)}">${ic("book")}<div><div class="small muted">Continue reading</div><b>${esc(recent.title)}</b><div class="small muted">${esc(recent.section || recent.book || "")} · ${Math.round(recent.fraction * 100)}% through</div></div></a>`);
+  const tile = (route, sub, [icon, title] = sections[route]) =>
+    `<a class="card tile" href="#/${esc(route)}"${route === "music" && !s?.music ? " hidden" : ""}><div class="t-icon">${ic(icon)}</div><h3>${esc(title)}</h3><div class="muted small">${esc(sub)}</div></a>`;
+  $("#results").insertAdjacentHTML("beforeend", `<nav class="tiles" aria-label="Main">
+    ${tile("library", `${lib.books.length} collections, ${lib.docs.length} documents`)}
+    ${tile("ask", s?.llm?.models?.length ? "Ask the AI assistant about your library" : "Add an AI model to enable")}
+    ${tile("learn", "Follow guided study paths")}
+    ${s?.local ? tile("documents", "Notes, files, calculations and maps") : ""}
+    ${s?.local ? tile("saved", "Bookmarks, history and conversations") : ""}
+    ${tile("maps", "Explore offline maps and plan routes")}
+    ${tile("calculators", "Math with units and variables")}
+    ${tile("translate", "Translate typed or pasted text")}
+    ${tile("radio", "Find stations and frequencies")}
+    ${tile("phone", s?.local ? "Connect a phone by cable" : "Save collections to this phone")}
+    ${tile("music", "Play recordings from your library")}
+    ${lib.books.some(b => b.category === "medical") ? tile("learn?g=first-aid", "What to do in the first minutes", ["medical", "First aid"]) : ""}
+  </nav>`);
 }
 
 let searchRun = 0;
@@ -1212,9 +1232,8 @@ async function read(params, returning) {
   const spot = mapSpotFromLink(u);
   if (spot) { goReplace("#/maps?" + new URLSearchParams({ ...spot, label: params.get("t") || "" })); return; }
   main.className = "full";
-  // The article's controls live in the header, beside its title.
   const shellLink = (link, title) => `#/read?${new URLSearchParams({ u: link, t: title || "" })}`;
-  pageBar(`<span class="tb-title" id="rt">${esc(params.get("t") || "")}</span><button class="btn small tb-pill" id="resume" hidden>Continue where you left off</button><span class="grow"></span>
+  pageBar(`<button class="btn small tb-pill" id="resume" hidden>Continue where you left off</button>
     ${local ? readerActions(/\.pdf(?:[?#]|$)/i.test(u)) : ""}
     ${isDoc ? "" : `<a class="tb-icon" id="rel" data-tip="Related pages" aria-label="Related pages">${ic("graph")}</a><a class="tb-icon" id="srcb" data-tip="Browse this source" aria-label="Browse this source">${ic("list")}</a>`}
     ${!isWeb && (!isDoc || /\.pdf(?:[?#]|$)/i.test(u)) ? `<button class="tb-icon" id="translate-page" data-tip="Translate" aria-label="Translate" aria-expanded="false">${ic("translate")}</button>` : ""}
@@ -1279,7 +1298,7 @@ async function read(params, returning) {
         printSlot.replaceChildren(button);
       }
     }
-    if (doc?.title) { cur.title = doc.title; pageTitle(cur.title); $("#rt").textContent = doc.title; }
+    if (doc?.title) { cur.title = doc.title; pageTitle(cur.title); }
     $("#newtab").href = shellLink(cur.link, cur.title);
     updatePageContext();
     if (!isDoc) {
@@ -1318,7 +1337,7 @@ async function read(params, returning) {
       if (first && (at > 0 || backTo > 0)) setTimeout(() => moveTo(at || backTo), 60);
       else if (trackReading) {
         const p = await api("/api/saved/place?link=" + encodeURIComponent(cur.link)).catch(() => null), r = $("#resume");
-        if (p?.found && p.place.fraction > 0.03 && p.place.fraction < 0.97 && r) { r.hidden = false; toolbar.layout(); r.onclick = () => { moveTo(p.place.fraction); r.hidden = true; toolbar.layout(); }; }
+        if (p?.found && p.place.fraction > 0.03 && p.place.fraction < 0.97 && r) { r.hidden = false; r.onclick = () => { moveTo(p.place.fraction); r.hidden = true; }; }
       }
       if (trackReading) doc.addEventListener("scroll", () => {
         if (Date.now() - lastSent < 2500) return;
@@ -2496,7 +2515,7 @@ function updatePageContext() {
   $("span", label).textContent = context?.title || "";
   label.title = context?.path ? "Include this title and library path with your question" : "Include this page title with your question";
   const check = $("input", label);
-  check.checked = profileSession.getItem("ark.usePage") !== "0";
+  check.checked = profileSession.getItem("ark.usePage") === "1";
   check.onchange = () => profileSession.setItem("ark.usePage", check.checked ? "1" : "0");
 }
 function withPageContext(text) {
@@ -2550,7 +2569,7 @@ async function ask(params, returning, side = null) {
   target.innerHTML = `<div class="chat-wrap${list ? " has-list" : ""}">${list ? `<aside class="convs" data-resize="right" data-resize-key="chat-list" data-resize-min="160" data-resize-max="40%" data-resize-label="Drag to change the width of the conversation list"><div class="convs-top"><button class="btn small" id="newchat2">${ic("plus", "sm")}New conversation</button><button class="icon-btn" id="newfold" title="New folder" aria-label="New folder">${ic("folder-plus")}</button></div><div id="convlist"></div>${aiNoteHTML("in-list")}</aside>` : ""}<div class="chat">
     <div class="msgs" id="msgs"></div>
     <div class="composer">
-      ${side ? `<label class="side-context" hidden><input type="checkbox" checked>Use page <span></span></label>` : ""}
+      ${side ? `<label class="side-context" hidden><input type="checkbox">Use page <span></span></label>` : ""}
       <form class="cbox" id="cf" data-resize="top" data-resize-key="chat-input" data-resize-min="76" data-resize-max="65vh" data-resize-label="Drag to change the height of the message box">
         <div class="attach-preview" id="ap"></div>
         <textarea id="ci" rows="1" aria-label="Message" placeholder="Ask anything — e.g. “How do I purify water from a stream?”"></textarea>
@@ -2677,7 +2696,7 @@ async function ask(params, returning, side = null) {
     if (!state.chat.length) {
       drawn = -1;
       const inFolder = state.newFolder && chatFolderPath(convData.folders, state.newFolder).join(" / ");
-      msgs.innerHTML = side ? `<div class="side-welcome"><h2>Ask about this page</h2><p>Ask a question or search your offline library. Open a source to read it alongside the answer.</p></div>` : `<div class="msg"><h2 style="text-align:center">What would you like to know?</h2>${inFolder ? `<p class="muted small" style="text-align:center">${ic("folder", "xs")} This conversation will be kept in ${esc(inFolder)}</p>` : ""}
+      msgs.innerHTML = side ? `<div class="side-welcome"><h2>What would you like to know?</h2><p>Ask a question or search your offline library. Open a source to read it alongside the answer.</p></div>` : `<div class="msg"><h2 style="text-align:center">What would you like to know?</h2>${inFolder ? `<p class="muted small" style="text-align:center">${ic("folder", "xs")} This conversation will be kept in ${esc(inFolder)}</p>` : ""}
       <div class="suggest">${["How do I treat a deep cut without a hospital?", "How can I make stream water safe to drink?", "What vegetables grow fastest from seed?", "How do I size a small solar battery system?"]
         .map(q => `<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div></div>`;
       showState();
