@@ -23,7 +23,7 @@ function fmtBytes(n) {
   if (!n || n < 0) return "0 MB";
   if (n >= 1e12) return (n / 1e12).toFixed(2) + " TB";
   if (n >= 1e9) return (n / 1e9).toFixed(n >= 1e11 ? 0 : 1) + " GB";
-  if (n >= 1e6) return Math.round(n / 1e6) + " MB";
+  if (n >= 1e6) return Number((n / 1e6).toFixed(n < 10e6 ? 1 : 0)) + " MB";
   return Math.max(1, Math.round(n / 1e3)) + " KB";
 }
 function fmtDuration(s) {
@@ -2792,16 +2792,58 @@ function markMisheard(said, wrote) {
   return ws.map((w, i) => ok[i] ? esc(w) : `<mark class="misheard">${esc(w)}</mark>`).join(" ");
 }
 
+// One row per subject. Existing copies stay removable when planning an upgrade.
+function editionRow(full, items, chosen, pending) {
+  // Keep the catalog order. Without pictures a complete subject can be smaller than Large.
+  const options = items.filter(i => i.edition && i.group === full.id && i !== full).concat(full);
+  const installed = options.filter(i => i.installed);
+  const queued = options.find(i => pending.has(i.id));
+  const by = includedBy(full, chosen);
+  const current = queued || options.find(i => !i.installed && state.selection.has(i.id)) || installed.at(-1);
+  const title = full.id === "gutenberg-all" ? "Gutenberg: English library" : full.title;
+  const desc = current?.description || (full.id === "gutenberg-all" ? "Choose from all subjects together." : full.description);
+  const otherGroups = new Set(items.filter(i => i.group !== full.id && chosen.has(i.id)).flatMap(i => i.covers || []));
+  const countLabel = i => i.bookCount ? `${i.bookCount.toLocaleString()} book${i.bookCount === 1 ? "" : "s"}` : "";
+  const option = i => {
+    const included = otherGroups.has(i.id);
+    const disabled = included || installed.some(o => o.covers?.includes(i.id));
+    const count = i.bookCount && !i.id.endsWith("-nopic") ? ` · ${countLabel(i)}` : "";
+    return `<option value="${esc(i.id)}" ${!by && current === i ? "selected" : ""} ${disabled ? "disabled" : ""}>${esc(i.edition + count)} · ${included ? "Included" : fmtBytes(i.size)}</option>`;
+  };
+  return `<div class="item edition ${by ? "included" : current ? "selected" : ""}">
+    <div class="main"><h3>${esc(title)}</h3>
+      <div class="desc">${current?.id.endsWith("-nopic") ? `<b>${esc(countLabel(current))}.</b> ` : ""}${esc(desc)}</div>
+      <div class="meta">
+        ${by ? `<span class="pill ok">${ic("check", "xs")}Included in ${esc(by.title)}</span>` : ""}
+        ${queued ? `<span class="pill">${ic("download", "xs")}Downloading ${esc(queued.edition)}</span>` : ""}
+        ${(full.tags || []).includes("essential") ? `<span class="pill">essential</span>` : ""}
+        ${full.license ? `<span class="pill">${esc(full.license)}</span>` : ""}
+      </div>
+      ${installed.map(i => `<div class="meta">
+        <span class="pill ok">${ic("check", "xs")}${esc(i.edition)} on this drive · ${fmtBytes(i.installedSize || i.size)} ${esc(i.installedVersion)}</span>
+        <button class="btn small danger" type="button" data-remove="${esc(i.id)}">Remove</button>
+        ${i.updateAvailable ? `<button class="btn small" type="button" data-update="${esc(i.id)}">Update to ${esc(i.updated)}</button>` : ""}
+      </div>`).join("")}
+    </div>
+    <select data-edition="${esc(full.id)}" aria-label="${esc(title)} download size" ${queued || by ? "disabled" : ""}>
+      <option value="" ${installed.length && !by ? "disabled" : ""}>${by ? "Included" : current ? "None" : "Choose size…"}</option>
+      ${options.map(option).join("")}
+    </select>
+  </div>`;
+}
+
 function drawCats() {
   const cat = state.catalog;
   const box = $("#cats");
   if (!box) return;
-  const groupsSeen = new Set();
+  const chosen = manageChosen();
+  const pending = new Set(state.status.downloads?.pending || []);
   box.innerHTML = cat.categories.filter(c => c.id !== "system").map(c => {
     const items = cat.items.filter(i => i.category === c.id && !i.required);
     if (!items.length) return "";
-    const selN = items.filter(i => state.selection.has(i.id)).length;
-    const selSize = items.filter(i => state.selection.has(i.id)).reduce((a, i) => a + i.size, 0);
+    const selected = items.filter(i => state.selection.has(i.id) && !includedBy(i, chosen));
+    const selN = selected.length;
+    const selSize = selected.reduce((a, i) => a + (i.installedSize || i.size), 0);
     return `<div class="cat ${state.openCats.has(c.id) ? "open" : ""}" data-cat="${esc(c.id)}">
       <div class="cat-head"><span class="chev">${ic("chevron", "sm")}</span>${ic(c.icon)}<span class="ct">${esc(c.title)}</span>
         <span class="muted small">${esc(c.description)}</span><span class="spacer"></span>
@@ -2809,10 +2851,10 @@ function drawCats() {
       <div class="cat-body">
         ${c.id === "maps" && state.status.local ? `<a class="item" href="#/manage?tab=coverage">${ic("map")}
           <div class="main"><b>Offline map coverage</b><div class="desc">Plan street maps, terrain, routing and places together.</div></div>${ic("chevron", "sm")}</a>` : ""}
+        ${items.some(i => i.edition) ? `<p class="muted small">Every size has a “minus illustrations” option. XSmall through Large keep the same books either way, with popular titles from a mix of authors. Full uses the Kiwix archive. Full minus illustrations uses Gutenberg’s text catalog.</p>` : ""}
         ${items.map(i => {
-        let groupNote = "";
-        if (i.group && !groupsSeen.has(i.group)) { groupsSeen.add(i.group); }
-        const by = i.installed ? null : includedBy(i, manageChosen());
+        if (i.edition) return i.id === i.group ? editionRow(i, items, chosen, pending) : "";
+        const by = i.installed ? null : includedBy(i, chosen);
         const sel = state.selection.has(i.id) && !by;
         const samples = i.speech ? speechSamplesHTML(i) : "";
         const noAI = i.model && state.status.llm?.unsupported;
@@ -2821,11 +2863,11 @@ function drawCats() {
           <input type="checkbox" data-id="${esc(i.id)}" ${sel ? "checked" : ""} ${by ? "disabled data-half" : ""}>
           <div class="main"><div class="row"><h3>${esc(i.title)}</h3><span class="spacer"></span><span class="sz">${by ? "Included" : fmtBytes(i.installed ? i.installedSize || i.size : i.size)}</span></div>
             <div class="desc">${esc(i.description)}</div>${samples}
-            <div class="meta">${(state.status.downloads?.pending || []).includes(i.id) ? `<span class="pill">${ic("download", "xs")}Downloading</span>` : ""}${i.installed ? `<span class="pill ok">${ic("check", "xs")}On this drive${i.installedVersion ? " · " + esc(i.installedVersion) : ""}</span>` : ""}
+            <div class="meta">${pending.has(i.id) ? `<span class="pill">${ic("download", "xs")}Downloading</span>` : ""}${i.installed ? `<span class="pill ok">${ic("check", "xs")}On this drive${i.installedVersion ? " · " + esc(i.installedVersion) : ""}</span>` : ""}
               ${i.updateAvailable ? `<span class="pill warn">Update available (${esc(i.updated)})</span>` : ""}
               ${by ? `<span class="pill ok">${ic("check", "xs")}Included in ${esc(by.title)}</span>` : ""}
               ${(i.tags || []).includes("essential") ? `<span class="pill">essential</span>` : ""}
-              ${ram}${i.license ? `<span class="pill">${esc(i.license)}</span>` : ""}${groupNote}
+              ${ram}${i.license ? `<span class="pill">${esc(i.license)}</span>` : ""}
               ${i.installed ? `<button class="btn small danger" data-remove="${esc(i.id)}" type="button">Remove</button>` : ""}
               ${i.updateAvailable ? `<button class="btn small" data-update="${esc(i.id)}" type="button">Update</button>` : ""}</div></div></label>`;
       }).join("")}</div></div>`;
@@ -2860,6 +2902,15 @@ function drawCats() {
     if (up) { e.preventDefault(); await api("/api/install", { ids: [up] }); toast("Update queued"); drawJobs(); }
   };
   box.onchange = e => {
+    const group = e.target.dataset.edition;
+    if (group) {
+      for (const i of cat.items) if (i.group === group && !i.installed) state.selection.delete(i.id);
+      if (e.target.value) toggleItem(e.target.value, true);
+      else saveSelection();
+      drawCats(); drawStorage(); drawPresets();
+      $(`select[data-edition="${CSS.escape(group)}"]`, box)?.focus({ preventScroll: true });
+      return;
+    }
     const id = e.target.dataset.id; if (!id) return;
     const it = itemsById()[id];
     if (!e.target.checked && it.installed) {
@@ -2900,7 +2951,7 @@ function drawStorage() {
   const waiting = toInstall.length - ready.length;
   const count = n => `${n} item${n === 1 ? "" : "s"}`;
   bar.innerHTML = `<div><b>${ready.length ? `${count(ready.length)} ${online ? "to download" : "available offline"} · ${fmtBytes(bytes)}` : waiting ? `${count(waiting)} require${waiting === 1 ? "s" : ""} internet` : pending.size ? `${count(pending.size)} downloading` : "Nothing new selected"}</b>
-      <div class="small muted">${ready.length ? (fitsNow ? `Fits, leaving ${fmtBytes(available - bytes)} available.` : `<span style="color:var(--danger)">Doesn't fit. Deselect something or use a bigger drive.</span>`) : waiting ? "Your selection is saved." : pending.size ? `Their space is set aside, with ${fmtBytes(available)} left over.` : "Tick items above or pick a preset."}
+      <div class="small muted">${ready.length ? (fitsNow ? `Fits, leaving ${fmtBytes(available - bytes)} available.` : `<span style="color:var(--danger)">Doesn't fit. Deselect something or use a bigger drive.</span>`) : waiting ? "Your selection is saved." : pending.size ? `Their space is set aside, with ${fmtBytes(available)} left over.` : "Choose items above or pick a preset."}
         ${ready.length && waiting ? ` ${count(waiting)} require${waiting === 1 ? "s" : ""} internet.` : ""}</div></div>
     <span class="spacer"></span>
     <button class="btn primary big" id="dl" ${ready.length && fitsNow ? "" : "disabled"}>${online ? "Download" : ready.length ? "Add offline" : "Offline"}</button>`;

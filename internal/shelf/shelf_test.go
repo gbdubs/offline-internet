@@ -1,8 +1,11 @@
 package shelf
 
 import (
+	"archive/zip"
+	"bytes"
 	"context"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -35,6 +38,20 @@ func TestClean(t *testing.T) {
 		if !strings.Contains(body, kept) {
 			t.Errorf("body lost %q:\n%s", kept, body)
 		}
+	}
+}
+
+func TestCleanIllustrations(t *testing.T) {
+	page := []byte(`<head><style>.frame{background:url(images/frame.png)}</style></head>
+<body><picture><source srcset="images/a.png"><img src="images/b.jpg"></picture>
+<svg><image href="images/c.png"/></svg><p>Caption</p></body>`)
+	css, body := Clean(page)
+	if css != ".frame{background:none}" || body != "<p>Caption</p>" {
+		t.Fatalf("text only: %q, %q", css, body)
+	}
+	css, body = clean(page, true)
+	if !strings.Contains(css, "images/frame.png") || !strings.Contains(body, "<picture>") {
+		t.Fatal("stripped an illustrated edition")
 	}
 }
 
@@ -161,4 +178,121 @@ func containsStr(list []string, s string) bool {
 		}
 	}
 	return false
+}
+
+func TestRankedShelf(t *testing.T) {
+	old := get
+	defer func() { get = old }()
+	get = func(_ context.Context, url string) ([]byte, error) {
+		if strings.HasSuffix(url, "pg1-images.html") {
+			return []byte(sample), nil
+		}
+		var id int
+		if _, err := fmt.Sscanf(filepath.Base(url), "pg%d-h.zip", &id); err != nil {
+			return nil, err
+		}
+		var data bytes.Buffer
+		z := zip.NewWriter(&data)
+		for name, body := range map[string]string{fmt.Sprintf("pg%d-images.html", id): sample, "images/i_001.jpg": fmt.Sprint(id), "../other.jpg": "ignored"} {
+			f, err := z.Create(name)
+			if err != nil {
+				return nil, err
+			}
+			if _, err = f.Write([]byte(body)); err != nil {
+				return nil, err
+			}
+		}
+		err := z.Close()
+		return data.Bytes(), err
+	}
+	s := testShelf(3)
+	s.Ranked = true
+	s.Books[0].TextOnly = true
+	out := filepath.Join(t.TempDir(), "books.zim")
+	if err := Build(context.Background(), out, s, time.Now(), nil); err != nil {
+		t.Fatal(err)
+	}
+	a, err := zim.Open(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.Close()
+	for path, want := range map[string]string{
+		"index": `href="2/pg2-images.html"`, "1/pg1-images.html": `href="../shelf.css"`,
+		"2/pg2-images.html": `src="images/i_001.jpg"`, "2/images/i_001.jpg": "2", "3/images/i_001.jpg": "3",
+	} {
+		e, err := a.Find('C', path)
+		if err != nil {
+			t.Fatalf("%s: %v", path, err)
+		}
+		data, err := a.Content(e)
+		if err != nil || !strings.Contains(string(data), want) || (path == "1/pg1-images.html" && bytes.Contains(data, []byte("<img"))) {
+			t.Errorf("%s: got %s, %v", path, data, err)
+		}
+	}
+	if _, err := a.Find('C', "other.jpg"); err == nil {
+		t.Error("unexpected image outside book")
+	}
+	if got := len(a.FrontArticles()); got != len(s.Books)+1 {
+		t.Errorf("got %d front articles", got)
+	}
+}
+
+func TestFullTextResumesAndRequiresEveryBook(t *testing.T) {
+	old, wait := get, retryWait
+	defer func() { get, retryWait = old, wait }()
+	retryWait = 0
+	s := testShelf(12)
+	s.FullText = true
+	out := filepath.Join(t.TempDir(), "texts.zim")
+	run := func(fail func(int) bool) error {
+		fetchHTML := fakeGet(fail)
+		get = func(ctx context.Context, url string) ([]byte, error) {
+			if !strings.HasSuffix(url, "-images.html") {
+				t.Errorf("wanted standalone HTML, got %s", url)
+			}
+			return fetchHTML(ctx, url)
+		}
+		return Build(context.Background(), out, s, time.Now(), nil)
+	}
+	if err := run(func(n int) bool { return n == 6 }); err == nil || !strings.Contains(err.Error(), "Book 6") {
+		t.Fatalf("wanted missing book error, got %v", err)
+	}
+	if _, err := os.Stat(out); !os.IsNotExist(err) {
+		t.Fatal("published an incomplete archive")
+	}
+	// A torn record after the fifth book must not spoil the completed prefix.
+	part := out + ".books.part"
+	f, err := os.OpenFile(part, os.O_APPEND|os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.Write([]byte{6, 0, 0}); err != nil {
+		t.Fatal(err)
+	}
+	f.Close()
+	if err := run(func(n int) bool { return n <= 5 }); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(part); !os.IsNotExist(err) {
+		t.Fatal("completed download kept its cache")
+	}
+	a, err := zim.Open(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.Close()
+	if len(a.FrontArticles()) != len(s.Books)+1 || !strings.Contains(a.Metadata("Tags"), "_pictures:no") {
+		t.Fatal("wrong book count or metadata")
+	}
+	for _, b := range s.Books {
+		e, err := a.Find('C', fmt.Sprintf("%d/pg%d-images.html", b.ID, b.ID))
+		if err != nil {
+			t.Fatal(err)
+		}
+		data, err := a.Content(e)
+		if err != nil || bytes.Contains(data, []byte("<img")) || !bytes.Contains(data, []byte(fmt.Sprintf("BOOK %d", b.ID))) {
+			t.Fatalf("bad text for book %d: %v", b.ID, err)
+		}
+	}
 }

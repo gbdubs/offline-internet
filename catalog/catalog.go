@@ -62,6 +62,9 @@ type Item struct {
 	NoRedistribute bool `json:"noRedistribute,omitempty"`
 	// Group makes items mutually exclusive (e.g. different Wikipedia flavours).
 	Group string `json:"group,omitempty"`
+	// Editions share one size picker in Get Content.
+	Edition   string `json:"edition,omitempty"`
+	BookCount int    `json:"bookCount,omitempty"`
 	// Covers lists items whose content is fully included in this one.
 	Covers []string `json:"covers,omitempty"`
 	// Required items (helper binaries) are always installed and never shown as options.
@@ -92,7 +95,7 @@ type Source struct {
 	// built into one file when the source is added (internal/terrain).
 	Terrain string `json:"terrain,omitempty"`
 
-	// Shelf names a set of Project Gutenberg books in shelves.json that are
+	// Shelf names a set of Project Gutenberg books from LoadShelves that are
 	// downloaded one by one and built into one archive (internal/shelf).
 	Shelf string `json:"shelf,omitempty"`
 
@@ -282,6 +285,9 @@ func Load(overridePath string, snap *Snapshot) (*Catalog, error) {
 	c := &Catalog{}
 	if err := json.Unmarshal(data, c); err != nil {
 		return nil, fmt.Errorf("parse catalog: %w", err)
+	}
+	if err := c.addGutenbergEditions(); err != nil {
+		return nil, err
 	}
 	c.byID = map[string]*Item{}
 	for _, it := range c.Items {

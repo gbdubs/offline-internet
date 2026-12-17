@@ -7,6 +7,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"slices"
 
@@ -32,13 +33,43 @@ type Book struct {
 // Write writes a small archive in the format Kiwix reads (version 6.1, with
 // every item in the C namespace), compressed with zstd.
 func Write(path string, b Book) error {
+	return WriteStream(path, b, nil)
+}
+
+// WriteStream also accepts items as they arrive. Only the directory and one
+// cluster need to stay in memory, even for a many-gigabyte collection.
+func WriteStream(path string, b Book, produce func(add func(Item) error) error) error {
+	tmp := path + ".part"
+	f, err := os.Create(tmp)
+	if err != nil {
+		return err
+	}
+	defer func() { f.Close(); os.Remove(tmp) }()
+
+	// Leave room for the header and MIME list, then write clusters directly.
+	const prefix = 1024
+	if _, err = f.Seek(prefix, io.SeekStart); err != nil {
+		return err
+	}
+	pos := uint64(prefix)
+	hash := md5.New()
+	dst := io.MultiWriter(f, hash)
+	level := zstd.SpeedBestCompression
+	if produce != nil {
+		level = zstd.SpeedDefault
+	}
+	enc, err := zstd.NewWriter(nil, zstd.WithEncoderLevel(level))
+	if err != nil {
+		return err
+	}
+	defer enc.Close()
+
 	type entry struct {
 		ns       byte
 		path     string
 		title    string
 		mime     uint16
 		redirect string // path in C, for a redirect
-		data     []byte
 		front    bool
 		cluster  uint32
 		blob     uint32
@@ -51,14 +82,70 @@ func Write(path string, b Book) error {
 		mimes = append(mimes, m)
 		return uint16(len(mimes) - 1)
 	}
+	// Pack content into clusters of about a megabyte.
+	var clusters []uint64
+	var cur [][]byte
+	size := 0
+	flush := func(compress bool) error {
+		if len(cur) == 0 {
+			return nil
+		}
+		var raw bytes.Buffer
+		off := uint32(4 * (len(cur) + 1))
+		for _, d := range cur {
+			binary.Write(&raw, binary.LittleEndian, off)
+			off += uint32(len(d))
+		}
+		binary.Write(&raw, binary.LittleEndian, off)
+		for _, d := range cur {
+			raw.Write(d)
+		}
+		data := raw.Bytes()
+		method := byte(1)
+		if compress {
+			method = 5
+			data = enc.EncodeAll(data, nil)
+		}
+		clusters = append(clusters, pos)
+		if _, err := dst.Write([]byte{method}); err != nil {
+			return err
+		}
+		if _, err := dst.Write(data); err != nil {
+			return err
+		}
+		pos += uint64(1 + len(data))
+		cur, size = nil, 0
+		return nil
+	}
+	pack := func(e *entry, data []byte) error {
+		e.cluster, e.blob = uint32(len(clusters)), uint32(len(cur))
+		cur = append(cur, data)
+		if size += len(data); size > 1<<20 {
+			return flush(true)
+		}
+		return nil
+	}
+
 	var entries []*entry
 	seen := map[string]bool{}
-	for _, it := range b.Items {
+	add := func(it Item) error {
 		if it.Path == "" || seen[it.Path] {
 			return fmt.Errorf("zim: empty or repeated path %q", it.Path)
 		}
 		seen[it.Path] = true
-		entries = append(entries, &entry{ns: 'C', path: it.Path, title: it.Title, mime: mimeOf(it.Mime), data: it.Data, front: it.Front})
+		e := &entry{ns: 'C', path: it.Path, title: it.Title, mime: mimeOf(it.Mime), front: it.Front}
+		entries = append(entries, e)
+		return pack(e, it.Data)
+	}
+	for _, it := range b.Items {
+		if err := add(it); err != nil {
+			return err
+		}
+	}
+	if produce != nil {
+		if err := produce(add); err != nil {
+			return err
+		}
 	}
 	if !seen[b.Main] {
 		return fmt.Errorf("zim: main page %q is not in the archive", b.Main)
@@ -69,7 +156,11 @@ func Write(path string, b Book) error {
 	}
 	slices.Sort(keys)
 	for _, k := range keys {
-		entries = append(entries, &entry{ns: 'M', path: k, mime: mimeOf("text/plain"), data: []byte(b.Metadata[k])})
+		e := &entry{ns: 'M', path: k, mime: mimeOf("text/plain")}
+		entries = append(entries, e)
+		if err := pack(e, []byte(b.Metadata[k])); err != nil {
+			return err
+		}
 	}
 	entries = append(entries, &entry{ns: 'W', path: "mainPage", mime: 0xffff, redirect: b.Main})
 	listing := &entry{ns: 'X', path: "listing/titleOrdered/v1", mime: mimeOf("application/octet-stream+zimlisting")}
@@ -100,62 +191,32 @@ func Write(path string, b Book) error {
 			binary.Write(&front, binary.LittleEndian, i)
 		}
 	}
-	listing.data = front.Bytes()
 
-	// Pack content into clusters of about a megabyte.
-	var clusters [][]byte
-	var cur [][]byte
-	size := 0
-	flush := func() error {
-		if len(cur) == 0 {
-			return nil
-		}
-		var raw bytes.Buffer
-		off := uint32(4 * (len(cur) + 1))
-		for _, d := range cur {
-			binary.Write(&raw, binary.LittleEndian, off)
-			off += uint32(len(d))
-		}
-		binary.Write(&raw, binary.LittleEndian, off)
-		for _, d := range cur {
-			raw.Write(d)
-		}
-		enc, err := zstd.NewWriter(nil, zstd.WithEncoderLevel(zstd.SpeedBestCompression))
-		if err != nil {
-			return err
-		}
-		clusters = append(clusters, append([]byte{5}, enc.EncodeAll(raw.Bytes(), nil)...))
-		enc.Close()
-		cur, size = nil, 0
-		return nil
+	// Keep the title listing directly readable, as in Kiwix archives.
+	if err := flush(true); err != nil {
+		return err
 	}
-	for _, e := range entries {
-		if e.mime == 0xffff {
-			continue
-		}
-		e.cluster, e.blob = uint32(len(clusters)), uint32(len(cur))
-		cur = append(cur, e.data)
-		if size += len(e.data); size > 1<<20 {
-			if err := flush(); err != nil {
-				return err
-			}
-		}
-	}
-	if err := flush(); err != nil {
+	listing.cluster = uint32(len(clusters))
+	cur = [][]byte{front.Bytes()}
+	if err := flush(false); err != nil {
 		return err
 	}
 
 	le := binary.LittleEndian
-	var out bytes.Buffer
-	out.Write(make([]byte, 80))
-	mimePos := out.Len()
+	h := make([]byte, prefix)
+	mimePos := 80
+	at := mimePos
 	for _, m := range mimes {
-		out.WriteString(m + "\x00")
+		if at+len(m)+2 > prefix {
+			return errors.New("zim: MIME list too long")
+		}
+		copy(h[at:], m)
+		at += len(m) + 1
 	}
-	out.WriteByte(0)
+	var out bytes.Buffer
 	direntPos := make([]uint64, len(entries))
 	for i, e := range entries {
-		direntPos[i] = uint64(out.Len())
+		direntPos[i] = pos + uint64(out.Len())
 		binary.Write(&out, le, e.mime)
 		out.WriteByte(0) // no parameters
 		out.WriteByte(e.ns)
@@ -176,33 +237,30 @@ func Write(path string, b Book) error {
 		}
 		out.WriteByte(0)
 	}
-	pathPtrPos := out.Len()
+	pathPtrPos := pos + uint64(out.Len())
 	for _, p := range direntPos {
 		binary.Write(&out, le, p)
 	}
-	titlePtrPos := out.Len()
+	titlePtrPos := pos + uint64(out.Len())
 	for _, i := range byTitle {
 		binary.Write(&out, le, i)
 	}
-	clusterPtrPos := out.Len()
-	at := uint64(clusterPtrPos + 8*len(clusters))
-	for _, c := range clusters {
-		binary.Write(&out, le, at)
-		at += uint64(len(c))
+	clusterPtrPos := pos + uint64(out.Len())
+	for _, offset := range clusters {
+		binary.Write(&out, le, offset)
 	}
-	for _, c := range clusters {
-		out.Write(c)
+	if _, err := dst.Write(out.Bytes()); err != nil {
+		return err
 	}
-	checksumPos := out.Len()
+	checksumPos := pos + uint64(out.Len())
 
-	h := out.Bytes()
 	le.PutUint32(h[0:], 0x044D495A)
 	le.PutUint16(h[4:], 6)
 	le.PutUint16(h[6:], 1)
-	id := md5.Sum(h[80:]) // the same content gets the same identity
+	id := hash.Sum(nil) // the same content gets the same identity
 	id[6] = id[6]&0x0f | 0x40
 	id[8] = id[8]&0x3f | 0x80
-	copy(h[8:24], id[:])
+	copy(h[8:24], id)
 	le.PutUint32(h[24:], uint32(len(entries)))
 	le.PutUint32(h[28:], uint32(len(clusters)))
 	le.PutUint64(h[32:], uint64(pathPtrPos))
@@ -212,11 +270,17 @@ func Write(path string, b Book) error {
 	le.PutUint32(h[64:], index["WmainPage"])
 	le.PutUint32(h[68:], 0xffffffff) // no layout page
 	le.PutUint64(h[72:], uint64(checksumPos))
-	sum := md5.Sum(h)
-	out.Write(sum[:])
-
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, out.Bytes(), 0o644); err != nil {
+	if _, err := f.WriteAt(h, 0); err != nil {
+		return err
+	}
+	hash.Reset()
+	if _, err := io.Copy(hash, io.NewSectionReader(f, 0, int64(checksumPos))); err != nil {
+		return err
+	}
+	if _, err := f.Write(hash.Sum(nil)); err != nil {
+		return err
+	}
+	if err := f.Close(); err != nil {
 		return err
 	}
 	return os.Rename(tmp, path)

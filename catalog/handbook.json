@@ -228,6 +228,20 @@
    ]
   },
   {
+   "id": "gutenberg",
+   "title": "Choosing a Project Gutenberg collection size",
+   "summary": "Choose XSmall through Full for a subject or the English library. Every size has a text-only option.",
+   "keywords": "Gutenberg English American literature books sizes XSmall small medium large full minus illustrations text only pictures popular subset download storage",
+   "link": "#/manage?cat=books",
+   "linkLabel": "Choose books in Get Content",
+   "text": [
+    "In Get Content, open Books (Project Gutenberg). Use the menu beside a subject or English library to choose XSmall, Small, Medium, Large or Full. Each size also has a “minus illustrations” option. The standard sizes grow by roughly ten times at each step. Choose None to clear a planned download.",
+    "The smaller sizes start with popular books that fit, using Project Gutenberg download counts and a mix of authors. Each includes the books in the smaller sizes for that row. Ark fetches individual books and builds a searchable collection on this Mac. From XSmall through Large, “minus illustrations” keeps the same books in the same order and skips the image files. Some standard selections already omit pictures to fit, so the savings vary. The finished size can differ from the download estimate.",
+    "Full minus illustrations includes every public-domain English HTML book listed for that subject in Ark’s Gutenberg catalog. The English library option includes all the text-only subjects. Ark downloads the books individually and leaves out the image files. A large collection can take hours. If interrupted, retry the download to reuse the books already fetched.",
+    "Full downloads the original Kiwix archive with illustrations. Its titles can differ because Kiwix uses a separate catalog snapshot. Smaller selections can overlap. Choosing a larger size keeps any copy already on the drive. Use Remove to delete a copy you no longer need."
+   ]
+  },
+  {
    "id": "classics",
    "title": "Classic poetry and novels",
    "summary": "Two small, text-only collections of classic poetry and novels from Project Gutenberg, built on this Mac when added.",
