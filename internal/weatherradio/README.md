@@ -1,7 +1,7 @@
 # NOAA Weather Radio directory
 
 Ark bundles `directory.json` in its Go binary. The directory is available immediately
-from More → Radio under NOAA weather alerts and SAME codes, including with an empty library.
+from Home → Radio under NOAA weather alerts and SAME codes, including with an empty library.
 Lookup and printing use the bundled data through the local Ark server.
 
 ## Sources and reuse

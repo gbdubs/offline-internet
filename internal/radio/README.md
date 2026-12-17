@@ -1,6 +1,6 @@
 # Bundled radio directory
 
-More → Radio is available with an empty library. Ark bundles the station snapshot,
+Home → Radio is available with an empty library. Ark bundles the station snapshot,
 the separately licensed amateur repeater extract, broadcast formats, source metadata and the
 existing [NOAA directory](../weatherradio/README.md). Only the normalized records
 ship with Ark. Every station frequency is an integer in hertz, and coordinates,

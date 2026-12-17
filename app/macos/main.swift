@@ -558,7 +558,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     @objc func closeTab(_ sender: Any?) {
         if let active, let tab = active.selected { active.remove(tab) }
     }
-    @objc func searchTabs(_ sender: Any?) { active?.strip.showTabs() }
     @objc func nextTab(_ sender: Any?) { active?.cycle(1) }
     @objc func previousTab(_ sender: Any?) { active?.cycle(-1) }
     @objc func selectTab(_ sender: NSMenuItem) {
@@ -725,7 +724,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             item("Move Tab to New Window", #selector(detachTab(_:)), ""),
             item("Merge All Windows", #selector(combineWindows(_:)), ""),
             .separator(),
-            item("Search Tabs…", #selector(searchTabs(_:)), "A", [.command, .shift]),
             item("Next Tab", #selector(nextTab(_:)), "\t", .control),
             item("Previous Tab", #selector(previousTab(_:)), "\u{19}", [.control, .shift]),
             shortcuts,
