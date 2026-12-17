@@ -43,7 +43,7 @@ function placeKey(s) {
 }
 
 const contentSetupSteps = [
-  ["storage", "Storage"], ["places", "Places"], ["preset", "Choose content"],
+  ["storage", "Storage"], ["places", "Places"], ["preset", "Choose Base Setup"],
   ["individual", "Choose individually"], ["review", "Review & download"],
 ];
 const contentSetupDoneKey = () => "ark.contentSetupDone:" + state.status.root;
@@ -259,6 +259,10 @@ function choosePresetPlaces(heading, initial) {
 }
 
 const presetBytes = files => files.reduce((n, f) => n + f.size, 0);
+const presetIndexBytes = items => items.reduce((n, i) =>
+  n + (i.indexBytes ?? (i.id.startsWith("kiwix:") ? Math.floor(i.size / 100) + 8 * 2**20 : 0)), 0);
+const contentSpaceAvailable = status => status.downloads?.availableForContent ??
+  Math.max(0, (status.downloads?.available ?? status.disk?.free ?? 0) - 256e6);
 
 const presetGB = 1e9;
 const presetStep = 100;
@@ -336,9 +340,9 @@ function contentTargetSpace(status, coverage, budget, catalog) {
   const pending = new Set(status.downloads?.pending);
   const installed = status.installedBytes ?? presetBytes(catalog.items.filter(i => i.installed));
   const promised = status.downloads?.promised ?? presetBytes(catalog.items.filter(i => !i.installed && pending.has(i.id)));
-  const used = installed + promised + presetBytes(coverage.active || []);
-  const free = status.downloads?.available ?? status.disk?.free ?? 0;
-  const available = status.disk?.readOnly ? 0 : Math.max(0, free - 256e6);
+  const used = installed + promised + (status.downloads?.indexBytes || 0) + (status.downloads?.indexReserve || 0) +
+    presetBytes(coverage.active || []);
+  const available = status.disk?.readOnly ? 0 : contentSpaceAvailable(status);
   return { used, available, target: Math.min(budget, used + available) };
 }
 
@@ -355,7 +359,7 @@ function recommendContent(catalog, places, coverage, status, budget, leaveRoom =
   const tier = Math.min(presets.length - 1, presets.filter(p => p.budget < used + limit).length);
   const { zones, files, tileBytes } = suggestedCoverage(places, coverage, tier, limit / 5, maxFileSize);
   const planned = new Map();
-  let bytes = 0;
+  let bytes = 0, indexBytes = 0;
 
   function add(id, ceiling) {
     const item = byId.get(id);
@@ -368,10 +372,12 @@ function recommendContent(catalog, places, coverage, status, budget, leaveRoom =
       other.covers?.includes(id) || (sameGroup(other) && !item.covers?.includes(other.id)))) return;
     const replaces = [...planned.values()].filter(other => item.covers?.includes(other.id));
     const next = bytes + item.size - presetBytes(replaces);
-    if (next + tools + tileBytes > ceiling) return;
+    const nextIndex = indexBytes + presetIndexBytes([item]) - presetIndexBytes(replaces);
+    if (next + nextIndex + tools + tileBytes > ceiling) return;
     for (const other of replaces) planned.delete(other.id);
     planned.set(id, item);
     bytes = next;
+    indexBytes = nextIndex;
   }
 
   const us = !places.length || places.some(p => p.country === "US");
@@ -379,19 +385,20 @@ function recommendContent(catalog, places, coverage, status, budget, leaveRoom =
   // rest of each tier, and spend only the difference when upgrading a proposal.
   for (const [i, preset] of presets.slice(0, tier + 1).entries()) {
     const ceiling = Math.min(limit, preset.budget - used);
-    const priorities = presetPriorities[preset.id] || [];
+    const tiers = presets.slice(0, i + 1).reverse();
+    const priorities = tiers.flatMap(p => presetPriorities[p.id] || []);
     for (const id of presetEssentials) add(id, ceiling);
     for (const id of preferredStreetMaps(places, i)) {
       add(id, ceiling);
       if ([...kept, ...planned.values()].some(other => other.id === id || other.covers?.includes(id))) break;
     }
-    for (const id of [...priorities, ...preset.items]) {
+    for (const id of [...priorities, ...tiers.flatMap(p => p.items)]) {
       if (streetMaps.includes(id) || (!us && (id.startsWith("places-") || id === "terrain-us"))) continue;
       add(id, ceiling);
     }
   }
   const street = [...planned.values(), ...kept].find(i => streetMaps.includes(i.id));
-  return { items: [...planned.keys()], zones, files, tileBytes, used, target, reserved, street,
+  return { items: [...planned.keys()], zones, files, tileBytes, indexBytes, used, target, reserved, street,
     bytes: bytes + tileBytes + (planned.size ? tools : 0) };
 }
 

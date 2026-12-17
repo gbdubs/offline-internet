@@ -35,7 +35,7 @@ func (s *Server) newFinder() *findex.Manager {
 				return 0
 			}
 			v, _ := s.downloadSpace(disk.Free)["available"].(int64)
-			return v - 512<<20 // always leave room to breathe
+			return v - findex.DriveMargin
 		},
 		Deep: func() bool { return !s.Lib.Settings().NoDeepIndex },
 	})

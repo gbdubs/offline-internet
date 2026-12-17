@@ -36,6 +36,7 @@ import (
 var Version = "0.1.0"
 
 type Server struct {
+	installMu      sync.Mutex
 	coverageMu     sync.Mutex
 	routingReserve atomic.Int64
 	routeMu        sync.Mutex

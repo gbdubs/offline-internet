@@ -534,10 +534,7 @@ func (m *Manager) build(info ArchiveInfo, deep bool) bool {
 	if err != nil {
 		return false
 	}
-	need := fi.Size()/100 + 8<<20
-	if deep && strings.HasPrefix(info.Book, "maps_") {
-		need = fi.Size()/64 + 8<<20 // street names
-	}
+	need := EstimateBytes(fi.Size(), 0, deep && strings.HasPrefix(info.Book, "maps_"))
 	if m.hooks.SpareBytes != nil && m.hooks.SpareBytes() < need {
 		m.setStatus(func(s *Status) { s.Paused = "Not enough free space to index everything yet." })
 		return false

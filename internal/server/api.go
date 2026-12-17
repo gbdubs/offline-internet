@@ -42,7 +42,7 @@ func (s *Server) apiStatus(w http.ResponseWriter, r *http.Request) (any, error) 
 		problems = len(rep.Problems)
 	}
 	return map[string]any{
-		"downloads":      s.downloadSpace(disk.Free),
+		"downloads":      s.contentSpace(disk.Free),
 		"notices":        s.notices(disk),
 		"driveMissing":   s.isDriveMissing(),
 		"problems":       problems,
@@ -72,6 +72,7 @@ type itemView struct {
 	Installed        bool   `json:"installed"`
 	InstalledVersion string `json:"installedVersion,omitempty"`
 	InstalledSize    int64  `json:"installedSize,omitempty"`
+	IndexBytes       int64  `json:"indexBytes"`
 	UpdateAvailable  bool   `json:"updateAvailable,omitempty"`
 }
 
@@ -99,17 +100,17 @@ func (s *Server) downloadSpace(free int64) map[string]any {
 }
 
 func (s *Server) apiCatalog(w http.ResponseWriter, r *http.Request) (any, error) {
-	cat := s.catalog()
+	cat, snap := s.catalog(), s.snapshot()
+	deep := !s.Lib.Settings().NoDeepIndex
 	items := make([]itemView, 0, len(cat.Items))
 	for _, it := range cat.Items {
-		v := itemView{Item: it}
+		v := itemView{Item: it, IndexBytes: catalogIndexBytes(it, snap, deep)}
 		if in := s.Lib.Get(it.ID); in != nil {
 			v.Installed, v.InstalledVersion, v.InstalledSize = true, in.Version, in.Size
 			v.UpdateAvailable = catalog.IsNewer(it.Updated, in.Version)
 		}
 		items = append(items, v)
 	}
-	snap := s.snapshot()
 	return map[string]any{
 		"categories":     cat.Categories,
 		"items":          items,
@@ -138,7 +139,9 @@ func (s *Server) apiKiwixLibrary(w http.ResponseWriter, r *http.Request) (any, e
 		installed[in.ID] = true
 	}
 	var out []map[string]any
-	for _, e := range s.snapshot().SortedEntries() {
+	snap := s.snapshot()
+	deep := !s.Lib.Settings().NoDeepIndex
+	for _, e := range snap.SortedEntries() {
 		if lang != "all" && !strings.Contains(e.Lang, lang) {
 			continue
 		}
@@ -147,7 +150,8 @@ func (s *Server) apiKiwixLibrary(w http.ResponseWriter, r *http.Request) (any, e
 		}
 		id := "kiwix:" + e.Key()
 		out = append(out, map[string]any{"id": id, "name": e.Name, "flavour": e.Flavour, "title": e.Title,
-			"summary": e.Summary, "size": e.Size, "date": e.Date, "lang": e.Lang, "installed": installed[id]})
+			"summary": e.Summary, "size": e.Size, "indexBytes": catalogIndexBytes(catalog.AdHocKiwixItem(e), snap, deep),
+			"date": e.Date, "lang": e.Lang, "installed": installed[id]})
 		if len(out) >= 200 {
 			break
 		}
@@ -162,7 +166,9 @@ func (s *Server) apiInstall(w http.ResponseWriter, r *http.Request) (any, error)
 	if err := decode(r, &req); err != nil {
 		return nil, err
 	}
-	cat := s.catalog()
+	s.installMu.Lock()
+	defer s.installMu.Unlock()
+	cat, snap := s.catalog(), s.snapshot()
 	var items []*catalog.Item
 	if !library.HasBundledRuntime() {
 		for _, it := range cat.RequiredItems() {
@@ -176,9 +182,8 @@ func (s *Server) apiInstall(w http.ResponseWriter, r *http.Request) (any, error)
 		if it == nil && strings.HasPrefix(id, "kiwix:") {
 			key := strings.TrimPrefix(id, "kiwix:")
 			name, flavour, _ := strings.Cut(key, "|")
-			if e := s.snapshot().Lookup(name, flavour); e != nil {
+			if e := snap.Lookup(name, flavour); e != nil {
 				it = catalog.AdHocKiwixItem(e)
-				cat.AddItem(it)
 			}
 		}
 		if it == nil {
@@ -193,8 +198,22 @@ func (s *Server) apiInstall(w http.ResponseWriter, r *http.Request) (any, error)
 			}
 		}
 	}
+	disk, err := sysinfo.DiskAt(s.Lib.Root)
+	if err != nil {
+		return nil, err
+	}
+	if disk.ReadOnly {
+		return nil, errors.New("this drive is read-only")
+	}
+	space := s.contentSpace(disk.Free)
+	if err := checkContentSpace(items, snap, !s.Lib.Settings().NoDeepIndex, space["pending"].([]string), space["availableForContent"].(int64)); err != nil {
+		return nil, err
+	}
 	for _, it := range items {
 		it := it
+		if cat.Item(it.ID) == nil {
+			cat.AddItem(it)
+		}
 		s.Jobs.Submit("install", it.ID, it.Title, func(ctx context.Context, j *jobs.Job) error {
 			return s.Inst.Install(ctx, it, j)
 		})

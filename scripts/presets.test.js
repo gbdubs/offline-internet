@@ -140,3 +140,18 @@ test("setup recommendations leave a tenth for individual picks after counting ex
   assert.ok(smallerDrive.bytes <= 27 * GB);
   assert.equal(planFor(56, { status: { installedBytes: 51 * GB }, leaveRoom: true }).bytes, 0);
 });
+
+test("setup budgets for each selected index as well as completed and pending indexes", () => {
+  const indexed = { ...catalog, items: catalog.items.map(i =>
+    i.id === "wikipedia-top1m" ? { ...i, size: 37 * GB, indexBytes: 6 * GB } : i) };
+  const status = { installedBytes: 1 * GB, downloads: {
+    promised: 2 * GB, indexBytes: 1 * GB, indexReserve: 1 * GB, availableForContent: 100 * GB,
+  } };
+  const plan = planFor(56, { cat: indexed, status, leaveRoom: true });
+  assert.equal(plan.used, 5 * GB);
+  assert.ok(!plan.items.includes("wikipedia-top1m"));
+  const larger = planFor(92, { cat: indexed, status, leaveRoom: true });
+  assert.ok(larger.items.includes("wikipedia-top1m"));
+  assert.equal(larger.indexBytes, 6 * GB);
+  assert.ok(larger.used + larger.bytes + larger.indexBytes <= larger.target - larger.reserved);
+});
