@@ -1,7 +1,13 @@
 "use strict";
 
 const documentsAPI = "/api/saved/documents";
-const documentURL = folder => "#/documents" + (folder ? "?folder=" + encodeURIComponent(folder) : "");
+const documentURL = (folder, tab) => {
+  const params = new URLSearchParams();
+  if (folder) params.set("folder", folder);
+  if (tab === "starred") params.set("starred", "1");
+  else if (tab && tab !== "files") params.set("tab", tab);
+  return "#/documents" + (params.size ? "?" + params : "");
+};
 const documentError = e => toast(e.message, 6000);
 const inFinder = id => api(documentsAPI, { action:"finder", id }).catch(documentError);
 const fileName = path => path.split("/").at(-1);
@@ -129,6 +135,62 @@ async function copyIntoDocuments(folder, files, entries) {
 
 window.addEventListener("focus", () => $("#doc-refresh")?.click());
 
+const documentKinds = {
+  folder:["Folder", "folder"], ".chat.json":["Chat", "message"], ".view.json":["Map view", "layers"],
+  ".planting.json":["Planting plan", "sprout"], ".coverage.json":["Coverage plan", "map"],
+  ".document.json":["Document", "book"], ".equipment.json":["Equipment record", "book"],
+  ".calc.txt":["Calculation", "sliders"], ".ark.geojson":["Ark map", "map"],
+  ".geojson":["GeoJSON", "map"], ".gpx":["GPX", "map"], ".bookmark.json":["Bookmark", "bookmark"],
+  ".md":["Markdown", "file"], ".markdown":["Markdown", "file"], ".txt":["Text", "file"]
+};
+const documentKindInfo = f => {
+  const ext = fileName(f.path).match(/\.[^.]+$/)?.[0].toLowerCase();
+  return documentKinds[f.kind] || documentKinds[ext] || [ext ? ext.slice(1).toUpperCase() : "File", "file"];
+};
+const documentTabs = {
+  files:{ label:"Files", includes:() => true },
+  documents:{ label:"Documents", includes:f => editableDocument(f) || spreadsheetFile(f) || f.kind === ".calc.txt" },
+  pdfs:{ label:"PDFs", includes:f => f.kind === "file" && /\.pdf$/i.test(f.path) },
+  maps:{ label:"Maps", includes:f => [".ark.geojson", ".geojson", ".gpx", ".view.json", ".coverage.json"].includes(f.kind) },
+  starred:{ label:"Starred", includes:f => f.starred }
+};
+function localDocumentDate(iso) {
+  const date = new Date(iso);
+  return new Date(+date - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+const documentColumns = {
+  kind:{ label:"Kind", value:f => documentKindInfo(f)[0], input:"select" },
+  name:{ label:"Name", value:f => fileName(f.path), input:"text" },
+  size:{ label:"Size", value:f => f.kind === "folder" ? null : f.size, input:"number", range:["greater than", "less than"] },
+  modified:{ label:"Modified", value:f => localDocumentDate(f.modified), sort:f => Date.parse(f.modified), input:"date", range:["after", "before"] }
+};
+function documentFilterOptions(column) {
+  const options = { eq:["Show only", "is"], ne:["Hide", "isn’t"] };
+  if (column.input === "text") options.contains = ["Contains", "contains"];
+  if (column.range) {
+    const [greater, less] = column.range;
+    Object.assign(options, {
+      gt:[`Show values ${greater}`, greater], lt:[`Show values ${less}`, less],
+      notGt:[`Hide values ${greater}`, `exclude values ${greater}`], notLt:[`Hide values ${less}`, `exclude values ${less}`]
+    });
+  }
+  return options;
+}
+function matchesDocumentFilter(value, { op, target }) {
+  if (value === null) return ["ne", "notGt", "notLt"].includes(op);
+  if (typeof value === "string") value = value.toLowerCase();
+  if (typeof target === "string") target = target.toLowerCase();
+  switch (op) {
+    case "eq": return value === target;
+    case "ne": return value !== target;
+    case "contains": return value.includes(target);
+    case "gt": return value > target;
+    case "lt": return value < target;
+    case "notGt": return value <= target;
+    case "notLt": return value >= target;
+  }
+}
+
 async function documents(params) {
   const live = onScreen();
   const { items:initial, root } = await api(documentsAPI);
@@ -137,30 +199,39 @@ async function documents(params) {
   const drafts = fileEditor.drafts();
   let items = initial, byID, folders;
   const folder = items.find(f => f.kind === "folder" && f.id === params.get("folder"))?.id || "";
-  const starred = params.has("starred");
+  const requestedTab = params.get("tab");
+  const tab = params.has("starred") ? "starred" : Object.hasOwn(documentTabs, requestedTab) ? requestedTab : "files";
+  const starred = tab === "starred";
   function index() {
     byID = new Map(items.map(f => [f.id, f]));
     folders = items.filter(f => f.kind === "folder").map(f => ({ id:f.id, name:fileName(f.path), parent:f.folder }));
     const trail = [];
     for (let f = byID.get(folder); f; f = byID.get(f.folder)) trail.unshift(f);
     const crumbs = [{ id:"", path:"Ark Documents" }, ...trail].map(f =>
-      `<a href="${esc(documentURL(f.id))}">${esc(fileName(f.path))}</a>`).join(" / ");
+      `<a href="${esc(documentURL(f.id, tab))}">${esc(fileName(f.path))}</a>`).join(" / ");
     $("#doc-location").textContent = $("#doc-finder").title = folder ? root + "/" + byID.get(folder).path : root;
     $("#doc-path").innerHTML = starred ? "Starred" : crumbs;
   }
   main.className = "documents";
   main.innerHTML = `<div class="row wrap"><h1 class="grow">Documents</h1>
 
-    <button class="btn" id="doc-finder">${ic("folder","sm")}Open in Finder</button>
-    ${starred ? "" : `<button class="btn" id="doc-add">${ic("download","sm")}Add files…</button>
+    <button class="btn small" id="doc-finder">${ic("folder","sm")}Open in Finder</button>
+    ${starred ? "" : `<button class="btn small" id="doc-add">${ic("download","sm")}Import…</button>
       <input type="file" id="doc-files" multiple hidden><input type="file" id="doc-directory" webkitdirectory multiple hidden>`}
-    <button class="btn primary" id="doc-new">${ic("plus","sm")}New</button></div>
+    <button class="btn small primary" id="doc-new">${ic("plus","sm")}New</button></div>
     ${drafts.map((_,i) => `<div class="notice warn">A document draft from another window may be unsaved. <button class="btn small" data-recover="${i}">Recover a copy</button></div>`).join("")}
-    <div class="row wrap"><div class="tabs"><a class="chip ${starred ? "" : "active"}" href="${esc(documentURL(folder))}">Files</a>
-      <a class="chip ${starred ? "active" : ""}" href="#/documents?starred=1">${ic("star","sm")}Starred</a></div>
+    <div class="row wrap"><nav class="tabs" aria-label="Document views">${Object.entries(documentTabs).map(([key, { label }]) =>
+      `<a class="chip${tab === key ? " active" : ""}" ${tab === key ? 'aria-current="page"' : ""} href="${esc(documentURL(key === "starred" ? "" : folder, key))}">${key === "starred" ? ic("star","sm") : ""}${esc(label)}</a>`).join("")}</nav>
       <span class="spacer"></span><input type="search" id="doc-search" placeholder="Search ${starred ? "starred files" : "names and contents"}" aria-label="Search documents">
       <button class="icon-btn" id="doc-refresh" aria-label="Refresh" title="Refresh">${ic("refresh")}</button></div>
-    <div class="card" id="doc-card"><nav aria-label="Folder" class="doc-path" id="doc-path"></nav><div id="doc-list"></div>
+    <div class="card" id="doc-card"><nav aria-label="Folder" class="doc-path" id="doc-path"></nav>
+      <div class="row wrap doc-filters" id="doc-filters" hidden></div>
+      <div class="doc-table-wrap"><table class="doc-table" aria-label="${esc(documentTabs[tab].label)}">
+        <thead><tr>${Object.entries(documentColumns).map(([key, { label }]) => `<th scope="col" class="doc-${esc(key)}">
+          <div class="doc-column"><button class="linkish doc-sort" data-sort="${esc(key)}" title="Sort by ${esc(label)}">${esc(label)}${ic("sort","xs")}</button>
+          <button class="icon-btn doc-filter" data-filter="${esc(key)}" aria-label="Filter ${esc(label)}" title="Filter ${esc(label)}" aria-haspopup="dialog">${ic("filter","xs")}</button></div></th>`).join("")}
+          <th scope="col" class="doc-actions" aria-label="File actions"></th></tr></thead>
+        <tbody id="doc-list"></tbody></table></div>
       ${starred ? "" : `<div class="doc-drop muted small">Drop files or folders here to copy them, or <button class="linkish" id="doc-add-folder">choose a folder…</button></div>`}</div>
     <p class="muted small doc-path">Copy files into this folder in Finder. Ark checks for changes when you return.<br><span id="doc-location"></span></p>`;
   $$("[data-recover]",main).forEach(b => b.onclick = () => {
@@ -176,7 +247,7 @@ async function documents(params) {
       const next = await api(documentsAPI);
       if (!live() || seq !== request) return;
       if (folder && !next.items.some(f => f.id === folder && f.kind === "folder")) {
-        location.hash = documentURL("");
+        location.hash = documentURL("", tab);
         return;
       }
       items = next.items;
@@ -212,8 +283,47 @@ async function documents(params) {
   $("#doc-new").onclick = e => popMenu(e.currentTarget, [["Folder","folder"],["Markdown note","note"],["CSV spreadsheet","csv"],["Excel workbook (.xlsx)","xlsx"],["Document with sections","document"],["Equipment record","equipment"],["Calculation","sheet"],["Map","map"],["PDF from pages…","pdf"]].map(([label,kind]) => [label,run(() => create(kind))]));
   $("#doc-finder").onclick = () => inFinder(folder);
   $("#doc-refresh").onclick = refresh;
-  const icons = { ".chat.json":"message", ".view.json":"layers", ".planting.json":"sprout", ".coverage.json":"map", ".document.json":"book", folder:"folder", ".calc.txt":"sliders", ".ark.geojson":"map", ".geojson":"map", ".gpx":"map", ".bookmark.json":"bookmark" };
-  const list = $("#doc-list"), search = $("#doc-search");
+  const list = $("#doc-list"), search = $("#doc-search"), filterBar = $("#doc-filters");
+  const filters = new Map(), collator = new Intl.Collator(undefined, { numeric:true, sensitivity:"accent" });
+  let sortKey, descending = false;
+  const inTab = f => documentTabs[tab].includes(f) || !starred && f.kind === "folder";
+  const filterValue = (column, value) => column.input === "number" ? value.toLocaleString() + " B" : String(value);
+  const filterButton = key => $(`[data-filter="${key}"]`,main);
+  function setFilter(key, filter) {
+    if (filter) filters.set(key, filter);
+    else filters.delete(key);
+    draw();
+    filterButton(key).focus({ preventScroll:true });
+  }
+  async function editFilter(key) {
+    const column = documentColumns[key], options = documentFilterOptions(column), current = filters.get(key);
+    const value = current?.target ?? "";
+    let input = `<input id="doc-filter-value" type="${esc(column.input)}" value="${esc(value)}" ${column.input === "number" ? 'min="0" step="1"' : ""} required>`;
+    if (column.input === "select") {
+      const choices = new Set(items.filter(inTab).map(column.value));
+      if (value !== "") choices.add(value);
+      input = `<select id="doc-filter-value" required><option value="">Choose a kind</option>${[...choices].sort(collator.compare).map(kind =>
+        `<option value="${esc(kind)}"${kind === value ? " selected" : ""}>${esc(kind)}</option>`).join("")}</select>`;
+    }
+    let filter;
+    const done = modal({ title:`Filter ${column.label.toLowerCase()}`, ok:"Apply", extra:current ? "Clear filter" : "", extraStyle:"",
+      body:`<label class="fld">Match<select id="doc-filter-op">${Object.entries(options).map(([op, [label]]) =>
+        `<option value="${esc(op)}"${op === (current?.op || (key === "name" ? "contains" : "eq")) ? " selected" : ""}>${esc(label)}</option>`).join("")}</select></label>
+        <label class="fld">${column.input === "number" ? "Bytes" : column.input === "date" ? "Date" : esc(column.label)}${input}</label>`,
+      onOk: root => {
+        const field = $("#doc-filter-value",root);
+        if (!field.reportValidity()) return false;
+        filter = { op:$("#doc-filter-op",root).value, target:column.input === "number" ? field.valueAsNumber : field.value };
+      }
+    });
+    const field = $("#doc-filter-value");
+    field.focus();
+    field.onkeydown = e => { if (e.key === "Enter" && field.tagName === "INPUT") $("#modal-root [data-a='1']").click(); };
+    const result = await done;
+    if (!live()) return;
+    if (result) setFilter(key, filter);
+    else filterButton(key).focus();
+  }
   let timer, matches = new Map(), controller;
   function findText() {
     clearTimeout(timer);
@@ -235,18 +345,73 @@ async function documents(params) {
   }
   function draw() {
     const q = search.value.trim().toLowerCase();
-    const shown = items.filter(f => (starred ? f.starred : q || (f.folder || "") === folder) && (f.path.toLowerCase().includes(q) || matches.has(f.path)));
-    shown.sort((a,b) => Number(b.kind === "folder") - Number(a.kind === "folder"));
+    const activeFilters = [...filters].map(([key, filter]) => [documentColumns[key].value, filter]);
+    const shown = items.filter(f => inTab(f) && (starred || q || (f.folder || "") === folder) &&
+      (f.path.toLowerCase().includes(q) || matches.has(f.path)) &&
+      activeFilters.every(([valueOf, filter]) => matchesDocumentFilter(valueOf(f), filter)));
+    if (sortKey) {
+      const column = documentColumns[sortKey], valueOf = column.sort || column.value;
+      shown.sort((a,b) => {
+        const av = valueOf(a), bv = valueOf(b);
+        if (av === null || bv === null) return Number(av === null) - Number(bv === null);
+        const order = typeof av === "number" ? av - bv : collator.compare(av,bv);
+        return descending ? -order : order;
+      });
+    } else shown.sort((a,b) => Number(b.kind === "folder") - Number(a.kind === "folder"));
+    for (const button of $$("[data-sort]",main)) {
+      const header = button.closest("th");
+      if (button.dataset.sort === sortKey) header.setAttribute("aria-sort", descending ? "descending" : "ascending");
+      else header.removeAttribute("aria-sort");
+      filterButton(button.dataset.sort).classList.toggle("on", filters.has(button.dataset.sort));
+    }
+    filterBar.hidden = !filters.size;
+    filterBar.innerHTML = [...filters].map(([key, { op, target }]) => {
+      const column = documentColumns[key];
+      const label = `${column.label} ${documentFilterOptions(column)[op][1]} ${filterValue(column, target)}`;
+      return `<button class="chip doc-filter-chip" data-clear="${esc(key)}" title="Clear ${esc(column.label.toLowerCase())} filter" aria-label="${esc(label)}. Clear filter">${esc(label)}${ic("x","xs")}</button>`;
+    }).join("");
     list.innerHTML = shown.map(f => {
-      const name = q || starred ? f.path : fileName(f.path);
-      return `<div class="res" data-id="${esc(f.id)}">${ic(icons[f.kind] || "file")}
-        <button class="linkish grow doc-title" data-do="open">${esc(name)}${q && matches.get(f.path) ? `<span class="doc-match muted small">${esc(matches.get(f.path))}</span>` : ""}</button>
-        <span class="small muted doc-info">${esc(f.kind === "folder" ? "" : f.size < 1000 ? f.size + " B" : fmtBytes(f.size))}</span>
-        <span class="small muted doc-info">${esc(whenText(f.modified))}</span>
+      const name = q || starred ? f.path : fileName(f.path), [kind, icon] = documentKindInfo(f);
+      const size = documentColumns.size.value(f);
+      return `<tr data-id="${esc(f.id)}"><td data-column="kind" title="${esc(kind)}"><span class="doc-kind-value">${ic(icon,"sm")}<span>${esc(kind)}</span></span></td>
+        <td data-column="name"><button class="linkish doc-title" data-do="open">${esc(name)}${q && matches.get(f.path) ? `<span class="doc-match muted small">${esc(matches.get(f.path))}</span>` : ""}</button></td>
+        <td data-column="size" class="small muted"${size === null ? "" : ` title="${esc(filterValue(documentColumns.size, size))}"`}>${esc(size === null ? "" : size < 1000 ? size + " B" : fmtBytes(size))}</td>
+        <td data-column="modified" class="small muted" title="${esc(new Date(f.modified).toLocaleString())}"><time datetime="${esc(f.modified)}">${esc(whenText(f.modified))}</time></td>
+        <td class="doc-actions"><div>
         <button class="icon-btn" data-do="star" aria-pressed="${!!f.starred}" aria-label="Star ${esc(name)}" title="${f.starred ? "Unstar" : "Star"}">${ic("star","sm")}</button>
-        <button class="icon-btn" data-do="more" aria-label="Actions for ${esc(name)}">${ic("more")}</button></div>`;
-    }).join("") || `<p class="muted">${q ? "No matching files." : starred ? "Star a file or folder to find it here." : "This folder is empty."}</p>`;
+        <button class="icon-btn" data-do="more" aria-label="Actions for ${esc(name)}">${ic("more")}</button></div></td></tr>`;
+    }).join("") || `<tr><td class="muted doc-empty" colspan="5">${q || filters.size ? "No matching files." : starred ? "Star a file or folder to find it here." : tab === "files" ? "This folder is empty." : `No ${esc(documentTabs[tab].label.toLowerCase())} in this folder.`}</td></tr>`;
   }
+  for (const button of $$("[data-sort]",main)) button.onclick = () => {
+    const key = button.dataset.sort;
+    descending = key === sortKey && !descending;
+    sortKey = key;
+    draw();
+  };
+  for (const button of $$("[data-filter]",main)) button.onclick = () => editFilter(button.dataset.filter);
+  filterBar.onclick = e => {
+    const button = e.target.closest("[data-clear]");
+    if (button) setFilter(button.dataset.clear);
+  };
+  list.oncontextmenu = e => {
+    const cell = e.target.closest("[data-column]");
+    if (!cell || e.altKey || e.defaultPrevented) return;
+    const key = cell.dataset.column, column = documentColumns[key];
+    const target = column.value(byID.get(cell.closest("[data-id]").dataset.id));
+    if (target === null) return;
+    e.preventDefault();
+    const unit = { kind:"kind", name:"name", size:"size", modified:"date" }[key];
+    const action = (label, op) => [label, () => setFilter(key, { op, target })];
+    const actions = [action(`Show only this ${unit}`, "eq"), action(`Hide this ${unit}`, "ne")];
+    if (column.range) {
+      const [greater, less] = column.range, plural = key === "modified" ? "dates" : "sizes";
+      actions.push(action(`Show ${plural} ${greater} this ${unit}`, "gt"), action(`Show ${plural} ${less} this ${unit}`, "lt"),
+        action(`Hide ${plural} ${greater} this ${unit}`, "notGt"), action(`Hide ${plural} ${less} this ${unit}`, "notLt"));
+    }
+    if (filters.has(key)) actions.push([`Clear ${column.label.toLowerCase()} filter`, () => setFilter(key)]);
+    const point = e.clientX || e.clientY ? { x:e.clientX, y:e.clientY } : undefined;
+    popMenu(filterButton(key), actions, point);
+  };
   index();
   if (!starred) {
     const card = $("#doc-card"), add = $("#doc-add"), choose = $("#doc-add-folder");
@@ -289,7 +454,7 @@ async function documents(params) {
     try {
       if (btn.dataset.do === "star") return await change("star");
       if (btn.dataset.do === "open") {
-        if (f.kind === "folder") location.hash = documentURL(id);
+        if (f.kind === "folder") location.hash = documentURL(id, starred ? "files" : tab);
         else if (editableDocument(f) || spreadsheetFile(f) || [".chat.json",".coverage.json",".planting.json",".view.json"].includes(f.kind)) location.hash = fileURL(id);
         else if (f.kind === ".calc.txt") location.hash = "#/calculators?sheet=" + encodeURIComponent(id);
         else if (f.kind === ".ark.geojson") location.hash = "#/maps?edit=" + encodeURIComponent(id);

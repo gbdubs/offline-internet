@@ -2503,13 +2503,13 @@ function aiNoteHTML(where) {
 document.addEventListener("click", e => { if (e.target.closest("[data-ainote-x]")) { profileLocal.setItem("ark.aiNoteHidden", Date.now()); $$(".disclaimer").forEach(d => d.remove()); } });
 
 // popMenu shows a small menu below a button: items are [label, action].
-function popMenu(anchor, items) {
+function popMenu(anchor, items, point) {
   $(".pop-menu")?.remove();
   const m = document.createElement("div");
   m.className = "ctx-menu pop-menu"; m.setAttribute("role", "menu");
   m.innerHTML = items.map(([label, , checked], i) => `<button type="button" ${checked == null ? 'role="menuitem"' : `role="menuitemradio" aria-checked="${!!checked}"`} data-i="${i}">${checked ? ic("check", "xs") : ""}${esc(label)}</button>`).join("");
   document.body.append(m);
-  const a = anchor.getBoundingClientRect(), r = m.getBoundingClientRect();
+  const a = point ? { left:point.x, top:point.y, bottom:point.y } : anchor.getBoundingClientRect(), r = m.getBoundingClientRect();
   m.style.left = `${Math.max(6, Math.min(a.left, innerWidth - r.width - 6))}px`;
   m.style.top = `${a.bottom + 4 + r.height > innerHeight - 6 ? Math.max(6, a.top - r.height - 4) : a.bottom + 4}px`;
   const close = () => { m.remove(); document.removeEventListener("mousedown", away, true); document.removeEventListener("keydown", key, true); };
