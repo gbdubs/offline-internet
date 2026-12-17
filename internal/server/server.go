@@ -65,12 +65,12 @@ type Server struct {
 	docTitles    map[string]map[string]string // titles of the PDFs inside each archive
 	Workshop     *workshop.Manager
 
-	mu       sync.Mutex
-	cat      *catalog.Catalog
-	snap     *catalog.Snapshot
-	liveSnap bool
-	online   bool
-	onlineAt time.Time
+	mu           sync.Mutex
+	cat          *catalog.Catalog
+	snap         *catalog.Snapshot
+	liveSnap     bool
+	internet     context.Context
+	stopInternet context.CancelFunc
 
 	quit     chan struct{}
 	quitOnce sync.Once
@@ -126,7 +126,7 @@ func New(lib *library.Library) (*Server, error) {
 	s.Find = s.newFinder()
 	s.newPassages()
 	s.Workshop = s.newWorkshop()
-	s.Inst = &install.Installer{Lib: lib, Snapshot: s.freshSnapshot}
+	s.Inst = &install.Installer{Lib: lib, Snapshot: s.freshSnapshot, Internet: s.internetContext}
 	s.Jobs.OnFinish = func(j *jobs.Job) {
 		if j.Kind == "install" && j.State == jobs.Done {
 			go s.afterContentChange()
@@ -198,6 +198,11 @@ func (s *Server) freshSnapshot(ctx context.Context) *catalog.Snapshot {
 }
 
 func (s *Server) refreshSnapshot(ctx context.Context) (*catalog.Snapshot, error) {
+	ctx, cancel, err := s.internetContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer cancel()
 	snap, err := catalog.FetchKiwixLibrary(ctx)
 	if err != nil {
 		return nil, err
@@ -210,33 +215,6 @@ func (s *Server) refreshSnapshot(ctx context.Context) (*catalog.Snapshot, error)
 	s.snap, s.liveSnap = snap, true
 	s.mu.Unlock()
 	return snap, s.reloadCatalog()
-}
-
-// Online reports whether the internet was reachable at the last check. The
-// check runs in the background (at most once a minute) so offline use never
-// waits on network timeouts.
-func (s *Server) Online() bool {
-	s.mu.Lock()
-	o, stale := s.online, time.Since(s.onlineAt) > time.Minute
-	if stale {
-		s.onlineAt = time.Now() // claim the refresh
-	}
-	s.mu.Unlock()
-	if stale {
-		go s.checkOnline()
-	}
-	return o
-}
-
-func (s *Server) checkOnline() {
-	c := &http.Client{Timeout: 4 * time.Second}
-	resp, err := c.Head("https://library.kiwix.org/")
-	if resp != nil {
-		resp.Body.Close()
-	}
-	s.mu.Lock()
-	s.online, s.onlineAt = err == nil, time.Now()
-	s.mu.Unlock()
 }
 
 // Handler builds the HTTP routes.
@@ -274,6 +252,8 @@ func (s *Server) Handler() http.Handler {
 		})
 	}
 	api("GET /api/status", s.apiStatus)
+	api("GET /api/offline", s.apiOffline)
+	api("POST /api/offline", s.apiOffline)
 	api("GET /api/catalog", s.apiCatalog)
 	api("POST /api/catalog/refresh", s.apiCatalogRefresh)
 	api("GET /api/kiwix-library", s.apiKiwixLibrary)
@@ -461,6 +441,10 @@ var remoteBlockedGet = map[string]bool{"/api/gps": true, "/api/volumes": true, "
 
 func (s *Server) guard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Apply this before the browser parses a page, including direct
+		// archive URLs. The web collection handler sets a stricter sandbox.
+		w.Header().Set("X-DNS-Prefetch-Control", "off")
+		w.Header().Set("Content-Security-Policy", web.LocalAssets)
 		local := isLoopback(r)
 		if !local { // phones connect by address, so a hostname means a rebinding attempt
 			host := r.Host
@@ -532,8 +516,26 @@ func (s *Server) serveFile(w http.ResponseWriter, r *http.Request) {
 		}
 		// The collection can run scripts but cannot access the reader's origin,
 		// register service workers, or fetch other websites' assets.
-		w.Header().Set("Content-Security-Policy", "sandbox allow-scripts; default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'none'")
+		w.Header().Set("Content-Security-Policy", "sandbox allow-scripts; default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'none'; form-action 'none'; base-uri 'self'")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
+		if id == "papergames" && strings.HasSuffix(rel, ".html") {
+			// The pinned collection still references the scripts excluded
+			// at install time. Its Lichess controls also require internet.
+			// Adapt the response only, leaving verified files untouched.
+			b, err := os.ReadFile(s.Lib.Path("content", rel))
+			if err != nil {
+				http.NotFound(w, r)
+				return
+			}
+			html := strings.NewReplacer(
+				`<script src="sw-register.js"></script>`, "",
+				`<script src="update-banner.js"></script>`, "",
+				`<script src="confirm-actions.js"></script>`, "",
+				"</head>", `<style>#mode-online,#login-button,#online-controls{display:none!important}</style></head>`,
+			).Replace(string(b))
+			http.ServeContent(w, r, rel, time.Time{}, strings.NewReader(html))
+			return
+		}
 	} else if !strings.HasPrefix(rel, "docs/") && !strings.HasPrefix(rel, "apps/") {
 		http.NotFound(w, r)
 		return
@@ -565,7 +567,6 @@ func (s *Server) Listen(port int) (string, error) {
 	go s.monitor()
 	go s.sampleRates()
 	go s.autoUpdateLoop()
-	go s.checkOnline()
 	go s.tetherLoop()
 	go s.flushSaved()
 	return fmt.Sprintf("http://127.0.0.1:%d/", s.port), nil
@@ -575,6 +576,11 @@ func (s *Server) Listen(port int) (string, error) {
 func (s *Server) Done() <-chan struct{} { return s.quit }
 
 func (s *Server) Shutdown() {
+	s.mu.Lock()
+	if s.stopInternet != nil {
+		s.stopInternet()
+	}
+	s.mu.Unlock()
 	s.Lib.ClearRunning()
 	s.stopTether()
 	s.flushProfiles()

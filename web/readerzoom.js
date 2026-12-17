@@ -112,7 +112,7 @@ const arkReaderZoom = (() => {
     }
 
     function attach() {
-      const found = frame.contentDocument;
+      const found = frame.hasAttribute("sandbox") ? null : frame.contentDocument;
       if (found && (found === stale || found.URL === "about:blank")) return;
       childEvents?.abort();
       style?.remove();

@@ -208,8 +208,7 @@ func Build(ctx context.Context, src Book, emb Embedder, opt BuildOptions) error 
 		cur      = &group{}              // being filled
 		texts    int                     // passages in cur that need the model
 		flight   []*group                // sent, oldest first
-		sem      = make(chan struct{}, opt.Parallel)
-		maxAhead = opt.Parallel * 3 // groups read ahead of the writer: enough that a slow document doesn't starve the model
+		maxAhead = opt.Parallel * 3      // groups read ahead of the writer: enough that a slow document doesn't starve the model
 	)
 	newPart := func() (err error) {
 		w, err = NewWriter(partPath(opt.Dir, opt.Book, man.Parts), opt.Meta)
@@ -243,34 +242,36 @@ func Build(ctx context.Context, src Book, emb Embedder, opt BuildOptions) error 
 		}
 		return newPart()
 	}
+	// Dispatch in reading order. Racing a goroutine per group for a
+	// semaphore could leave a gap on cancellation even with one worker.
+	queue := make(chan *group, maxAhead)
+	defer close(queue)
+	for range opt.Parallel {
+		go func() {
+			for g := range queue {
+				var in []string
+				for _, p := range g.items {
+					if p.code == nil {
+						in = append(in, p.text)
+					}
+				}
+				if len(in) > 0 {
+					if g.err = ctx.Err(); g.err == nil {
+						g.vecs, g.err = emb.Embed(ctx, in)
+					}
+				}
+				close(g.done)
+			}
+		}()
+	}
 	send := func() {
 		if len(cur.items) == 0 {
 			return
 		}
-		g := cur
-		g.done = make(chan struct{})
-		flight = append(flight, g)
+		cur.done = make(chan struct{})
+		flight = append(flight, cur)
+		queue <- cur
 		cur, texts = &group{}, 0
-		go func() {
-			defer close(g.done)
-			var in []string
-			for _, p := range g.items {
-				if p.code == nil {
-					in = append(in, p.text)
-				}
-			}
-			if len(in) == 0 {
-				return
-			}
-			select {
-			case sem <- struct{}{}:
-				defer func() { <-sem }()
-			case <-ctx.Done():
-				g.err = ctx.Err()
-				return
-			}
-			g.vecs, g.err = emb.Embed(ctx, in)
-		}()
 	}
 	// write adds a finished group to the part, starting a new part first if
 	// this one is full and the group begins a new document.

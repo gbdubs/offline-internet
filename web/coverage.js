@@ -318,8 +318,8 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
   }
   function drawGrid(estimate, sliding = false) {
     const { pending, after } = estimate;
-    const { items, online, bundledRuntime } = state.catalog;
-    order = geographicOrder(items, selectionInfo(), pending, online, bundledRuntime);
+    const { items, bundledRuntime } = state.catalog;
+    order = geographicOrder(items, selectionInfo(), pending, canDownload(), bundledRuntime);
     const available = state.status.downloads?.available ?? state.status.disk.free;
     const left = available - order.other - order.bytes;
     const tooLarge = left < 256e6;
@@ -345,7 +345,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     grid.querySelector(".actionbar").innerHTML = `<div role="status"><b>${esc(fmtBytes(order.bytes))} to add</b>
       ${order.tools ? `<span class="small muted"> · includes ${esc(fmtBytes(order.tools))} for Ark tools</span>` : ""}
       <div class="small ${tooLarge || over ? "warn-text" : "muted"}">${esc(note)}${order.waiting && ready ? " " + esc(fmtBytes(order.readyBytes)) + " ready." : ""}</div></div>
-      <span class="spacer"></span>${order.waiting ? '<button class="btn small" data-action="retry-online">Recheck</button>' : '<a class="small" href="#/downloads">Downloads</a>'}
+      <span class="spacer"></span>${order.waiting && !state.status.offline ? '<button class="btn small" data-action="retry-online">Recheck</button>' : '<a class="small" href="#/downloads">Downloads</a>'}
       <button class="btn primary" data-action="install" ${disabled ? "disabled" : ""}>${esc(button)}</button>`;
     if (focused) grid.querySelector(`[data-geo="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
   }
@@ -410,11 +410,13 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
       }
     }, 3000);
   }
+  panel.addEventListener("connectivity", () => render());
   function render() {
     if (!data || panel.hidden || !panel.isConnected) return;
     const z = zones[selected],
       estimate = quote(),
       { bytes, current, after, pending, free, fits } = estimate;
+    const needsInternet = !canDownload() && pending.some(t => t.layer === "rd5");
     if (grid) {
       state.geographicDraft = snapshot();
       grid.hidden = false;
@@ -479,7 +481,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     <div>Installed ${esc(fmtBytes(current))} · Add / update ${esc(fmtBytes(bytes))}<br>Peak ${esc(fmtBytes(current + bytes + data.plan.retained))} · Available ${esc(fmtBytes(free))}</div>
     ${data.plan.retained ? `<div>Peak includes ${esc(fmtBytes(data.plan.retained))} retained or partial. ${btn("clear", "Clear unused files", saving)}</div>` : ""}
     ${!fits && zones.length && zones.every((v) => v.home) ? btn("fit", "Suggest a smaller plan around home", saving) : ""}
-    ${grid ? "" : `<button class="btn primary" data-action="install" ${!fits || !pending.length || saving || (task && task !== "inspect") ? "disabled" : ""}>${saving ? "Verifying files…" : pending.length ? "Install or update " + tileCount(pending.length) : "No changes"}</button>`}</div>${end}
+    ${grid ? "" : `<button class="btn primary" data-action="install" ${needsInternet || !fits || !pending.length || saving || (task && task !== "inspect") ? "disabled" : ""}>${saving ? "Verifying files…" : needsInternet ? "BRouter needs internet" : pending.length ? "Install or update " + tileCount(pending.length) : "No changes"}</button>`}</div>${end}
     ${info ? `<div role="status">${esc(info)}</div>` : ""}
     <div class="row">${btn("undo", "Undo", !undo.length)}${btn("reset", "Reset")}${btn("save", "Save plan")}
     <select id="plans" aria-label="Load saved plan">${options({ "": "Load plan…", ...Object.fromEntries(Object.entries(saved()).filter(([, v]) => grid || !v.plan).map(([k]) => [k, k])) }, "")}</select></div>
@@ -490,7 +492,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     <p>BRouter 5° tiles include walking, cycling, trails, elevations and limited turn rules. Driving is unsupported. OSM road packs include all four modes and turn rules together. Local 0.1° place packs add addresses, entrances and POIs. Exclusions skip whole touching tiles. Shared tiles count once.</p>
     <p>Selected files</p>
     ${picked.map((t) => `<div>${esc(t.id)} · ${esc(t.version)} · ${esc(fmtBytes(t.size))}</div>`).join("")}</details>
-    <div class="row">${btn("refresh", "Check for updates", saving)}${btn("remove", "Remove tiles", !picked.some((t) => active[t.id]) || saving)}</div>
+    <div class="row">${btn("refresh", "Check for updates", saving || !canDownload())}${btn("remove", "Remove tiles", !picked.some((t) => active[t.id]) || saving)}</div>
     <span class="muted">BRouter · © OpenStreetMap contributors · ODbL</span>${end}`;
     panel.scrollTop = scroll;
     const row = panel.querySelector('[aria-pressed="true"]');

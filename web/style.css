@@ -239,6 +239,13 @@ body.rz-dragging iframe { pointer-events: none; } /* frames would swallow the dr
 .more-menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 70; width: 250px; max-height: calc(100vh - var(--top-h) - 20px); overflow-y: auto;
   padding: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.18); -webkit-user-select: none; }
 .more-menu[hidden] { display: none; }
+.offline-switch { display: flex; gap: 10px; align-items: center; padding: 7px 10px; margin-bottom: 5px; cursor: pointer; border-radius: var(--tool-radius); }
+.offline-switch:hover { background: var(--panel-2); }
+.offline-switch small { display: block; font-size: .78rem; color: var(--muted); }
+.offline-switch input { margin: 0; accent-color: var(--accent); }
+.offline .offline-switch, .offline #more-btn { background: var(--accent-2); color: var(--accent); }
+.offline .brand span::after { content: " · Offline"; color: var(--accent); font-size: .8rem; }
+body:not(.offline) .offline-only, .offline :is(.internet-only, #refresh, [data-update], [data-get], #radio-gps, [data-all="resume"]) { display: none !important; }
 .more-links { display: flex; flex-direction: column; gap: 1px; padding-bottom: 6px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
 .more-links a { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: var(--tool-radius); color: var(--text); }
 .more-links a:hover { background: var(--panel-2); text-decoration: none; }

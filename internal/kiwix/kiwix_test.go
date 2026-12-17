@@ -2,6 +2,7 @@ package kiwix
 
 import (
 	"encoding/xml"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -106,6 +107,20 @@ func TestHeadingID(t *testing.T) {
 	} {
 		if got := HeadingID(page, section); got != want {
 			t.Errorf("HeadingID(%q) = %q, want %q", section, got, want)
+		}
+	}
+}
+
+func TestLocalRedirect(t *testing.T) {
+	base, _ := url.Parse("http://127.0.0.1:8000/kiwix/content/book/")
+	for _, loc := range []string{"start%20here?q=a#b", "/kiwix/content/book/start%20here?q=a#b", base.String() + "start%20here?q=a#b"} {
+		if got, err := localRedirect(base, loc); err != nil || got != "/kiwix/content/book/start%20here?q=a#b" {
+			t.Error(got, err)
+		}
+	}
+	for _, loc := range []string{"https://example.com/", "//example.com", `/\\example.com`, "///example.com", "http://127.0.0.1:1234/"} {
+		if _, err := localRedirect(base, loc); err == nil {
+			t.Error(loc)
 		}
 	}
 }

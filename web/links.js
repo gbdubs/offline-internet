@@ -7,6 +7,10 @@
 
 const arkLinks = (() => {
   const known = new Map(); // web address -> where in Ark, or null for nowhere
+  const hrefOf = a => {
+    if (typeof a.href === "string") return a.href;
+    try { return new URL(a.href.baseVal, a.baseURI).href; } catch { return ""; }
+  };
   const isWeb = href => /^https?:\/\//i.test(href || "") && !href.startsWith(location.origin + "/");
   let books = null; // collection names, for the status line
 
@@ -34,11 +38,14 @@ const arkLinks = (() => {
     (doc.head || doc.documentElement).append(s);
   }
   async function mark(doc) {
-    const anchors = [...doc.querySelectorAll("a[href]")].filter(a => isWeb(a.href));
+    const anchors = [...doc.querySelectorAll("a[href],area[href]")].filter(a => isWeb(hrefOf(a)));
     if (!anchors.length) return;
     styleFor(doc);
-    await resolve(anchors.map(a => a.href));
-    for (const a of anchors) if (known.has(a.href)) a.dataset.ark = known.get(a.href) ? "in" : "out";
+    await resolve(anchors.map(hrefOf));
+    for (const a of anchors) {
+      const href = hrefOf(a);
+      if (known.has(href)) a.dataset.ark = known.get(href) ? "in" : "out";
+    }
   }
 
   // --- the status line ---
@@ -53,7 +60,7 @@ const arkLinks = (() => {
     const raw = a.getAttribute("href") || "";
     if (raw.startsWith("#") || raw.startsWith("javascript:")) return null;
     if (/^geo:/i.test(raw)) return { in: true, text: "Maps" };
-    const href = a.href;
+    const href = hrefOf(a);
     if (isWeb(href)) {
       if (!known.has(href)) await resolve([href]);
       const t = known.get(href);
@@ -85,7 +92,7 @@ const arkLinks = (() => {
     window.webkit.messageHandlers.ark.postMessage({ tab: hash, foreground: e.shiftKey });
   }
   async function follow(a, e, newTab) {
-    const href = a.href;
+    const href = hrefOf(a);
     if (!isWeb(href)) return false;
     e.preventDefault();
     e.stopPropagation();
@@ -102,34 +109,71 @@ const arkLinks = (() => {
   }
   async function leave(url, text) {
     unhover();
-    if (profileSession.getItem("ark.leaveOk")) return openOutside(url);
+    const offline = state.status?.offline || await internetBlocked();
+    if (!offline && profileSession.getItem("ark.leaveOk")) return openOutside(url);
     let host = url; try { host = new URL(url).hostname.replace(/^www\./, ""); } catch {}
     const searchable = text && !/^https?:/i.test(text) && text.length > 1;
-    const p = modal({ title: "Leave Ark?", ok: "Open in browser", extra: searchable ? "Search Ark instead" : "", extraStyle: "",
-      body: `<p>This link goes to <b>${esc(host)}</b> on the internet, so it only opens when this computer is online. None of your collections has a copy.</p>
+    const p = modal({ title: offline ? "Offline mode is on" : "Leave Ark?", ok: offline ? "Close" : "Open in browser", cancel: offline ? "" : "Cancel", extra: searchable ? "Search Ark instead" : "", extraStyle: "",
+      body: `<p>Ark couldn't find a local copy of this page from <b>${esc(host)}</b>. ${offline ? "You can copy the address for later." : "Opening it requires an internet connection."}</p>
         <div class="leave-url"><span>${esc(url)}</span><button class="btn small" id="leave-copy" type="button">${ic("copy", "sm")}Copy</button></div>
-        <label class="leave-ok"><input type="checkbox" id="leave-ok"> Don't ask again until Ark restarts</label>`,
+        ${offline ? "" : `<label class="leave-ok"><input type="checkbox" id="leave-ok"> Don't ask again until Ark restarts</label>`}`,
       onOk: root => { if (root.querySelector("#leave-ok")?.checked) profileSession.setItem("ark.leaveOk", "1"); } });
     const copy = document.getElementById("leave-copy");
     if (copy) copy.onclick = async e => { e.stopPropagation(); if (await copyText(url)) flashCopied(copy); };
     const r = await p;
-    if (r === true) openOutside(url);
+    if (r === true && !offline) openOutside(url);
     else if (r === "extra") location.hash = `#/search?${new URLSearchParams({ q: text })}`;
   }
-  function openOutside(url) { window.open(url, "_blank", "noopener"); }
+  // Other tabs can switch modes while a confirmation dialog is open.
+  async function internetBlocked() {
+    try { return (await api("/api/offline")).offline !== false; }
+    catch { return true; }
+  }
+  async function openOutside(url) {
+    if (await internetBlocked()) return toast("Internet links are blocked.");
+    window.open(url, "_blank", "noopener");
+  }
+
+  // The response policy already prevented the request. Explain the gap
+  // without discarding alternate text or replacing a usable local source.
+  function labelMissingMedia(doc) {
+    for (const el of doc.querySelectorAll("img,iframe[src],video,audio,embed[src],object[data]")) {
+      if (el.srcdoc || el.currentSrc && !isWeb(el.currentSrc)) continue;
+      if (el.tagName === "IMG" && (el.srcset || el.closest("picture")) && doc.readyState !== "complete") continue;
+      let url = el.currentSrc || el.src || el.data;
+      if (el.matches("video,audio")) {
+        if (doc.readyState !== "complete" || el.poster && !isWeb(el.poster)) continue;
+        const sources = [...el.querySelectorAll("source[src]")];
+        if (sources.some(s => !isWeb(s.src))) continue;
+        url ||= sources[0]?.src;
+      }
+      if (!isWeb(url)) continue;
+      let host;
+      try { host = new URL(url).hostname; } catch { continue; }
+      const note = doc.createElement("span");
+      note.textContent = [el.alt || el.title, `Media not archived (${host})`].filter(Boolean).join(" — ");
+      note.style.cssText = "display:inline-block;padding:.3em .5em;border:1px solid;border-radius:4px;font-size:.9em";
+      el.replaceWith(note);
+    }
+  }
 
   // watch handles a document's links: Ark's own page, or an article's frame.
   function watch(doc) {
     if (!doc || doc._arkLinks) return;
     doc._arkLinks = true;
-    doc.addEventListener("mouseover", e => { const a = e.target.closest?.("a[href]"); if (a) hover(a); }, true);
-    doc.addEventListener("mouseout", e => { const a = e.target.closest?.("a[href]"); if (a && !a.contains(e.relatedTarget)) unhover(); }, true);
-    doc.addEventListener("click", e => {
-      const a = e.target.closest?.("a[href]");
-      if (!a || e.button || e.ctrlKey || a.hasAttribute("download")) return;
-      const newTab = window.arkTabs && e.metaKey;
-      if (!newTab && (e.metaKey || e.shiftKey)) return;
-      if (newTab && !isWeb(a.href)) {
+    doc.addEventListener("mouseover", e => { const a = e.target.closest?.("a[href],area[href]"); if (a) hover(a); }, true);
+    doc.addEventListener("mouseout", e => { const a = e.target.closest?.("a[href],area[href]"); if (a && !a.contains(e.relatedTarget)) unhover(); }, true);
+    for (const type of ["contextmenu", "dragstart"]) doc.addEventListener(type, e => {
+      const a = e.target.closest?.("a[href],area[href]");
+      if (state.status?.offline && a && isWeb(hrefOf(a))) e.preventDefault();
+    }, true);
+    function click(e) {
+      const a = e.target.closest?.("a[href],area[href]");
+      if (!a || e.button > 1) return;
+      const newTab = window.arkTabs && (e.metaKey || e.button === 1);
+      if (isWeb(hrefOf(a))) return follow(a, e, newTab);
+      if (e.button || e.ctrlKey || a.hasAttribute("download")) return;
+      if (newTab) {
         let url;
         try { url = new URL(a.href, doc.baseURI); } catch { return; }
         const geo = parseGeo(a.getAttribute("href"));
@@ -145,10 +189,11 @@ const arkLinks = (() => {
         openTab(hash, e);
         return;
       }
-      follow(a, e, newTab);
-    }, true);
+    }
+    doc.addEventListener("click", click, true);
+    doc.addEventListener("auxclick", click, true);
     if (doc !== document) mark(doc);
   }
-  return { watch, mark, resolve, leave, known };
+  return { watch, mark, resolve, leave, known, labelMissingMedia, internetBlocked };
 })();
 window.arkLinks = arkLinks;

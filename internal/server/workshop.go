@@ -118,6 +118,9 @@ func (s *Server) apiWorkshopAction(w http.ResponseWriter, r *http.Request) (any,
 	case "editor":
 		err = m.OpenEditor(id)
 	case "pi":
+		if req.Internet && s.offline() {
+			return nil, errOffline
+		}
 		err = m.OpenPi(id, req.Model, req.Internet)
 	case "preview":
 		url, e := m.Preview(id)

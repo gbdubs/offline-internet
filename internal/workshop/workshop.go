@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"github.com/gbdubs/offline-internet/internal/library"
+	"github.com/gbdubs/offline-internet/web"
 	"github.com/klauspost/compress/zstd"
 )
 
@@ -489,6 +490,8 @@ func (m *Manager) PreviewHandler(dir string) http.Handler {
 		path := r.URL.Path
 		if !strings.HasPrefix(path, "/api/") && !strings.HasPrefix(path, "/kiwix/") && !strings.HasPrefix(path, "/files/") && !strings.HasPrefix(path, "/android/") && !strings.HasPrefix(path, "/phone/") {
 			w.Header().Set("Cache-Control", "no-store")
+			w.Header().Set("Content-Security-Policy", web.LocalAssets)
+			w.Header().Set("X-DNS-Prefetch-Control", "off")
 			files.ServeHTTP(w, r)
 			return
 		}

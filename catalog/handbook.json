@@ -9,7 +9,7 @@
    "linkLabel": "Open the Library",
    "text": [
     "Ark is an offline library for Macs. It keeps useful parts of the internet on a drive or on the Mac itself, so they still work with no connection: Wikipedia, medical references, survival and repair guides, books, poetry and novels, public-domain music, maps, programming documentation and a private AI assistant.",
-    "The bar across the top has Back and Forward, a search box, and icons for Search, Ask (the assistant), Learn (guided study paths), Library, Manuals, Saved and Maps, and Music once music has been added. On wider screens and phones, the main sections have visible names. In a compact toolbar, point at an icon or focus it with Tab to see its name. More, the ⋯ button, holds New incognito window, Get Content, Storage, Downloads, Copy to Drive, Calculator, Phone, Translate, Radio, Workshop, Care & Updates, Help and About, along with light and dark appearance. When you read a page, its own buttons, such as Bookmark and Open in new window, appear in the top bar too. Press / or Command-K to jump to search.",
+    "The bar across the top has Back and Forward, a search box, and icons for Search, Ask (the assistant), Learn (guided study paths), Library, Manuals, Saved and Maps, and Music once music has been added. On wider screens and phones, the main sections have visible names. In a compact toolbar, point at an icon or focus it with Tab to see its name. More, the ⋯ button, holds Offline mode, New incognito window, Get Content, Storage, Downloads, Copy to Drive, Calculator, Phone, Translate, Radio, Workshop, Care & Updates, Help and About, along with light and dark appearance. When you read a page, its own buttons, such as Bookmark and Open in new window, appear in the top bar too. Press / or Command-K to jump to search.",
     "Ark belongs to whoever has the copy. There is no account, administrator or online service behind it."
    ]
   },
@@ -131,7 +131,7 @@
    "guideLabel": "Follow the Coding with a local AI guide",
    "text": [
     "Pi is a coding agent included with Ark. In Workshop, open a copy of Ark or use Open another folder, choose an AI model, then choose Open Pi. It opens in Terminal. Type a request and press Return. Press Escape to stop the current task and type /quit to leave.",
-    "Pi can change files only in that project and can't reach the internet unless you tick Allow internet. For a copy of Ark, Ark saves a checkpoint first. Review its changes under Changes before keeping them.",
+    "Pi can change files only in that project and can't reach the internet unless you tick Allow internet. Offline mode disables that option. For a copy of Ark, Ark saves a checkpoint first. Review its changes under Changes before keeping them.",
     "In Ark's tests the Medium Qwen and Large models did best. The Small model suits small, clearly described changes. The guide has the full results."
    ]
   },
@@ -148,6 +148,20 @@
    ]
   },
   {
+   "id": "offline-mode",
+   "title": "Using offline mode",
+   "summary": "Turn on More → Offline mode to block Ark’s internet features even when the Mac is connected.",
+   "keywords": "offline mode block internet network online disconnect switch pause updates downloads links media privacy",
+   "link": "#/manage",
+   "linkLabel": "Open Get Content",
+   "text": [
+    "On the Mac, open More and turn on Offline mode. The setting applies to all profiles on this library and stays on after a restart. Other windows can take a few seconds to show the change.",
+    "Ark stops internet downloads, skips automatic checks and ready-made passage downloads, and blocks web links, browser location lookup and new internet-enabled Pi sessions. Turn the switch off to restore the previous update settings. Resume paused content in Downloads.",
+    "You can still search and read installed collections, use installed models, build indexes, enter coordinates, copy to a drive, repair from another Ark and share with a phone by cable. Get Content lets you add included collections offline when Ark’s tools are installed.",
+    "An archive can omit media or link to pages it does not contain. Ark blocks remote page assets even when online. For an unavailable web link, copy the address or search the library. Separate apps, browser PDF viewers and Terminal sessions you already opened have their own network access."
+   ]
+  },
+  {
    "id": "content",
    "title": "Adding or removing content",
    "summary": "Use Get Content to choose what is on this Ark while you have internet.",
@@ -157,7 +171,7 @@
    "text": [
     "Open Get Content and pick a preset or individual items, then download them. Ark shows what fits. Collections included with Ark can be added offline. Internet downloads can be paused and resumed, and are checked when they finish. Downloads shows the queue and how long is left.",
     "On the Mac, choose Get Content → Offline map coverage to plan street maps, terrain, place collections, routing and addresses together. Choose a size in each row, or select it again to clear it. Whole collections come in fixed areas and share your choices with the Catalog tab. Install or update queues the selected map collections and installs the selected routing and address tiles. Other catalog selections count toward the space check and stay in the catalog for later.",
-    "Find PaperGames under Science & Textbooks in Get Content, then open it from the Library. It includes 46 offline board, card and puzzle games, including Chess and Backgammon, with rules. Read the rules before starting if you want to keep your game, since play resets when you leave or reload a game page. Play Chess in Offline mode. Backgammon supports doubling against the computer.",
+    "Find PaperGames under Science & Textbooks in Get Content, then open it from the Library. It includes 46 offline board, card and puzzle games, including Chess and Backgammon, with rules. Read the rules before starting if you want to keep your game, since play resets when you leave or reload a game page. Chess supports local play. Lichess is unavailable in Ark. Backgammon supports doubling against the computer.",
     "The presets are Pocket for a 64 GB drive, Standard for 256 GB and Complete for 1 TB. Everything in a preset can be added or removed individually.",
     "You can't add your own files through the interface yet, but you can edit Ark's catalog in the Workshop."
    ]
@@ -368,7 +382,7 @@
    "text": [
     "As you type, Ark suggests matches from its keyword index, including article titles, headings, places, streets, documents, guides and Ark pages. Pick a suggestion to open it or press Enter to see results. Ark corrects many typos and shows English results by default.",
     "In Library, a search starts with Names only. You can find an article even if its title never appears on the collection card. To search inside articles too, open Options and choose Names and full text. This is the default for searches from Home and the top bar.",
-    "In Browse, type a title to jump through a collection in alphabetical order. In Learn, typing a topic suggests guides and articles from the index. Pick a suggestion to open it or choose Start to build a reading list.",
+    "In Browse, type a title to jump through a collection in alphabetical order. If a document collection stays on Loading, choose Browse these documents in Ark to use the local index. In Learn, typing a topic suggests guides and articles from the index. Pick a suggestion to open it or choose Start to build a reading list.",
     "Use the controls to sort and filter, or type commands: \"first aid\" for an exact phrase, bleeding -nose to leave out a word, tourn* for a word beginning, title:compass for names only, in:medical for a source or category, type:pdf for a kind of result, sort:az to sort, lang:all for every language, and match:exact to turn off typo matching."
    ]
   },
@@ -394,7 +408,7 @@
    "text": [
     "Articles often link to websites. When one of your collections has a copy of the page, the link opens in Ark instead: a link to en.wikipedia.org reads the article from your Wikipedia, a link to a Project Gutenberg book opens the book, a link to a Stack Exchange question opens the archived question, and a link to an archived website such as ready.gov opens its copy. Links to OpenStreetMap, Google Maps or Wikipedia's coordinates open Ark's own maps.",
     "Hover over any link to see where it goes in a line at the bottom of the window: In Ark, with the collection and page, or Leaves Ark, with the website, which needs an internet connection. Links that leave Ark also have a small arrow after them.",
-    "Clicking a link that leaves Ark asks first. You can open it in your browser if you're online, copy the address, or search Ark for the link's words instead, and you can stop the question until Ark restarts. When you have more than one copy of a site, such as a full Wikipedia and a smaller one, Ark uses the largest."
+    "Offline mode prevents opening outside links through Ark. Otherwise, clicking a link that leaves Ark asks first. You can open it in your browser if you're online, copy the address, or search Ark for the link's words instead, and you can stop the question until Ark restarts. When you have more than one copy of a site, such as a full Wikipedia and a smaller one, Ark uses the largest."
    ]
   },
   {
@@ -437,7 +451,7 @@
     "Ask uses a language model that runs entirely on this Mac. Nothing you type is sent anywhere. It searches your library, reads articles and cites them with numbers you can open. It can also look at photos, and write calculations that work out supplies, power, doses and other quantities, which open in Calculator.",
     "It can be wrong, so check its sources, especially for medical or safety decisions. Larger models are generally better but need more memory. Add them in Get Content while you have internet.",
     "With the Passage finder (under AI Assistant in Get Content) the assistant is handed the paragraphs that answer a question instead of a list of articles to open. It looks in two ways: it cuts the articles a keyword search finds into passages, and it looks in the passage index for passages that mean the same thing as the question even when they use different words. A second small model then reads each candidate beside the question and keeps the best. Its sources link to the section of the article the passage is in, opening the page there, or to the page of a PDF. Without the Passage finder the assistant searches by keyword and reads whole articles, as before.",
-    "The passage index is built on this Mac, for the collections you choose. Care & Updates has a table of every collection with a box to tick, its area, its size on the drive, about how many passages it holds, about how long this Mac will take and how big its index will be, worked out from a sample of the collection and from timing this Mac. Click a column heading to sort by it, and again to turn the order around. Ark reads the chosen collections one at a time, the most urgent subjects first, using the graphics processor. It pauses during downloads and copies and while the assistant is answering, and picks up where it stopped. On a Mac with 16 GB of memory or more, Ark times one copy of the reading model against two the first time and uses two if that is clearly faster. Before reading a collection Ark checks there is room for its index, and the table says Not enough space if there isn't; ticking such a collection is refused with how much it needs. If Ark is still running from the drive it came on (floating), the card suggests copying Ark to this Mac first, because building an index reads and writes the drive for hours. While it runs it is one of the tasks behind the spinning button in the top bar, with how far along the chosen collections are and about how long is left; Stop there, or Pause on Care & Updates, holds it until you press Resume. Small collections take minutes; the largest, such as Wikipedia, take days. Clearing a box stops the reading and keeps what was done; Remove deletes it. Collections you haven't chosen are still searched by keyword. After a collection is updated, only the passages that changed are read again, and meanwhile the assistant keeps using the older index, skipping any passage whose text has changed. The index adds about 110 bytes for each passage, roughly 1 GB for every ten million. Ark can also download ready-made indexes when they are published for exactly your version of a collection; none are published yet.",
+    "The passage index is built on this Mac, for the collections you choose. Care & Updates has a table of every collection with a box to tick, its area, its size on the drive, about how many passages it holds, about how long this Mac will take and how big its index will be, worked out from a sample of the collection and from timing this Mac. Click a column heading to sort by it, and again to turn the order around. Ark reads the chosen collections one at a time, the most urgent subjects first, using the graphics processor. It pauses during downloads and copies and while the assistant is answering, and picks up where it stopped. On a Mac with 16 GB of memory or more, Ark times one copy of the reading model against two the first time and uses two if that is clearly faster. Before reading a collection Ark checks there is room for its index, and the table says Not enough space if there isn't; ticking such a collection is refused with how much it needs. If Ark is still running from the drive it came on (floating), the card suggests copying Ark to this Mac first, because building an index reads and writes the drive for hours. While it runs it is one of the tasks behind the spinning button in the top bar, with how far along the chosen collections are and about how long is left; Stop there, or Pause on Care & Updates, holds it until you press Resume. Small collections take minutes; the largest, such as Wikipedia, take days. Clearing a box stops the reading and keeps what was done; Remove deletes it. Collections you haven't chosen are still searched by keyword. After a collection is updated, only the passages that changed are read again, and meanwhile the assistant keeps using the older index, skipping any passage whose text has changed. The index adds about 110 bytes for each passage, roughly 1 GB for every ten million. With offline mode off, Ark can also download ready-made indexes when they are published for exactly your version of a collection; none are published yet.",
     "Type in the message box at the bottom and press Enter or the arrow button to send; Shift-Enter starts a new line. The paperclip attaches a photo, such as a plant, a rash or a part, or a file. The model menu beside it chooses which AI model answers. The box grows as you type; drag its top edge to make it taller or shorter, and double-click that edge to go back to growing on its own. The microphone, when a dictation model is installed, lets you speak your question instead, and the speaker button beside it reads each answer aloud when it finishes.",
     "On this Mac, answers are written in the background. You can go to another screen, or close the window, and the answer keeps going; it is waiting in its conversation when you come back. You can send a follow-up while an answer is still being written: it waits its turn and is answered next, and Remove takes it back before then. The x button beside Send stops the answer being written.",
     "When the model shows a Reasoning summary, it grows in the conversation as more text comes in. Click Reasoning to collapse or expand it.",
@@ -620,8 +634,8 @@
    "link": "#/care",
    "linkLabel": "Open Care & Updates",
    "text": [
-    "Care & Updates checks the internet and any connected Ark for newer content, so another drive can update this one with no network. New content is verified before it replaces the old version.",
-    "Check every file reads the whole library. Repair copies damaged files from another connected Ark first, then the internet. It is also where you can eject the drive safely."
+    "With offline mode off, Care & Updates checks the internet and any connected Ark for newer content, so another drive can update this one with no network. New content is verified before it replaces the old version.",
+    "Check every file reads the whole library. Repair copies damaged files from another connected Ark first. It can also use included files, or the internet when offline mode is off. It is also where you can eject the drive safely."
    ]
   },
   {

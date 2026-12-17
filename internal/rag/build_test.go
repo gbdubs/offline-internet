@@ -89,6 +89,9 @@ func TestBuildStopsAndResumes(t *testing.T) {
 	if b := OpenBook(dir, "book", meta); b == nil || len(b.Search(textVec("passage 1 of document 3"), 1)) != 1 {
 		t.Fatalf("an unfinished index should already be searchable")
 	}
+	if calls := emb.count(); calls != emb.after {
+		t.Fatalf("ran %d batches after stopping at %d", calls, emb.after)
+	}
 	done := man.Docs
 	if done < 16 { // the model was stopped at its twelfth call of four passages: 48 passages, three a document
 		t.Errorf("an interrupted build kept %d documents; it should keep all that were embedded", done)
