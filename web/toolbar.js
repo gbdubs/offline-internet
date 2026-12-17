@@ -241,6 +241,7 @@ function setupToolbar() {
     e.preventDefault();
     showMore(false);
     popMenu(b, [
+      ...(b.toolSettings ? [b.toolSettings] : []),
       ["Remove from toolbar", () => save(prefs.actions.filter(id => id !== b.id))],
       ["Customize toolbar…", () => customize(b.id)]
     ]);

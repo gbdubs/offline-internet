@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const { setImmediate: tick } = require("node:timers/promises");
 
 // Finish synthesis and playback independently, in any order.
-function reader() {
+function reader(saved = new Map()) {
   const requests = [], played = [], revoked = [], states = [], errors = [];
   let audio;
   class Audio {
@@ -17,12 +17,14 @@ function reader() {
   }
   const speech = vm.runInNewContext(fs.readFileSync(require.resolve("../web/speech.js"), "utf8") + "\narkSpeech", {
     Audio, AbortController, queueMicrotask, CustomEvent: class {},
+    state: { status: { speech: { voice: "system:", rate: 1, voices: [{ id: "system:" }, { id: "system:Sam" }] } } },
+    profileLocal: { getItem: key => saved.get(key) },
     window: { addEventListener() {} },
     document: { addEventListener() {}, dispatchEvent() {}, getElementById: () => ({}) },
     URL: { createObjectURL: text => text, revokeObjectURL: url => revoked.push(url) },
     fetch: (_, { body, signal }) => new Promise((resolve, reject) => {
-      const text = JSON.parse(body).text.trim();
-      requests.push({ text, signal, ready: () => resolve({ ok: true, blob: () => text }), reject });
+      const { text: raw, voice, rate } = JSON.parse(body), text = raw.trim();
+      requests.push({ text, voice, rate, signal, ready: () => resolve({ ok: true, blob: () => text }), reject });
     }),
   });
   function read(...texts) {
@@ -89,4 +91,20 @@ test("a failed prefetch lets earlier audio finish and stops further requests", a
   await tick();
   assert.equal(requests.length, 2);
   assert.deepEqual(errors, ["voice failed"]);
+});
+
+test("speech keeps profile preferences for the whole queue and falls back for missing voices", async () => {
+  const saved = new Map([["ark.voice", "system:Sam"], ["ark.speechRate", "1.25"]]);
+  const { read, requests, stop } = reader(saved);
+  read("Heading", "First.", "Second.");
+  saved.set("ark.voice", "removed:0");
+  saved.set("ark.speechRate", "9");
+  requests[0].ready();
+  await tick();
+  assert.equal(requests[2].voice, "system:Sam");
+  assert.equal(requests[2].rate, 1.25);
+  read("New reading.");
+  assert.equal(requests[3].voice, "system:");
+  assert.equal(requests[3].rate, 1);
+  stop();
 });

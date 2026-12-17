@@ -41,8 +41,17 @@ const arkSpeech = (() => {
     return out.filter(p => /[\p{L}\p{N}]/u.test(p));
   }
 
-  async function fetchAudio(text, signal, voice) {
-    const r = await fetch("/api/speech/say", { method: "POST", signal, headers: { "Content-Type": "application/json", "X-Ark": "1" }, body: JSON.stringify({ text, voice: voice || "" }) });
+  // Keep the library defaults for profiles without a choice or a removed voice.
+  function preferences(sp = state.status?.speech) {
+    const voice = profileLocal.getItem("ark.voice"), rate = +profileLocal.getItem("ark.speechRate");
+    return {
+      voice: sp?.voices.some(v => v.id === voice) ? voice : sp?.voice || "",
+      rate: rate >= 0.5 && rate <= 2 ? rate : sp?.rate || 1,
+    };
+  }
+
+  async function fetchAudio(text, signal, voice, rate) {
+    const r = await fetch("/api/speech/say", { method: "POST", signal, headers: { "Content-Type": "application/json", "X-Ark": "1" }, body: JSON.stringify({ text, voice, rate }) });
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
     return URL.createObjectURL(await r.blob());
   }
@@ -50,8 +59,12 @@ const arkSpeech = (() => {
   // read speaks blocks of text in turn: [{ text, el }], where el (optional) is
   // shown as being read. onState(active, waiting) also reports when playback
   // needs to wait for audio.
-  function read(blocks, { onState, onBlock, voice, onError } = {}) {
+  function read(blocks, { onState, onBlock, voice, rate, onError } = {}) {
     stop();
+    // Use the same voice and speed for the entire queue.
+    const defaults = preferences();
+    voice ??= defaults.voice;
+    rate ??= defaults.rate;
     const queue = [];
     blocks.forEach((b, i) => parts(b.text, queue.length < PARALLEL).forEach(t => queue.push({ text: t, block: i })));
     if (!queue.length) { toast("There is nothing to read here"); return; }
@@ -64,7 +77,7 @@ const arkSpeech = (() => {
     const fill = () => {
       while (reading === me && pending < PARALLEL && buffer.length <= AHEAD && next < queue.length) {
         pending++;
-        const part = { ready: false, url: fetchAudio(queue[next++].text, ctl.signal, voice) };
+        const part = { ready: false, url: fetchAudio(queue[next++].text, ctl.signal, voice, rate) };
         buffer.push(part);
         part.url.then(() => {
           part.ready = true;
@@ -465,5 +478,5 @@ const arkSpeech = (() => {
     paint();
   }
 
-  return { read, articleBlocks, readDocument, readElement, play, stop, isReading, parts, canRecord, record, transcribe, dictateInto, finishDictation, cancelDictation, wav };
+  return { preferences, read, articleBlocks, readDocument, readElement, play, stop, isReading, parts, canRecord, record, transcribe, dictateInto, finishDictation, cancelDictation, wav };
 })();
