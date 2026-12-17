@@ -772,6 +772,7 @@ table.simple td, table.simple th { text-align: left; padding: 6px 8px; border-bo
 .sg-t { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .sg-s { flex: 0 1 34%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font-size: .78rem; color: var(--muted); }
 .sg.all { color: var(--accent); border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.sg.all:only-child { border-top: 0; }
 .s-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 8px; }
 .s-types { display: flex; flex-wrap: wrap; gap: 6px; margin-right: auto; }
 .s-tools > .row { gap: 8px; }
@@ -1757,18 +1758,18 @@ mark.misheard { background: var(--warn-bg); color: var(--warn); border-radius: 3
 .doc-match { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow: hidden; margin-top: 4px; }
 .doc-preview { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
 
-/* Search and Ask share the same menu on the page and in the toolbar. */
+/* Search, Calculate and Ask share a menu on the page and in the toolbar. */
 .search-split { display: flex; }
 .search-split .search-action { border-radius: var(--radius) 0 0 var(--radius); }
 .search-split .search-options { padding: 0 8px; border-radius: 0 var(--radius) var(--radius) 0; border-left: 1px solid color-mix(in srgb, var(--on-accent) 35%, transparent); }
 .search-options .icon { transform: rotate(90deg); }
 .tb-search > button { border: 0; background: none; color: var(--muted); cursor: pointer; border-radius: var(--tool-radius); width: 26px; height: 26px; padding: 0; flex: none; }
 .tb-search > button:hover { color: var(--text); background: var(--panel-2); }
-.tb-search.use-ai .search-action { color: var(--accent); }
+.tb-search:is([data-search-mode="ask"], [data-search-mode="calculate"]) .search-action { color: var(--accent); }
 .pop-menu [role=menuitemradio] { position: relative; padding-left: 32px; }
 .pop-menu [role=menuitemradio] .icon { position: absolute; top: 9px; left: 9px; }
-.pop-menu [role=menuitemradio]:nth-child(3) { margin-top: 7px; }
-.pop-menu [role=menuitemradio]:nth-child(3)::before { content: ""; position: absolute; left: 6px; right: 6px; top: -4px; border-top: 1px solid var(--line); }
+.pop-menu [role=menuitemradio]:nth-child(4) { margin-top: 7px; }
+.pop-menu [role=menuitemradio]:nth-child(4)::before { content: ""; position: absolute; left: 6px; right: 6px; top: -4px; border-top: 1px solid var(--line); }
 @media (max-width: 980px) {
   .tb-page { overflow-x: auto; scrollbar-width: none; gap: 0; }
   .tb-page::-webkit-scrollbar { display: none; }

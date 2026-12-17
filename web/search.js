@@ -1,5 +1,17 @@
 "use strict";
 
+// Require a real operation before taking over keyword search. Bare numbers,
+// measurements and hyphenated dates or IDs are common library queries.
+function searchCalculation(q, automatic) {
+  if (!q) return null;
+  if (automatic && (!/[\d()+*/^%×÷−→]/.test(q) || /[:=#]|\s\/\//.test(q) || /^\d+(?:-\d+){2,}$/.test(q))) return null;
+  try {
+    const result = arkUnits.evaluate(q, { strict: automatic });
+    if (!automatic || result.steps.length || /^\d+\/\d+$/.test(q)) return result;
+  } catch {}
+  return null;
+}
+
 // Cancel on the keystroke, before the next debounce interval starts. A lookup
 // may finish even after cancellation (e.g. a shared, cached atlas download).
 function liveSearch(input, box, load, show, { delay = 120, reset, allowEmpty = false, submit, enabled } = {}) {
