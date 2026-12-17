@@ -190,6 +190,7 @@ async function render() {
   main.onclick = null;
   stopPolling();
   arkSpeech.stop();
+  arkSpeech.cancelDictation();
   unwatchChat();
   try { await fn(params, returning); } catch (e) { if (seq === navSeq) main.innerHTML = `<div class="notice error">${esc(e.message)}</div>`; }
   if (seq !== navSeq) return; // another screen has taken over
@@ -604,11 +605,11 @@ function attachSuggest(input, box, submit) {
   const load = async () => {
     const q = input.value.trim();
     ctl?.abort();
-    if (!q) return close();
+    if (!q || input.readOnly) return close();
     ctl = new AbortController();
     try {
       const r = await fetch(`/api/find?live=1&limit=7&scope=names&q=${encodeURIComponent(q)}`, { signal: ctl.signal }).then(x => x.json());
-      if (document.activeElement !== input || input.value.trim() !== q) return;
+      if (input.readOnly || document.activeElement !== input || input.value.trim() !== q) return;
       items = r.response.results;
       at = -1;
       box.innerHTML = items.map((x, i) => `<a class="sg" data-i="${i}" href="${esc(resultHref(x))}">${ic(kindInfo(x)[1], "sm")}<span class="sg-t">${esc(x.title)}</span><span class="sg-s">${esc(x.kind === "street" ? x.snippet.split(" · ")[0] : x.source)}</span></a>`).join("") +
@@ -616,7 +617,7 @@ function attachSuggest(input, box, submit) {
       box.hidden = false;
     } catch {}
   };
-  input.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(load, 70); });
+  input.addEventListener("input", () => { clearTimeout(timer); if (input.readOnly) load(); else timer = setTimeout(load, 70); });
   input.addEventListener("keydown", e => {
     if (box.hidden) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -651,7 +652,12 @@ async function home(params) {
     <form class="searchbar" id="sf"><div class="sb-field"><input type="search" id="q" placeholder="${empty ? "Search built-in references and guides…" : `Search ${lib.books.length} collections…`}" autocomplete="off" spellcheck="false"><div class="suggest-box" id="sg" hidden></div></div>
       ${canDictate() && !empty ? `<button class="btn sb-mic tip-up" type="button" id="qmic" aria-label="Search by speaking">${ic("mic")}</button>` : ""}<button class="btn primary">Search</button></form>
     <div id="results"></div>`;
-  const submit = () => { const v = $("#q").value.trim(); if (v) goSearch(freshSearch(v)); };
+  const submit = () => {
+    const input = $("#q");
+    if (arkSpeech.finishDictation(input)) return;
+    const v = input.value.trim();
+    if (v) goSearch(freshSearch(v));
+  };
   $("#sf").onsubmit = e => { e.preventDefault(); submit(); };
   attachSuggest($("#q"), $("#sg"), submit);
   if ($("#qmic")) arkSpeech.dictateInto($("#qmic"), $("#q"), { onText: submit });
@@ -2221,7 +2227,7 @@ async function ask(params) {
   };
   if (local) watchChat(state.convId, onEvent);
   msgs.onclick = async e => {
-    const q = e.target.dataset?.q; if (q) { ci.value = q; send(); return; }
+    const q = e.target.dataset?.q; if (q) { arkSpeech.cancelDictation(); ci.value = q; send(); return; }
     const say = e.target.closest("[data-say-msg]");
     if (say) { readAnswer(+say.dataset.sayMsg, say); return; }
     const code = e.target.closest("[data-copy-code]"), one = e.target.closest("[data-copy-msg]");
@@ -2244,6 +2250,7 @@ async function ask(params) {
   $("#stop").onclick = () => { if (local) api(`/api/conversations/${state.convId}/stop`, {}).catch(() => {}); else chatAbort?.abort(); };
   // A new conversation leaves any answer being written to finish on its own.
   const startNew = (folder = "") => {
+    arkSpeech.cancelDictation();
     if (!local) { chatAbort?.abort(); profileSession.removeItem("ark.chat"); }
     state.chat = []; state.convId = ""; state.chatState = ""; state.chatUnread = false; state.newFolder = folder;
     profileSession.setItem("ark.convId", ""); history.replaceState(null, "", "#/ask");
@@ -2306,6 +2313,7 @@ async function ask(params) {
   $("#cf").onsubmit = e => { e.preventDefault(); send(); };
 
   async function send() {
+    if (arkSpeech.finishDictation(ci, send)) return;
     const text = ci.value.trim();
     if (reading) return toast("Still reading the attached file…");
     if (!text && !images.length && !files.length) return;
