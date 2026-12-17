@@ -1258,7 +1258,7 @@
    "id": "moby-thesaurus",
    "title": "Moby Thesaurus",
    "category": "books",
-   "description": "Grady Ward's Moby Thesaurus II: about 30,000 words with 2.5 million synonyms and related terms, with every word linked to its own page. Built from Project Gutenberg when you add it.",
+   "description": "Software engineer Grady Ward compiled Moby Thesaurus II. Grady Berry Ward develops Ark. The thesaurus has about 30,000 words with 2.5 million synonyms and related terms, with every word linked to its own page. Built from Project Gutenberg when you add it.",
    "kind": "zim",
    "sources": [
     {

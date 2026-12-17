@@ -8,8 +8,17 @@ import AppKit
 import WebKit
 
 /// A web view that remembers the last click, so the page can ask for a window
-/// drag from its own header (the header sits where the title bar would be).
+/// drag from its own header.
 final class ArkWebView: WKWebView {
+    var group: TabGroup?
+    var pageAppearance: NSAppearance?
+    var titleObservation: NSKeyValueObservation?
+    var favicon: NSImage?
+    var profile = "default"
+    var caption: String {
+        guard let title, !title.isEmpty else { return "Ark" }
+        return title
+    }
     var lastMouseDown: NSEvent?
     override func mouseDown(with event: NSEvent) {
         lastMouseDown = event
@@ -41,33 +50,40 @@ final class ArkWebView: WKWebView {
 let selfTest = ProcessInfo.processInfo.environment["ARK_UI_SELFTEST"] != nil
 
 final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate, NSWindowDelegate, WKScriptMessageHandler {
-    var windows: [NSWindow] = []
-    var webView: WKWebView! // the first window, which shows startup and errors
+    var windows: [ArkWindow] = []
     var server: Process?
     var serverURL: URL?
     var logTail = ""
     var quitting = false
-    let content = WKUserContentController()
     private var readerEventMonitor: Any?
     private var forwardingReaderEvent = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        NSWindow.allowsAutomaticWindowTabbing = false
         buildMenu()
-        // Pages lay out their header around the window buttons when shown in the app.
-        content.addUserScript(WKUserScript(source: "document.documentElement.classList.add('native');window.arkNative=true;", injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        content.add(self, name: "ark")
         readerEventMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .scrollWheel]) { [weak self] event in
             guard let self else { return event }
             return self.readerEvent(event)
         }
-        webView = openWindow(nil)
+        let webView = openWindow(nil)
         if selfTest { runSelfTest(); return }
         webView.loadHTMLString(Self.page("Starting Ark…", "Opening your offline library."), baseURL: nil)
         startServer()
     }
 
-    func makeConfig() -> WKWebViewConfiguration {
+    func makeConfig(profile: String) -> WKWebViewConfiguration {
         let c = WKWebViewConfiguration()
+        let content = WKUserContentController()
+        var script = "document.documentElement.classList.add('native','tabbed');window.arkNative=true;window.arkTabs=true;"
+        if let serverURL, let json = try? JSONEncoder().encode([serverURL.absoluteString, profile]) {
+            script += """
+            const [arkServer, arkProfile] = \(String(decoding: json, as: UTF8.self));
+            if (location.origin === new URL(arkServer).origin && location.pathname === '/' && !sessionStorage.getItem('ark.profile'))
+                sessionStorage.setItem('ark.profile', arkProfile);
+            """
+        }
+        content.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        content.add(self, name: "ark")
         c.userContentController = content
         c.preferences.setValue(true, forKey: "developerExtrasEnabled")
         c.preferences.javaScriptCanOpenWindowsAutomatically = true
@@ -75,55 +91,77 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         return c
     }
 
-    /// openWindow makes a new Ark window, optionally loading a page.
     @discardableResult
-    func openWindow(_ request: URLRequest?) -> WKWebView {
-        let wv = ArkWebView(frame: .zero, configuration: makeConfig())
-        wv.navigationDelegate = self
-        wv.uiDelegate = self
-        wv.allowsBackForwardNavigationGestures = true
-        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1240, height: 840),
-                         styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
-                         backing: .buffered, defer: false)
-        w.title = "Ark"
-        w.titleVisibility = .hidden
-        w.titlebarAppearsTransparent = true
-        let bar = NSToolbar(identifier: "ark") // an empty toolbar makes the title bar as tall as Ark's header
-        bar.showsBaselineSeparator = false
-        w.toolbar = bar
-        w.toolbarStyle = .unified
-        w.minSize = NSSize(width: 640, height: 480)
-        w.contentView = wv
-        w.delegate = self
-        w.isReleasedWhenClosed = false
+    func openWindow(_ url: URL?, from source: ArkWebView? = nil) -> ArkWebView {
+        let window = makeWindow()
+        let page = addTab(in: window, from: source, url: url)
+        if !selfTest { window.makeKeyAndOrderFront(nil) }
+        return page
+    }
+
+    @discardableResult
+    func addTab(in w: ArkWindow, from source: ArkWebView?, url: URL? = nil, group: TabGroup? = nil, foreground: Bool = true) -> ArkWebView {
+        let profile = source?.profile ?? "default"
+        let page = ArkWebView(frame: .zero, configuration: makeConfig(profile: profile))
+        page.profile = profile
+        page.navigationDelegate = self
+        page.uiDelegate = self
+        page.allowsBackForwardNavigationGestures = true
+        page.titleObservation = page.observe(\.title) { page, _ in
+            guard let window = page.window as? ArkWindow else { return }
+            if window.selected === page { window.title = page.caption }
+            window.strip.updateTitle(page)
+        }
+        w.insert(page, at: w.end(of: group), group: group, foreground: foreground)
+        if let url = url ?? serverURL { page.load(URLRequest(url: url)) }
+        return page
+    }
+
+    func makeWindow() -> ArkWindow {
+        let w = ArkWindow(owner: self)
         if let last = windows.last {
             w.setFrame(last.frame, display: false)
             w.setFrameTopLeftPoint(w.cascadeTopLeft(from: NSPoint(x: last.frame.minX, y: last.frame.maxY)))
         } else {
             w.center()
-            w.setFrameAutosaveName("ArkMain")
+            if !selfTest { w.setFrameAutosaveName("ArkMain") }
         }
         windows.append(w)
-        if let r = request { wv.load(r) }
-        if !selfTest { w.makeKeyAndOrderFront(nil) }
-        return wv
+        return w
     }
 
-    /// current is the web view of the window being used.
-    var current: WKWebView? { (NSApp.keyWindow ?? NSApp.mainWindow ?? windows.first)?.contentView as? WKWebView }
+    var active: ArkWindow? { (NSApp.keyWindow as? ArkWindow) ?? (NSApp.mainWindow as? ArkWindow) ?? windows.first }
+    var current: ArkWebView? { active?.selected }
 
-    func windowWillClose(_ n: Notification) { windows.removeAll { $0 === n.object as? NSWindow } }
-    func windowDidEnterFullScreen(_ n: Notification) { setFullScreenClass(n.object as? NSWindow) }
-    func windowDidExitFullScreen(_ n: Notification) { setFullScreenClass(n.object as? NSWindow) }
-    func setFullScreenClass(_ w: NSWindow?) {
-        guard let w, let wv = w.contentView as? WKWebView else { return }
-        let on = w.styleMask.contains(.fullScreen)
-        wv.evaluateJavaScript("document.documentElement.classList.toggle('fullscreen', \(on))")
-    }
+    func windowWillClose(_ n: Notification) { windows.removeAll { $0 === n.object as? ArkWindow } }
+    func windowDidEnterFullScreen(_ n: Notification) { (n.object as? ArkWindow)?.strip.needsLayout = true }
+    func windowDidExitFullScreen(_ n: Notification) { (n.object as? ArkWindow)?.strip.needsLayout = true }
 
     // Messages from the Ark interface.
     func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard let wv = message.webView, let w = wv.window else { return }
+        guard let wv = message.webView as? ArkWebView, let w = wv.window as? ArkWindow else { return }
+        if message.frameInfo.isMainFrame, let body = message.body as? [String: Any],
+           let serverURL, let page = message.frameInfo.request.url, page.path == "/",
+           page.scheme == serverURL.scheme, page.host == serverURL.host, page.port == serverURL.port {
+            if let profile = body["profile"] as? String { wv.profile = profile }
+            if let encoded = body["favicon"] as? String, encoded.count < 16384,
+               let data = Data(base64Encoded: encoded), let icon = NSImage(data: data) {
+                icon.size = NSSize(width: 16, height: 16)
+                wv.favicon = icon
+                w.strip.updateTitle(wv)
+                return
+            }
+            if let dark = body["dark"] as? Bool {
+                wv.pageAppearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                if w.selected === wv { w.strip.appearance = wv.pageAppearance }
+            }
+            if let href = body["tab"] as? String, let url = URL(string: href, relativeTo: serverURL)?.absoluteURL,
+               url.scheme == serverURL.scheme, url.host == serverURL.host, url.port == serverURL.port,
+               url.path == "/", url.fragment?.hasPrefix("/") == true {
+                addTab(in: w, from: wv, url: url, group: wv.group, foreground: body["foreground"] as? Bool == true)
+                return
+            }
+        }
         if message.frameInfo.isMainFrame, let body = message.body as? [String: Any],
            let print = body["print"] as? [String: Any] {
             let info = NSPrintInfo.shared.copy() as! NSPrintInfo
@@ -146,7 +184,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         guard let kind = message.body as? String else { return }
         switch kind {
         case "drag":
-            if let e = (wv as? ArkWebView)?.lastMouseDown, NSEvent.pressedMouseButtons & 1 == 1 { w.performDrag(with: e) }
+            if let e = wv.lastMouseDown, NSEvent.pressedMouseButtons & 1 == 1 { w.performDrag(with: e) }
         case "zoom":
             switch UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick") ?? "Maximize" {
             case "Minimize": w.miniaturize(nil)
@@ -209,35 +247,92 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         // Checks the window without a server or a visible window: ARK_UI_SELFTEST=1
         var failures: [String] = []
         let w = windows[0]
+        let webView = w.selected!
         w.layoutIfNeeded()
         let frame = w.contentView!.superview!
         let h = w.frame.height
         for y in [10.0, 26.0, 45.0] {
-            var v = frame.hitTest(NSPoint(x: 500, y: h - y))
+            var v = frame.hitTest(NSPoint(x: 500, y: h - TabStrip.height - y))
             var inPage = false
             while let x = v { if x === webView { inPage = true }; v = x.superview }
             if !inPage { failures.append("header at \(Int(y))pt doesn't reach the page") }
         }
         if let b = w.standardWindowButton(.closeButton) {
             let mid = h - b.convert(b.bounds, to: nil).midY
-            if abs(mid - 26) > 3 { failures.append("window buttons are centered at \(Int(mid))pt, not 26pt") }
+            if abs(mid - 20) > 3 { failures.append("window buttons are centered at \(Int(mid))pt, not 20pt") }
         }
-        webView.loadHTMLString("<html><body>test</body></html>", baseURL: URL(string: "http://127.0.0.1:9/"))
+        if !(frame.hitTest(NSPoint(x: 149, y: h - 20)) is NSButton) {
+            failures.append("the title bar intercepted a tab click")
+        }
+        webView.loadHTMLString("<title>Original</title><input>", baseURL: URL(string: "http://127.0.0.1:9/"))
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-            self.webView.evaluateJavaScript("[document.documentElement.classList.contains('native'), window.open('http://127.0.0.1:9/kiwix/content/a_b/Some_Page', '_blank') === null]") { r, _ in
-                if (r as? [Bool])?.first != true { failures.append("the page wasn't told it is in the app") }
+            webView.evaluateJavaScript("""
+                document.querySelector('input').value = 'draft';
+                window.open('http://127.0.0.1:9/kiwix/content/a_b/Some_Page', '_blank');
+                window.arkTabs && document.documentElement.classList.contains('native')
+                """) { r, _ in
+                if r as? Bool != true { failures.append("the page wasn't told it is in the app") }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
                     if self.windows.count != 2 { failures.append("expected 2 windows, found \(self.windows.count)") }
-                    if self.windows.first?.contentView !== self.webView { failures.append("the first window lost its page") }
-                    let opened = (self.windows.last?.contentView as? WKWebView)?.url?.absoluteString ?? self.lastOpened
+                    if self.windows.first?.selected !== webView { failures.append("the first window lost its page") }
+                    let opened = self.windows.last?.selected?.url?.absoluteString ?? self.lastOpened
                     if !opened.contains("#/read?u=%2Fkiwix%2Fcontent%2Fa_b%2FSome_Page") { failures.append("new window opened \(opened)") }
-                    print(failures.isEmpty ? "SELFTEST PASS" : "SELFTEST FAIL: " + failures.joined(separator: "; "))
-                    exit(failures.isEmpty ? 0 : 1)
+                    failures += self.testTabs(w, webView)
+                    webView.evaluateJavaScript("document.querySelector('input').value") { value, _ in
+                        if value as? String != "draft" { failures.append("moving a tab lost its draft") }
+                        print(failures.isEmpty ? "SELFTEST PASS" : "SELFTEST FAIL: " + failures.joined(separator: "; "))
+                        exit(failures.isEmpty ? 0 : 1)
+                    }
                 }
             }
         }
     }
     var lastOpened = ""
+
+    func testTabs(_ w: ArkWindow, _ original: ArkWebView) -> [String] {
+        var failures: [String] = []
+        // Same width, from a handful of tabs through icon-only overflow.
+        for (count, first, last, overflow) in [(3, 238, 238, false), (5, 171, 170, false),
+                                               (22, 39, 38, false), (26, 38, 32, false), (35, 38, 32, true)] {
+            var sizes = TabWidths(space: 852, count: count, hasActive: true)
+            let widths = (0..<count).map { sizes.next(active: $0 == 0) }
+            if widths.first != CGFloat(first) || widths.last != CGFloat(last) || sizes.overflow != overflow ||
+                (widths.reduce(0, +) > 852) != overflow {
+                failures.append("incorrect layout with \(count) tabs")
+            }
+        }
+        if w.title != "Original" { failures.append("tab title didn't track the page") }
+        let group = TabGroup("Research", color: .systemTeal)
+        let second = addTab(in: w, from: original, group: group, foreground: false)
+        if w.selected !== original || !second.isHidden { failures.append("background tab stole selection") }
+        w.insert(original, at: w.end(of: group), group: group)
+        if w.tabs != [second, original] { failures.append("reordering or joining a group failed") }
+        group.collapsed = true
+        w.strip.refresh()
+        let gap = w.strip.destination(at: 25)
+        if gap.group !== group || gap.index != 2 { failures.append("collapsed group lost its drop target") }
+        w.cycle(1)
+        if group.collapsed || w.selected !== second || !original.isHidden { failures.append("cycling into a collapsed group failed") }
+        let third = addTab(in: w, from: second)
+        w.moveToWindow(second, wholeGroup: true)
+        guard let other = windows.last, other !== w, other.tabs == [second, original], w.tabs == [third] else {
+            return failures + ["group didn't move together"]
+        }
+        w.merge(other)
+        if windows.contains(other) || w.selected !== third || w.groups.count != 1 || w.groups.first !== group { failures.append("merging windows lost group or selection") }
+        w.ungroup(group)
+        w.moveToWindow(original)
+        guard let detached = windows.last, detached !== w, detached.selected === original else {
+            return failures + ["detaching failed"]
+        }
+        w.insert(original, at: 0, group: nil)
+        w.remove(second)
+        w.remove(third)
+        if windows.contains(detached) || w.tabs != [original] || original.isHidden || !w.groups.isEmpty {
+            failures.append("moving the last tab or closing background tabs failed")
+        }
+        return failures
+    }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
@@ -289,13 +384,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         for line in s.split(separator: "\n") where line.hasPrefix("ARK_URL=") {
             if let url = URL(string: String(line.dropFirst("ARK_URL=".count))) {
                 serverURL = url
-                for w in windows { (w.contentView as? WKWebView)?.load(URLRequest(url: url)) }
+                for page in windows.flatMap(\.tabs) { page.load(URLRequest(url: url)) }
             }
         }
     }
 
     func showError(_ msg: String) {
-        webView.loadHTMLString(Self.page("Something went wrong", msg), baseURL: nil)
+        current?.loadHTMLString(Self.page("Something went wrong", msg), baseURL: nil)
     }
 
     static func page(_ title: String, _ body: String) -> String {
@@ -349,14 +444,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         if isLocal(url) && url.scheme?.hasPrefix("http") == true {
             let target = shellURL(url)
             lastOpened = target.absoluteString
-            openWindow(URLRequest(url: target))
+            openWindow(target, from: webView as? ArkWebView)
         } else if !isLocal(url) {
             NSWorkspace.shared.open(url)
         }
         return nil
     }
-
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { setFullScreenClass(webView.window) }
 
     // <input type="file"> (attaching photos to questions).
     func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
@@ -397,8 +490,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         guard let u = serverURL else { return }
         var target = u
         if let page = current?.url, isLocal(page), page.scheme?.hasPrefix("http") == true { target = page } // a second view of the same page
-        openWindow(URLRequest(url: target))
+        openWindow(target, from: current)
     }
+
+    @objc func newTab(_ sender: Any?) {
+        if let active { addTab(in: active, from: active.selected) }
+    }
+    @objc func closeTab(_ sender: Any?) {
+        if let active, let tab = active.selected { active.remove(tab) }
+    }
+    @objc func searchTabs(_ sender: Any?) { active?.strip.showTabs() }
+    @objc func nextTab(_ sender: Any?) { active?.cycle(1) }
+    @objc func previousTab(_ sender: Any?) { active?.cycle(-1) }
+    @objc func selectTab(_ sender: NSMenuItem) {
+        guard let active else { return }
+        let index = sender.tag == 9 ? active.tabs.count - 1 : sender.tag - 1
+        if active.tabs.indices.contains(index) { active.select(active.tabs[index]) }
+    }
+    @objc func newGroup(_ sender: Any?) {
+        if let active, let tab = active.selected { active.nameGroup(for: tab) }
+    }
+    @objc func detachTab(_ sender: Any?) {
+        if let active, let tab = active.selected { active.moveToWindow(tab) }
+    }
+    @objc func combineWindows(_ sender: Any?) {
+        guard let active else { return }
+        for w in windows where w !== active && w.attachedSheet == nil { active.merge(w) }
+    }
+
     // Find on page is drawn by the page itself, so it works inside articles too.
     @objc func findOpen(_ sender: Any?) { current?.evaluateJavaScript("window.arkFind && arkFind.open()") }
     @objc func findNext(_ sender: Any?) { current?.evaluateJavaScript("window.arkFind && arkFind.next()") }
@@ -414,13 +533,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     // A focused PDF or sandboxed frame can consume input before the reader
     // sees it. Give the reader first chance at its shortcuts and Control-scroll.
     private func readerEvent(_ event: NSEvent) -> NSEvent? {
-        guard !forwardingReaderEvent, let view = event.window?.contentView as? ArkWebView,
+        guard !forwardingReaderEvent, let window = event.window as? ArkWindow, let view = window.selected,
               view.url?.fragment?.hasPrefix("/read?") == true else { return event }
         let modifiers = event.modifierFlags
         let script: String
         if event.type == .scrollWheel {
             guard modifiers.contains(.control), event.scrollingDeltaY != 0 else { return event }
             let point = view.convert(event.locationInWindow, from: nil)
+            guard view.bounds.contains(point) else { return event }
             let x = point.x / view.pageZoom
             let y = (view.isFlipped ? point.y : view.bounds.height - point.y) / view.pageZoom
             let delta = -event.scrollingDeltaY * (event.hasPreciseScrollingDeltas ? 1 : 16)
@@ -431,8 +551,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
                   let step = ["+": 1, "=": 1, "-": -1, "0": 0][key] else { return event }
             script = "arkReaderZoom.change(\(step))"
         }
-        view.evaluateJavaScript(script) { [weak self, weak view] result, _ in
-            guard let self, view?.window == event.window, (result as? Bool) != true else { return }
+        view.evaluateJavaScript(script) { [weak self, weak window, weak view] result, _ in
+            guard let self, let view, window?.selected === view, (result as? Bool) != true else { return }
             self.forwardingReaderEvent = true
             NSApp.sendEvent(event)
             self.forwardingReaderEvent = false
@@ -473,7 +593,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         ])
         add("File", [
             item("New Window", #selector(newWindow(_:)), "n"),
-            item("Close Window", #selector(NSWindow.performClose(_:)), "w"),
+            item("New Tab", #selector(newTab(_:)), "t"),
+            item("New Tab Group…", #selector(newGroup(_:)), ""),
+            .separator(),
+            item("Close Tab", #selector(closeTab(_:)), "w"),
+            item("Close Window", #selector(NSWindow.performClose(_:)), "W", [.command, .shift]),
         ])
         add("Edit", [
             item("Undo", Selector(("undo:")), "z"),
@@ -500,9 +624,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             .separator(),
             item("Open in Web Browser", #selector(openInBrowser(_:)), "b"),
         ])
+        let shortcuts = NSMenuItem(title: "Go to Tab", action: nil, keyEquivalent: "")
+        shortcuts.submenu = NSMenu(title: shortcuts.title)
+        for n in 1...9 {
+            let i = item(n == 9 ? "Last Tab" : "Tab \(n)", #selector(selectTab(_:)), String(n))
+            i.tag = n
+            shortcuts.submenu?.addItem(i)
+        }
         add("Window", [
             item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"),
             item("Zoom", #selector(NSWindow.performZoom(_:)), ""),
+            .separator(),
+            item("Move Tab to New Window", #selector(detachTab(_:)), ""),
+            item("Merge All Windows", #selector(combineWindows(_:)), ""),
+            .separator(),
+            item("Search Tabs…", #selector(searchTabs(_:)), "A", [.command, .shift]),
+            item("Next Tab", #selector(nextTab(_:)), "\t", .control),
+            item("Previous Tab", #selector(previousTab(_:)), "\u{19}", [.control, .shift]),
+            shortcuts,
             .separator(),
             item("Bring All to Front", #selector(NSApplication.arrangeInFront(_:)), ""),
         ])
