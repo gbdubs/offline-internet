@@ -1393,6 +1393,15 @@ async function read(params, returning) {
   const backTo = returning ? savedScroll().frac || 0 : 0;
   const requested = new URL(u, location.origin);
   const cur = { link: u, title: params.get("t") || "" };
+  const translate = $("#translate-page");
+  const openTranslation = automatic => {
+    if (!live() || !translate) return;
+    if (stale && frame.contentDocument === stale) {
+      if (!automatic) toast("Wait for the new page to load.");
+      return;
+    }
+    arkTranslate.reader(frame, cur.link, page || +u.match(/#page=(\d+)/)?.[1] || 1, automatic);
+  };
   bookmarks.paint();
   let first = true, lastSent = 0, seenDoc = null;
   const onFrame = async () => {
@@ -1423,6 +1432,7 @@ async function read(params, returning) {
     if (doc?.title) { cur.title = doc.title; pageTitle(cur.title); }
     $("#newtab").href = shellLink(cur.link, cur.title);
     updatePageContext();
+    if (translate && arkTranslate.always()) openTranslation(true);
     if (!isDoc) {
       $("#rel").href = `#/related?u=${encodeURIComponent(cur.link)}&t=${encodeURIComponent(cur.title)}`;
       const m = /^\/kiwix\/content\/([^/]+)/.exec(cur.link);
@@ -1518,6 +1528,8 @@ async function read(params, returning) {
   if (speak) {
     const paint = (on, waiting) => paintSpeechButton(speak, on, waiting, "Read aloud", "", { iconOnly: true });
     paint(false);
+    speak.toolSettings = ["Voice and speed…", readingSettings];
+    speak.onmousedown = e => e.preventDefault(); // Keep the article selection until readDocument sees it.
     speak.onclick = () => {
       if (speak.classList.contains("on")) return arkSpeech.stop();
       let doc = null;
@@ -1525,13 +1537,10 @@ async function read(params, returning) {
       if (doc?.body) arkSpeech.readDocument(doc, { onState: paint });
     };
   }
-  const translate = $("#translate-page");
   if (translate) {
     translate.onmousedown = e => e.preventDefault(); // keep the frame's selection
-    translate.onclick = () => {
-      if (stale && frame.contentDocument === stale) { toast("Wait for the new page to load."); return; }
-      arkTranslate.reader(frame, cur.link, page || +u.match(/#page=(\d+)/)?.[1] || 1);
-    };
+    translate.onclick = () => openTranslation(false);
+    translate.toolSettings = ["Translation settings…", () => arkTranslate.drawSettings(null, () => openTranslation(true))];
   }
 }
 
@@ -3958,6 +3967,7 @@ async function help(params) {
 
 function settingsHTML() {
   return `<h2>Appearance</h2><div class="theme-sw">${themeSwitch()}</div>
+    <h2>Translation</h2><div class="card stack" id="translationset"><span class="muted">Loading…</span></div>
     <h2 id="speech">Reading aloud and dictation</h2><div class="card" id="speechset"><span class="muted">Loading…</span></div>`;
 }
 function settings() {
@@ -3971,6 +3981,7 @@ function settings() {
     ${settingsHTML()}`;
   $("#show-address").onchange = e => toolbar.showAddress(e.target.checked);
   $("#settings-customize").onclick = () => toolbar.customize();
+  arkTranslate.drawSettings($("#translationset"));
   drawSpeechSettings();
 }
 
@@ -4001,39 +4012,67 @@ async function about() {
       ${inst.map(i => `<tr><td>${esc(i.title)}</td><td>${esc(i.license || "")}</td><td>${esc(i.installedVersion || "")}</td></tr>`).join("") || `<tr><td colspan=3 class="muted">Nothing installed yet.</td></tr>`}</table></div>
     <h2>Built on</h2><p class="muted small"><a href="https://kiwix.org" target="_blank">Kiwix</a> (archives and search), <a href="https://github.com/ggml-org/llama.cpp" target="_blank">llama.cpp</a> (local model runtime), <a href="https://github.com/k2-fsa/sherpa-onnx" target="_blank">sherpa-onnx</a> (voices and dictation),
       Project Gutenberg, Wikipedia, OpenStreetMap, Stack Exchange, and many public-domain government publications.</p>`;
+  arkTranslate.drawSettings($("#translationset"));
   drawSpeechSettings();
 }
 
-// Chooses the voice, its speed and the dictation model for this library.
-async function drawSpeechSettings() {
-  const box = $("#speechset");
-  if (!box) return;
-  const sp = await api("/api/speech").catch(() => null);
-  if (!sp || !$("#speechset")) return;
+function speedLabel(rate) { return rate.toFixed(2).replace(/0$/, "") + "×"; }
+function readingFields(sp) {
+  const { voice, rate } = arkSpeech.preferences(sp);
   const langName = tag => { try { return new Intl.DisplayNames([navigator.language || "en"], { type: "language" }).of(tag); } catch { return tag; } };
   const groups = [];
   for (const v of sp.voices) { let g = groups.find(x => x.name === v.group); if (!g) groups.push(g = { name: v.group, voices: [] }); g.voices.push(v); }
   for (const g of groups) if (g.voices[0]?.model === "system") g.voices.sort((a, b) => !a.lang - !b.lang || langName(a.lang || "").localeCompare(langName(b.lang || "")) || a.name.localeCompare(b.name));
-  const opt = v => `<option value="${esc(v.id)}" ${v.id === sp.voice ? "selected" : ""}>${esc(v.name)}${v.lang ? " — " + esc(langName(v.lang)) : ""}</option>`;
+  const opt = v => `<option value="${esc(v.id)}" ${v.id === voice ? "selected" : ""}>${esc(v.name)}${v.lang ? " — " + esc(langName(v.lang)) : ""}</option>`;
+  return `<p class="small muted">Voice and speed apply to this profile the next time reading starts.</p>
+    <label class="fld">Voice for reading aloud<select id="sp-voice">${groups.map(g => `<optgroup label="${esc(g.name)}">${g.voices.map(opt).join("")}</optgroup>`).join("")}</select></label>
+    <label class="fld"><span>Speed: <b id="sp-rate-v">${speedLabel(rate)}</b></span><input type="range" id="sp-rate" min="0.5" max="2" step="0.05" value="${rate}"></label>
+    <div class="row"><button class="btn small" id="sp-try">${ic("volume", "sm")}Listen to this voice</button></div>`;
+}
+function wireReadingFields(dialog) {
+  const preview = $("#sp-try");
+  const stopPreview = () => { if (preview.classList.contains("on")) arkSpeech.stop(); };
+  if (dialog) dialog.then(stopPreview);
+  $("#sp-voice").onchange = $("#sp-rate").onchange = () => {
+    stopPreview();
+    if (!dialog) saveReadingFields();
+  };
+  $("#sp-rate").oninput = e => { $("#sp-rate-v").textContent = speedLabel(+e.target.value); };
+  preview.onclick = e => {
+    const b = e.currentTarget;
+    if (b.classList.contains("on")) return arkSpeech.stop();
+    arkSpeech.read([{ text: "Hello. This is how Ark sounds when it reads to you. Boil water for at least one minute before drinking it." }],
+      { voice: $("#sp-voice").value, rate: +$("#sp-rate").value, onState: (on, waiting) => paintSpeechButton(b, on, waiting, "Listen to this voice", "sm") });
+  };
+}
+function saveReadingFields() {
+  profileLocal.setItem("ark.voice", $("#sp-voice").value);
+  profileLocal.setItem("ark.speechRate", $("#sp-rate").value);
+}
+function readingSettings() {
+  const done = modal({ title: "Read aloud", body: `<div id="speechset">${readingFields(state.status.speech)}</div>`,
+    ok: "Save", onOk: saveReadingFields });
+  wireReadingFields(done);
+  $("#sp-voice").focus();
+}
+
+async function drawSpeechSettings() {
+  const box = $("#speechset");
+  if (!box) return;
+  const sp = await api("/api/speech").catch(() => null);
+  if (!box.isConnected) return;
+  if (!sp) { box.textContent = "Couldn’t load speech settings."; return; }
   const hasArkVoices = sp.voices.some(v => v.model !== "system");
   box.innerHTML = `${!sp.runtime ? `<div class="notice warn">This copy of Ark doesn't include its speech programs, so only this Mac's own voices can read aloud, and dictation is unavailable.</div>` : ""}
-    <label class="fld">Voice for reading aloud<select id="sp-voice">${groups.map(g => `<optgroup label="${esc(g.name)}">${g.voices.map(opt).join("")}</optgroup>`).join("")}</select></label>
-    <label class="fld"><span>Speed: <b id="sp-rate-v">${sp.rate.toFixed(2).replace(/0$/, "")}×</b></span><input type="range" id="sp-rate" min="0.5" max="2" step="0.05" value="${sp.rate}"></label>
-    <div class="row"><button class="btn small" id="sp-try">${ic("volume", "sm")}Listen to this voice</button></div>
+    ${readingFields(sp)}
     <label class="fld">Dictation${sp.recognizers.length ? `<select id="sp-stt">${sp.recognizers.map(r => `<option value="${esc(r.id)}" ${r.id === sp.dictation ? "selected" : ""}>${esc(r.title)}</option>`).join("")}</select>` : `<span class="muted small">No dictation model is installed.</span>`}</label>
     ${sp.recognizers.length && !arkSpeech.canRecord() ? `<p class="muted small">Dictation needs microphone access. Try opening Ark in the Mac app.</p>` : ""}
     ${(!hasArkVoices || !sp.recognizers.length) && sp.runtime ? `<p class="muted small"><a href="#/manage?cat=speech">Add ${!hasArkVoices ? "natural voices" : ""}${!hasArkVoices && !sp.recognizers.length ? " and " : ""}${!sp.recognizers.length ? "a dictation model" : ""}</a> — they run entirely on this Mac.</p>` : ""}
     <p class="muted small">Look for ${ic("volume", "xs")} on articles and answers to hear them, and ${ic("mic", "xs")} in the question box to speak instead of typing. While reading, Space pauses and Escape stops.</p>`;
-  const save = async body => { try { await api("/api/speech/settings", body); statusAt = 0; } catch (e) { toast(e.message, 5000); } };
-  $("#sp-voice").onchange = e => { arkSpeech.stop(); save({ voice: e.target.value }); };
-  $("#sp-rate").oninput = e => { $("#sp-rate-v").textContent = (+e.target.value).toFixed(2).replace(/0$/, "") + "×"; };
-  $("#sp-rate").onchange = e => save({ rate: +e.target.value });
-  if ($("#sp-stt")) $("#sp-stt").onchange = e => save({ dictation: e.target.value });
-  $("#sp-try").onclick = e => {
-    const b = e.currentTarget;
-    if (b.classList.contains("on")) return arkSpeech.stop();
-    arkSpeech.read([{ text: "Hello. This is how Ark sounds when it reads to you. Boil water for at least one minute before drinking it." }],
-      { voice: $("#sp-voice").value, onState: (on, waiting) => paintSpeechButton(b, on, waiting, "Listen to this voice", "sm") });
+  wireReadingFields();
+  if ($("#sp-stt")) $("#sp-stt").onchange = async e => {
+    try { await api("/api/speech/settings", { dictation: e.target.value }); statusAt = 0; }
+    catch (err) { toast(err.message, 5000); }
   };
 }
 

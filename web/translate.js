@@ -1,10 +1,50 @@
 "use strict";
 
-// Translation lives only in the open screen or reader.
+// Translations live only in the open screen or reader. Language preferences
+// belong to the current profile and are independent of the search language.
 const arkTranslate = (() => {
-  const preference = "ark.translateTo";
+  const always = () => profileLocal.getItem("ark.translateAlways") === "1";
+  const available = llm => !llm.unsupported && llm.models?.some(m => m.fits);
+  function language(languages) {
+    const saved = profileLocal.getItem("ark.translateDefault") || profileLocal.getItem("ark.translateTo");
+    return languages.includes(saved) ? saved : "English";
+  }
   const scrollPreference = "ark.translateOnScroll";
   let active = null;
+
+  // The Settings page saves changes immediately. The toolbar dialog waits
+  // for Save before applying automatic translation to the current page.
+  async function drawSettings(box, onEnable) {
+    const live = onScreen();
+    let llm;
+    try { llm = await api("/api/llm"); }
+    catch (e) {
+      if (box) box.textContent = e.message;
+      else if (live()) toast(e.message);
+      return;
+    }
+    if (!live()) return;
+    const body = `<label class="fld">Default translation language<select id="tr-default">
+      ${llm.languages.map(lang => `<option>${esc(lang)}</option>`).join("")}</select></label>
+      <label class="check"><input type="checkbox" id="tr-always">Always translate pages I open</label>
+      <p class="small muted">These settings apply to this profile. Automatic translation covers whole articles and the PDF page you open.</p>
+      ${available(llm) ? "" : '<p class="small">Translation needs a compatible model from Get Content.</p>'}`;
+    function save() {
+      const changed = target.value !== language(llm.languages) || auto.checked !== always();
+      profileLocal.setItem("ark.translateDefault", target.value);
+      profileLocal.setItem("ark.translateAlways", auto.checked ? "1" : "0");
+      if (!onEnable || !changed || !live()) return;
+      if (active?.automatic || auto.checked) close();
+      if (auto.checked && available(llm)) onEnable();
+    }
+    if (box) box.innerHTML = body;
+    else modal({ title: "Translation settings", body: `<div class="stack">${body}</div>`, ok: "Save", onOk: save });
+    const target = $("#tr-default"), auto = $("#tr-always");
+    target.value = language(llm.languages);
+    auto.checked = always();
+    if (box) target.onchange = auto.onchange = save;
+    else target.focus();
+  }
 
   function close() {
     if (!active) return;
@@ -97,21 +137,21 @@ const arkTranslate = (() => {
       passages: [...passages.filter(p => p.visible), ...passages.filter(p => p.nearby && !p.visible)] };
   }
 
-  function reader(frame, link, page) {
-    if (active) { close(); return; }
+  function reader(frame, link, page, automatic = false) {
+    if (active) { if (!automatic) close(); return; }
     const pdf = /\.pdf(?:[?#]|$)/i.test(link) ? link.split(/[?#]/)[0] : "";
     const source = pdf ? { pdf, page } : article(frame);
     const root = document.createElement("aside");
     root.className = "translator tr-pane" + (source.frame ? " tr-overlay" : "");
     root.setAttribute("aria-label", "Translate");
     frame.closest(".reader-view").after(root);
-    open(root, source);
+    open(root, source, automatic);
   }
 
-  async function open(root, source) {
+  async function open(root, source, automatic = false) {
     const find = sel => $(sel, root);
     const button = $("#translate-page");
-    const view = active = { root, button };
+    const view = active = { root, button, automatic };
     button?.classList.add("on");
     button?.setAttribute("aria-expanded", "true");
     root.innerHTML = source ? `<div class="row tr-head"><h2 class="ttl">${ic("translate")}Translate</h2>
@@ -132,7 +172,8 @@ const arkTranslate = (() => {
     try { llm = await api("/api/llm"); }
     catch (e) { root.classList.remove("tr-overlay"); form.textContent = e.message; return; }
     if (view !== active) return;
-    if (llm.unsupported || !llm.models.some(m => m.fits)) {
+    if (!available(llm)) {
+      if (automatic) return close();
       root.classList.remove("tr-overlay");
       form.innerHTML = `<div class="notice warn">${esc(llm.unsupported || "Translation needs an installed language model that fits this Mac.")}</div>
         ${llm.unsupported ? "" : '<a class="btn primary" href="#/manage?cat=ai">Get Content</a>'}`;
@@ -141,6 +182,7 @@ const arkTranslate = (() => {
     const { sections = [], frame, doc, pdf } = source || {};
     if (frame && frame.contentDocument !== doc) { close(); return; }
     if (source && !pdf && !doc?.body) {
+      if (automatic) return close();
       root.classList.remove("tr-overlay");
       form.innerHTML = '<p>No readable page found. Paste text into <a href="#/translate">Translate</a>.</p>';
       return;
@@ -185,8 +227,7 @@ const arkTranslate = (() => {
     const layers = [];
     const compare = find(".tr-compare"), optionsButton = find(".tr-options");
     let selection = "", quick;
-    const saved = localStorage.getItem(preference);
-    to.value = llm.languages.includes(saved) ? saved : "English";
+    to.value = language(llm.languages);
     if (follow) follow.checked = profileLocal.getItem(scrollPreference) !== "off";
     const inViewportMode = () => pick?.value === "visible" && root.classList.contains("tr-overlay");
     const original = () => input?.value.trim() || "";
@@ -280,7 +321,7 @@ const arkTranslate = (() => {
       controls();
     }
     for (const el of [from, to, pick, page, input]) if (el) el.oninput = reset;
-    to.onchange = () => localStorage.setItem(preference, to.value);
+    to.onchange = () => profileLocal.setItem("ark.translateTo", to.value);
     if (pick) pick.onchange = () => {
       const section = sections[pick.value === "all" ? 0 : +pick.value];
       section?.el.scrollIntoView();
@@ -288,7 +329,7 @@ const arkTranslate = (() => {
     swap.onclick = () => {
       [from.value, to.value] = [to.value, from.value];
       if (input && output.textContent && !retry) input.value = translated();
-      localStorage.setItem(preference, to.value);
+      to.onchange();
       reset();
     };
     clear.onclick = () => {
@@ -329,8 +370,16 @@ const arkTranslate = (() => {
     };
     if (doc) {
       watchSelection();
-      translateViewport();
-    } else reset();
+      // Opted-in profiles translate whole articles when they open. A toolbar
+      // click starts with the text in view and respects Translate as you scroll.
+      if (automatic && sections.length) {
+        pick.value = "all";
+        run(0, requests());
+      } else translateViewport();
+    } else {
+      reset();
+      if (automatic && pdf) run(0, requests());
+    }
 
     function viewportRequests() {
       const { readable, passages } = pagePassages(doc, null, follow.checked);
@@ -612,5 +661,5 @@ const arkTranslate = (() => {
       }
     }
   }
-  return { screen, reader, close };
+  return { screen, reader, close, always, drawSettings };
 })();

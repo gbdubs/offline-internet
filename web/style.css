@@ -1227,7 +1227,7 @@ body.playing .linkstat { bottom: calc(10px + var(--player-h)); }
 .speech-waiting > .icon { animation: act-spin 1.4s linear infinite; }
 #top #speak.speech-waiting::after { display: block; opacity: 1; transition: none; }
 @media (prefers-reduced-motion: reduce) { .speech-waiting > .icon { animation: none; } }
-#speechset select { max-width: 420px; }
+#speechset select, #tr-default { max-width: min(100%, 420px); }
 #speechset input[type="range"] { max-width: 420px; accent-color: var(--accent); }
 .samples { margin: 8px 0 2px; display: flex; flex-direction: column; gap: 6px; }
 .sample-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }

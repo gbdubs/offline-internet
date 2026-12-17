@@ -5,9 +5,10 @@
 
 const arkSpeech = (() => {
   // ---------- Reading aloud ----------
-  // Text is read in short parts, so the first is heard quickly; the next part
-  // is made while one plays.
+  // Keep the first part short so it can play quickly.
   const PART = 360; // characters
+  const PARALLEL = 2; // matches the speech engine's two helper slots
+  const AHEAD = 4; // passages beyond the current one, including work in flight
   let reading = null;
   // Others (the music player) hear when Ark starts and stops speaking.
   const announce = on => document.dispatchEvent(new CustomEvent("ark-speech", { detail: { on } }));
@@ -18,8 +19,9 @@ const arkSpeech = (() => {
     onState?.(active, waiting);
   }
 
-  // Splits text into parts of whole sentences, the first part one sentence.
-  function parts(text) {
+  // Only isolate the first sentence for a quick start. Later passages can
+  // fit several sentences into one run of the speech program.
+  function parts(text, quickStart = true) {
     const out = [];
     // A sentence ends at . ! ? followed by a space (so 3.5 and e.g. stay whole), or at 。！？
     const sentences = (text.replace(/\s+/g, " ").trim().match(/[^]*?(?:[.!?…]+["'”’)\]]*(?: |$)|[。！？]+|$)/g) || []).filter(Boolean);
@@ -32,39 +34,61 @@ const arkSpeech = (() => {
         if (cur) { out.push(cur); cur = ""; }
         out.push(s.slice(0, cut + 1).trim()); s = s.slice(cut + 1);
       }
-      if (cur && (cur.length + s.length > PART || out.length === 0)) { out.push(cur); cur = ""; }
+      if (cur && (cur.length + s.length > PART || (quickStart && !out.length))) { out.push(cur); cur = ""; }
       cur += s;
     }
     if (cur.trim()) out.push(cur.trim());
     return out.filter(p => /[\p{L}\p{N}]/u.test(p));
   }
 
-  async function fetchAudio(text, signal, voice) {
-    const r = await fetch("/api/speech/say", { method: "POST", signal, headers: { "Content-Type": "application/json", "X-Ark": "1" }, body: JSON.stringify({ text, voice: voice || "" }) });
+  // Keep the library defaults for profiles without a choice or a removed voice.
+  function preferences(sp = state.status?.speech) {
+    const voice = profileLocal.getItem("ark.voice"), rate = +profileLocal.getItem("ark.speechRate");
+    return {
+      voice: sp?.voices.some(v => v.id === voice) ? voice : sp?.voice || "",
+      rate: rate >= 0.5 && rate <= 2 ? rate : sp?.rate || 1,
+    };
+  }
+
+  async function fetchAudio(text, signal, voice, rate) {
+    const r = await fetch("/api/speech/say", { method: "POST", signal, headers: { "Content-Type": "application/json", "X-Ark": "1" }, body: JSON.stringify({ text, voice, rate }) });
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
     return URL.createObjectURL(await r.blob());
   }
 
   // read speaks blocks of text in turn: [{ text, el }], where el (optional) is
   // shown as being read. onState(active, waiting) also reports when playback
-  // needs to wait for audio. While a passage plays, prefetch the next one.
-  function read(blocks, { onState, onBlock, voice, onError } = {}) {
+  // needs to wait for audio.
+  function read(blocks, { onState, onBlock, voice, rate, onError } = {}) {
     stop();
+    // Use the same voice and speed for the entire queue.
+    const defaults = preferences();
+    voice ??= defaults.voice;
+    rate ??= defaults.rate;
     const queue = [];
-    blocks.forEach((b, i) => parts(b.text).forEach(t => queue.push({ text: t, block: i })));
+    blocks.forEach((b, i) => parts(b.text, queue.length < PARALLEL).forEach(t => queue.push({ text: t, block: i })));
     if (!queue.length) { toast("There is nothing to read here"); return; }
     const ctl = new AbortController(), audio = new Audio();
     const me = reading = { audio, stop: null };
-    const urls = new Map();
-    const want = i => {
-      if (i >= queue.length) return;
-      const existing = urls.get(i);
-      if (existing) return existing;
-      const part = { ready: false };
-      part.url = fetchAudio(queue[i].text, ctl.signal, voice).then(url => { part.ready = true; return url; });
-      part.url.catch(() => {}); // A prefetched passage reports errors when it is needed.
-      urls.set(i, part);
-      return part;
+    const buffer = [];
+    // Start the passage after a short heading immediately. Refill as soon
+    // as a voice finishes, even if earlier passages are still being made.
+    let next = 0, pending = 0;
+    const fill = () => {
+      while (reading === me && pending < PARALLEL && buffer.length <= AHEAD && next < queue.length) {
+        pending++;
+        const part = { ready: false, url: fetchAudio(queue[next++].text, ctl.signal, voice, rate) };
+        buffer.push(part);
+        part.url.then(() => {
+          part.ready = true;
+          pending--;
+          fill();
+        }, () => {
+          // Stop fetching beyond a failure. Report it when playback gets there.
+          pending--;
+          next = queue.length;
+        });
+      }
     };
     let shown = -1, waiting;
     const waitFor = message => {
@@ -76,7 +100,7 @@ const arkSpeech = (() => {
       if (reading !== me) return;
       reading = null;
       ctl.abort(); audio.pause(); audio.removeAttribute("src");
-      for (const part of urls.values()) part.url.then(u => URL.revokeObjectURL(u), () => {});
+      for (const part of buffer) part.url.then(u => URL.revokeObjectURL(u), () => {});
       onBlock?.(null);
       report(onState, false);
       ended();
@@ -86,7 +110,8 @@ const arkSpeech = (() => {
     const play = async i => {
       if (reading !== me) return;
       if (i >= queue.length) return finish();
-      const part = want(i);
+      fill();
+      const part = buffer[0];
       if (!i || !part.ready) waitFor(i ? "Generating next passage…" : "Preparing audio…");
       let url;
       try { url = await part.url; } catch (e) { return finish(e); }
@@ -96,9 +121,8 @@ const arkSpeech = (() => {
         if (reading !== me) return;
         waitFor("");
         if (queue[i].block !== shown) { shown = queue[i].block; onBlock?.(blocks[shown].el || null); }
-        want(i + 1);
       };
-      audio.onended = () => { URL.revokeObjectURL(url); urls.delete(i); play(i + 1); };
+      audio.onended = () => { URL.revokeObjectURL(url); buffer.shift(); play(i + 1); };
       audio.onerror = () => finish(new Error("The audio couldn't be played"));
       audio.play().catch(finish);
     };
@@ -130,9 +154,10 @@ const arkSpeech = (() => {
   function stop() { reading?.stop(); }
   const isReading = () => !!reading;
   // Space pauses and resumes while something is being read, Escape stops.
-  document.addEventListener("keydown", e => {
+  function playbackKeys(e) {
     if (!reading || e.metaKey || e.ctrlKey || e.altKey) return;
-    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "") || document.activeElement?.isContentEditable;
+    const active = e.currentTarget.activeElement;
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(active?.tagName || "") || active?.isContentEditable;
     if (typing || document.querySelector(".modal-bg, .findbar:not([hidden])")) return;
     if (e.key === "Escape") { stop(); e.preventDefault(); }
     else if (e.key === " " && !e.target.closest?.("button, a, [role=button]")) {
@@ -142,7 +167,8 @@ const arkSpeech = (() => {
       if (audio.paused) audio.play().catch(() => {});
       else audio.pause();
     }
-  });
+  }
+  document.addEventListener("keydown", playbackKeys);
 
   // The blocks of an article worth reading: headings, paragraphs and list
   // items, from the given element onwards, skipping boxes, tables and notes,
@@ -199,6 +225,8 @@ const arkSpeech = (() => {
   // readDocument reads a page: the selected text if there is some, otherwise
   // from the first paragraph on screen.
   function readDocument(doc, opts = {}) {
+    // Preserving the selection leaves keyboard focus inside the article.
+    doc.addEventListener("keydown", playbackKeys);
     const sel = doc.getSelection?.()?.toString().trim();
     if (sel) return read([{ text: sel }], opts);
     read(articleBlocks(doc, true), { ...opts, onBlock: follow(doc) });
@@ -450,5 +478,5 @@ const arkSpeech = (() => {
     paint();
   }
 
-  return { read, articleBlocks, readDocument, readElement, play, stop, isReading, parts, canRecord, record, transcribe, dictateInto, finishDictation, cancelDictation, wav };
+  return { preferences, read, articleBlocks, readDocument, readElement, play, stop, isReading, parts, canRecord, record, transcribe, dictateInto, finishDictation, cancelDictation, wav };
 })();
