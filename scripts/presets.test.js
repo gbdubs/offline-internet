@@ -48,8 +48,8 @@ const catalog = { presets, items: [
   item("ifixit", 6),
   item("docs-openstax", 8),
 ] };
-const planFor = (gb, { cat = catalog, places = [], coverage = {}, status = {} } = {}) =>
-  ctx.recommendContent(cat, places, coverage, { disk: { free: 1e12 }, ...status }, gb * GB);
+const planFor = (gb, { cat = catalog, places = [], coverage = {}, status = {}, leaveRoom = false } = {}) =>
+  ctx.recommendContent(cat, places, coverage, { disk: { free: 1e12 }, ...status }, gb * GB, leaveRoom);
 
 test("the slider includes all three presets and recommends different collections between them", () => {
   const at = position => ctx.presetBudget(presets, position) / GB;
@@ -124,4 +124,19 @@ test("tight budgets serve primary places first while broad street maps require e
   const standard = planFor(240, { places: [west, france] });
   assert.equal(standard.street.id, "maps-world");
   assert.ok(!standard.items.includes("maps-usa"));
+});
+
+test("setup recommendations leave a tenth for individual picks after counting existing content", () => {
+  const status = { installedBytes: 2 * GB, downloads: { promised: 1 * GB, available: 1e12 } };
+  const coverage = { tiles, active: [tiles[0]] };
+  const plan = planFor(56, { places: [west, east], coverage, status, leaveRoom: true });
+  assert.equal(plan.used, 5 * GB);
+  assert.equal(plan.reserved, 5.6 * GB);
+  assert.ok(plan.used + plan.bytes <= plan.target - plan.reserved);
+  assert.equal(planFor(56).reserved, 0);
+  const smallerDrive = planFor(56, { status: { disk: { free: 30.256 * GB } }, leaveRoom: true });
+  assert.equal(smallerDrive.target, 30 * GB);
+  assert.equal(smallerDrive.reserved, 3 * GB);
+  assert.ok(smallerDrive.bytes <= 27 * GB);
+  assert.equal(planFor(56, { status: { installedBytes: 51 * GB }, leaveRoom: true }).bytes, 0);
 });

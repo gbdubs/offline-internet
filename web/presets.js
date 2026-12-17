@@ -42,7 +42,10 @@ function placeKey(s) {
   return s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[.']/g, "").replace(/[,\s]+/g, " ").trim().replace(/^st /, "saint ");
 }
 
-const contentSetupSteps = [["storage", "Storage"], ["places", "Places"], ["preset", "Choose content"], ["review", "Review & download"]];
+const contentSetupSteps = [
+  ["storage", "Storage"], ["places", "Places"], ["preset", "Choose content"],
+  ["individual", "Choose individually"], ["review", "Review & download"],
+];
 const contentSetupDoneKey = () => "ark.contentSetupDone:" + state.status.root;
 
 function contentSetupHeading(step) {
@@ -259,6 +262,8 @@ const presetBytes = files => files.reduce((n, f) => n + f.size, 0);
 
 const presetGB = 1e9;
 const presetStep = 100;
+const individualShare = 0.1;
+const presetSizeKey = () => "ark.presetSize:" + state.status.root;
 const presetSizes = { pocket: "64 GB drive", standard: "256 GB drive", complete: "1 TB drive" };
 const presetEssentials = ["howto-without-power", "water-treatment", "docs-field-medicine", "post-disaster"];
 const presetPriorities = {
@@ -268,6 +273,9 @@ const presetPriorities = {
   complete: ["wikipedia-maxi", "gutenberg-all", "survivor-library", "stackoverflow", "crashcourse"],
 };
 const storagePresets = catalog => (catalog.presets || []).filter(p => p.budget > 0).sort((a, b) => a.budget - b.budget);
+function savedPresetPosition(presets) {
+  return Math.max(0, Math.min(presets.length * presetStep, Number(profileSession.getItem(presetSizeKey()) ?? presetStep)));
+}
 
 // Give each interval enough slider travel to browse smaller changes near Pocket.
 function presetBudget(presets, position) {
@@ -324,14 +332,23 @@ function preferredStreetMaps(places, tier) {
     b.counts[0] - a.counts[0] || b.counts[1] - a.counts[1] || b.counts[2] - a.counts[2]).map(m => m.id);
 }
 
-function recommendContent(catalog, places, coverage, status, budget) {
+function contentTargetSpace(status, coverage, budget, catalog) {
+  const pending = new Set(status.downloads?.pending);
+  const installed = status.installedBytes ?? presetBytes(catalog.items.filter(i => i.installed));
+  const promised = status.downloads?.promised ?? presetBytes(catalog.items.filter(i => !i.installed && pending.has(i.id)));
+  const used = installed + promised + presetBytes(coverage.active || []);
+  const free = status.downloads?.available ?? status.disk?.free ?? 0;
+  const available = status.disk?.readOnly ? 0 : Math.max(0, free - 256e6);
+  return { used, target: Math.min(budget, used + available) };
+}
+
+function recommendContent(catalog, places, coverage, status, budget, leaveRoom = false) {
   const byId = new Map(catalog.items.map(i => [i.id, i]));
   const pending = new Set(status.downloads?.pending);
   const kept = catalog.items.filter(i => i.installed || pending.has(i.id));
-  const used = (status.installedBytes ?? presetBytes(kept.filter(i => i.installed))) +
-    (status.downloads?.promised ?? presetBytes(kept.filter(i => !i.installed))) + presetBytes(coverage.active || []);
-  const free = status.downloads?.available ?? status.disk?.free ?? 0;
-  const limit = status.disk?.readOnly ? 0 : Math.max(0, Math.min(budget - used, free - 256e6));
+  const { used, target } = contentTargetSpace(status, coverage, budget, catalog);
+  const reserved = leaveRoom ? Math.ceil(target * individualShare) : 0;
+  const limit = Math.max(0, target - used - reserved);
   const maxFileSize = status.disk?.maxFileSize || Infinity;
   const tools = catalog.bundledRuntime ? 0 : presetBytes(catalog.items.filter(i => i.required && !i.installed && !pending.has(i.id)));
   const presets = storagePresets(catalog);
@@ -374,7 +391,7 @@ function recommendContent(catalog, places, coverage, status, budget) {
     }
   }
   const street = [...planned.values(), ...kept].find(i => streetMaps.includes(i.id));
-  return { items: [...planned.keys()], zones, files, tileBytes, used, limit, street,
+  return { items: [...planned.keys()], zones, files, tileBytes, used, target, reserved, street,
     bytes: bytes + tileBytes + (planned.size ? tools : 0) };
 }
 

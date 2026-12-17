@@ -43,9 +43,10 @@ Next, add places by US ZIP code or town. The lookup works offline. Mark each
 place **Primary**, **Secondary** or **Occasional**. Ark gives primary places
 more local map coverage when space allows and counts overlapping files once.
 Set a storage target with the slider or choose **Pocket**, **Standard** or
-**Complete**. Ark recommends additional content based on that target, the
-space available and what is already installed or queued. Review and adjust
-the recommendations before downloading.
+**Complete**. Ark recommends additional content based on your target, the
+space available and what is already installed or queued. During setup, Ark
+leaves 10% of the target for collections you add in **Choose Individually**.
+Review the full selection before downloading.
 
 ## Landed and Floating
 
