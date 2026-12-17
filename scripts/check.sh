@@ -20,6 +20,7 @@ if command -v node >/dev/null 2>&1 && node -e 'process.exit(Number(process.versi
   step "Ark addresses" node --test scripts/address.test.js
   step "Interface annotations" node --test scripts/annotations.test.js
   step "Live search" node --test scripts/search.test.js
+  step "Read aloud" node --test scripts/speech.test.js
   step "Rotating examples" node --test scripts/ideas.test.js
   step "Calculator math" node --test scripts/calculators.test.js
   step "Parts and materials" node --test scripts/parts.test.js
