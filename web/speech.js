@@ -184,33 +184,56 @@ const arkSpeech = (() => {
   // ---------- Dictation ----------
   const RATE = 16000; // what dictation models expect
   const MAX_SECONDS = 300;
+  const CHUNK_MIN = 2.5, CHUNK_MAX = 12, PAUSE = 0.45; // seconds
+  let dictation = null;
   const canRecord = () => !!(navigator.mediaDevices?.getUserMedia && window.isSecureContext);
 
-  // record starts the microphone. It resolves to { stop() → WAV Blob, cancel() }.
-  async function record(onLevel) {
+  // record can deliver WAV chunks as it captures audio. stop() returns the
+  // remaining audio, or the whole recording when there is no chunk callback.
+  async function record(onLevel, onChunk) {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    const ctx = new Ctx();
-    const src = ctx.createMediaStreamSource(stream);
-    const proc = ctx.createScriptProcessor(4096, 1, 1);
-    const chunks = [];
-    let samples = 0, done = null;
-    proc.onaudioprocess = e => {
-      const d = e.inputBuffer.getChannelData(0);
-      chunks.push(new Float32Array(d)); samples += d.length;
-      let sum = 0; for (let i = 0; i < d.length; i += 16) sum += d[i] * d[i];
-      onLevel?.(Math.min(1, Math.sqrt(sum / (d.length / 16)) * 4));
-      if (samples / ctx.sampleRate > MAX_SECONDS) done?.();
-    };
-    src.connect(proc); proc.connect(ctx.destination); // the output stays silent
-    const end = () => { proc.disconnect(); src.disconnect(); stream.getTracks().forEach(t => t.stop()); ctx.close(); };
+    let ctx, src, proc;
+    const end = () => { proc?.disconnect(); src?.disconnect(); stream.getTracks().forEach(t => t.stop()); ctx?.close(); };
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      ctx = new Ctx();
+      src = ctx.createMediaStreamSource(stream);
+      proc = ctx.createScriptProcessor(4096, 1, 1);
+      src.connect(proc); proc.connect(ctx.destination); // the output stays silent
+    } catch (err) {
+      end();
+      throw err;
+    }
+    const rate = ctx.sampleRate;
+    let chunks = [], samples = 0, buffered = 0, quiet = 0, done;
     let ended = false;
+    const drain = () => {
+      // A wholly quiet chunk can advance progress without asking the model to decode silence.
+      const blob = buffered && (!onChunk || quiet < buffered) ? wav(chunks, buffered, rate) : null;
+      chunks = []; buffered = quiet = 0;
+      return blob;
+    };
+    proc.onaudioprocess = e => {
+      if (ended) return;
+      const d = e.inputBuffer.getChannelData(0);
+      chunks.push(new Float32Array(d)); samples += d.length; buffered += d.length;
+      let sum = 0; for (let i = 0; i < d.length; i += 16) sum += d[i] * d[i];
+      const rms = Math.sqrt(sum / (d.length / 16));
+      quiet = rms < 0.004 ? quiet + d.length : 0;
+      onLevel?.(Math.min(1, rms * 4), samples / rate);
+      // Prefer a pause so a word doesn't get split. Bound the wait for
+      // continuous speech so text can still appear before recording stops.
+      if (onChunk && (buffered >= CHUNK_MAX * rate || (buffered >= CHUNK_MIN * rate && quiet >= PAUSE * rate))) {
+        onChunk(drain(), samples / rate);
+      }
+      if (samples >= MAX_SECONDS * rate) done();
+    };
     return {
       reachedLimit: new Promise(r => { done = r; }),
       stop() {
         if (ended) return null;
         ended = true; end();
-        return wav(chunks, samples, ctx.sampleRate);
+        return drain();
       },
       cancel() { if (!ended) { ended = true; end(); } },
     };
@@ -237,70 +260,166 @@ const arkSpeech = (() => {
     return new Blob([buf], { type: "audio/wav" });
   }
 
-  async function transcribe(blob) {
-    const r = await fetch("/api/speech/transcribe", { method: "POST", headers: { "Content-Type": "audio/wav", "X-Ark": "1" }, body: blob });
+  async function transcribe(blob, signal) {
+    const r = await fetch("/api/speech/transcribe", { method: "POST", signal, headers: { "Content-Type": "audio/wav", "X-Ark": "1" }, body: blob });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || r.statusText);
     return j.text || "";
   }
 
-  // Puts dictated text where the cursor is, with spaces around it as needed.
-  function insert(input, text) {
-    const v = input.value, a = input.selectionStart ?? v.length, b = input.selectionEnd ?? v.length;
-    const before = v.slice(0, a), after = v.slice(b);
-    const t = (before && !/\s$/.test(before) ? " " : "") + text + (after && !/^\s/.test(after) ? " " : "");
-    input.value = before + t + after;
-    input.selectionStart = input.selectionEnd = before.length + t.length;
-    input.dispatchEvent(new Event("input", { bubbles: true }));
+  function cancelDictation() { dictation?.cancel(); }
+  window.addEventListener("pagehide", cancelDictation);
+  // A submit during dictation waits for the final words before using the field.
+  function finishDictation(input, onText) {
+    if (!dictation || dictation.input !== input) return false;
+    if (onText) dictation.onText = onText;
+    dictation.finish();
+    return true;
   }
 
-  // dictateInto makes a button start and stop dictation into a text box.
-  // onText(text) runs after text is added (for example to send it).
+  // Write each recognized chunk at the original selection. Escape can restore
+  // the draft until recording and transcription finish.
   function dictateInto(btn, input, { onText } = {}) {
-    let rec = null, busy = false;
+    const field = document.createElement("div");
+    field.className = "dictation-field";
+    const status = document.createElement("div");
+    status.className = "dictation-status";
+    status.innerHTML = `<div class="dictation-state"><span role="status"></span><span class="dictation-time" aria-hidden="true"></span></div>
+      <progress aria-label="Audio transcribed" hidden></progress>`;
+    input.before(field);
+    field.append(input, status);
+    const state = status.querySelector('[role="status"]'), time = status.querySelector(".dictation-time");
+    const progress = status.querySelector("progress");
+    const changed = () => input.dispatchEvent(new Event("input", { bubbles: true }));
     const label = btn.getAttribute("aria-label") || "Dictate";
-    const paint = (on, wait) => {
-      btn.classList.toggle("rec", on); btn.classList.toggle("busy", !!wait);
-      btn.setAttribute("aria-pressed", on ? "true" : "false");
-      const tip = wait ? "Typing what you said…" : on ? "Stop and type what I said (Escape to cancel)" : label;
+    const mic = btn.innerHTML;
+    const paint = (phase = "") => {
+      const on = phase === "recording", wait = phase === "starting" || phase === "finishing";
+      btn.classList.toggle("rec", on); btn.classList.toggle("busy", wait);
+      btn.setAttribute("aria-pressed", String(on));
+      btn.setAttribute("aria-disabled", String(wait));
+      btn.innerHTML = on ? ic("stop") : mic;
+      const tip = on ? "Stop dictation (Escape to cancel)" : wait ? "Dictation in progress (Escape to cancel)" : label;
       btn.dataset.tip = tip; btn.setAttribute("aria-label", tip);
+      state.textContent = { starting: "Starting…", recording: "Recording", finishing: "Transcribing" }[phase] || "";
+      status.hidden = !phase;
+      progress.hidden = phase !== "finishing";
+      input.classList.toggle("dictating", !!phase);
       if (!on) btn.style.removeProperty("--level");
+      if (!phase) time.textContent = "";
     };
-    const finish = async () => {
-      const r = rec; rec = null;
-      if (!r) return;
-      const blob = r.stop();
+    const close = (me, discard = false) => {
+      dictation = null;
+      me.ctl.abort();
+      me.rec?.cancel();
+      if (me.phase !== "finishing") announce(false);
+      input.readOnly = me.readOnly;
+      if (discard && me.text.length) {
+        input.value = me.draft;
+        input.setSelectionRange(me.start, me.end, me.direction);
+      }
+      paint();
+      changed();
+    };
+    const enqueue = (me, blob, seconds) => {
+      // Keep one request in flight and add completed text in recording order.
+      me.queued = seconds;
+      me.pending = me.pending.then(async () => {
+        if (dictation !== me) return;
+        const text = blob ? (await transcribe(blob, me.ctl.signal)).trim() : "";
+        if (dictation !== me) return;
+        me.processed = seconds;
+        progress.value = seconds;
+        if (text) {
+          me.text.push(text);
+          const before = me.draft.slice(0, me.start), after = me.draft.slice(me.end);
+          const spoken = (before && !/\s$/.test(before) ? " " : "") + me.text.join(" ") + (after && !/^\s/.test(after) ? " " : "");
+          input.value = before + spoken + after;
+          const caret = before.length + spoken.length;
+          input.setSelectionRange(caret, caret);
+          changed();
+        }
+      }).catch(err => {
+        if (dictation !== me) return;
+        close(me);
+        toast(err.message, 6000);
+      });
+    };
+    const finish = async me => {
+      if (me.phase !== "recording") return;
+      const tail = me.rec.stop();
+      me.rec = null;
+      me.phase = "finishing";
       announce(false);
-      paint(false, true); busy = true;
-      try {
-        const text = blob && blob.size > 44 + RATE / 2 ? (await transcribe(blob)).trim() : ""; // under a quarter second is a misclick
-        if (text) { insert(input, text); onText?.(text); }
-        else toast("Nothing was heard. Check the microphone and try again.");
-      } catch (e) { toast(e.message, 6000); }
-      busy = false; paint(false); input.focus();
+      paint(me.phase);
+      progress.max = me.seconds || 1;
+      progress.value = me.processed;
+      if (me.seconds >= 0.25 && me.seconds > me.queued) enqueue(me, tail, me.seconds);
+      await me.pending;
+      if (dictation !== me) return;
+      const text = me.text.join(" ");
+      close(me);
+      if (document.activeElement === btn || document.activeElement === document.body) input.focus();
+      if (text) me.onText?.(text);
+      else toast("Nothing was heard. Check the microphone and try again.");
     };
-    const cancel = () => { if (rec) { rec.cancel(); rec = null; paint(false); announce(false); toast("Dictation cancelled"); } };
     btn.addEventListener("click", async e => {
       e.preventDefault();
-      if (busy) return;
-      if (rec) return finish();
+      if (dictation?.button === btn) {
+        if (dictation.phase === "recording") await finish(dictation);
+        return;
+      }
+      cancelDictation();
       stop(); // don't record Ark reading aloud, or music
+      const me = dictation = {
+        button: btn, input, onText, phase: "starting", ctl: new AbortController(), rec: null,
+        pending: Promise.resolve(), seconds: 0, queued: 0, processed: 0, text: [],
+        draft: input.value, start: input.selectionStart, end: input.selectionEnd, direction: input.selectionDirection, readOnly: input.readOnly,
+        cancel: () => close(me, true), finish: () => finish(me),
+      };
+      input.readOnly = true;
+      paint(me.phase);
+      changed();
+      input.focus({ preventScroll: true });
       announce(true);
+      let rec;
       try {
-        rec = await record(level => btn.style.setProperty("--level", level.toFixed(2)));
+        rec = await record((level, seconds) => {
+          btn.style.setProperty("--level", level.toFixed(2));
+          const sec = Math.floor(seconds);
+          if (sec !== Math.floor(me.seconds) || !time.textContent) {
+            time.textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+          }
+          me.seconds = seconds;
+        }, (blob, seconds) => enqueue(me, blob, seconds));
       } catch (err) {
-        announce(false);
+        if (dictation !== me) return;
+        close(me);
         toast(err.name === "NotAllowedError" ? "Ark isn't allowed to use the microphone. Allow it in System Settings → Privacy & Security → Microphone." : "The microphone couldn't be started: " + err.message, 7000);
         return;
       }
-      paint(true);
-      rec.reachedLimit.then(() => { if (rec) { toast("Stopped after five minutes"); finish(); } });
+      if (dictation !== me) { rec.cancel(); return; }
+      me.rec = rec;
+      me.phase = "recording";
+      time.textContent = "0:00";
+      paint(me.phase);
+      rec.reachedLimit.then(() => {
+        if (dictation !== me || me.phase !== "recording") return;
+        toast("Stopped after five minutes");
+        finish(me);
+      });
     });
-    btn.addEventListener("keydown", e => { if (e.key === "Escape" && rec) { e.stopPropagation(); cancel(); } });
-    input.addEventListener("keydown", e => { if (e.key === "Escape" && rec) { e.stopPropagation(); cancel(); } });
-    paint(false);
-    return { cancel, get recording() { return !!rec; } };
+    const escape = e => {
+      if (e.key !== "Escape" || dictation?.button !== btn) return;
+      e.preventDefault(); e.stopPropagation();
+      cancelDictation();
+      input.focus({ preventScroll: true });
+      toast("Dictation cancelled");
+    };
+    btn.addEventListener("keydown", escape);
+    input.addEventListener("keydown", escape);
+    paint();
   }
 
-  return { read, articleBlocks, readDocument, readElement, play, stop, isReading, parts, canRecord, record, transcribe, dictateInto, wav };
+  return { read, articleBlocks, readDocument, readElement, play, stop, isReading, parts, canRecord, record, transcribe, dictateInto, finishDictation, cancelDictation, wav };
 })();
