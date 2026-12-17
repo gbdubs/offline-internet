@@ -108,7 +108,7 @@ func TestEveryIconExists(t *testing.T) {
 // Symbols must come from the icon set, never from a system emoji font.
 func TestNoEmojiOrSymbolGlyphs(t *testing.T) {
 	bad := regexp.MustCompile("[\U0001F000-\U0001FAFF←↑↓-⇿⌀-⏿①-➿⤀-⯿️]")
-	for _, p := range []string{"app.js", "translate.js", "documenteditor.js", "documents.js", "profiles.js", "printing.js", "writing.js", "grid.js", "units.js", "calculators.js", "calculatorview.js", "index.html", "style.css", "../catalog/catalog.json", "../catalog/guides.json", "../catalog/crops.json"} {
+	for _, p := range []string{"app.js", "annotations.js", "translate.js", "documenteditor.js", "documents.js", "profiles.js", "printing.js", "writing.js", "grid.js", "units.js", "calculators.js", "calculatorview.js", "index.html", "style.css", "../catalog/catalog.json", "../catalog/guides.json", "../catalog/crops.json"} {
 		b, err := os.ReadFile(p)
 		if err != nil {
 			t.Fatal(err)

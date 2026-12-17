@@ -123,7 +123,7 @@
    "id": "change-ark",
    "title": "Editing or changing Ark",
    "summary": "Yes, you can. The Workshop gives you a private copy of Ark's source to change safely.",
-   "keywords": "edit editing edits change changing modify modifying customize customise tweak hack source code develop development programming feature add fork workshop vim editor easy possible preview build checkpoint restore rebuild copy element path inspect right click point at annotate which part dom selector",
+   "keywords": "edit editing edits change changing modify modifying customize customise tweak hack source code develop development programming feature add fork workshop vim editor easy possible preview build checkpoint restore rebuild copy element path inspect right click point at annotate annotations interface comments UI feedback agent clipboard which part dom selector",
    "link": "#/workshop",
    "linkLabel": "Open the Workshop",
    "guide": "#/learn?g=change-ark",
@@ -134,6 +134,9 @@
     "Bigger changes are possible too. Run checks looks for mistakes and runs Ark's tests. Build and run compiles your version with the included Go and starts it on a temporary library made of links, so your real library is safe.",
     "Save checkpoint records the project so you can compare changes and restore it later. To get help editing the project, open the Pi coding agent from Workshop.",
     "The Workshop requires an Apple Silicon Mac. Your version runs alongside the Ark you are using. AGENTS.md in the project explains the layout.",
+    "To collect UI feedback for a coding agent, choose More → Annotate UI or press Option-A (Alt-A). Hover over an element, use the up and down arrows to select its parent or return to the child, then click or press Return. Write your comment and press Command-Return to add it. Escape cancels. You can also choose Annotate Element from the right-click menu. In a browser or on a map, hold Option while right-clicking.",
+    "Drag the toolbar out of the way and use Annotate to add more comments, even on other screens. Select the count to review, edit or remove comments. Copy annotations puts them all on the clipboard with the Ark address, element path, position, size, styles and any map details. Uncheck Include excerpt to omit the text excerpt. Paste the feedback into your agent. Ark sends nothing automatically.",
+    "Hiding the toolbar keeps your annotations. They stay in local storage for this profile until removed, or only in memory in an incognito window. Clear on copy removes them after a successful copy.",
     "To point at something you want changed, right-click it and choose Copy Element Path, or Copy Element Path and Content to include its text and HTML. In a browser, or over a map, hold Option while right-clicking. What's copied names the screen, the element's path through the page and, on a map, the place and the map layers drawn there; paste it into your request."
    ]
   },

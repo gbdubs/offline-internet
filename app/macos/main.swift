@@ -31,12 +31,19 @@ final class ArkWebView: WKWebView {
     override func willOpenMenu(_ menu: NSMenu, with event: NSEvent) {
         super.willOpenMenu(menu, with: event)
         menu.addItem(.separator())
+        let annotate = NSMenuItem(title: "Annotate Element…", action: #selector(annotateElement), keyEquivalent: "")
+        annotate.target = self
+        menu.addItem(annotate)
         for (title, content) in [("Copy Element Path", false), ("Copy Element Path and Content", true)] {
             let item = NSMenuItem(title: title, action: #selector(copyElementPath(_:)), keyEquivalent: "")
             item.target = self
             item.tag = content ? 1 : 0
             menu.addItem(item)
         }
+    }
+
+    @objc func annotateElement() {
+        evaluateJavaScript("window.arkInspect?.annotateLast()")
     }
 
     @objc func copyElementPath(_ sender: NSMenuItem) {
