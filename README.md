@@ -28,13 +28,21 @@ with this library. Some archives omit images, videos or linked pages. See
 
 | Preset | Fits | Size | Highlights |
 |---|---|---|---|
-| **Pocket** | 64 GB USB stick | ~57 GB | Wikipedia top 1M articles (text), US maps, WikiMed + MedlinePlus + field medicine, survival & water guides, Gutenberg agriculture & medicine shelves, home/garden/repair Q&A, energy & canning manuals, programming docs, small model for Ask |
-| **Standard** | 256 GB | ~209 GB | All of Wikipedia (text), Wiktionary, Wikivoyage, full medical shelf, iFixit, Gutenberg science/technology/agriculture/military/literature shelves, LibreTexts, OpenStax, Q&A, two models for Ask |
-| **Complete** | 1 TB | ~877 GB | Wikipedia with images, North America maps, the complete English Gutenberg library (~75k books), Survivor Library, Stack Overflow, all textbooks, CrashCourse videos, four models for Ask |
+| **Pocket** | 64 GB USB stick | ~55 GB | Wikipedia top 1M articles (text), US maps, WikiMed + MedlinePlus + field medicine, survival & water guides, homesteading manuals, repair Q&A, energy & canning manuals, programming docs, small model for Ask |
+| **Standard** | 256 GB | ~213 GB | All of Wikipedia (text), Wiktionary, Wikivoyage, full medical shelf, iFixit, Gutenberg science/technology/agriculture/military/literature shelves, LibreTexts, OpenStax, Q&A, two models for Ask |
+| **Complete** | 1 TB | ~883 GB | Wikipedia with images, North America maps, the complete English Gutenberg library (~75k books), Survivor Library, Stack Overflow, all textbooks, CrashCourse videos, four models for Ask |
 
 Everything in a preset can be added or removed individually, and the **full
 Kiwix library** (3,600+ archives in many languages) is searchable from the app.
-Sizes come from the live catalog and change as sources update.
+These are default download estimates. Sizes change as sources update.
+
+On an empty drive, **Get Content** offers to personalize the presets by US ZIP
+code or town. The lookup works offline. Ark picks a street map where it fits
+and adds available routing and local data around each place. Pocket starts at
+25 km, Standard at 150 km and Complete at 500 km. Overlapping tiles count once.
+Ark can reduce the radius or omit optional collections to stay within budget.
+Pocket targets at most 56 GB of downloads on a 64 GB drive. Choose **Skip for
+now** to use the defaults or **Change places** to update recommendations.
 
 ## Landed and Floating
 
@@ -372,8 +380,8 @@ a temporary exFAT disk during real copies.
 1. Double-click **Ark.app** on the drive. The first time, macOS may say it
    can't verify the developer. Right-click → **Open**, or allow it under
    System Settings → Privacy & Security.
-2. On an empty drive, go to **Get Content**, pick a preset or individual
-   items, and click **Download**. Downloads use several mirrors in parallel,
+2. On an empty drive, go to **Get Content**, add places or skip that step,
+   pick a preset or individual items, and click **Download**. Downloads use several mirrors in parallel,
    survive network drops, resume after restarts, and are checksum-verified.
 3. Use the installed library offline. Land the Ark for the best speed. On
    an app-only stick, landing first means downloads go straight to your computer.

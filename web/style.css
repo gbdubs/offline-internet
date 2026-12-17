@@ -342,10 +342,26 @@ body:not(.offline) .offline-only, .offline :is(.internet-only, #refresh, [data-u
 .meter .over { background: var(--danger); }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .82rem; color: var(--muted); margin-top: 6px; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
-.presets { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
-.preset { cursor: pointer; }
+.presets { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+.preset-setup { max-width: 610px; margin: clamp(20px, 7vh, 80px) auto; padding: clamp(18px, 4vw, 34px); }
+.preset-setup h2 { margin-top: 0; font-size: 1.45rem; line-height: 1.25; }
+.preset-setup form { margin: 20px 0 6px; }
+#place-results { color: var(--muted); font-size: .9rem; }
+#place-results button { display: flex; align-items: center; gap: 8px; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 8px; width: 100%; cursor: pointer; color: var(--text); }
+#place-results button:hover, #place-list .chip { background: var(--accent-2); color: var(--accent); }
+#place-list { margin: 14px 0; }
+.preset-setup p.small { margin-bottom: 20px; }
+.preset-heading { margin: 22px 0 10px; }
+.preset-heading h2 { margin: 0; }
+.preset { cursor: pointer; display: flex; flex-direction: column; }
+.preset.selected { border-color: var(--accent); }
+.preset .preset-map .icon { margin-right: 6px; color: var(--accent); }
+.preset .btn { align-self: flex-start; }
+.preset .preset-map { margin: auto 0 12px; }
+.preset .preset-map .muted { margin-top: 4px; }
+#preset-routing:not(:empty) { margin-top: 12px; padding: 10px 14px; background: var(--accent-2); border-radius: var(--radius); }
 .preset:hover { border-color: var(--accent); }
-.preset .size { font-size: 1.3rem; font-weight: 700; }
+.preset .size { color: var(--accent); font-size: 1.25rem; font-weight: 700; }
 .cat { margin-top: 12px; scroll-margin-top: calc(var(--top-h) + 12px); }
 .cat-head { display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 10px 4px; user-select: none; }
 .cat-head .ct { font-weight: 600; font-size: 1.05rem; }
