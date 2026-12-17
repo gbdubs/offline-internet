@@ -4,3 +4,10 @@ dist/
 .context/
 *.part
 *.part.json
+__pycache__/
+*.keychain*
+*.p8
+*.p12
+*.key
+*.cer
+*.certSigningRequest

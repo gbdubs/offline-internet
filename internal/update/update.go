@@ -216,12 +216,20 @@ func BuildRelease(appPath, keyPath, outDir, version, notes string) error {
 	if err != nil || len(key) != ed25519.PrivateKeySize {
 		return errors.New("invalid signing key")
 	}
+	if PublicKey != "" {
+		// Check the seed as well as the public half of the stored key before
+		// packaging. A release must be usable by the app that produced it.
+		derived := ed25519.NewKeyFromSeed(key[:ed25519.SeedSize])
+		if !derived.Equal(ed25519.PrivateKey(key)) || base64.StdEncoding.EncodeToString(derived[ed25519.SeedSize:]) != PublicKey {
+			return errors.New("signing key does not match Ark's embedded public key")
+		}
+	}
 	if err := os.MkdirAll(outDir, 0o755); err != nil {
 		return err
 	}
 	zip := filepath.Join(outDir, "Ark-"+version+".zip")
 	os.Remove(zip)
-	if out, err := exec.Command("/usr/bin/ditto", "-c", "-k", "--norsrc", "--keepParent", appPath, zip).CombinedOutput(); err != nil {
+	if out, err := exec.Command("/usr/bin/ditto", "-c", "-k", "--sequesterRsrc", "--keepParent", appPath, zip).CombinedOutput(); err != nil {
 		return fmt.Errorf("zip failed: %s", out)
 	}
 	cat := filepath.Join(outDir, "catalog-"+version+".json")
@@ -243,5 +251,10 @@ func BuildRelease(appPath, keyPath, outDir, version, notes string) error {
 		return err
 	}
 	sig := base64.StdEncoding.EncodeToString(ed25519.Sign(ed25519.PrivateKey(key), b))
+	if PublicKey != "" {
+		if _, err := Verify(b, []byte(sig), PublicKey); err != nil {
+			return err
+		}
+	}
 	return os.WriteFile(filepath.Join(outDir, ManifestName+".sig"), []byte(sig+"\n"), 0o644)
 }

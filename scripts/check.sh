@@ -13,6 +13,7 @@ js_check() {
 }
 fmt_check() { out=$(gofmt -l catalog cmd internal web); [ -z "$out" ] || { echo "Run gofmt on: $out"; return 1; }; }
 step "JavaScript syntax" js_check
+if command -v python3 >/dev/null 2>&1; then step "Release safeguards" python3 -B scripts/test-release.py; fi
 if command -v node >/dev/null 2>&1; then step "Document editor" node scripts/test-documents.js; fi
 if command -v node >/dev/null 2>&1; then step "Map navigation" node scripts/navigation-test.cjs; fi
 if command -v node >/dev/null 2>&1; then step "Map modes" node scripts/map-modes-test.cjs; fi

@@ -689,6 +689,7 @@
    "linkLabel": "Open Care & Updates",
    "text": [
     "With offline mode off, Care & Updates checks the internet and any connected Ark for newer content, so another drive can update this one with no network. New content is verified before it replaces the old version.",
+    "Release builds can update Ark itself when the release files are publicly available and the app sits beside its library. Ark checks the signed list of files, the download's checksum and the new app's code signature. Local development builds leave app updates off.",
     "Check every file reads the whole library. Repair copies damaged files from another connected Ark first. It can also use included files, or the internet when offline mode is off. It is also where you can eject the drive safely."
    ]
   },
@@ -700,8 +701,8 @@
    "link": "#/about",
    "linkLabel": "See this computer in About",
    "text": [
-    "Ark runs on Macs and carries the programs it needs. Search needs macOS 12 or newer and the assistant needs macOS 13.3 or newer. The Workshop's tools need Apple Silicon. Ark doesn't have Windows or Linux versions yet.",
-    "To start it, double-click Ark.app. If macOS says it can't verify the developer, right-click the app and choose Open, or allow it under System Settings, Privacy & Security."
+    "Ark runs on Macs and carries the programs it needs. Ark 0.3.0 needs macOS 13 or newer and the assistant needs macOS 13.3 or newer. The Workshop's tools need Apple Silicon. Ark doesn't have Windows or Linux versions yet.",
+    "If you downloaded a release disk image, open it and drag Ark.app to a writable drive. Double-click Ark.app there to start it. Official release builds are signed and notarized. If macOS can't verify a download, check where it came from before opening it."
    ]
   }
  ]

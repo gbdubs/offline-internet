@@ -351,16 +351,18 @@ newer content can update a computer with no network. New content is verified
 before it replaces the old version, so an interrupted update changes nothing.
 From the command line: `ark update --root DIR [--yes]` and `ark check --root DIR [--full]`.
 
-To enable app updates, generate a key once and keep it out of the repo:
+For a signed macOS release, follow [the deployment Mac setup](docs/releases.md)
+once. From a clean checkout of the current `master`, run:
 
 ```sh
-go run ./cmd/ark keygen --out ~/.ark/release.key > release/public-key.txt
-scripts/build-app.sh
-dist/Ark.app/Contents/Resources/ark-server release --key ~/.ark/release.key --out dist/release
+scripts/release.py "$(cat VERSION)"
 ```
 
-Upload everything in `dist/release` to a public GitHub release. Ark verifies the
-Ed25519 signature, checksum and code signature before installing.
+This publishes a Developer ID signed and notarized disk image, its checksum,
+the update ZIP and catalog, and an Ed25519-signed manifest to GitHub.
+Installed copies need public access to those assets to update. Ark verifies the
+manifest signature, checksum and app code signature before installing. Local
+builds use ad hoc signing by default and leave app updates disabled.
 
 ## Built to survive failures
 
@@ -382,9 +384,9 @@ a temporary exFAT disk during real copies.
 
 ## Using a drive
 
-1. Double-click **Ark.app** on the drive. The first time, macOS may say it
-   can't verify the developer. Right-click → **Open**, or allow it under
-   System Settings → Privacy & Security.
+1. If you have a release disk image, open it and drag **Ark.app** to the drive.
+   Double-click **Ark.app** on the drive. If macOS can't verify the developer,
+   check where the app came from before opening it.
 2. On an empty drive, go to **Get Content**, add places or skip that step,
    pick a preset or individual items, and click **Download**. Downloads use several mirrors in parallel,
    survive network drops, resume after restarts, and are checksum-verified.
@@ -429,7 +431,7 @@ go test ./...
 
 - **Nothing is assumed to be installed.** `Ark.app` carries the search server
   and AI runtime for Apple Silicon and Intel, using only libraries that ship
-  with macOS. Search needs macOS 12 or newer; the assistant needs macOS 13.3 or
+  with macOS. The 0.3.0 release needs macOS 13 or newer. The assistant needs macOS 13.3 or
   newer and says so on older systems.
 - **Content** is mostly [Kiwix](https://kiwix.org) ZIM files: compressed,
   self-contained website archives with built-in full-text indexes. The Go
@@ -488,7 +490,6 @@ redistribution.
 - Full-text extraction of PDFs for the assistant
 - Build custom ZIMs from any website (zimit) or document folder from the UI
 - Windows and Linux launchers (the Go server already cross-compiles)
-- Signed and notarized releases
 
 ## License
 
