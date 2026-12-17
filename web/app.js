@@ -1519,6 +1519,7 @@ async function read(params, returning) {
   if (speak) {
     const paint = (on, waiting) => paintSpeechButton(speak, on, waiting, "Read aloud", "", { iconOnly: true });
     paint(false);
+    speak.onmousedown = e => e.preventDefault(); // Keep the article selection until readDocument sees it.
     speak.onclick = () => {
       if (speak.classList.contains("on")) return arkSpeech.stop();
       let doc = null;

@@ -130,9 +130,10 @@ const arkSpeech = (() => {
   function stop() { reading?.stop(); }
   const isReading = () => !!reading;
   // Space pauses and resumes while something is being read, Escape stops.
-  document.addEventListener("keydown", e => {
+  function playbackKeys(e) {
     if (!reading || e.metaKey || e.ctrlKey || e.altKey) return;
-    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "") || document.activeElement?.isContentEditable;
+    const active = e.currentTarget.activeElement;
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(active?.tagName || "") || active?.isContentEditable;
     if (typing || document.querySelector(".modal-bg, .findbar:not([hidden])")) return;
     if (e.key === "Escape") { stop(); e.preventDefault(); }
     else if (e.key === " " && !e.target.closest?.("button, a, [role=button]")) {
@@ -142,7 +143,8 @@ const arkSpeech = (() => {
       if (audio.paused) audio.play().catch(() => {});
       else audio.pause();
     }
-  });
+  }
+  document.addEventListener("keydown", playbackKeys);
 
   // The blocks of an article worth reading: headings, paragraphs and list
   // items, from the given element onwards, skipping boxes, tables and notes,
@@ -199,6 +201,8 @@ const arkSpeech = (() => {
   // readDocument reads a page: the selected text if there is some, otherwise
   // from the first paragraph on screen.
   function readDocument(doc, opts = {}) {
+    // Preserving the selection leaves keyboard focus inside the article.
+    doc.addEventListener("keydown", playbackKeys);
     const sel = doc.getSelection?.()?.toString().trim();
     if (sel) return read([{ text: sel }], opts);
     read(articleBlocks(doc, true), { ...opts, onBlock: follow(doc) });
