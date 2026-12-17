@@ -478,10 +478,10 @@ async function loadStatus() {
     badge.hidden = !care; badge.textContent = care;
     $("#more-dot").hidden = !care && $("#jobs-badge").hidden;
     const floating = s.mode?.state === "floating";
-    $("#nav-foot").innerHTML = `<button class="mode-pill ${floating ? "floating" : "landed"}" data-mode title="What does this mean?">${ic(floating ? "sailboat" : "anchor", "sm")}${floating ? "Floating" : "Landed"}</button>
-      ${floating ? `<button class="btn small nav-eject" data-eject>${ic("eject", "sm")}Eject drive</button>` : ""}
-      <div><b>${esc(s.name)}</b></div><div>${fmtBytes(s.installedBytes)} of content</div>
-      <div>${fmtBytes(s.disk?.free)} free</div>`;
+    $("#more-status").innerHTML = `<div class="more-library"><b>${esc(s.name)}</b>
+      <button class="more-mode${floating ? " floating" : ""}" data-mode title="What does this mean?">${ic(floating ? "sailboat" : "anchor", "sm")}${floating ? "Floating" : "Landed"}</button>
+      ${floating ? `<button class="btn small" data-eject>${ic("eject", "sm")}Eject drive</button>` : ""}</div>
+      <div>${fmtBytes(s.installedBytes)} of content · ${fmtBytes(s.disk?.free)} free</div>`;
   } catch (e) { /* server restarting */ }
 }
 async function loadCatalog(force) {

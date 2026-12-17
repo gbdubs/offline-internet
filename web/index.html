@@ -28,9 +28,8 @@
       <div class="act-panel" id="act-panel" role="dialog" aria-label="Background work" hidden></div></div>
     <div class="tb-more"><button id="more-btn" data-tip="More" aria-label="More" aria-haspopup="true" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-more"/></svg><span class="dot" id="more-dot" hidden></span></button>
       <div class="more-menu" id="more-menu" hidden>
-        <label class="offline-switch"><input type="checkbox" role="switch" id="offline-mode" disabled><span>Offline mode<small>Block internet access for this library</small></span></label>
         <div class="more-links">
-          <a href="/?incognito=1#/" target="_blank" rel="opener" title="Browse without saving visits or reading positions"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-shield"/></svg><span>New incognito window</span></a>
+          <a href="/?incognito=1#/" target="_blank" rel="opener" title="Browse without saving visits or reading positions"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-incognito"/></svg><span>New incognito window</span></a>
           <a href="#/manage" data-route="manage"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-library-plus"/></svg><span>Get Content</span></a>
           <a href="#/storage" data-route="storage"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-drive"/></svg><span>Storage</span></a>
           <a href="#/downloads" data-route="downloads"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-download"/></svg><span>Downloads</span><span class="badge" id="jobs-badge" hidden></span></a>
@@ -42,7 +41,8 @@
         </div>
         <button class="btn small" id="customize"><svg class="icon sm" aria-hidden="true"><use href="/icons.svg#i-sliders"/></svg>Customize toolbar…</button>
         <div class="theme-sw"></div>
-        <div class="nav-foot" id="nav-foot"></div>
+        <label class="offline-switch"><input type="checkbox" role="switch" id="offline-mode" disabled>Offline mode</label>
+        <div id="more-status"></div>
       </div>
     </div>
   </header>

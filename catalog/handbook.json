@@ -158,7 +158,7 @@
    "link": "#/manage",
    "linkLabel": "Open Get Content",
    "text": [
-    "On the Mac, open More and turn on Offline mode. The setting applies to all profiles on this library and stays on after a restart. Other windows can take a few seconds to show the change.",
+    "On the Mac, open More and use the Offline mode switch near the appearance controls. The setting applies to all profiles on this library and stays on after a restart. Other windows can take a few seconds to show the change.",
     "Ark stops internet downloads, skips automatic checks and ready-made passage downloads, and blocks web links, browser location lookup and new internet-enabled Pi sessions. Turn the switch off to restore the previous update settings. Resume paused content in Downloads.",
     "You can still search and read installed collections, use installed models, build indexes, enter coordinates, copy to a drive and repair from another Ark. Get Content lets you add included collections offline when Ark’s tools are installed.",
     "An archive can omit media or link to pages it does not contain. Ark blocks remote page assets even when online. For an unavailable web link, copy the address or search the library. Separate apps, browser PDF viewers and Terminal sessions you already opened have their own network access."
@@ -647,7 +647,7 @@
     "Saved lists your bookmarks, reading history and past conversations. Bookmark saves a .bookmark.json file with the library link, reading position and optional note. Open it from Documents or Saved to return to that place while the source is installed. Removing the bookmark deletes its file. Show in Finder reveals it. They stay on this Ark and are left out of copies made for other people.",
     "In Saved → History, the list of visits updates as you type a title or collection name. Clear the search to see recent visits again. Turn off Keep history to stop saving visits and reading positions for this profile. Click the MB limit to change the space they can use. The default is 10 MB. Ark removes the oldest entries first, including when you lower the limit.",
     "Use the trash button to remove one visit. Check several visits, Shift-click another checkbox to select a range, or choose Select all shown, then Delete selected. Removing the last visit to a page also forgets your reading position there. With Clear history, choose All time or enter how many minutes, hours or days to clear. This deletes visits and reading positions across the profile, even outside the search results.",
-    "Choose More → New incognito window, or press Shift-Command-N in Ark.app. The shield marks a window where Ark skips saving visits and reading positions. Links opened from it in Ark.app stay incognito. Command-T starts a regular tab. Bookmarks you add and Ask conversations still save. A separate web browser can keep its own history.",
+    "In More, choose New incognito window beside the spy hat icon, or press Shift-Command-N in Ark.app. The shield marks a window where Ark skips saving visits and reading positions. Links opened from it in Ark.app stay incognito. Command-T starts a regular tab. Bookmarks you add and Ask conversations still save. A separate web browser can keep its own history.",
     "Ark doesn't need an account. Light and dark appearance can be changed in the More menu or under About."
    ]
   },
