@@ -85,6 +85,9 @@ func TestFAT32Drive(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer partial.Close()
+	if notice := partial.Notice(); notice != "" {
+		t.Fatalf("unexpected notice after successful FAT32 migration: %q", notice)
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	op := itemOps(src, partial.Dir, src.Get("large"))[0]

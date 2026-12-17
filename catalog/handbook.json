@@ -398,7 +398,7 @@
    "text": [
     "Plug in another drive and open Copy to Drive. Ark copies itself and whichever items you choose that fit, without needing internet. Your profiles, Ark Documents and reading history stay on the original Ark.",
     "On a writable FAT32 drive larger than 4 GiB, Ark for Mac automatically stores the library in Ark Library.sparsebundle. The image uses small files on the drive, so individual downloads, maps and models can exceed 4 GB without reformatting. Keep the whole image beside Ark.app. Use Eject in Ark and wait for the drive to disappear from Finder before unplugging it.",
-    "If the drive already has an ark folder, Ark copies it into the image and keeps the original folder as a backup. Allow space for the copy plus at least 512 MiB for the image, or about 1 GiB on a 1 TiB drive. If space is tight, free up room and reopen Ark. After removing collections, reopen Ark to reclaim space on the drive. If the drive disconnects unexpectedly, plug it back in and reopen Ark.",
+    "If the drive already has an ark folder, Ark copies it into the image when you open Ark and keeps the original folder as a backup. Allow space for the copy plus at least 512 MiB for the image, or about 1 GiB on a 1 TiB drive. If Ark warns that there isn’t enough space, free up room and reopen Ark. After removing collections, reopen Ark to reclaim space on the drive. If the drive disconnects unexpectedly, plug it back in and reopen Ark.",
     "On exFAT and APFS, Ark stores the library in an ordinary folder. The FAT32 image needs a Mac to open."
    ]
   },
