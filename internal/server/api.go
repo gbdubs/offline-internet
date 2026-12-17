@@ -35,7 +35,7 @@ import (
 )
 
 func (s *Server) apiStatus(w http.ResponseWriter, r *http.Request) (any, error) {
-	disk, _ := sysinfo.DiskAt(s.Lib.Root)
+	disk, _ := s.Lib.Disk()
 	running, books, kerr, bad := s.Kiwix.Status()
 	problems := 0
 	if rep := s.healthReport(); rep != nil {
@@ -45,6 +45,7 @@ func (s *Server) apiStatus(w http.ResponseWriter, r *http.Request) (any, error) 
 		"downloads":      s.contentSpace(disk.Free),
 		"notices":        s.notices(disk),
 		"driveMissing":   s.isDriveMissing(),
+		"libraryImage":   s.Lib.UsesImage(),
 		"problems":       problems,
 		"updates":        len(s.findUpdates(false)),
 		"version":        Version,
@@ -198,7 +199,7 @@ func (s *Server) apiInstall(w http.ResponseWriter, r *http.Request) (any, error)
 			}
 		}
 	}
-	disk, err := sysinfo.DiskAt(s.Lib.Root)
+	disk, err := s.Lib.Disk()
 	if err != nil {
 		return nil, err
 	}
@@ -451,8 +452,9 @@ func (s *Server) mode() Mode {
 		return m
 	}
 	m.LandedRoot = clone.TargetRoot(home)
-	if _, err := os.Stat(filepath.Join(m.LandedRoot, library.DataDirName, "state.json")); err == nil {
-		if l, err := library.Open(m.LandedRoot); err == nil {
+	if _, err := os.Stat(filepath.Join(m.LandedRoot, library.DataDirName, "state.json")); err == nil || library.HasBundle(m.LandedRoot) {
+		if l, err := library.OpenExisting(m.LandedRoot); err == nil {
+			defer l.Close()
 			m.LandedExists, m.LandedName, m.LandedItems = true, l.Name(), len(l.List())
 		}
 	}
@@ -471,7 +473,7 @@ func (s *Server) apiLandOpen(w http.ResponseWriter, r *http.Request) (any, error
 	app := filepath.Join(m.LandedRoot, clone.AppName)
 	// Started detached and delayed so this copy has released its port and windows.
 	script := `sleep 1; exec /usr/bin/open -n "$1"`
-	if l, err := library.Open(m.LandedRoot); err == nil && l.RunningElsewhere() {
+	if _, ok := library.InstanceAt(m.LandedRoot); ok {
 		script = `sleep 1; exec /usr/bin/open "$1"` // bring the open copy forward
 	}
 	cmd := exec.Command("/bin/sh", "-c", script, "ark-open", app)
@@ -652,7 +654,7 @@ func (s *Server) apiVolumes(w http.ResponseWriter, r *http.Request) (any, error)
 		if strings.HasPrefix(v.Name, "This Mac") {
 			current = strings.HasPrefix(s.Lib.Root, clone.TargetRoot(v.Path))
 		}
-		entry := map[string]any{"disk": v, "current": current, "target": clone.TargetRoot(v.Path)}
+		entry := map[string]any{"largeFiles": library.CanBundle(v), "disk": v, "current": current, "target": clone.TargetRoot(v.Path)}
 		if r.URL.Query().Get("setup") == "1" && filepath.Dir(v.Path) == "/Volumes" && !current {
 			if mount, internal, _ := sysinfo.VolumeAt(v.Path); mount == v.Path && !internal {
 				entry["removable"] = true

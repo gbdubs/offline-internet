@@ -13,7 +13,6 @@ import (
 
 	"github.com/gbdubs/offline-internet/internal/findex"
 	"github.com/gbdubs/offline-internet/internal/routing"
-	"github.com/gbdubs/offline-internet/internal/sysinfo"
 )
 
 func (s *Server) apiCoverage(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -56,6 +55,7 @@ func (s *Server) apiCoverage(w http.ResponseWriter, r *http.Request) (any, error
 		s.routeMu.Lock()
 		defer s.routeMu.Unlock()
 		_, err := routing.Retained(dir, active, true)
+		s.Lib.ReclaimSpace()
 		return true, err
 	case "remove":
 		if !req.Confirm {
@@ -63,7 +63,9 @@ func (s *Server) apiCoverage(w http.ResponseWriter, r *http.Request) (any, error
 		}
 		s.routeMu.Lock()
 		defer s.routeMu.Unlock()
-		return true, routing.Remove(dir, active, req.IDs)
+		err := routing.Remove(dir, active, req.IDs)
+		s.Lib.ReclaimSpace()
+		return true, err
 	case "", "install":
 	default:
 		return nil, errors.New("unknown coverage action")
@@ -87,7 +89,7 @@ func (s *Server) apiCoverage(w http.ResponseWriter, r *http.Request) (any, error
 	if err != nil {
 		return nil, err
 	}
-	disk, err := sysinfo.DiskAt(s.Lib.Root)
+	disk, err := s.Lib.Disk()
 	if err != nil {
 		return nil, err
 	}

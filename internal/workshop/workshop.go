@@ -615,7 +615,7 @@ func (m *Manager) buildAndRun(p Project, t *Task) error {
 	if err := os.MkdirAll(runDir, 0o755); err != nil {
 		return err
 	}
-	reads := []string{m.Lib.Root}
+	reads := []string{m.Lib.Root, m.Lib.Dir}
 	if app := library.AppBundle(); app != "" {
 		reads = append(reads, app)
 	}

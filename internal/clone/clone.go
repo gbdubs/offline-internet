@@ -54,6 +54,13 @@ const oldApp = ".Ark.app.old"
 // or an "Ark" folder elsewhere (e.g. the home folder).
 func TargetRoot(dest string) string {
 	if filepath.Dir(dest) == "/Volumes" {
+		// Setup puts Ark.app in Ark/. On case-insensitive drives this is
+		// also the name of the plain data folder of a root-level copy.
+		if _, err := os.Stat(filepath.Join(dest, AppName)); os.IsNotExist(err) {
+			if _, err := os.Stat(filepath.Join(dest, "Ark", AppName)); err == nil {
+				return filepath.Join(dest, "Ark")
+			}
+		}
 		return dest
 	}
 	if filepath.Base(dest) == "Ark" {
@@ -72,7 +79,7 @@ func ops(lib *library.Library, root string, ids []string) ([]copyOp, []*library.
 		}
 		seen[in.ID] = true
 		recs = append(recs, in)
-		out = append(out, itemOps(lib, root, in)...)
+		out = append(out, itemOps(lib, "", in)...)
 	}
 	for _, in := range lib.List() {
 		// When the app carries the helper programs, a library copy isn't needed.
@@ -97,10 +104,10 @@ func isFilesystemJunk(name string) bool {
 	return strings.HasPrefix(name, "._") || name == ".DS_Store"
 }
 
-func itemOps(lib *library.Library, root string, in *library.Installed) []copyOp {
+func itemOps(lib *library.Library, dir string, in *library.Installed) []copyOp {
 	var out []copyOp
 	for _, f := range in.Files {
-		out = append(out, copyOp{src: lib.Path(f.Path), dst: filepath.Join(root, library.DataDirName, f.Path),
+		out = append(out, copyOp{src: lib.Path(f.Path), dst: filepath.Join(dir, f.Path),
 			size: f.Size, sha256: f.SHA256, exec: in.Item != nil && in.Item.Kind == catalog.KindTool})
 	}
 	return out
@@ -126,19 +133,56 @@ func MakePlan(lib *library.Library, dest string, ids []string) (*Plan, error) {
 	if err != nil {
 		return nil, err
 	}
-	var tooBig []string
+	dataLimit := disk.MaxFileSize
+	dataDir := filepath.Join(root, library.DataDirName)
+	if len(p.Blockers) == 0 && library.HasBundle(root) {
+		target, err := library.OpenExisting(root)
+		if err != nil {
+			return nil, err
+		}
+		defer target.Close()
+		dataDir = target.Dir
+		space, err := target.Disk()
+		if err != nil {
+			return nil, err
+		}
+		p.Free, dataLimit = space.Free, space.MaxFileSize
+	} else if len(p.Blockers) == 0 && library.CanBundle(disk) {
+		reserve, err := library.BundleReserve(root, disk)
+		if err != nil {
+			return nil, err
+		}
+		if reserve > p.Free {
+			p.Warnings = append(p.Warnings, "Free another "+humanBytes(reserve-p.Free)+" to set up large files. Smaller files can still use the existing folder.")
+		} else {
+			p.Free -= reserve
+			dataLimit = 0
+			if reserve > library.ImageOverhead(disk) {
+				p.Warnings = append(p.Warnings, "Ark will copy the existing ark folder into a Mac disk image and keep the original folder as a backup.")
+			}
+		}
+	}
+	var tooBig string
 	for _, op := range list {
+		limit := disk.MaxFileSize
+		if !op.app {
+			limit = dataLimit
+			op.dst = filepath.Join(dataDir, op.dst)
+		}
 		p.Total += op.size
 		if alreadyCopied(op) {
 			continue
 		}
 		p.Bytes += op.size
-		if disk.MaxFileSize > 0 && op.size > disk.MaxFileSize {
-			tooBig = append(tooBig, filepath.Base(op.src))
+		if !op.app {
+			p.Bytes -= readCheckpoint(op.dst, op.size).Offset
+		}
+		if limit > 0 && op.size > limit && tooBig == "" {
+			tooBig = filepath.Base(op.src)
 		}
 	}
-	if len(tooBig) > 0 {
-		p.Blockers = append(p.Blockers, fmt.Sprintf("This drive is formatted FAT32, which can't hold files over 4 GB (%d of the selected files are bigger, e.g. %s). Reformat it as exFAT in Disk Utility (this erases it).", len(tooBig), tooBig[0]))
+	if tooBig != "" {
+		p.Blockers = append(p.Blockers, fmt.Sprintf("The drive's file size limit is too small for %s. Choose another drive.", tooBig))
 	}
 	_, internal, knownVolume := sysinfo.VolumeAt(dest)
 	onComputer := knownVolume && internal
@@ -171,7 +215,7 @@ func MakePlan(lib *library.Library, dest string, ids []string) (*Plan, error) {
 // away, and each item is recorded only once all its files are safely written,
 // so an unplugged drive keeps everything finished so far. Run it again to
 // continue.
-func Run(ctx context.Context, lib *library.Library, dest string, ids []string, name string, verify bool, job *jobs.Job) error {
+func Run(ctx context.Context, lib *library.Library, dest string, ids []string, name string, verify bool, job *jobs.Job) (err error) {
 	plan, err := MakePlan(lib, dest, ids)
 	if err != nil {
 		return err
@@ -184,6 +228,20 @@ func Run(ctx context.Context, lib *library.Library, dest string, ids []string, n
 	if err != nil {
 		return err
 	}
+	tl, err := library.Open(root)
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, tl.Close()) }()
+	if tl.UsesImage() {
+		disk, err := tl.Disk()
+		if err != nil {
+			return err
+		}
+		if disk.ReadOnly || disk.Free < plan.Bytes+margin {
+			return errors.New("the Ark library image is read-only or doesn't have enough free space for this copy")
+		}
+	}
 	var done int64
 	total := plan.Bytes
 	copyAll := func(list []copyOp) error {
@@ -192,11 +250,15 @@ func Run(ctx context.Context, lib *library.Library, dest string, ids []string, n
 				continue
 			}
 			job.SetMessage("Copying " + filepath.Base(op.src))
+			resume := int64(0)
+			if !op.app {
+				resume = readCheckpoint(op.dst, op.size).Offset
+			}
 			base := done
-			if err := copyVerified(ctx, op, func(n int64) { job.Update(base+n, total, "copying") }); err != nil {
+			if err := copyVerified(ctx, op, func(n int64) { job.Update(base+max(0, n-resume), total, "copying") }); err != nil {
 				return fmt.Errorf("%s: %w", filepath.Base(op.src), err)
 			}
-			done += op.size
+			done += op.size - resume
 			if verify && op.sha256 != "" {
 				job.SetMessage("Verifying " + filepath.Base(op.dst))
 				sum, err := download.HashFile(ctx, op.dst, nil)
@@ -223,10 +285,6 @@ func Run(ctx context.Context, lib *library.Library, dest string, ids []string, n
 	if err := os.WriteFile(filepath.Join(root, "Start Here.txt"), []byte(StartHere), 0o644); err != nil {
 		return err
 	}
-	tl, err := library.Open(root)
-	if err != nil {
-		return err
-	}
 	if name == "" {
 		name = lib.Name()
 	}
@@ -236,7 +294,7 @@ func Run(ctx context.Context, lib *library.Library, dest string, ids []string, n
 	var failed []string
 	copied := 0
 	for _, r := range recs {
-		if err := copyAll(itemOps(lib, root, r)); err != nil {
+		if err := copyAll(itemOps(lib, tl.Dir, r)); err != nil {
 			if ctx.Err() != nil {
 				return ctx.Err()
 			}
@@ -271,6 +329,7 @@ func commitItem(dst *library.Library, rec *library.Installed) error {
 		for _, f := range prev.Files {
 			if !keep[f.Path] {
 				os.Remove(dst.Path(f.Path))
+				dst.ReclaimSpace()
 			}
 		}
 	}
@@ -365,6 +424,9 @@ ON A MAC
    drive, and most USB drives are slow. LANDING copies it onto your computer,
    where searches run and models load much faster. You also get your own
    backup, and this drive stays free to pass on to someone else.
+
+On FAT32, Ark opens Ark Library.sparsebundle automatically. Keep it beside
+Ark.app and use Eject in Ark before unplugging the drive.
 
 MAKING A COPY FOR SOMEONE ELSE
 In Ark, choose "Copy to Another Drive". Pick a drive and what to include;

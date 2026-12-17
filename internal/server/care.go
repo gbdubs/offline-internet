@@ -89,7 +89,7 @@ func (s *Server) healthReport() *library.HealthReport {
 func (s *Server) monitor() {
 	present := true
 	for range time.Tick(3 * time.Second) {
-		_, err := os.Stat(s.Lib.Root)
+		_, err := s.Lib.Disk()
 		now := err == nil
 		if now == present {
 			continue
@@ -101,6 +101,10 @@ func (s *Server) monitor() {
 		if !now {
 			s.Kiwix.Stop()
 			s.LLM.Stop()
+			// A reconnected USB needs a new mount and new native file handles.
+			if s.Lib.UsesImage() {
+				return
+			}
 			continue
 		}
 		s.Kiwix.ClearBad()
@@ -125,7 +129,7 @@ func (s *Server) autoUpdateLoop() {
 			if st.AutoUpdate && !s.offline() && !s.Jobs.Active() && !s.Land.Active() {
 				var ids []string
 				var need int64
-				disk, _ := sysinfo.DiskAt(s.Lib.Root)
+				disk, _ := s.Lib.Disk()
 				for _, u := range s.findUpdates(false) {
 					if need+u.Size+clone.LandReserve < disk.Free {
 						need += u.Size
@@ -166,10 +170,14 @@ func (s *Server) otherArks() []peer {
 			continue
 		}
 		seen[real] = true
-		if _, err := os.Stat(filepath.Join(real, library.DataDirName, "state.json")); err != nil {
+		if _, err := os.Stat(filepath.Join(real, library.DataDirName, "state.json")); err != nil && !library.HasBundle(real) {
 			continue
 		}
-		if l, err := library.Open(real); err == nil && !l.NeedsRebuild() {
+		if l, err := library.OpenExisting(real); err == nil {
+			if l.NeedsRebuild() {
+				l.Close()
+				continue
+			}
 			name := filepath.Base(real)
 			if strings.HasPrefix(real, "/Volumes/") {
 				name = strings.Split(real, "/")[2]
@@ -180,6 +188,23 @@ func (s *Server) otherArks() []peer {
 		}
 	}
 	return out
+}
+
+func closePeers(peers []peer) {
+	for _, p := range peers {
+		p.Lib.Close()
+	}
+}
+
+// A queued job may run long after discovery or be retried. Reopen the source
+// for the duration of the copy so an idle drive stays ejectable.
+func copyFromPeer(root string, copyItem func(*library.Library) error) error {
+	src, err := library.OpenExisting(root)
+	if err != nil {
+		return err
+	}
+	defer src.Close()
+	return copyItem(src)
 }
 
 // --- updates ---
@@ -193,7 +218,7 @@ type UpdateItem struct {
 	Size     int64  `json:"size"`
 	Source   string `json:"source"` // "internet" or the name of another Ark's drive
 
-	peer *library.Library
+	peer string
 }
 
 func (s *Server) findUpdates(withPeers bool) []UpdateItem {
@@ -209,7 +234,9 @@ func (s *Server) findUpdates(withPeers bool) []UpdateItem {
 		}
 	}
 	if withPeers {
-		for _, p := range s.otherArks() {
+		peers := s.otherArks()
+		defer closePeers(peers)
+		for _, p := range peers {
 			for _, rec := range p.Lib.List() {
 				in := s.Lib.Get(rec.ID)
 				if in == nil || rec.Item == nil || rec.Item.Required || !catalog.IsNewer(rec.Version, in.Version) {
@@ -217,8 +244,8 @@ func (s *Server) findUpdates(withPeers bool) []UpdateItem {
 				}
 				// A nearby drive beats a download unless the internet copy is newer.
 				cur := found[rec.ID]
-				if cur == nil || cur.peer != nil && catalog.DatedNewer(rec.Version, cur.To) || cur.peer == nil && !catalog.DatedNewer(cur.To, rec.Version) {
-					found[rec.ID] = &UpdateItem{ID: rec.ID, Title: rec.Item.Title, Category: rec.Item.Category, From: in.Version, To: rec.Version, Size: rec.Size, Source: p.Name, peer: p.Lib}
+				if cur == nil || cur.peer != "" && catalog.DatedNewer(rec.Version, cur.To) || cur.peer == "" && !catalog.DatedNewer(cur.To, rec.Version) {
+					found[rec.ID] = &UpdateItem{ID: rec.ID, Title: rec.Item.Title, Category: rec.Item.Category, From: in.Version, To: rec.Version, Size: rec.Size, Source: p.Name, peer: p.Lib.Root}
 				}
 			}
 		}
@@ -270,9 +297,11 @@ func (s *Server) applyUpdates(ids []string, withPeers bool) int {
 		}
 		u := u
 		n++
-		if u.peer != nil {
+		if u.peer != "" {
 			s.Land.Submit("update", "update:"+u.ID, u.Title, func(ctx context.Context, j *jobs.Job) error {
-				return clone.LandOne(ctx, u.peer, s.Lib, u.ID, j)
+				return copyFromPeer(u.peer, func(src *library.Library) error {
+					return clone.LandOne(ctx, src, s.Lib, u.ID, j)
+				})
 			})
 			continue
 		}
@@ -296,7 +325,7 @@ func (s *Server) updatesView(items []UpdateItem) map[string]any {
 	m, relErr, checked, restart := s.release, s.releaseErr, s.updatesChecked, s.restartNeeded
 	s.mu.Unlock()
 	st := s.Lib.Settings()
-	disk, _ := sysinfo.DiskAt(s.Lib.Root)
+	disk, _ := s.Lib.Disk()
 	app := map[string]any{"current": Version, "configured": update.PublicKey != "", "restartNeeded": restart, "error": relErr, "canInstall": update.OwnsApp(s.Lib)}
 	if m != nil {
 		app["latest"] = m.Version
@@ -455,6 +484,7 @@ func (s *Server) apiHealthRepair(w http.ResponseWriter, r *http.Request) (any, e
 		byItem[p.ItemID] = append(byItem[p.ItemID], p.Path)
 	}
 	peers := s.otherArks()
+	var repairs []func()
 	online := !s.offline()
 	cat := s.catalog()
 	queued, unfixable := 0, []string{}
@@ -472,10 +502,13 @@ func (s *Server) apiHealthRepair(w http.ResponseWriter, r *http.Request) (any, e
 			title = in.Item.Title
 		}
 		if p := goodCopy(peers, id, paths, in); p != nil {
-			src := p.Lib
-			s.Land.Submit("repair", "repair:"+id, "Repair "+title, func(ctx context.Context, j *jobs.Job) error {
-				j.SetMessage("Copying a good version from " + p.Name)
-				return clone.RepairFrom(ctx, src, s.Lib, id, paths, j)
+			repairs = append(repairs, func() {
+				s.Land.Submit("repair", "repair:"+id, "Repair "+title, func(ctx context.Context, j *jobs.Job) error {
+					j.SetMessage("Copying a good version from " + p.Name)
+					return copyFromPeer(p.Lib.Root, func(src *library.Library) error {
+						return clone.RepairFrom(ctx, src, s.Lib, id, paths, j)
+					})
+				})
 			})
 			queued++
 			continue
@@ -489,6 +522,10 @@ func (s *Server) apiHealthRepair(w http.ResponseWriter, r *http.Request) (any, e
 			return s.Inst.Install(ctx, it, j)
 		})
 		queued++
+	}
+	closePeers(peers)
+	for _, submit := range repairs {
+		submit()
 	}
 	sort.Strings(unfixable)
 	return map[string]any{"queued": queued, "unfixable": unfixable}, nil
@@ -584,7 +621,11 @@ func (s *Server) notices(disk sysinfo.Disk) []Notice {
 	missing, unclean, rootNotice, restart := s.driveMissing, s.unclean, s.RootNotice, s.restartNeeded
 	s.mu.Unlock()
 	if missing {
-		return append(out, Notice{"error", "The drive holding this Ark was disconnected. Plug it back in; Ark will pick up where it left off.", "", ""})
+		message := "The drive holding this Ark was disconnected. Plug it back in to continue."
+		if s.Lib.UsesImage() {
+			message = "The library drive was disconnected. Plug it back in, then quit and reopen Ark."
+		}
+		return append(out, Notice{Level: "error", Text: message})
 	}
 	if rootNotice != "" {
 		out = append(out, Notice{Level: "warn", Text: rootNotice})

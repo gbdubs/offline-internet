@@ -393,9 +393,19 @@ a temporary exFAT disk during real copies.
 3. Use the installed library offline. Land the Ark for the best speed. On
    an app-only stick, landing first means downloads go straight to your computer.
 
-**Format drives as exFAT** (works with Mac, Windows and Linux) or APFS
-(Mac only). New USB sticks usually come as FAT32, which can't hold files over
-4 GB; Ark warns about this before you start.
+**FAT32 drives** can hold collections larger than 4 GiB without reformatting.
+On a writable FAT32 volume larger than 4 GiB, Ark for Mac creates and mounts
+`Ark Library.sparsebundle` beside `Ark.app`. The image grows in small files on
+the USB drive. Keep the whole bundle together. Use Eject in Ark and wait for
+the drive to disappear from Finder before unplugging it. After an unexpected
+disconnect, reconnect the drive and reopen Ark.
+
+If there is an existing `ark` folder, Ark copies it into the image and keeps
+the original as a backup. Allow space for the copy plus at least 512 MiB
+for filesystem metadata (about 1 GiB on a 1 TiB drive). If there
+is too little space, Ark keeps using the plain folder with FAT32's file limit.
+Reopen Ark after removing collections to reclaim space. On exFAT and APFS
+the library stays in a plain folder. Opening a sparse bundle requires macOS.
 
 ## Building
 

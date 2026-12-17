@@ -147,8 +147,8 @@ function chooseContentStorage() {
       const result = await api("/api/volumes?setup=1");
       if (!live()) return;
       const drives = result.volumes.filter(v => v.removable);
-      volumes.innerHTML = drives.length ? drives.map(({ disk: d, hasArk }, i) => `<div class="setup-volume row wrap">
-        <div><b>${esc(d.name)}</b><div class="muted small">${fmtBytes(d.free)} free${d.fsType ? ` · ${esc(d.fsType)}` : ""}${d.readOnly ? " · Read-only" : d.maxFileSize ? " · Files under 4 GB" : ""}</div></div><span class="spacer"></span>
+      volumes.innerHTML = drives.length ? drives.map(({ disk: d, hasArk, largeFiles }, i) => `<div class="setup-volume row wrap">
+        <div><b>${esc(d.name)}</b><div class="muted small">${fmtBytes(d.free)} free${d.fsType ? ` · ${esc(d.fsType)}` : ""}${d.readOnly ? " · Read-only" : largeFiles ? " · Large files supported with a Mac disk image" : d.maxFileSize ? ` · File limit ${fmtBytes(d.maxFileSize)}` : ""}</div></div><span class="spacer"></span>
         <button class="btn small" data-drive="${i}" ${d.readOnly || (!hasArk && !app) ? "disabled" : ""}>${hasArk ? "Open Ark" : "Set up Ark"}</button></div>`).join("")
         : `<p class="muted">Plug in a removable drive, then refresh the list.</p>`;
       if (!app && drives.some(v => !v.hasArk)) volumes.insertAdjacentHTML("beforeend", `<p class="small muted">Open Ark.app to set up a new copy on a drive.</p>`);

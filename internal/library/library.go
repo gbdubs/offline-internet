@@ -39,8 +39,10 @@ const DataDirName = "ark"
 const SchemaVersion = 2
 
 type Library struct {
-	Root string // drive root
-	Dir  string // Root/ark
+	Root    string // drive root
+	Dir     string // ark folder on the drive or inside its mounted image
+	volume  os.FileInfo
+	unmount func() error
 
 	mu       sync.Mutex
 	saveMu   sync.Mutex
@@ -111,12 +113,17 @@ func Platform() string { return runtime.GOOS + "-" + runtime.GOARCH }
 // Open loads the library at root. It never fails because of damaged data: a bad
 // state file falls back to its backup, and if that is bad too the library opens
 // empty with NeedsRebuild set so its contents can be recovered from disk.
-func Open(root string) (*Library, error) {
+func Open(root string) (*Library, error) { return open(root, true) }
+
+func open(root string, create bool) (*Library, error) {
 	abs, err := filepath.Abs(root)
 	if err != nil {
 		return nil, err
 	}
 	l := &Library{Root: abs, Dir: filepath.Join(abs, DataDirName)}
+	if err := l.openStorage(create); err != nil {
+		return nil, err
+	}
 	l.state = newState()
 	l.load()
 	l.settings = &Settings{}
@@ -314,16 +321,28 @@ func (l *Library) SetNameIfEmpty(name string) error {
 	return l.SetName(name)
 }
 
+// Keep the running marker accessible before attaching an exclusive image.
+func (l *Library) runPath() string {
+	if l.UsesImage() || HasBundle(l.Root) {
+		return filepath.Join(l.Root, ".ark-running")
+	}
+	return l.Path("run.pid")
+}
+
+func InstanceAt(root string) (int, bool) {
+	return (&Library{Root: root, Dir: filepath.Join(root, DataDirName)}).OtherInstance()
+}
+
 // MarkRunning records that an Ark app is using this library, on which port.
 func (l *Library) MarkRunning(port int) error {
-	return WriteFileAtomic(l.Path("run.pid"), []byte(fmt.Sprintf("%d %d", os.Getpid(), port)))
+	return WriteFileAtomic(l.runPath(), []byte(fmt.Sprintf("%d %d", os.Getpid(), port)))
 }
 
 // ClearRunning removes the marker written by MarkRunning.
-func (l *Library) ClearRunning() { os.Remove(l.Path("run.pid")) }
+func (l *Library) ClearRunning() { os.Remove(l.runPath()) }
 
 func (l *Library) runInfo() (pid, port int, ok bool) {
-	b, err := os.ReadFile(l.Path("run.pid"))
+	b, err := os.ReadFile(l.runPath())
 	if err != nil {
 		return 0, 0, false
 	}
@@ -451,6 +470,7 @@ func (l *Library) Remove(id string) error {
 			return err
 		}
 	}
+	l.ReclaimSpace()
 	// Clean up per-item directories (models, tools) if now empty, along with
 	// empty folders inside an unpacked model, up to its own folder.
 	for _, f := range in.Files {
