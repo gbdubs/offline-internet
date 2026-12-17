@@ -15,6 +15,7 @@ final class ArkWebView: WKWebView {
     var titleObservation: NSKeyValueObservation?
     var favicon: NSImage?
     var profile = "default"
+    var profileName: String?
     var caption: String {
         guard let title, !title.isEmpty else { return "Ark" }
         return title
@@ -74,7 +75,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     func makeConfig(profile: String, incognito: Bool) -> WKWebViewConfiguration {
         let c = WKWebViewConfiguration()
         let content = WKUserContentController()
-        var script = "document.documentElement.classList.add('native','tabbed');window.arkNative=true;window.arkTabs=true;"
+        var script = "document.documentElement.classList.add('native','tabbed');window.arkNative=true;window.arkTabs=true;window.arkWindowControls=true;"
         if incognito {
             c.websiteDataStore = .nonPersistent()
             script += "window.arkIncognito=true;"
@@ -104,7 +105,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     }
 
     @discardableResult
-    func addTab(in w: ArkWindow, from source: ArkWebView?, url: URL? = nil, group: TabGroup? = nil, foreground: Bool = true) -> ArkWebView {
+    func addTab(in w: ArkWindow, from source: ArkWebView?, url: URL? = nil, group: TabGroup? = nil, foreground: Bool = true, at index: Int? = nil) -> ArkWebView {
         let profile = source?.profile ?? "default"
         // Links opened from an incognito page stay private. A fresh Command-T
         // (no target URL) always starts a normal tab.
@@ -124,7 +125,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             if window.selected === page { window.title = page.caption }
             window.strip.updateTitle(page)
         }
-        w.insert(page, at: w.end(of: group), group: group, foreground: foreground)
+        w.insert(page, at: index ?? w.end(of: group), group: group, foreground: foreground)
         if let target { page.load(URLRequest(url: target)) }
         return page
     }
@@ -156,6 +157,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
            let serverURL, let page = message.frameInfo.request.url, page.path == "/",
            page.scheme == serverURL.scheme, page.host == serverURL.host, page.port == serverURL.port {
             if let profile = body["profile"] as? String { wv.profile = profile }
+            if let name = body["profileName"] as? String {
+                wv.profileName = name
+                if w.selected === wv { w.strip.updateControls() }
+            }
             if let encoded = body["favicon"] as? String, encoded.count < 16384,
                let data = Data(base64Encoded: encoded), let icon = NSImage(data: data) {
                 icon.size = NSSize(width: 16, height: 16)
@@ -273,8 +278,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             let mid = h - b.convert(b.bounds, to: nil).midY
             if abs(mid - 20) > 3 { failures.append("window buttons are centered at \(Int(mid))pt, not 20pt") }
         }
-        if !(frame.hitTest(NSPoint(x: 149, y: h - 20)) is NSButton) {
-            failures.append("the title bar intercepted a tab click")
+        webView.profileName = "Default"
+        w.strip.updateControls()
+        for x in [107.0, 180.0, w.frame.width - 24] {
+            if !(frame.hitTest(NSPoint(x: x, y: h - 20)) is NSButton) {
+                failures.append("the title bar intercepted a click at \(x)")
+            }
         }
         webView.loadHTMLString("<title>Original</title><input>", baseURL: URL(string: "http://127.0.0.1:9/"))
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
@@ -319,6 +328,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         if w.selected !== original || !second.isHidden { failures.append("background tab stole selection") }
         w.insert(original, at: w.end(of: group), group: group)
         if w.tabs != [second, original] { failures.append("reordering or joining a group failed") }
+        second.profile = "other"
+        second.profileName = "Alba"
+        w.duplicate(second)
+        if w.tabs.count != 3 || w.tabs[1] !== w.selected || w.selected?.group !== group || w.selected?.profile != "other" {
+            failures.append("duplicating a tab lost its position, profile or group")
+        }
+        w.remove(w.tabs[1])
+        group.color = .systemPink
+        w.duplicate(original, wholeGroup: true)
+        if w.tabs.count != 4 || w.groups.count != 2 || w.groups.last?.color != group.color ||
+            w.tabs[2].profile != "other" || w.tabs[3].profile != original.profile || w.selected !== w.tabs[3] {
+            failures.append("duplicating a group lost its color, order or selection")
+        }
+        for copy in w.tabs.dropFirst(2) { w.remove(copy) }
         group.collapsed = true
         w.strip.refresh()
         let gap = w.strip.destination(at: 25)

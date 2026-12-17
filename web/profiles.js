@@ -22,8 +22,10 @@ async function refreshProfiles() {
   const current = profiles.find(p => p.id === profileID);
   const button = $("#profile");
   button.hidden = false;
-  button.innerHTML = `<span>${esc(current.name)}</span>${ic("chevron","xs")}`;
+  button.textContent = Array.from(current.name)[0].toUpperCase();
   button.title = `Switch profile · ${current.name}`;
+  button.setAttribute("aria-label", button.title);
+  if (window.arkWindowControls) window.webkit.messageHandlers.ark.postMessage({ profileName: current.name });
   button.onclick = async () => {
     try {
       const rows = await api("/api/saved/profiles");
