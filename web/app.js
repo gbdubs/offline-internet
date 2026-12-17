@@ -474,7 +474,7 @@ async function loadStatus() {
     document.body.classList.toggle("remote", !state.status.local);
     const s = state.status;
     $("#drive-lost").hidden = !s.driveMissing;
-    const music = $('.tiles a[href="#/music"]');
+    const music = $("#home-music");
     if (music) music.hidden = !s.music;
     const care = (s.problems || 0) + (s.offline ? 0 : s.updates || 0), badge = $("#care-badge");
     badge.hidden = !care; badge.textContent = care;
@@ -743,8 +743,15 @@ function resultHref(r, anchor) {
 }
 
 function searchForm({ placeholder = "Search Ark", value = "", mic = false, top = false, learn = false } = {}) {
-  return `<form class="searchbar${top ? " s-top" : ""}" id="${learn ? "lf" : "sf"}" role="search"><div class="sb-field"><input type="search" id="${learn ? "lq" : "q"}" placeholder="${esc(placeholder)}" value="${esc(value)}" autocomplete="off" spellcheck="false" aria-label="${learn ? "Learning topic" : "Search Ark"}"><div class="suggest-box" id="sg" aria-live="polite" hidden></div></div>
-    ${mic ? `<button class="btn sb-mic tip-up" type="button" id="qmic" aria-label="Search by speaking">${ic("mic")}</button>` : ""}${learn ? '<button class="btn primary">Start</button>' : '<div class="search-split"><button class="btn primary search-action">Search</button><button class="btn primary search-options" type="button" aria-label="Search options" aria-haspopup="menu"></button></div>'}</form>`;
+  return `<form class="searchbar${top ? " s-top" : ""}" id="${learn ? "lf" : "sf"}" role="search">
+    <div class="sb-field${learn ? "" : " search-field"}">
+      ${learn ? "" : '<button type="button" class="search-options" aria-label="Search options" aria-haspopup="menu"></button>'}
+      <input type="search" id="${learn ? "lq" : "q"}" placeholder="${esc(placeholder)}" value="${esc(value)}" autocomplete="off" spellcheck="false" aria-label="${learn ? "Learning topic" : "Search Ark"}">
+      ${mic ? `<button class="cbox-btn tip-up" type="button" id="qmic" aria-label="Search by speaking">${ic("mic")}</button>` : ""}
+      ${learn ? "" : `<button class="cbox-send search-action" aria-label="Search Ark" disabled>${ic("send")}</button>`}
+      <div class="suggest-box" id="sg" aria-live="polite" hidden></div>
+    </div>
+    ${learn ? '<button class="btn primary">Start</button>' : ""}</form>`;
 }
 
 // The toolbar and page forms share indexed suggestions and submission.
@@ -767,7 +774,7 @@ function attachSearch(form, queryFor = freshSearch) {
     if (mode() === "ask") {
       if (currentRoute === "ask") location.hash = "#/ask?q=" + encodeURIComponent(q);
       else openSidebar(q);
-      if (bar && state.status?.llm?.models?.length) input.value = "";
+      if (bar && state.status?.llm?.models?.length) { input.value = ""; toolbar.refreshSearchMode(form); }
       return;
     }
     const calculate = mode() === "calculate";
@@ -791,7 +798,7 @@ function attachSearch(form, queryFor = freshSearch) {
     box.hidden = false;
   }, { delay: 70, reset: hide, submit, enabled: () => mode() === "search" });
   if (!learn) input.addEventListener("input", () => {
-    if (!calculation || document.activeElement !== input) return;
+    if (!calculation || input.readOnly || document.activeElement !== input) return;
     box.innerHTML = `<button type="button" class="sg all">${ic("calculator", "sm")}<span class="sg-t">${esc(calculation.text)}</span><span class="sg-s">Open in Calculator</span></button>`;
     box.hidden = false;
   });
@@ -826,7 +833,7 @@ async function home(params) {
   if (st.q) return searchPage(st, lib);
   main.innerHTML = `${floatingBanner()}
     <div class="hero"><h1>What do you need to know?</h1><p class="muted">Everything here works without the internet.</p></div>
-    ${searchForm({ placeholder: empty ? "Search built-in references and guides…" : `Search ${lib.books.length} collections…`, mic: canDictate() && !empty })}
+    ${searchForm({ placeholder: empty ? "Search built-in references and guides…" : `Search ${lib.books.length} collections…`, mic: canDictate() })}
     <div id="results"></div>`;
   attachSearch($("#sf"));
   $("#q").focus();
@@ -845,21 +852,23 @@ async function home(params) {
   if (!live()) return;
   if (recent) $("#results").insertAdjacentHTML("beforeend", `<a class="card continue" href="${readHref(recent)}">${ic("book")}<div><div class="small muted">Continue reading</div><b>${esc(recent.title)}</b><div class="small muted">${esc(recent.section || recent.book || "")} · ${Math.round(recent.fraction * 100)}% through</div></div></a>`);
   const tile = (route, sub, [icon, title] = sections[route]) =>
-    `<a class="card tile" href="#/${esc(route)}"${route === "music" && !s?.music ? " hidden" : ""}><div class="t-icon">${ic(icon)}</div><h3>${esc(title)}</h3><div class="muted small">${esc(sub)}</div></a>`;
+    `<a class="card tile" href="#/${esc(route)}"><div class="t-icon">${ic(icon)}</div><h3>${esc(title)}</h3><div class="muted small">${esc(sub)}</div></a>`;
   $("#results").insertAdjacentHTML("beforeend", `<nav class="tiles" aria-label="Main">
-    ${tile("library", `${lib.books.length} collections, ${lib.docs.length} documents`)}
     ${tile("ask", s?.llm?.models?.length ? "Get answers with sources from your library" : "Add a model to get started")}
-    ${tile("learn", "Follow guided study paths")}
-    ${s?.local ? tile("documents", "Notes, files, calculations and maps") : ""}
-    ${s?.local ? tile("saved", "Bookmarks, history and conversations") : ""}
     ${tile("maps", "Explore offline maps and plan routes")}
     ${tile("calculators", "Math with units and variables")}
+    ${s?.local ? tile("documents", "Notes, files, calculations and maps") : ""}
     ${tile("translate", "Translate typed or pasted text")}
+    ${tile("library", `${lib.books.length} collections, ${lib.docs.length} documents`)}
+    ${tile("learn?g=first-aid", "What to do in the first minutes", ["medical", "First Aid"])}
     ${tile("radio", "Find stations and frequencies")}
-    ${tile("phone", s?.local ? "Connect a phone by cable" : "Save collections to this phone")}
-    ${tile("music", "Play recordings from your library")}
-    ${lib.books.some(b => b.category === "medical") ? tile("learn?g=first-aid", "What to do in the first minutes", ["medical", "First aid"]) : ""}
-  </nav>`);
+    ${tile("learn", "Follow guided study paths")}
+    ${s?.local ? tile("saved", "Bookmarks, history and conversations") : ""}
+  </nav>
+  <div class="row home-links">
+    <a href="#/phone">${ic("phone", "sm")} Phone</a>
+    <a href="#/music" id="home-music"${s?.music ? "" : " hidden"}>${ic("music", "sm")} Music</a>
+  </div>`);
 }
 
 let searchRun = 0;
@@ -1119,6 +1128,7 @@ async function searchPage(st, lib) {
     Object.assign(st, { q: text, in: [...new Set(qi.in || [])], not: [...new Set(qi.not || [])], type: [...new Set(qi.types || [])], xtype: [...new Set(qi.notTypes || [])], sort: qi.sort === "best" ? "" : qi.sort || st.sort, match: qi.match === "smart" ? "" : qi.match || st.match, scope: qi.scope === "all" ? "" : qi.scope || st.scope, lang: qi.lang === "en" ? "" : qi.lang || st.lang });
     history.replaceState(null, "", "#/search?" + searchQS(st));
     $("#q").value = st.q;
+    toolbar.refreshSearchMode($("#sf"));
     if (!st.q) { drawTools(); $("#results").innerHTML = `<p class="muted">Filters set. Type something to search.</p>`; return; }
   }
   OPERATOR_RE.lastIndex = 0;
