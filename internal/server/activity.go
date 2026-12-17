@@ -147,7 +147,7 @@ func (s *Server) activities(now time.Time, p *personal) []Activity {
 
 	// The AI model, while it loads into memory.
 	if st := s.LLM.Status(); st.Loading != "" {
-		a := Activity{ID: "model", Kind: "model", Title: "Loading the AI model", Detail: st.Loading, State: "running", Link: "#/ask"}
+		a := Activity{ID: "model", Kind: "model", Title: "Loading the model", Detail: st.Loading, State: "running", Link: "#/ask"}
 		if !st.LoadingSince.IsZero() {
 			a.Elapsed = now.Sub(st.LoadingSince).Seconds()
 		}

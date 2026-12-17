@@ -381,7 +381,8 @@ const StartHere = `ARK — AN OFFLINE LIBRARY
 
 This drive holds an offline copy of important parts of the internet:
 encyclopedias, maps, medical references, survival guides, books, and a
-private AI assistant. Nothing here needs an internet connection.
+private assistant called Ask. It uses an AI model that runs on the Mac.
+Nothing here needs an internet connection.
 
 ON A MAC
 1. Double-click "Ark.app" on this drive.
@@ -392,8 +393,8 @@ ON A MAC
    Allow.
 4. Click "Land this Ark". Right now your Ark is FLOATING: it runs from this
    drive, and most USB drives are slow. LANDING copies it onto your computer,
-   where search and the AI assistant run much faster. You also end up with
-   your own backup, and this drive stays free to pass on to someone else.
+   where searches run and models load much faster. You also get your own
+   backup, and this drive stays free to pass on to someone else.
 
 ON AN ANDROID PHONE
 1. Connect this drive to the phone and open it in the phone's Files app.

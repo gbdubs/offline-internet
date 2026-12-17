@@ -511,7 +511,7 @@ function floatingBanner() {
   const m = s.mode;
   const body = m.landedExists
     ? `<b>This Ark is floating, and a landed copy is already on this computer.</b> The landed copy runs much faster.`
-    : `<b>This Ark is floating</b> on ${esc(m.volume)}. USB drives are slow, so land it on this computer for much faster search and AI. You'll also keep your own backup.`;
+    : `<b>This Ark is floating</b> on ${esc(m.volume)}. USB drives are slow, so land it on this computer to speed up search and shorten the wait for answers in Ask. You'll also keep your own backup.`;
   const actions = m.landedExists
     ? `${m.canOpenLanded ? `<button class="btn primary small" data-open-landed>Open landed Ark</button>` : ""}<a class="btn small" href="#/land">Update it from this drive</a>`
     : `<a class="btn primary small" href="#/land">Land this Ark</a>`;
@@ -521,7 +521,7 @@ async function explainMode() {
   const m = state.status.mode, floating = m.state === "floating";
   const go = await modal(floating ? {
     title: "This Ark is floating",
-    body: `<p>It's running directly from <b>${esc(m.volume)}</b>, an external drive. Everything works, but USB drives are slow, so search and the AI assistant will lag, and unplugging the drive stops Ark.</p>
+    body: `<p>It's running directly from <b>${esc(m.volume)}</b>, an external drive. USB drives slow down search and model loading. Unplugging the drive stops Ark.</p>
       <p><b>Landing</b> copies Ark onto this computer. It then runs at full speed without the drive, and you keep your own backup. The drive isn't changed, so you can still pass it on.</p>`,
     ok: m.landedExists ? "Update landed Ark" : "Land this Ark", cancel: "Not now" } : {
     title: "This Ark is landed",
@@ -559,7 +559,7 @@ async function land() {
   const s = state.status, m = s.mode;
   if (m.state === "landed") {
     main.innerHTML = `<h1 class="ttl">${ic("anchor", "lg")}This Ark is landed</h1>
-      <p class="muted">It lives on this computer's own disk at <code>${esc(s.root)}</code>, so search and the AI assistant run at full speed, and it doesn't need any external drive.</p>
+      <p class="muted">It lives on this computer's own disk at <code>${esc(s.root)}</code>, so searches run and models load at full speed, and it doesn't need any external drive.</p>
       <h2>Launch a floating copy</h2><p class="muted">A floating Ark is one on a USB stick or external drive. It's how you back up your Ark or pass it to someone else, who can land it on their own computer.</p>
       <a class="btn primary" href="#/copy">Copy to a drive</a>`;
     return;
@@ -848,7 +848,7 @@ async function home(params) {
     `<a class="card tile" href="#/${esc(route)}"${route === "music" && !s?.music ? " hidden" : ""}><div class="t-icon">${ic(icon)}</div><h3>${esc(title)}</h3><div class="muted small">${esc(sub)}</div></a>`;
   $("#results").insertAdjacentHTML("beforeend", `<nav class="tiles" aria-label="Main">
     ${tile("library", `${lib.books.length} collections, ${lib.docs.length} documents`)}
-    ${tile("ask", s?.llm?.models?.length ? "Ask the AI assistant about your library" : "Add an AI model to enable")}
+    ${tile("ask", s?.llm?.models?.length ? "Get answers with sources from your library" : "Add a model to get started")}
     ${tile("learn", "Follow guided study paths")}
     ${s?.local ? tile("documents", "Notes, files, calculations and maps") : ""}
     ${s?.local ? tile("saved", "Bookmarks, history and conversations") : ""}
@@ -1024,7 +1024,7 @@ async function searchPage(st, lib) {
     if (n.partial && !run.text.length && !run.textLoading) bits.push(`<div class="s-note">No name has all of those words. These match most of them.</div>`);
     const ready = index && index.archives ? (index.ready < index.archives ? ` · name index ${index.ready} of ${index.archives} collections` : "") : "";
     $("#smeta").innerHTML = bits.join("") + `<div class="row"><p class="muted small">${total ? `${total.toLocaleString()}${run.nameMore ? "+" : ""} matches` : ""}${run.millis ? ` · names in ${run.millis < 1000 ? run.millis + " ms" : (run.millis / 1000).toFixed(1) + " s"}` : ""}${run.textLoading ? ` · <span class="s-busy">searching full text…</span>` : ""}${ready}</p><span class="spacer"></span>
-      ${state.status?.llm?.models?.length ? `<button class="btn small" id="ask-results">${ic("message", "sm")}Ask AI</button>` : ""}</div>`;
+      ${state.status?.llm?.models?.length ? `<button class="btn small" id="ask-results">${ic("message", "sm")}Ask</button>` : ""}</div>`;
     if ($("#ask-results")) $("#ask-results").onclick = () => openSidebar(st.q);
     const sl = $("#s-showlang"); if (sl) sl.onclick = e => { e.preventDefault(); setLang("all"); };
   }
@@ -2395,11 +2395,11 @@ document.addEventListener("click", e => {
   if (sheet) calculatorView.openDraft(sheet, state.status?.local ? state.convId : "");
 });
 
-// The note about the AI's mistakes can be hidden for a few days at a time.
+// The note about generated answers can be hidden for a few days at a time.
 const AI_NOTE_DAYS = 3;
 function aiNoteHTML(where) {
   if (Date.now() - (+profileLocal.getItem("ark.aiNoteHidden") || 0) < AI_NOTE_DAYS * 864e5) return "";
-  return `<div class="disclaimer ${where}">Answers come from a local AI and your offline library. The AI can make mistakes; check the cited sources, especially for medical decisions.<button type="button" class="icon-btn" data-ainote-x aria-label="Hide this note for ${AI_NOTE_DAYS} days" title="Hide for ${AI_NOTE_DAYS} days">${ic("x", "xs")}</button></div>`;
+  return `<div class="disclaimer ${where}">A local AI model generates answers and can make mistakes. Check the cited sources, especially for medical decisions.<button type="button" class="icon-btn" data-ainote-x aria-label="Hide this note for ${AI_NOTE_DAYS} days" title="Hide for ${AI_NOTE_DAYS} days">${ic("x", "xs")}</button></div>`;
 }
 document.addEventListener("click", e => { if (e.target.closest("[data-ainote-x]")) { profileLocal.setItem("ark.aiNoteHidden", Date.now()); $$(".disclaimer").forEach(d => d.remove()); } });
 
@@ -2545,8 +2545,8 @@ async function ask(params, returning, side = null) {
   }
   if (!models.length) {
     target.className = "";
-    target.innerHTML = `<h1>Ask</h1><div class="card" style="max-width:640px"><h2 style="margin-top:0">No AI model installed</h2>
-      <p class="muted">The assistant runs entirely on this Mac. It searches your library, reads the relevant articles and answers with citations.</p>
+    target.innerHTML = `<h1>Ask</h1><div class="card" style="max-width:640px"><h2 style="margin-top:0">Add a model to use Ask</h2>
+      <p class="muted">Ask uses an AI model that runs on this Mac. It searches your library and cites the articles it uses.</p>
       <p class="muted">Your Mac has <b>${llm.ramGB} GB</b> of memory. ${llm.ramGB >= 32 ? "A Large model will run well." : llm.ramGB >= 16 ? "A Medium model is a good fit." : "Choose the Small model."}</p>
       ${state.status?.local ? `<a class="btn primary" href="#/manage?cat=ai">Choose a model</a>` : ""}</div>`;
     return;
@@ -2577,7 +2577,7 @@ async function ask(params, returning, side = null) {
           <label class="cbox-btn tip-up" data-tip="Attach a photo or file" aria-label="Attach a photo, such as a plant, a rash or a part, or a file, such as a PDF, Word document or spreadsheet">${ic("paperclip")}<input type="file" id="img" multiple hidden></label>
           ${canDictate() ? `<button class="cbox-btn tip-up" type="button" id="dictate" aria-label="Dictate: speak instead of typing">${ic("mic")}</button>` : ""}
           ${canSpeak() ? `<button class="cbox-btn tip-up" type="button" id="autosay" aria-pressed="false">${ic("volume")}</button>` : ""}
-          <select id="model" class="cbox-model" aria-label="AI model" title="AI model">${models.map(m => `<option value="${esc(m.id)}" ${m.id === chosen ? "selected" : ""}>${esc(m.title)}${m.fits ? "" : " — needs " + m.minRamGB + " GB"}</option>`).join("")}</select>
+          <select id="model" class="cbox-model" aria-label="Answer model" title="Answer model">${models.map(m => `<option value="${esc(m.id)}" ${m.id === chosen ? "selected" : ""}>${esc(m.title)}${m.fits ? "" : " — needs " + m.minRamGB + " GB"}</option>`).join("")}</select>
           <span class="cbox-hint" id="chint"></span>
           <button type="button" class="cbox-btn tip-up cbox-more" id="chatmore" data-tip="More" aria-label="More: new conversation, copy conversation">${ic("more")}</button>
           <button type="button" class="cbox-btn tip-up" id="stop" data-tip="Stop this answer" aria-label="Stop this answer" hidden>${ic("stop")}</button>
@@ -3782,9 +3782,9 @@ async function workshopHome() {
   main.innerHTML = `<h1>Workshop</h1><p class="muted">Change a private copy of Ark, or work on any project, with no internet. The Ark you're using stays as it is.</p>
     ${w.available ? "" : `<div class="notice warn">${esc(w.reason)}</div>`}
     <div class="row wrap" style="margin:12px 0">${w.available ? `<button class="btn primary" id="wnew">${ic("copy", "sm")}Make a copy of Ark</button><button class="btn" id="wfold">${ic("folder", "sm")}Open another folder</button>` : ""}
-      <a class="btn" href="#/learn?g=change-ark">${ic("compass", "sm")}How to change Ark</a><a class="btn" href="#/learn?g=local-coding">${ic("terminal", "sm")}Coding with a local AI</a></div>
+      <a class="btn" href="#/learn?g=change-ark">${ic("compass", "sm")}How to change Ark</a><a class="btn" href="#/learn?g=local-coding">${ic("terminal", "sm")}Coding with Pi</a></div>
     ${w.projects.length ? `<div class="card list-card">${w.projects.map(x => `<div class="list-row">${ic(x.project.kind === "ark" ? "sailboat" : "folder", "sm")}<div class="grow"><a href="#/workshop?p=${esc(x.project.id)}"><b>${esc(x.project.name)}</b></a><div class="small muted clip">${x.project.missing ? "Not available · " : ""}${x.project.kind === "ark" ? "Copy of Ark" : esc(x.project.path)}</div></div></div>`).join("")}</div>`
-      : `<div class="card"><h3 style="margin-top:0">What's included</h3><ul><li><b>Ark's complete source code</b>, free to change and share with no conditions.</li><li><b>Vim</b>, the code editor that comes with macOS, with syntax highlighting.</li><li><b>Pi</b>, a coding agent that runs in Terminal and can use your local AI models.</li><li><b>Go</b>, so changes to Ark's server can be built offline.</li></ul></div>`}`;
+      : `<div class="card"><h3 style="margin-top:0">What's included</h3><ul><li><b>Ark's complete source code</b>, free to change and share with no conditions.</li><li><b>Vim</b>, the code editor that comes with macOS, with syntax highlighting.</li><li><b>Pi</b>, a coding agent that runs in Terminal and can use the models installed on this Mac.</li><li><b>Go</b>, so changes to Ark's server can be built offline.</li></ul></div>`}`;
   if (!w.available) return;
   $("#wnew").onclick = async () => {
     let name = "My Ark";
@@ -3813,9 +3813,9 @@ async function workshopProject(id) {
   main.innerHTML = `<a class="backlink" href="#/workshop">${ic("arrow-left", "sm")}Workshop</a><h1 style="margin-top:8px">${esc(p.name)}</h1><p class="muted small clip">${esc(p.path)}</p>
     <div class="card stack"><div class="row wrap"><button class="btn" id="wed">${ic("pencil", "sm")}Open in editor</button>${isArk ? `<button class="btn" id="wprev">${ic("eye", "sm")}Preview interface</button><button class="btn" id="wchk">${ic("check", "sm")}Run checks</button><button class="btn" id="wbuild">${ic("wrench", "sm")}Build and run</button>` : ""}<button class="btn" id="wsave">${ic("bookmark", "sm")}Save checkpoint</button><button class="btn" id="wstop" hidden>${ic("stop", "sm")}Stop</button></div>
       <p class="small muted">The editor is Vim, in Terminal. Pick a file and press Return. Press <b>i</b> to type, <b>Esc</b> to stop typing, then <b>:w</b> to save and <b>:q</b> to quit, each followed by Return.</p>
-      <div class="ws-pi"><b>${ic("terminal", "sm")}Pi coding agent</b><select id="wmodel" aria-label="AI model">${w.models.map(m => `<option value="${esc(m.id)}" ${m.id === best ? "selected" : ""} ${m.fits ? "" : "disabled"}>${esc(m.title)}${m.fits ? "" : " (needs more memory)"}</option>`).join("") || `<option value="">No AI model installed</option>`}</select>
+      <div class="ws-pi"><b>${ic("terminal", "sm")}Pi coding agent</b><select id="wmodel" aria-label="Coding model">${w.models.map(m => `<option value="${esc(m.id)}" ${m.id === best ? "selected" : ""} ${m.fits ? "" : "disabled"}>${esc(m.title)}${m.fits ? "" : " (needs more memory)"}</option>`).join("") || `<option value="">No local model installed</option>`}</select>
         <label class="check"><input type="checkbox" id="wnet" ${state.status.offline ? "disabled" : ""}><span>Allow internet</span></label><button class="btn primary" id="wpi" ${!usable.length && state.status.offline ? "disabled" : ""}>Open Pi</button></div>
-      <p class="small muted">Pi opens in Terminal and can change files only in this project. It can't reach the internet unless you allow it.${isArk ? " Ark saves a checkpoint first." : ""}${usable.length ? "" : ` <a href="#/manage?cat=ai">Get an AI model</a>`}</p></div>
+      <p class="small muted">Pi opens in Terminal and can change files only in this project. It can't reach the internet unless you allow it.${isArk ? " Ark saves a checkpoint first." : ""}${usable.length ? "" : ` <a href="#/manage?cat=ai">Get a model</a>`}</p></div>
     <div id="wtask"></div><div id="wframe"></div>
     <h2>Changes</h2><div class="row"><label class="small muted">Compared with</label><select id="wbase" class="s-lang"></select></div><div id="wchg"></div><div id="wdiff"></div>
     <h2>Checkpoints</h2><div id="wcp"></div>
@@ -3886,10 +3886,10 @@ async function help(params) {
   if (p) {
     main.innerHTML = `<a class="backlink" href="#/help">${ic("arrow-left", "sm")}Help</a><h1 style="margin-top:8px">${esc(p.title)}</h1><p class="muted">${esc(p.summary)}</p>
       <div class="card stack">${p.text.map(t => `<p>${esc(t)}</p>`).join("")}<div class="row wrap">${action(p.link, p.linkLabel, true)}${action(p.guide, p.guideLabel)}</div></div>
-      <p class="small muted"><a href="#/ask?q=${encodeURIComponent(`Tell me more about this part of Ark: ${p.title}`)}">Ask the assistant about this</a></p>`;
+      <p class="small muted"><a href="#/ask?q=${encodeURIComponent(`Tell me more about this part of Ark: ${p.title}`)}">Ask about this</a></p>`;
     return;
   }
-  main.innerHTML = `<h1>Help</h1><p class="muted">How Ark works and how to use it. You can also ask the assistant about Ark.</p>
+  main.innerHTML = `<h1>Help</h1><p class="muted">How Ark works and how to use it.</p>
     <input type="search" id="hq" placeholder="Search help…" aria-label="Search help" style="width:100%;margin-bottom:12px">
     <p class="muted" id="help-none" role="status" hidden>No matching help pages.</p>
     <div class="card list-card" id="hl">${pages.map(x => `<div class="list-row" data-find="${esc(`${x.title} ${x.summary} ${x.keywords}`.toLowerCase())}">${ic("help", "sm")}<div class="grow"><a href="#/help?p=${esc(x.id)}"><b>${esc(x.title)}</b></a><div class="small muted">${esc(x.summary)}</div></div></div>`).join("")}</div>`;
@@ -3926,13 +3926,13 @@ async function about() {
       <tr><th>This computer</th><td>${esc(s.platform)} · ${s.ramGB} GB memory</td></tr>
       <tr><th>Content</th><td>${s.installedCount} items · ${fmtBytes(s.installedBytes)}</td></tr>
       <tr><th>Search engine</th><td>${s.kiwix.running ? `Running (${s.kiwix.books} archives)` : "Not running"}</td></tr>
-      <tr><th>AI assistant</th><td>${s.llm.running ? "Running " + esc(s.llm.model) : ((s.llm.models || []).length ? "Starts when you ask a question" : "No model installed")}</td></tr>
+      <tr><th>Answer model</th><td>${s.llm.running ? "Running " + esc(s.llm.model) : ((s.llm.models || []).length ? "Starts when you ask a question" : "No model installed")}</td></tr>
       <tr><th>Voices and dictation</th><td>${(s.speech?.voices || []).filter(v => v.model !== "system").length ? "Ark's voices" : "This Mac's voices"}${(s.speech?.recognizers || []).length ? " · dictation" : " · no dictation model"}</td></tr>
     </table></div>
     <h2>Sources & licenses</h2><p class="muted small">All content is public domain or freely licensed. Wikipedia and Stack Exchange are CC BY-SA; map data © OpenStreetMap contributors (ODbL).</p>
     <div class="card"><table class="simple"><tr><th>Item</th><th>License</th><th>Version</th></tr>
       ${inst.map(i => `<tr><td>${esc(i.title)}</td><td>${esc(i.license || "")}</td><td>${esc(i.installedVersion || "")}</td></tr>`).join("") || `<tr><td colspan=3 class="muted">Nothing installed yet.</td></tr>`}</table></div>
-    <h2>Built on</h2><p class="muted small"><a href="https://kiwix.org" target="_blank">Kiwix</a> (archives and search), <a href="https://github.com/ggml-org/llama.cpp" target="_blank">llama.cpp</a> (local AI), <a href="https://github.com/k2-fsa/sherpa-onnx" target="_blank">sherpa-onnx</a> (voices and dictation),
+    <h2>Built on</h2><p class="muted small"><a href="https://kiwix.org" target="_blank">Kiwix</a> (archives and search), <a href="https://github.com/ggml-org/llama.cpp" target="_blank">llama.cpp</a> (local model runtime), <a href="https://github.com/k2-fsa/sherpa-onnx" target="_blank">sherpa-onnx</a> (voices and dictation),
       Project Gutenberg, Wikipedia, OpenStreetMap, Stack Exchange, and many public-domain government publications.</p>`;
   drawSpeechSettings();
 }
@@ -4019,7 +4019,7 @@ function guideView(g) {
         ${r.available ? "" : r.item && state.status.local ? `<span class="pill offline-only">Not in this library</span><button class="btn small" data-get="${esc(r.item)}" title="${esc(r.itemTitle || "")}">Get · ${fmtBytes(r.size)}</button>` : `<span class="pill">Not in this library</span>`}</div>`).join("")}
       <h4>Try it</h4>${st.do.map((x, j) => { const k = `${g.id}.${i}.${j}`; return `<label class="check"><input type="checkbox" data-step="${k}" ${checked(k) ? "checked" : ""}><span>${esc(x)}</span></label>`; }).join("")}
       <div class="ready"><b>You're ready to move on when:</b> ${esc(st.ready)}</div>
-      ${hasAI ? `<a class="btn small" style="margin-top:10px" href="#/ask?q=${encodeURIComponent(`Teach me "${st.title}" from the subject ${g.title}. Use my offline library, start from the basics, and quiz me at the end.`)}">${ic("message", "sm")}Ask the assistant to teach this</a>` : ""}</div>`).join("")}`;
+      ${hasAI ? `<a class="btn small" style="margin-top:10px" href="#/ask?q=${encodeURIComponent(`Teach me "${st.title}" from the subject ${g.title}. Use my offline library, start from the basics, and quiz me at the end.`)}">${ic("message", "sm")}Ask for a lesson</a>` : ""}</div>`).join("")}`;
   if (state.status.local) guidePrintActions(g);
   if (planning) plannerView().catch(documentError);
   if (g.scratchpad) scratchpadInit();
@@ -4138,7 +4138,7 @@ async function topicView(topic, guides) {
   const hasAI = (state.status.llm?.models || []).length && !state.status.llm?.unsupported;
   main.innerHTML = `<a class="backlink" href="#/learn">${ic("arrow-left", "sm")}Learn</a><h1 style="margin-top:8px">Learning: ${esc(topic)}</h1>
     ${match.map(g => `<div class="notice notice-row"><span>There's a full guided path for this: <b>${esc(g.title)}</b></span><a class="btn small primary" href="#/learn?g=${g.id}">Open it</a></div>`).join("")}
-    ${hasAI ? `<a class="btn" href="#/ask?q=${encodeURIComponent(`I want to learn everything I can about ${topic}. Using my offline library, give me a beginner-to-advanced plan with what to read first, key concepts, and practice exercises.`)}">${ic("message", "sm")}Ask the assistant to plan this with me</a>` : ""}
+    ${hasAI ? `<a class="btn" href="#/ask?q=${encodeURIComponent(`I want to learn everything I can about ${topic}. Using my offline library, give me a beginner-to-advanced plan with what to read first, key concepts, and practice exercises.`)}">${ic("message", "sm")}Ask for a study plan</a>` : ""}
     ${r.sections.length ? r.sections.map((sec, i) => `<div class="card stage"><h2 style="margin:0"><span class="stage-num">${i + 1}</span>${esc(sec.title)}</h2><p class="muted" style="margin-top:6px">${esc(sec.why)}</p>
       ${sec.items.map(x => `<div class="res"><div><a href="${esc(x.link)}"><b>${esc(x.title)}</b></a><div class="small muted">${esc(x.source)}</div></div></div>`).join("")}</div>`).join("") : `<div class="notice">Nothing in this library matches yet. Try a broader word, or add sources under <a href="#/manage">Get Content</a>.</div>`}`;
 }

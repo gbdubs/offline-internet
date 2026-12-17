@@ -35,7 +35,7 @@ function setupToolbar() {
       ? searchCalculation(q, preferred === "search") : null;
     const mode = calculation ? "calculate" : preferred;
     const [icon, label] = mode === "calculate" ? ["calculator", "Calculate"]
-      : mode === "ask" ? ["message", "Ask AI"] : ["search", bar ? "Search Ark" : "Search"];
+      : mode === "ask" ? ["message", "Ask"] : ["search", bar ? "Search Ark" : "Search"];
     form.dataset.searchMode = mode;
     input.dataset.placeholder ??= input.placeholder;
     input.placeholder = mode === "search" ? input.dataset.placeholder : label;
@@ -75,7 +75,7 @@ function setupToolbar() {
         const choices = [
           ["Search library", () => selectMode("search"), mode === "search"],
           ["Calculate", () => selectMode("calculate"), mode === "calculate"],
-          ["Ask AI in sidebar", () => selectMode("ask"), mode === "ask"]
+          ["Ask in sidebar", () => selectMode("ask"), mode === "ask"]
         ];
         if (!bar) choices.push(
           ["Icon and name", () => choose("compact", false), !prefs.compact],

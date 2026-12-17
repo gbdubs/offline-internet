@@ -813,7 +813,7 @@ func (m *Manager) OpenPi(id, modelID string, internet bool) error {
 		}
 	}
 	if model == nil && !internet {
-		return errors.New("choose an AI model first, or allow internet access to use an online one")
+		return errors.New("choose a local model, or allow internet access to use an online model")
 	}
 	if p.Kind == "ark" {
 		if _, err := m.Checkpoint(id, "Before Pi"); err != nil {

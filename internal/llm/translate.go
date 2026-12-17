@@ -87,7 +87,7 @@ func (e *Engine) translatePart(ctx context.Context, text, from, to string, perce
 	}
 	id := translationModel(st)
 	if id == "" {
-		return 0, errors.New("add an AI model that fits this Mac under Get Content")
+		return 0, errors.New("add a model that fits this Mac in Get Content to use Translate")
 	}
 	if !st.Running || st.Model != id {
 		emit(Event{Type: "status", Text: "Loading the local model…"})

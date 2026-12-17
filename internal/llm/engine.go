@@ -52,7 +52,7 @@ func unsupportedMessage(have, min string) string {
 	if have == "" || min == "" || VersionAtLeast(have, min) {
 		return ""
 	}
-	return fmt.Sprintf("The AI assistant needs macOS %s or newer, and this Mac has macOS %s. Search, maps and the rest of the library still work.", min, have)
+	return fmt.Sprintf("Ask needs macOS %s or newer, and this Mac has macOS %s. Search, maps and the rest of the library still work.", min, have)
 }
 
 // Unsupported explains why the AI runtime can't run on this Mac ("" if it can).
@@ -225,7 +225,7 @@ func (e *Engine) ensure(ctx context.Context, modelID string) (string, bool, erro
 		modelID = e.DefaultModel()
 	}
 	if modelID == "" {
-		return "", false, errors.New("no AI model is installed yet; add one under Manage → AI Assistant")
+		return "", false, errors.New("add a model under Assistant models in Get Content to use Ask")
 	}
 	e.mu.Lock()
 	defer e.mu.Unlock()
