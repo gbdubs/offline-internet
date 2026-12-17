@@ -248,7 +248,7 @@ const calculatorView = (() => {
           <div class="calc-ai-ask"><textarea id="calc-ai-q" rows="2" aria-label="What should the assistant work out or change?"></textarea>
             <button class="btn primary" id="calc-ai-go"></button></div>
           <div class="calc-ideas" id="calc-ideas"></div>
-          <div class="small muted calc-ai-foot"><span>The local AI writes the calculation; Ark works out every line and the AI fixes any that fail. Check the inputs before relying on it.</span><span id="calc-ai-link"></span></div>
+          <div class="small muted calc-ai-foot"><span>A local AI model drafts the calculation. Ark runs each line and sends errors back to the model for correction. Check the inputs before relying on the result.</span><span id="calc-ai-link"></span></div>
         </form>` : ""}
         <div class="notice calc-review" id="calc-review" hidden></div>
         <div class="calc-sheet"><div class="calc-edit" data-resize="right" data-resize-key="calc-split" data-resize-min="160" data-resize-max="85%" data-resize-label="Drag to change how much room the results get"><pre id="calc-hl" aria-hidden="true"></pre><textarea id="calc-text" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Calculation" placeholder="Type a calculation, like 12 V * 100 Ah to Wh">${esc(sheet.text)}</textarea></div>

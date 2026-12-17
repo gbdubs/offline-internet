@@ -79,7 +79,7 @@ func (s *Server) indexArchives() []findex.ArchiveInfo {
 }
 
 var arkPages = []struct{ title, link, words string }{
-	{"Ask the assistant", "#/ask", "chat ai question llm model conversation"},
+	{"Ask", "#/ask", "assistant chat ai question llm model conversation"},
 	{"Learn", "#/learn", "guides courses study teach"},
 	{"Library", "#/library", "collections browse books"},
 	{"Parts & materials", "#/parts", "repair measurement sheet identify screws fittings compare dimensions"},

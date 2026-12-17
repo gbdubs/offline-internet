@@ -63,9 +63,9 @@
   },
   {
    "id": "ai",
-   "title": "AI Assistant",
+   "title": "Assistant models",
    "icon": "chip",
-   "description": "Local language models that answer questions using your library. Bigger models are smarter but need more memory."
+   "description": "Local language models for answering questions, finding passages and translating text. Larger answer models need more memory."
   },
   {
    "id": "speech",
@@ -3823,7 +3823,7 @@
    "id": "tool-llama",
    "title": "llama.cpp server",
    "category": "system",
-   "description": "Runs AI models locally on the Mac's GPU.",
+   "description": "Runs language models on the Mac's graphics processor.",
    "kind": "tool",
    "required": true,
    "license": "MIT",
@@ -3847,7 +3847,7 @@
   {
    "id": "pocket",
    "title": "Pocket",
-   "description": "Fits a 64 GB USB stick. The essentials: Wikipedia's top million articles, US maps, medicine, survival guides, farming and technology books, classic poetry and novels, and a small AI assistant.",
+   "description": "Fits a 64 GB USB stick. The essentials: Wikipedia's top million articles, US maps, medicine, survival guides, farming and technology books, classic poetry and novels, and a small model for Ask.",
    "budget": 60000000000,
    "items": [
     "wikipedia-top1m",
@@ -3907,7 +3907,7 @@
   {
    "id": "standard",
    "title": "Standard",
-   "description": "Fits a 256 GB drive. All of Wikipedia (text), dictionary, US maps, full medical shelf, repair guides, the practical Gutenberg shelves plus classic literature, poetry and novels, public-domain music, textbooks, Q&A and two AI models.",
+   "description": "Fits a 256 GB drive. All of Wikipedia (text), dictionary, US maps, full medical shelf, repair guides, the practical Gutenberg shelves plus classic literature, poetry and novels, public-domain music, textbooks, Q&A and two models for Ask.",
    "budget": 240000000000,
    "items": [
     "wikipedia-nopic",
@@ -3997,7 +3997,7 @@
   {
    "id": "complete",
    "title": "Complete",
-   "description": "Fits a 1 TB drive. Wikipedia with images, North America maps, the entire English Gutenberg library, Survivor Library, Stack Overflow, every textbook set, public-domain music and four AI models.",
+   "description": "Fits a 1 TB drive. Wikipedia with images, North America maps, the entire English Gutenberg library, Survivor Library, Stack Overflow, every textbook set, public-domain music and four models for Ask.",
    "budget": 930000000000,
    "items": [
     "wikipedia-maxi",

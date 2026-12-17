@@ -365,7 +365,7 @@ func (e *Engine) Chat(ctx context.Context, lib Library, modelID string, history 
 		return errors.New(st.Unsupported)
 	}
 	if !st.Running || (modelID != "" && st.Model != modelID) {
-		emit(Event{Type: "status", Text: "Loading the AI model (this can take a minute the first time)…"})
+		emit(Event{Type: "status", Text: "Loading the model. This can take a minute the first time."})
 	}
 	base, vision, err := e.ensure(ctx, modelID)
 	if err != nil {

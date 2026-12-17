@@ -8,9 +8,8 @@ installation, no internet.
 - **Search** across Wikipedia, medical references, survival guides, repair
   manuals, Project Gutenberg books, classic poetry and novels, textbooks and Stack Exchange, all offline.
 - **Listen** to public-domain music: early popular songs, jazz and blues, and classical favourites.
-- **Ask** a private AI assistant that runs on the Mac. It searches the library,
-  reads the relevant articles and answers with citations. It can also look at
-  photos (plants, injuries, parts).
+- **Ask** questions about your library. An AI model on the Mac reads relevant
+  articles and answers with citations. You can also ask about an attached photo.
 - **Maps**: street-level OpenStreetMap maps with place search.
 - **Choose content** by mixing and matching sources or starting from a preset
   sized for the drive. Ark shows what fits.
@@ -31,9 +30,9 @@ with this library. Some archives omit images, videos or linked pages. See
 
 | Preset | Fits | Size | Highlights |
 |---|---|---|---|
-| **Pocket** | 64 GB USB stick | ~57 GB | Wikipedia top 1M articles (text), US maps, WikiMed + MedlinePlus + field medicine, survival & water guides, Gutenberg agriculture & medicine shelves, home/garden/repair Q&A, energy & canning manuals, programming docs, small AI model |
-| **Standard** | 256 GB | ~209 GB | All of Wikipedia (text), Wiktionary, Wikivoyage, full medical shelf, iFixit, Gutenberg science/technology/agriculture/military/literature shelves, LibreTexts, OpenStax, Q&A, two AI models |
-| **Complete** | 1 TB | ~877 GB | Wikipedia with images, North America maps, the complete English Gutenberg library (~75k books), Survivor Library, Stack Overflow, all textbooks, CrashCourse videos, four AI models |
+| **Pocket** | 64 GB USB stick | ~57 GB | Wikipedia top 1M articles (text), US maps, WikiMed + MedlinePlus + field medicine, survival & water guides, Gutenberg agriculture & medicine shelves, home/garden/repair Q&A, energy & canning manuals, programming docs, small model for Ask |
+| **Standard** | 256 GB | ~209 GB | All of Wikipedia (text), Wiktionary, Wikivoyage, full medical shelf, iFixit, Gutenberg science/technology/agriculture/military/literature shelves, LibreTexts, OpenStax, Q&A, two models for Ask |
+| **Complete** | 1 TB | ~877 GB | Wikipedia with images, North America maps, the complete English Gutenberg library (~75k books), Survivor Library, Stack Overflow, all textbooks, CrashCourse videos, four models for Ask |
 
 Everything in a preset can be added or removed individually, and the **full
 Kiwix library** (3,600+ archives in many languages) is searchable from the app.
@@ -44,7 +43,7 @@ Sizes come from the live catalog and change as sources update.
 An Ark is always in one of two modes:
 
 - **Floating**: running from an external drive. Good for carrying and sharing,
-  but most USB drives are slow, so search and especially the AI suffer.
+  but most USB drives slow down search and model loading.
 - **Landed**: on the computer's own disk (`~/Ark`). This is how Ark is meant to
   be used. It runs at full speed, needs no drive, and leaves you with your own
   backup.
@@ -53,7 +52,7 @@ A floating Ark prompts you to **Land this Ark**, which works like Get Content:
 
 - Each source is marked new, partly copied, landed, or newer on the drive, and
   Ark suggests a set that fits while keeping 20 GB free: unfinished copies,
-  essentials, one AI model suited to the computer, then whatever else fits.
+  essentials, one model suited to the computer, then whatever else fits.
 - Sources land one at a time and can be paused, resumed or retried. Each counts
   as landed once it's complete, and files are checksummed while copying.
 - When space is short, Ark offers old versions, replaced sources and unfinished
@@ -256,7 +255,7 @@ makes a private copy; the Ark in use is never edited.
 
 - **Vim**, which comes with macOS, is the editor. It opens in Terminal with syntax
   highlighting, a file list and reminders of the basic keys.
-- **Pi** is the included coding agent. It opens in Terminal and can use your local AI
+- **Pi** is the included coding agent. It opens in Terminal and can use your installed
   models, or online ones if you allow internet access.
 - **Go** is included so server changes can be built without a network.
 - **Preview interface** shows changes to `web/` immediately. A preview can read your
@@ -285,8 +284,8 @@ and shelter walk through what to understand, what to read, what to try, and how 
 know you're ready to move on, using whatever is installed.
 Three animal husbandry paths cover planning for livestock, keeping laying hens
 and caring for rabbits. Every preset includes the poultry and rabbit manuals.
-Name any other subject and Ark builds a reading list from overview to depth,
-with no AI model required. Paths live in `catalog/guides.json`.
+Name any other subject and Ark builds a reading list from overview to depth
+using its search index. Paths live in `catalog/guides.json`.
 
 The agriculture path includes an offline planner. Give it a date, frost dates or
 a rough zone (or a frost-free, rain-fed climate, in either hemisphere) plus your

@@ -106,6 +106,29 @@ func TestGuard(t *testing.T) {
 	}
 }
 
+func TestAskSearchEntry(t *testing.T) {
+	lib, err := library.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &Server{Lib: lib}
+	for _, entry := range s.indexBuiltins() {
+		if entry.Stored.Link != "#/ask" {
+			continue
+		}
+		if entry.Stored.Title != "Ask" {
+			t.Errorf("Ask search title = %q, want Ask", entry.Stored.Title)
+		}
+		for _, keyword := range []string{"assistant", "ai"} {
+			if !strings.Contains(" "+entry.Extra+" ", " "+keyword+" ") {
+				t.Errorf("Ask search keywords %q are missing %q", entry.Extra, keyword)
+			}
+		}
+		return
+	}
+	t.Fatal("Ask is missing from built-in search entries")
+}
+
 func TestBooksWithoutFullTextAreSearchedByArk(t *testing.T) {
 	books := []kiwix.Book{
 		{Name: "wikipedia_en", ItemID: "wikipedia", Tags: "wikipedia;_category:wikipedia;_ftindex:yes;_pictures:no"},

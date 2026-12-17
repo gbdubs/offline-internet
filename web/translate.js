@@ -135,7 +135,7 @@ const arkTranslate = (() => {
     catch (e) { form.textContent = e.message; return; }
     if (view !== active) return;
     if (llm.unsupported || !llm.models.some(m => m.fits)) {
-      form.innerHTML = `<div class="notice warn">${esc(llm.unsupported || "Translation needs an installed AI model that fits this Mac.")}</div>
+      form.innerHTML = `<div class="notice warn">${esc(llm.unsupported || "Translation needs an installed language model that fits this Mac.")}</div>
         ${llm.unsupported ? "" : state.status?.local ? '<a class="btn primary" href="#/manage?cat=ai">Get Content</a>' : "Add a model on the Mac running Ark."}`;
       return;
     }
