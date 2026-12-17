@@ -83,7 +83,7 @@
 <symbol id="i-prev" viewBox="0 0 24 24"><path d="M17.5 6v12L9 12z"/><path d="M6.5 6v12"/></symbol>
 <symbol id="i-next" viewBox="0 0 24 24"><path d="M6.5 6v12L15 12z"/><path d="M17.5 6v12"/></symbol>
 <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M4 7h3c4.5 0 5.5 10 10 10h2.5"/><path d="M4 17h3c1.7 0 2.8-1.4 3.7-3.2"/><path d="M13.3 10.2C14.2 8.4 15.3 7 17 7h2.5"/><path d="M17.5 4.5 20 7l-2.5 2.5"/><path d="M17.5 14.5 20 17l-2.5 2.5"/></symbol>
-<symbol id="i-graph" viewBox="0 0 24 24"><circle cx="8" cy="12" r="3.5"/><circle cx="18.5" cy="5.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/><path d="m11 10.2 5.4-3.4m-5.4 7 5.4 3.4"/></symbol>
+<symbol id="i-graph" viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="6" rx="1.5"/><path d="M12 9v3M6 15v-3h12v3"/><rect x="2.5" y="15" width="7" height="6" rx="1.5"/><rect x="14.5" y="15" width="7" height="6" rx="1.5"/></symbol>
 <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3"/></symbol>
 <symbol id="i-volume" viewBox="0 0 24 24"><path d="M3.5 9.5h3.5l4.5-4v13l-4.5-4H3.5z"/><path d="M15 9.2a4 4 0 0 1 0 5.6"/><path d="M17.8 6.4a8 8 0 0 1 0 11.2"/></symbol>
 <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></symbol>
@@ -123,6 +123,6 @@
 <symbol id="i-history" viewBox="0 0 24 24"><path d="M3.5 5.5v5h5m-4.6-.2a8.4 8.4 0 1 1 .9 6m7.2-9v5l3.5 2"/></symbol>
 <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="12" rx="2"/><path d="M12 16.5v3.5m-4 0h8"/></symbol>
 <symbol id="i-printer" viewBox="0 0 24 24"><path d="M7 8V3.5h10V8m-10 9H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2m0-5h.01"/><rect x="7" y="14" width="10" height="6.5" rx=".75"/></symbol>
-<symbol id="i-sidebar" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15"/></symbol>
+<symbol id="i-sidebar" viewBox="0 0 24 24"><path d="M11 4.5H6A2.5 2.5 0 0 0 3.5 7v8A2.5 2.5 0 0 0 6 17.5h.5V21l5-3.5H17a2.5 2.5 0 0 0 2.5-2.5v-3M17.5 2.5c.6 3.2 1.3 3.9 4.5 4.5-3.2.6-3.9 1.3-4.5 4.5C16.9 8.3 16.2 7.6 13 7c3.2-.6 3.9-1.3 4.5-4.5zM7.5 12.5h.1m3.15 0h.1m3.15 0h.1"/></symbol>
 <symbol id="i-volume-off" viewBox="0 0 24 24"><path d="M3.5 9.5H7l4.5-4v13l-4.5-4H3.5zm12 0 5 5m0-5-5 5"/></symbol>
 </svg>

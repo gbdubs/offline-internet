@@ -275,7 +275,6 @@ async function render() {
   const { route, params } = parseHash();
   const fn = routes[route] || home;
   currentRoute = route;
-  $("#ask-side").hidden = route === "ask";
   const here = route === "search" || !route ? "home" : route === "weather-radio" ? "radio" : route === "manuals" ? "documents" : route;
   $$(".more-links a").forEach(a => a.classList.toggle("active", a.dataset.route === here));
   const nav = $(".more-links a.active");
@@ -1233,14 +1232,12 @@ async function read(params, returning) {
   if (spot) { goReplace("#/maps?" + new URLSearchParams({ ...spot, label: params.get("t") || "" })); return; }
   main.className = "full";
   const shellLink = (link, title) => `#/read?${new URLSearchParams({ u: link, t: title || "" })}`;
-  pageBar(`<button class="btn small tb-pill" id="resume" hidden>Continue where you left off</button>
-    ${local ? readerActions(/\.pdf(?:[?#]|$)/i.test(u)) : ""}
-    ${isDoc ? "" : `<a class="tb-icon" id="rel" data-tip="Related pages" aria-label="Related pages">${ic("graph")}</a><a class="tb-icon" id="srcb" data-tip="Browse this source" aria-label="Browse this source">${ic("list")}</a>`}
-    ${!isWeb && (!isDoc || /\.pdf(?:[?#]|$)/i.test(u)) ? `<button class="tb-icon" id="translate-page" data-tip="Translate" aria-label="Translate" aria-expanded="false">${ic("translate")}</button>` : ""}
-    ${canSpeak() && !isDoc ? `<button class="tb-icon" id="speak"></button>` : ""}
-    ${local ? `<button class="tb-icon" id="mark" data-tip="Bookmark" aria-label="Bookmark">${ic("bookmark")}</button>` : ""}
-    ${state.status?.llm?.models?.length && !isDoc ? `<button class="tb-icon" id="askthis" data-tip="Ask about this page" aria-label="Ask about this page">${ic("message")}</button>` : ""}
-    <a class="tb-icon" id="newtab" href="${esc(shellLink(u, params.get("t")))}" target="_blank" data-tip="Open in new window" aria-label="Open in new window">${ic("window")}</a>`);
+  pageBar(`${local ? readerActions(/\.pdf(?:[?#]|$)/i.test(u)) : ""}
+    ${isDoc ? "" : toolbar.button("rel") + toolbar.button("srcb")}
+    ${!isWeb && (!isDoc || /\.pdf(?:[?#]|$)/i.test(u)) ? toolbar.button("translate-page") : ""}
+    ${canSpeak() && !isDoc ? toolbar.button("speak") : ""}
+    ${local ? toolbar.button("mark") : ""}
+    ${toolbar.button("newtab", { href: shellLink(u, params.get("t")) })}`);
   // Moving from one page of an archive to the next keeps the same frame and
   // swaps its page in place. Rebuilding the frame shows a blank one first, and
   // the new page paints before it has its theme and margins.
@@ -1287,6 +1284,7 @@ async function read(params, returning) {
     if (doc && (doc === seenDoc || doc === stale)) return; // this page has already been set up, or is the one being left
     if (seenDoc) { arkSpeech.stop(); arkTranslate.close(); } // a link led to another page
     seenDoc = doc;
+    $("#resume")?.remove();
     // Bundled articles opt in. Print just the document inside the reader.
     const printSlot = doc?.querySelector(".crumbs [data-ark-print]");
     if (printSlot) {
@@ -1336,8 +1334,13 @@ async function read(params, returning) {
       const moveTo = f => { const el = scrollerOf(doc); el.scrollTop = f * (el.scrollHeight - el.clientHeight); };
       if (first && (at > 0 || backTo > 0)) setTimeout(() => moveTo(at || backTo), 60);
       else if (trackReading) {
-        const p = await api("/api/saved/place?link=" + encodeURIComponent(cur.link)).catch(() => null), r = $("#resume");
-        if (p?.found && p.place.fraction > 0.03 && p.place.fraction < 0.97 && r) { r.hidden = false; r.onclick = () => { moveTo(p.place.fraction); r.hidden = true; }; }
+        const p = await api("/api/saved/place?link=" + encodeURIComponent(cur.link)).catch(() => null);
+        if (live() && doc === seenDoc && p?.found && p.place.fraction > 0.03 && p.place.fraction < 0.97) {
+          $("#tb-page").insertAdjacentHTML("afterbegin", toolbar.button("resume"));
+          toolbar.layout();
+          const r = $("#resume");
+          r.onclick = () => { moveTo(p.place.fraction); r.remove(); };
+        }
       }
       if (trackReading) doc.addEventListener("scroll", () => {
         if (Date.now() - lastSent < 2500) return;
@@ -1425,8 +1428,6 @@ async function read(params, returning) {
       arkTranslate.reader(frame, cur.link, page || +u.match(/#page=(\d+)/)?.[1] || 1);
     };
   }
-  const ab = $("#askthis");
-  if (ab) ab.onclick = () => openSidebar();
 }
 
 // ---------- Related articles and browsing ----------
@@ -2466,7 +2467,7 @@ function closeSidebar(discard = false) {
     sidebarView = null;
     $("#side-new").onclick = null;
     sideChat.replaceChildren();
-  } else $("#ask-side").focus();
+  } else ($("#ask-side").hidden ? $("#more-btn") : $("#ask-side")).focus();
 }
 
 async function openSidebar(question = "") {
