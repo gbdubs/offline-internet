@@ -97,6 +97,13 @@ func TestAssemble(t *testing.T) {
 	if book.Main != "_index" || book.Metadata["Name"] != Name {
 		t.Errorf("book %q %v", book.Main, book.Metadata)
 	}
+	credit := string(pages["_index"].Data)
+	if !strings.Contains(credit, "Grady Ward compiled Moby Thesaurus II") || !strings.Contains(credit, "Grady Berry Ward develops Ark") {
+		t.Error("thesaurus credit should distinguish its author from Ark's developer")
+	}
+	if got := book.Metadata["Creator"]; got != "Grady Ward (Moby Thesaurus II author)" {
+		t.Errorf("Creator = %q", got)
+	}
 }
 
 func zipOf(t *testing.T, name, content string) []byte {
