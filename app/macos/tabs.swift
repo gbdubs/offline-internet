@@ -232,6 +232,7 @@ private enum TabColors {
     // Match --tab-panel so the selected tab flows into the web toolbar.
     static var panel: NSColor { dark ? NSColor(white: 60 / 255, alpha: 1) : .white }
     static var text: NSColor { NSColor(white: dark ? 0.9 : 0.12, alpha: 1) }
+    static var divider: NSColor { text.withAlphaComponent(dark ? 0.45 : 0.32) }
     static var hover: NSColor { text.withAlphaComponent(0.09) }
 }
 
@@ -239,6 +240,10 @@ private enum TabColors {
 // adjacent tabs without overlapping their hit areas or clipping their icons.
 private final class TabRow: NSView {
     var buttons: [TabButton] = []
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
+    }
     override func draw(_ dirtyRect: NSRect) {
         TabColors.background.setFill()
         dirtyRect.fill()
@@ -263,8 +268,10 @@ private final class TabRow: NSView {
                 NSBezierPath(roundedRect: f.insetBy(dx: 3, dy: 6), xRadius: 10, yRadius: 10).fill()
             }
             let next = i + 1 < buttons.count ? buttons[i + 1] : nil
-            if !button.active && !button.hovered && !button.header && next?.active != true && next?.hovered != true && next?.header != true {
-                TabColors.text.withAlphaComponent(0.105).setFill()
+            let groupBoundary = next != nil && button.group !== next?.group
+            if groupBoundary || (!button.active && !button.hovered && !button.header && next?.active != true && next?.hovered != true) {
+                let divider = groupBoundary ? TabColors.divider : TabColors.text.withAlphaComponent(0.105)
+                divider.setFill()
                 NSBezierPath(roundedRect: NSRect(x: f.maxX - 1, y: 12, width: 2, height: 16), xRadius: 1, yRadius: 1).fill()
             }
         }
@@ -439,113 +446,13 @@ private final class TabButton: HoverButton {
     }
 }
 
-private func iconButton(_ symbol: String, _ label: String, _ target: AnyObject, _ action: Selector, filled: Bool = false) -> NSButton {
+private func iconButton(_ symbol: String, _ label: String, _ target: AnyObject, _ action: Selector) -> NSButton {
     let button = HoverButton(image: NSImage(systemSymbolName: symbol, accessibilityDescription: label)!, target: target, action: action)
-    button.filled = filled
     button.isBordered = false
     button.bezelStyle = .inline
     button.symbolConfiguration = .init(pointSize: 12, weight: .semibold)
     button.toolTip = label
     return button
-}
-
-// Keep the switcher independent of the visible row. It includes collapsed
-// groups and lets the user reach an offscreen tab without scrolling the bar.
-private final class TabSearch: NSViewController, NSSearchFieldDelegate, NSTableViewDataSource, NSTableViewDelegate {
-    weak var host: ArkWindow?
-    weak var popover: NSPopover?
-    private let search = NSSearchField()
-    private let table = NSTableView()
-    private let empty = NSTextField(labelWithString: "No matching tabs")
-    private var matches: [ArkWebView] = []
-
-    override func loadView() {
-        view = NSView(frame: NSRect(x: 0, y: 0, width: 340, height: 340))
-        search.frame = NSRect(x: 12, y: 300, width: 316, height: 28)
-        search.placeholderString = "Search tabs and groups"
-        search.delegate = self
-        view.addSubview(search)
-        let scroll = NSScrollView(frame: NSRect(x: 0, y: 8, width: 340, height: 284))
-        scroll.hasVerticalScroller = true
-        scroll.drawsBackground = false
-        table.headerView = nil
-        table.rowHeight = 32
-        table.backgroundColor = .clear
-        table.addTableColumn(NSTableColumn(identifier: .init("title")))
-        table.columnAutoresizingStyle = .lastColumnOnlyAutoresizingStyle
-        table.delegate = self
-        table.dataSource = self
-        table.target = self
-        table.action = #selector(openSelected)
-        scroll.documentView = table
-        table.sizeLastColumnToFit()
-        view.addSubview(scroll)
-        empty.frame = NSRect(x: 16, y: 258, width: 300, height: 22)
-        empty.textColor = .secondaryLabelColor
-        view.addSubview(empty)
-    }
-
-    override func viewDidAppear() {
-        super.viewDidAppear()
-        search.stringValue = ""
-        filter()
-        view.window?.makeFirstResponder(search)
-    }
-
-    func controlTextDidChange(_ obj: Notification) { filter() }
-    private func filter() {
-        let query = search.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        matches = host?.tabs.filter { tab in
-            query.isEmpty || tab.caption.localizedCaseInsensitiveContains(query) ||
-                tab.group?.name.localizedCaseInsensitiveContains(query) == true
-        } ?? []
-        table.reloadData()
-        empty.isHidden = !matches.isEmpty
-        if matches.isEmpty { return }
-        let row = matches.firstIndex { $0 === host?.selected } ?? 0
-        table.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
-        table.scrollRowToVisible(row)
-    }
-    func numberOfRows(in tableView: NSTableView) -> Int { matches.count }
-    func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
-        let tab = matches[row]
-        let cell = NSTableCellView()
-        let icon = NSImageView(frame: NSRect(x: 4, y: 8, width: 16, height: 16))
-        icon.image = tab.favicon ?? NSApp.applicationIconImage
-        cell.addSubview(icon)
-        let label = NSTextField(labelWithString: (tab.group.map { "\($0.name)  /  " } ?? "") + tab.caption)
-        label.lineBreakMode = .byTruncatingTail
-        label.frame = NSRect(x: 30, y: 6, width: 266, height: 19)
-        cell.textField = label
-        cell.toolTip = label.stringValue
-        cell.addSubview(label)
-        return cell
-    }
-    func control(_ control: NSControl, textView: NSTextView, doCommandBy command: Selector) -> Bool {
-        switch command {
-        case #selector(NSResponder.insertNewline(_:)): openSelected()
-        case #selector(NSResponder.cancelOperation(_:)): popover?.performClose(nil)
-        case #selector(NSResponder.moveUp(_:)), #selector(NSResponder.moveDown(_:)):
-            guard !matches.isEmpty else { return true }
-            let step = command == #selector(NSResponder.moveUp(_:)) ? -1 : 1
-            let row = (table.selectedRow + step + matches.count) % matches.count
-            table.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
-            table.scrollRowToVisible(row)
-        default: return false
-        }
-        return true
-    }
-    @objc private func openSelected() {
-        guard matches.indices.contains(table.selectedRow) else { return }
-        let tab = matches[table.selectedRow]
-        popover?.performClose(nil)
-        host?.select(tab)
-    }
-    override func viewDidDisappear() {
-        super.viewDidDisappear()
-        matches = []
-        table.reloadData()
-    }
 }
 
 // Share whole points from left to right. At the narrowest sizes reserve
@@ -609,8 +516,6 @@ final class TabStrip: NSView {
         button.font = .systemFont(ofSize: 13, weight: .semibold)
         return button
     }()
-    private var popover: NSPopover?
-    private lazy var list = iconButton("magnifyingglass", "Search Tabs (⇧⌘A)", self, #selector(showTabs), filled: true)
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -622,7 +527,6 @@ final class TabStrip: NSView {
         addSubview(back)
         addSubview(forward)
         addSubview(plus)
-        addSubview(list)
         addSubview(home)
         addSubview(profile)
         marker.boxType = .custom
@@ -653,18 +557,6 @@ final class TabStrip: NSView {
     }
 
     @objc private func createTab() { host.owner.addTab(in: host, from: host.selected) }
-    @objc func showTabs() {
-        if let popover, popover.isShown { popover.performClose(nil); return }
-        let picker = TabSearch()
-        let panel = NSPopover()
-        panel.behavior = .transient
-        panel.contentViewController = picker
-        panel.appearance = appearance
-        picker.host = host
-        picker.popover = panel
-        popover = panel
-        panel.show(relativeTo: list.bounds, of: list, preferredEdge: .minY)
-    }
 
     func updateTitle(_ page: ArkWebView) {
         guard let button = buttons.first(where: { !$0.header && $0.tab === page }) else { return }
@@ -713,10 +605,9 @@ final class TabStrip: NSView {
         let start: CGFloat = window?.styleMask.contains(.fullScreen) == true ? 8 : 92
         home.frame = NSRect(x: start, y: 5, width: 30, height: 30)
         profile.frame = NSRect(x: bounds.width - 38, y: 6, width: 28, height: 28)
-        list.frame = NSRect(x: home.frame.maxX + 4, y: 6, width: 28, height: 28)
         // Each tab owns half of the 6pt gap on either side. Leave space at
         // the trailing edge for the plus button and a window drag target.
-        let left = list.frame.maxX + 3
+        let left = home.frame.maxX + 3
         let available = max(0, profile.frame.minX - left - 85)
         let fixed = buttons.filter(\.header).reduce(CGFloat(0)) { $0 + $1.headerWidth }
         var widths = TabWidths(space: available - fixed, count: buttons.filter { !$0.header }.count,
