@@ -3088,7 +3088,8 @@ function toggleItem(id, on) {
 
 async function manage(params, returning) {
   const live = onScreen(); // see render()
-  await currentStatus();
+  if (params.has("setup")) await loadStatus();
+  else await currentStatus();
   if (!live()) return;
   const coverage = params.get("tab") === "coverage";
   const heading = `<h1>Get Content</h1><nav class="tabs content-tabs" aria-label="Get Content">
@@ -3100,24 +3101,10 @@ async function manage(params, returning) {
   state.individualKiwix = JSON.parse(profileLocal.getItem(individualKiwixKey()) || "[]");
   // Installed items always count as part of the plan.
   for (const it of cat.items) if (it.installed && !it.required) state.selection.add(it.id);
-  if (coverage) {
-    main.innerHTML = `${heading}
-      <p class="muted">Choose one area per data type for <b>${esc(state.status.name)}</b>. Select a size again to clear it. Installed files stay on the drive.</p>
-      ${floatingBanner()}
-      <div class="coverage-layout">
-        <div class="atlas"></div>
-        <section class="coverage small" aria-label="Offline coverage"></section>
-      </div>
-      <section class="geography" aria-label="Geographic data"></section>`;
-    await routeAtlas($(".coverage-layout .atlas"), params, $(".coverage-layout .coverage"));
-    if (!returning && params.has("item")) requestAnimationFrame(() => {
-      if (live()) $$(".geo-packs [data-geo]").find(b => b.dataset.geo === params.get("item"))?.scrollIntoView({ block: "center" });
-    });
-    return;
-  }
   state.presetPlaces = JSON.parse(profileLocal.getItem("ark.presetPlaces") || "[]");
   const empty = !cat.items.some(i => !i.required && (i.installed || state.status.downloads?.pending?.includes(i.id)));
-  let setup = params.get("setup");
+  let setup = coverage ? null : params.get("setup");
+  if (setup === "places") setup = "maps";
   if (setup === "review" && params.has("customize")) {
     setup = "individual";
     history.replaceState(null, "", "#/manage?setup=individual");
@@ -3130,12 +3117,33 @@ async function manage(params, returning) {
   if (!contentSetupSteps.some(([id]) => id === setup) || params.has("cat") || setupDone) {
     setup = null;
   }
-  if (!setup && empty && !params.has("cat") && !setupDone) {
+  if (!coverage && !setup && empty && !params.has("cat") && !setupDone) {
     setup = "storage";
     history.replaceState(null, "", "#/manage?setup=storage");
   }
   if (setup === "storage") return chooseContentStorage();
-  if (setup === "places") return choosePresetPlaces(contentSetupHeading(setup), true);
+  if (coverage || setup === "maps") {
+    const wizard = setup === "maps";
+    main.innerHTML = `${wizard ? contentSetupHeading(setup) + `
+      <h2 class="content-step-title" tabindex="-1">Maps</h2>
+      ${presetPlacesHTML(true)}` : heading + floatingBanner()}
+      <p class="muted">Choose one area per data type for <b>${esc(state.status.name)}</b>. Select a size again to clear it. Installed files stay on the drive.</p>
+      <div class="coverage-layout">
+        <div class="atlas"></div>
+        <section class="coverage small" aria-label="Offline coverage"></section>
+      </div>
+      <section class="geography" aria-label="Geographic data" ${wizard ? "data-setup" : ""}></section>
+      ${wizard ? '<div class="actionbar setup-pick-actions" id="actionbar"></div>' : ""}`;
+    if (wizard) {
+      $(".content-step-title").focus({ preventScroll: true });
+      drawStorage();
+    }
+    await routeAtlas($(".coverage-layout .atlas"), params, $(".coverage-layout .coverage"));
+    if (!returning && params.has("item")) requestAnimationFrame(() => {
+      if (live()) $$(".geo-packs [data-geo]").find(b => b.dataset.geo === params.get("item"))?.scrollIntoView({ block: "center" });
+    });
+    return;
+  }
   state.coverageData = await api("/api/map/coverage", {}).catch(() => null);
   if (!live()) return;
   if (setup === "preset") {
@@ -3143,9 +3151,9 @@ async function manage(params, returning) {
     main.innerHTML = `${contentSetupHeading(setup)}
       <h2 class="content-step-title" tabindex="-1">Set your storage target</h2>
       <div id="presets"></div>
-      <div class="row wrap content-step-actions"><a class="btn" href="#/manage?setup=places">${ic("arrow-left", "sm")}Back</a>
-        <a class="btn" href="#/manage?setup=individual">${hasSelection ? "Keep my selection" : "Choose collections myself"} ${ic("arrow-right", "sm")}</a></div>`;
-    drawPresets(() => { location.hash = "#/manage?setup=individual"; });
+      <div class="row wrap content-step-actions"><a class="btn" href="#/manage?setup=storage">${ic("arrow-left", "sm")}Back</a>
+        <a class="btn" href="#/manage?setup=maps">${hasSelection ? "Keep my selection" : "Choose collections myself"} ${ic("arrow-right", "sm")}</a></div>`;
+    drawPresets(() => { location.hash = "#/manage?setup=maps"; });
     $(".content-step-title").focus({ preventScroll: true });
     return;
   }
@@ -3173,7 +3181,11 @@ async function manage(params, returning) {
     ${review ? `<div class="row content-step-actions"><a class="btn" href="#/manage?setup=individual">${ic("arrow-left", "sm")}Edit selection</a></div>` : catalogChoices}
     <div class="actionbar${individual ? " setup-pick-actions" : ""}" id="actionbar"></div>`;
   if (setup) $(".content-step-title").focus({ preventScroll: true });
-  else $("#edit-places").onclick = () => { stopPolling(); choosePresetPlaces(heading, false); };
+  else $("#edit-places").onclick = () => {
+    stopPolling();
+    main.innerHTML = heading + floatingBanner() + presetPlacesHTML(false);
+    choosePresetPlaces();
+  };
   drawPresets();
   drawCats();
   drawStorage();
@@ -3204,34 +3216,28 @@ function drawPresets(onChoose) {
   const { active: installed } = selectedCoverage();
   const coverage = state.coverageData || {};
   const free = contentSpaceAvailable(state.status);
-  const presets = storagePresets(cat);
-  const max = presets.length * presetStep;
-  if (!max) return;
-  const position = savedPresetPosition(presets);
+  const position = presetTargets.indexOf(savedPresetBudget());
   box.innerHTML = `<section class="card stack preset-planner">
     <div class="row split wrap"><label for="preset-size"><b>Storage target</b></label>
       <output id="preset-limit" for="preset-size"></output></div>
-    <input id="preset-size" type="range" min="0" max="${max}" step="1" value="${position}" list="preset-stops" aria-describedby="preset-space">
-    <datalist id="preset-stops">${presets.map((_, i) => `<option value="${(i + 1) * presetStep}"></option>`).join("")}</datalist>
-    <div class="row wrap preset-shortcuts" aria-label="Storage presets">
-      ${presets.map((p, i) => `<button class="btn small" data-size="${(i + 1) * presetStep}" type="button">
-        <b>${esc(p.title)}</b><span class="muted">${esc(presetSizes[p.id] || fmtBytes(p.budget))}</span>
-      </button>`).join("")}</div>
-    <p class="small muted" id="preset-space">${onChoose ? "Set the total space Ark can use, including what’s already installed or queued." :
-      `${fmtBytes(free)} free for downloads on <b>${esc(state.status.name)}</b>. Installed and queued content counts toward the target.`}</p>
+    <input id="preset-size" type="range" min="0" max="${presetTargets.length - 1}" step="1" value="${position}" aria-describedby="preset-space">
+    <div class="preset-shortcuts" role="group" aria-label="Storage presets">
+      ${presetTargets.map((bytes, i) => `<button class="btn small" data-size="${i}" type="button">${esc(presetLabel(bytes))}</button>`).join("")}</div>
+    <p class="small muted" id="preset-space">${esc(driveSummary(state.status.disk))}<br>
+      ${fmtBytes(free)} available for new content after reserves. Installed and queued content counts toward the target.</p>
     <div id="preset-preview"></div>
     <button class="btn primary" id="apply-preset"></button>
   </section>`;
   const slider = $("#preset-size", box), preview = $("#preset-preview", box), button = $("#apply-preset", box);
   let plan;
   function update() {
-    const budget = presetBudget(presets, +slider.value);
-    const limit = fmtBytes(budget);
+    const budget = presetTargets[+slider.value];
+    const limit = presetLabel(budget);
     $("#preset-limit", box).textContent = limit;
     slider.setAttribute("aria-valuetext", limit);
     for (const shortcut of $$("[data-size]", box)) shortcut.setAttribute("aria-pressed", shortcut.dataset.size === slider.value);
 
-    plan = recommendContent(cat, state.presetPlaces, coverage, state.status, budget, !!onChoose);
+    plan = recommendContent(cat, state.presetPlaces, coverage, state.status, budget);
     const open = $("details", preview)?.open;
     const count = plan.items.length;
     const { files, missing } = selectedCoverage();
@@ -3242,13 +3248,16 @@ function drawPresets(onChoose) {
       newFiles.length === currentFiles.size && newFiles.every(t => currentFiles.has(t.id));
     button.disabled = !plan.bytes || (applied && !onChoose);
     button.textContent = onChoose ? "Use recommendations" : applied ? "Recommendation selected" : "Use this recommendation";
-    const forPicks = Math.max(0, plan.target - plan.used - plan.bytes - plan.indexBytes);
+    const encyclopedia = plan.items.find(id => id.startsWith("wikipedia-"));
+    const forPicks = Math.max(0, plan.target - plan.used - plan.bytes - plan.indexBytes - plan.overheadBytes);
     preview.innerHTML = `<div class="row split wrap"><b>Recommended downloads</b><strong aria-live="polite">${fmtBytes(plan.bytes)}</strong></div>
       ${plan.indexBytes ? `<div class="row split wrap"><span>Estimated search index space</span><b>${fmtBytes(plan.indexBytes)}</b></div>` : ""}
-      ${onChoose ? `<div class="row split wrap"><span>Room for your picks</span><b>${fmtBytes(forPicks)}</b></div>
-        ${plan.bytes ? `<p class="small muted">Ark leaves at least 10% of ${budget > plan.target ? "what fits on this drive" : "your target"} for the next step.</p>` : ""}` : ""}
+      ${plan.overheadBytes ? `<div class="row split wrap"><span>Estimated filesystem overhead</span><b>${fmtBytes(plan.overheadBytes)}</b></div>` : ""}
+      <div class="row split wrap"><span>Room for your picks</span><b>${fmtBytes(forPicks)}</b></div>
+      ${plan.bytes ? `<p class="small muted">In total, this uses ${Math.round(100 * (plan.used + plan.bytes + plan.indexBytes + plan.overheadBytes) / plan.target)}% of ${budget > plan.target ? "what fits on this drive" : "your target"}.${onChoose ? " Adjust maps and collections in the next steps." : ""}</p>` : ""}
       ${plan.used ? `<p class="small muted">${fmtBytes(plan.used)} used or reserved for existing content and its indexes.</p>` : ""}
-      ${budget > plan.target ? `<p class="small muted">This drive can fit up to ${fmtBytes(plan.target)} of Ark content.</p>` : ""}
+      ${budget > plan.target ? `<p class="small muted">Ark can use ${fmtBytes(plan.target)} on this drive, ${fmtBytes(budget - plan.target)} less than your target.</p>` : ""}
+      ${encyclopedia ? `<div class="small preset-map">${ic("book", "sm")}${esc(byId[encyclopedia].title)}</div>` : ""}
       ${plan.street ? `<div class="small preset-map">${ic("map", "sm")}${esc(plan.street.title)}</div>` : ""}
       ${plan.zones.length ? `<ul class="preset-zones small muted">
         ${plan.zones.map(zone => `<li>${esc(zone.name)} · ${zone.km} km local coverage</li>`).join("")}</ul>` : ""}
@@ -3259,7 +3268,7 @@ function drawPresets(onChoose) {
       ${!plan.bytes ? '<p class="small muted">No new recommendations fit at this target.</p>' : ""}`;
   }
   function change() {
-    profileSession.setItem(presetSizeKey(), slider.value);
+    profileSession.setItem(presetSizeKey(), presetTargets[+slider.value]);
     update();
   }
   slider.oninput = change;
@@ -3274,8 +3283,8 @@ function drawPresets(onChoose) {
     const current = selectionInfo().toInstall;
     const extra = current.some(id => !items.includes(id));
     const priorFiles = draft?.catalogTiles?.filter(id => !installed.has(id)) || [];
-    const replace = draft && !draft.example &&
-      (priorFiles.some(id => !filesToAdd.includes(id)) || (!draft.catalogTiles && files.length));
+    const replace = draft && !draft.example && (files.length || draft.catalogTiles) &&
+      (draft.planFile || draft.zones.some(z => !z.suggested) || priorFiles.some(id => !filesToAdd.includes(id)) || !draft.catalogTiles);
     if ((extra || replace) && !(await modal({ title: "Use these recommended downloads?",
       body: `This replaces your current download choices${replace ? " and map coverage draft" : ""}. Installed content and saved plans are kept.`, ok: "Use recommendation" }))) return;
     if (!live()) return;
@@ -3371,7 +3380,7 @@ function drawCats() {
   const choices = Object.values(itemsById());
   const chosen = manageChosen();
   const pending = new Set(state.status.downloads?.pending || []);
-  box.innerHTML = cat.categories.filter(c => c.id !== "system").map(c => {
+  box.innerHTML = cat.categories.filter(c => c.id !== "system" && !(individual && c.id === "maps")).map(c => {
     const items = choices.filter(i => i.category === c.id && !i.required);
     if (!items.length) return "";
     const selected = items.filter(i => state.selection.has(i.id) && !includedBy(i, chosen));
@@ -3458,58 +3467,61 @@ function drawCats() {
   };
 }
 
-function drawStorage() {
+function drawStorage(mapPreview) {
   const bar = $("#actionbar"), storage = $("#storage");
-  const individual = bar?.classList.contains("setup-pick-actions");
-  if (!storage && !individual) return;
+  const choosing = bar?.classList.contains("setup-pick-actions");
+  if (!storage && !choosing) return;
   const live = onScreen();
   const s = state.status;
   const disk = s.disk || {};
   const { download: collections, indexBytes, toInstall, pending } = selectionInfo();
   const { draft, ids, files, missing } = selectedCoverage();
   const tools = state.catalog.bundledRuntime ? [] : state.catalog.items.filter(i => i.required && !i.installed && !pending.has(i.id));
-  const download = collections + presetBytes(files) + (toInstall.length ? presetBytes(tools) : 0);
-  const needed = download + indexBytes;
+  const byId = itemsById();
+  const additions = [...(mapPreview || files), ...(toInstall.length ? tools : [])];
+  const download = collections + presetBytes(additions);
+  const overhead = presetOverhead([...toInstall.map(id => byId[id]), ...additions], disk.allocationBlockSize);
+  const needed = download + indexBytes + overhead;
+  if (choosing) {
+    const maps = !!$(".geography[data-setup]");
+    const budget = savedPresetBudget();
+    const { used, available, target } = contentTargetSpace(s, state.coverageData || {}, budget, state.catalog);
+    const remaining = target - used - needed;
+    const over = disk.readOnly || needed > available || remaining < 0;
+    const summary = disk.readOnly ? "This drive is read-only"
+      : needed > available ? `${fmtBytes(needed - available)} more than fits on this drive`
+      : remaining < 0 ? `${fmtBytes(-remaining)} over your target`
+      : remaining ? `${fmtBytes(remaining)} left for your picks`
+      : target < budget ? "No space left for more downloads" : "Storage target reached";
+    const detail = `${fmtBytes(download)} selected${indexBytes ? ` + ${fmtBytes(indexBytes)} for search` : ""}${overhead ? ` + ${fmtBytes(overhead)} overhead` : ""} · ${target < budget ? `${fmtBytes(target)} fits on this drive` : `${presetLabel(budget)} target`}`;
+    bar.innerHTML = `<div class="setup-pick-summary" aria-live="polite"><b class="${over ? "setup-over-target" : ""}">${esc(summary)}</b>
+      <div class="small muted">${esc(detail)}</div></div>
+      <span class="spacer"></span><a class="btn" href="#/manage?setup=${maps ? "preset" : "maps"}">${ic("arrow-left", "sm")}${maps ? "Base setup" : "Maps"}</a>
+      <a class="btn primary" href="#/manage?setup=${maps ? "individual" : "review"}">${maps ? "Choose individually" : "Review downloads"} ${ic("arrow-right", "sm")}</a>`;
+    return;
+  }
+  const review = $("#setup-selection");
   const routing = $("#preset-routing");
   if (ids.size) {
     const regions = draft.zones.filter(z => !z.exclude).map(z => z.name).filter(Boolean).join(" · ");
     const description = missing ? "Some selected files are unavailable. Review coverage before downloading." : state.installingTiles ? "Installing routing files…"
       : files.length ? `${files.length} routing or local data file${files.length === 1 ? "" : "s"} to add · ${fmtBytes(presetBytes(files))}` : "No new routing files";
     routing.innerHTML = `<div class="row wrap">${ic("map")}<div><b>${esc(description)}</b><div>${esc(regions)}</div></div>
-      <a href="#/manage?tab=coverage">Review coverage</a><span class="spacer"></span>
+      <a href="#/manage?${review ? "setup=maps" : "tab=coverage"}">Review coverage</a><span class="spacer"></span>
       <button class="btn small" ${state.installingTiles ? "disabled" : ""}>Remove from selection</button></div>`;
     $("button", routing).onclick = () => {
-      delete draft.catalogTiles;
+      if (review) {
+        draft.plan.scopes = {};
+        draft.catalogTiles = [];
+      } else delete draft.catalogTiles;
       saveCoverageDraft(draft);
       drawPresets(); drawStorage();
     };
   } else routing.innerHTML = "";
-  if (individual) {
-    const presets = storagePresets(state.catalog);
-    let summary = `${fmtBytes(download)} selected`, detail = "", over = false;
-    if (presets.length) {
-      const budget = presetBudget(presets, savedPresetPosition(presets));
-      const { used, available, target } = contentTargetSpace(s, state.coverageData || {}, budget, state.catalog);
-      const driveLimited = target < budget;
-      const remaining = target - used - needed;
-      over = disk.readOnly || needed > available || remaining < 0;
-      summary = disk.readOnly ? "This drive is read-only"
-        : needed > available ? `${fmtBytes(needed - available)} more than fits on this drive`
-        : remaining < 0 ? `${fmtBytes(-remaining)} over your target`
-        : remaining ? `${fmtBytes(remaining)} left for your picks`
-        : driveLimited ? "No space left for more downloads" : "Storage target reached";
-      detail = `${fmtBytes(download)} selected${indexBytes ? ` + ${fmtBytes(indexBytes)} for search` : ""} · ${driveLimited ? `${fmtBytes(target)} fits on this drive` : `${fmtBytes(budget)} target`}`;
-    }
-    bar.innerHTML = `<div class="setup-pick-summary" aria-live="polite"><b class="${over ? "setup-over-target" : ""}">${summary}</b>
-      ${detail ? `<div class="small muted">${detail}</div>` : ""}</div>
-      <span class="spacer"></span><a class="btn" href="#/manage?setup=preset">${ic("arrow-left", "sm")}Change target</a>
-      <a class="btn primary" href="#/manage?setup=review">Review downloads ${ic("arrow-right", "sm")}</a>`;
-    return;
-  }
-  const review = $("#setup-selection");
   const total = disk.total || 1;
   const dl = s.downloads || { held: 0, promised: 0, available: disk.free };
   const ark = s.installedBytes + (dl.indexBytes || 0);
+  const queued = dl.promised + (dl.indexReserve || 0) + (dl.overheadReserve || 0);
   const other = Math.max(0, total - disk.free - ark - dl.held);
   const available = contentSpaceAvailable(s);
   const fits = needed <= available;
@@ -3518,17 +3530,18 @@ function drawStorage() {
   storage.innerHTML = review ? `<div class="row wrap">${ic(s.mode?.state === "floating" ? "drive" : "laptop")}
       <b>Save to ${esc(s.mode?.state === "floating" ? s.mode.volume || s.name : "this Mac")}</b>
       <span class="muted small review-location">${esc(s.root)}</span></div>
-      ${indexBytes ? `<div class="small muted">Estimated space for search indexes · ${fmtBytes(indexBytes)}</div>` : ""}${sizeWarning}`
+      <div class="small muted">${esc(driveSummary(disk))}</div>
+      ${indexBytes ? `<div class="small muted">Estimated space for search indexes · ${fmtBytes(indexBytes)}</div>` : ""}
+      ${overhead ? `<div class="small muted">Estimated filesystem overhead · ${fmtBytes(overhead)}</div>` : ""}${sizeWarning}`
     : `<div class="row"><b>${esc(s.name)}</b><span class="muted small">${esc(disk.fsType || "")} · ${fmtBytes(disk.total)}</span>
       <span class="spacer"></span><span class="${fits ? "muted" : ""}" style="${fits ? "" : "color:var(--danger);font-weight:600"}">${fmtBytes(available)} available</span></div>
     <div class="meter" style="margin-top:10px"><div class="used" style="width:${pct(other)}"></div><div class="ark" style="width:${pct(ark)}"></div>
-      <div class="dling" style="width:${pct(dl.promised + (dl.indexReserve || 0))}"></div><div class="${fits ? "sel" : "over"}" style="width:${pct(Math.min(needed, available))}"></div></div>
+      <div class="dling" style="width:${pct(queued)}"></div><div class="${fits ? "sel" : "over"}" style="width:${pct(Math.min(needed, available))}"></div></div>
     <div class="legend"><span><i style="background:#9b978c"></i>Other files ${fmtBytes(other)}</span><span><i style="background:var(--accent)"></i>Ark content ${fmtBytes(ark)}</span>
-      ${dl.promised || dl.indexReserve ? `<span><i class="dling"></i>Pending downloads and indexes ${fmtBytes(dl.promised + (dl.indexReserve || 0))}</span>` : ""}<span><i style="background:#d99a2b"></i>Selected downloads and indexes ${fmtBytes(needed)}</span>${ark ? `<span class="spacer"></span><a href="#/storage">See what's using space ${ic("arrow-right", "xs")}</a>` : ""}</div>
+      ${queued ? `<span><i class="dling"></i>Pending space ${fmtBytes(queued)}</span>` : ""}<span><i style="background:#d99a2b"></i>Selected space on disk ${fmtBytes(needed)}</span>${ark ? `<span class="spacer"></span><a href="#/storage">See what's using space ${ic("arrow-right", "xs")}</a>` : ""}</div>
     ${sizeWarning}`;
   const online = canDownload();
   $("#online").innerHTML = online ? "" : `<div class="notice">${s.offline ? "Offline mode is on. Turn it off in More to download or check for updates." : "No internet connection."} You can still browse the saved catalog and add collections included with Ark.</div>`;
-  const byId = itemsById();
   if (review) {
     const open = $("details", review)?.open ?? true;
     review.innerHTML = toInstall.length ? `<details class="card setup-selection" ${open ? "open" : ""}>
@@ -3541,8 +3554,9 @@ function drawStorage() {
   const nReady = ready.length + tiles.length;
   const bytes = online ? download : ready.reduce((n, id) => n + byId[id].size, presetBytes(tiles));
   const readyIndex = online ? indexBytes : presetIndexBytes(ready.map(id => byId[id]));
-  const fitsNow = !disk.readOnly && bytes + readyIndex <= available;
-  const freeAfter = (dl.available ?? disk.free) - (dl.indexReserve || 0) - bytes - readyIndex;
+  const readyOverhead = online ? overhead : presetOverhead([...ready.map(id => byId[id]), ...tiles], disk.allocationBlockSize);
+  const fitsNow = !disk.readOnly && bytes + readyIndex + readyOverhead <= available;
+  const freeAfter = (dl.available ?? disk.free) - (dl.indexReserve || 0) - (dl.overheadReserve || 0) - bytes - readyIndex - readyOverhead;
   const waiting = toInstall.length + files.length - nReady;
   const count = n => `${n} item${n === 1 ? "" : "s"}`;
   bar.innerHTML = `<div><b>${nReady ? `${count(nReady)} ${online ? "to download" : "available offline"} · ${fmtBytes(bytes)}` : waiting ? `${count(waiting)} require${waiting === 1 ? "s" : ""} internet` : pending.size ? `${count(pending.size)} in queue` : "Nothing new selected"}</b>

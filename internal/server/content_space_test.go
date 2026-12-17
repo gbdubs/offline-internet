@@ -27,10 +27,10 @@ func TestCatalogIndexBytes(t *testing.T) {
 	if got := catalogIndexBytes(model, snap, true); got != 0 {
 		t.Fatalf("model reserves %d index bytes", got)
 	}
-	if err := checkContentSpace([]*catalog.Item{archive}, snap, true, nil, size); err == nil {
+	if err := checkContentSpace([]*catalog.Item{archive}, snap, true, nil, size, 0); err == nil {
 		t.Fatal("download fits, but its index does not")
 	}
-	if err := checkContentSpace([]*catalog.Item{archive, archive}, snap, true, nil, size+catalogIndexBytes(archive, snap, true)); err != nil {
+	if err := checkContentSpace([]*catalog.Item{archive, archive}, snap, true, nil, size+catalogIndexBytes(archive, snap, true), 0); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -49,11 +49,15 @@ func TestContentSpaceReservesQueuedIndexes(t *testing.T) {
 	s.Jobs.Submit("install", archive.ID, archive.Title, nil)
 	free := archive.Size + (4 << 30)
 	space := s.contentSpace(free)
-	index := catalogIndexBytes(archive, s.snapshot(), true)
+	estimate := catalogSpace(archive, s.snapshot(), true, s.driveMedia().AllocationBlockSize)
+	index := estimate.IndexBytes
+	if got := space["overheadReserve"].(int64); got != estimate.OverheadBytes {
+		t.Fatalf("queued overhead = %d, want %d", got, estimate.OverheadBytes)
+	}
 	if got := space["indexReserve"].(int64); got != index || index == 0 {
 		t.Fatalf("queued index reserve = %d, want %d", got, index)
 	}
-	if got, want := space["availableForContent"].(int64), free-archive.Size-index-findex.DriveMargin; got != want {
+	if got, want := space["availableForContent"].(int64), free-archive.Size-index-estimate.OverheadBytes-findex.DriveMargin; got != want {
 		t.Fatalf("available = %d, want %d", got, want)
 	}
 	if got := s.contentSpace(archive.Size + index)["availableForContent"].(int64); got != 0 {
@@ -69,5 +73,31 @@ func TestRemainingIndexBytes(t *testing.T) {
 	complete := findex.ItemUsage{Bytes: 75, Archives: 2, Deep: true}
 	if got := remainingIndexBytes(100, 2, complete, true); got != 0 {
 		t.Fatalf("completed indexes still reserve %d bytes", got)
+	}
+}
+
+func TestCatalogAllocationOverhead(t *testing.T) {
+	snap, err := catalog.LoadSnapshot([]byte(`{"entries":[{"n":"example","z":4097}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	it := &catalog.Item{Kind: catalog.KindZIM, Size: 8193, Sources: []catalog.Source{{Kiwix: "example"}, {Size: 4096}}}
+	for _, block := range []int64{4096, 131072} {
+		space := catalogSpace(it, snap, true, block)
+		// Each index uses 8 MiB plus 40 bytes. Both need one extra block.
+		want := 2*(block-40) + (block - 4096) + (2*block-4097)%block
+		if space.OverheadBytes != want {
+			t.Fatalf("overhead for %d-byte blocks = %d, want %d", block, space.OverheadBytes, want)
+		}
+		needed := it.Size + space.IndexBytes + want
+		if err := checkContentSpace([]*catalog.Item{it}, snap, true, nil, needed-1, block); err == nil {
+			t.Fatal("accepted a download without room for filesystem overhead")
+		}
+		if err := checkContentSpace([]*catalog.Item{it}, snap, true, nil, needed, block); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := catalogSpace(it, snap, true, 0).OverheadBytes; got != 0 {
+		t.Fatalf("assumed %d bytes of overhead without a block size", got)
 	}
 }

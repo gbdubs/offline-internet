@@ -6,7 +6,7 @@ const vm = require("node:vm");
 const ctx = vm.createContext({
   document: { addEventListener() {} }, usesMiles: false,
   api: async path => JSON.parse(fs.readFileSync("web" + path, "utf8")),
-  state: {}, profileLocal: { setItem() {}, removeItem() {} },
+  state: {}, esc: String, ic: () => "", profileLocal: { setItem() {}, removeItem() {} },
 });
 for (const file of ["maptools", "coverage", "geography", "presets"]) {
   vm.runInContext(fs.readFileSync("web/" + file + ".js", "utf8"), ctx);
@@ -48,33 +48,78 @@ const catalog = { presets, items: [
   item("ifixit", 6),
   item("docs-openstax", 8),
 ] };
-const planFor = (gb, { cat = catalog, places = [], coverage = {}, status = {}, leaveRoom = false } = {}) =>
-  ctx.recommendContent(cat, places, coverage, { disk: { free: 1e12 }, ...status }, gb * GB, leaveRoom);
+const planFor = (gb, { cat = catalog, places = [], coverage = {}, status = {} } = {}) =>
+  ctx.recommendContent(cat, places, coverage, { disk: { free: 1e12 }, ...status }, gb * GB);
 
-test("the slider includes all three presets and recommends different collections between them", () => {
-  const at = position => ctx.presetBudget(presets, position) / GB;
-  assert.deepEqual([0, 100, 200, 300].map(at), [1, 56, 240, 930]);
-  assert.ok(at(140) > 56 && at(140) < 240);
-  const small = planFor(9);
-  assert.deepEqual([...small.items], ["docs-field-medicine", "wikipedia-top"]);
-  const pocket = planFor(56);
-  assert.ok(pocket.items.includes("wikipedia-top1m"));
-  const middle = planFor(70);
-  assert.ok(middle.items.includes("ifixit"));
-  assert.ok(middle.items.includes("docs-openstax"));
-  const standard = planFor(240);
-  assert.ok(standard.items.includes("wikipedia-nopic"));
-  assert.ok(!standard.items.includes("wikipedia-top1m"));
-  const complete = planFor(930);
-  assert.ok(complete.items.includes("wikipedia-maxi"));
-  assert.ok(!complete.items.includes("wikipedia-nopic"));
-  assert.ok(complete.bytes <= 930 * GB);
+test("every setup heading links to each step in order, with Maps after base setup", () => {
+  const steps = ["storage", "preset", "maps", "individual", "review"];
+  for (const step of steps) {
+    const html = ctx.contentSetupHeading(step).split("<ol")[1];
+    assert.deepEqual([...html.matchAll(/href="#\/manage\?setup=(\w+)"/g)].map(m => m[1]), steps);
+    assert.equal(html.match(/aria-current="step">\s*<a href="#\/manage\?setup=(\w+)"/)[1], step);
+  }
+  assert.doesNotMatch(ctx.geographyControls(true), /actionbar/);
+  assert.match(ctx.geographyControls(false), /actionbar/);
+});
+
+// Resolve the bundled sources as in catalog.Resolve and include the default
+// deep index allowance from findex.EstimateBytes in each simulated download.
+function bundledCatalog(block) {
+  const cat = require("../catalog/catalog.json");
+  const snapshot = require("../catalog/kiwix-snapshot.json");
+  const entries = new Map(snapshot.entries.map(e => [e.n + "|" + (e.f || ""), e]));
+  const items = cat.items.map(item => {
+    let size = 0, indexBytes = 0, overheadBytes = 0;
+    const padding = bytes => Math.ceil(bytes / block) * block - bytes;
+    for (const src of item.sources) {
+      const e = entries.get(src.kiwix + "|" + (src.flavour || ""));
+      const bytes = e?.z ?? src.size ?? 0;
+      size += bytes;
+      overheadBytes += padding(bytes);
+      if (item.kind === "zim" || item.kind === "places") {
+        const streets = src.kiwix?.startsWith("maps_") || src.name?.startsWith("maps_");
+        const index = Math.floor(streets ? bytes / 64 : Math.max(bytes / 100, (e?.a || 0) * 256)) + 8 * 2**20;
+        indexBytes += index;
+        overheadBytes += padding(index);
+      }
+    }
+    return { ...item, size, indexBytes, overheadBytes };
+  });
+  return { ...cat, items, bundledRuntime: true };
+}
+
+test("all seven targets fill 80–90% with useful, compatible, non-overlapping collections", () => {
+  const targets = Array.from(vm.runInContext("presetTargets", ctx), n => n / GB);
+  assert.deepEqual(targets, [16, 32, 64, 128, 256, 512, 1000]);
+  const cat = bundledCatalog(131072);
+  for (const gb of targets) {
+    for (const ramGB of [8, 64]) {
+      const status = { ramGB, disk: { free: 2e12, allocationBlockSize: 131072 } };
+      const plan = planFor(gb, { cat, status });
+      const selected = cat.items.filter(i => plan.items.includes(i.id));
+      const fraction = (plan.bytes + plan.indexBytes + plan.overheadBytes) / (gb * GB);
+      assert.equal(plan.overheadBytes, selected.reduce((n, i) => n + i.overheadBytes, 0));
+      assert.ok(fraction >= .8 && fraction <= .9, `${gb} GB uses ${fraction * 100}%`);
+      assert.ok(plan.bytes >= .8 * gb * GB);
+      for (const id of ["docs-field-medicine", "water-treatment", "docs-homestead", "qa-repair", "docs-openstax"]) {
+        assert.ok(plan.items.includes(id), `${gb} GB missing ${id}`);
+      }
+      assert.ok(plan.items.includes(gb >= 256 ? "wikipedia-maxi" : gb >= 128 ? "wikipedia-nopic" : gb >= 64 ? "wikipedia-top1m" : "wikipedia-top"));
+      if (gb >= 32) assert.ok(plan.street);
+      if (gb >= 512) assert.ok(plan.items.includes("gutenberg-all"));
+      if (gb === 1000) assert.ok(plan.items.includes("survivor-library"));
+      for (const i of selected) {
+        assert.ok(!i.model || i.model.minRamGB <= ramGB);
+        assert.ok(!i.covers?.some(id => plan.items.includes(id)));
+      }
+    }
+  }
 });
 
 test("recommendations use remaining space and account for installed and queued collections", () => {
   const kept = { ...catalog, items: catalog.items.map(i => i.id === "wikipedia-nopic" ? { ...i, installed: true } : i) };
-  const plan = planFor(120, { cat: kept, status: {
-    installedBytes: 100 * GB, downloads: { pending: ["docs-field-medicine"], promised: 1 * GB, available: 14 * GB },
+  const plan = planFor(128, { cat: kept, status: {
+    installedBytes: 100 * GB, downloads: { pending: ["docs-field-medicine"], promised: 1 * GB, available: 26 * GB },
     disk: { maxFileSize: 8 * GB },
   } });
   assert.equal(plan.used, 101 * GB);
@@ -95,6 +140,39 @@ const tiles = [
   { id: "coast", layer: "rd5", bounds: [0, 20, 5, 25], size: 2 * GB },
   { id: "far", layer: "roads", bounds: [3, 2, 3.1, 2.1], size: 4 * GB },
 ];
+test("the observed space cap counts queued overhead once and respects Ark's reserves", () => {
+  const status = {
+    disk: { mediaType: "USB SSD", total: 62 * GB, free: 55 * GB, allocationBlockSize: 131072 },
+    installedBytes: 2 * GB,
+    downloads: { promised: GB, overheadReserve: 12345, availableForContent: 53 * GB - 12345 },
+  };
+  const plan = planFor(64, { cat: bundledCatalog(131072), status });
+  assert.equal(plan.used, 3 * GB + 12345);
+  assert.equal(plan.target, 56 * GB);
+  const occupied = plan.used + plan.bytes + plan.indexBytes + plan.overheadBytes;
+  assert.ok(occupied >= .8 * plan.target && occupied <= .9 * plan.target);
+});
+
+test("allocation units change what fits, while download sizes stay unchanged", () => {
+  const cat = { items: [
+    { id: "tools", required: true, size: 4097 },
+    { id: "docs-field-medicine", size: 1000000000, indexBytes: 4097 },
+  ] };
+  const onDrive = allocationBlockSize => planFor(16, { cat, status: {
+    disk: { allocationBlockSize }, downloads: { availableForContent: 1111200000 },
+  } });
+  assert.equal(onDrive().overheadBytes, 0);
+  assert.equal(onDrive(4096).bytes, 1000004097);
+  assert.equal(onDrive(4096).overheadBytes, 4095 * 2 + 1536);
+  assert.equal(onDrive(131072).bytes, 0);
+  assert.equal(onDrive(131072).overheadBytes, 0);
+  const tile = { ...tiles[0], size: 131073 };
+  const plan = planFor(16, { cat: { items: [] }, places: [west, west], coverage: { tiles: [tile] },
+    status: { disk: { free: 16 * GB, allocationBlockSize: 131072 } } });
+  assert.equal(plan.tileBytes, tile.size);
+  assert.equal(plan.overheadBytes, 131071);
+});
+
 test("place priority affects radius, shared tiles count once, and older places keep primary coverage", () => {
   const legacy = { ...west, name: "Nearby", lat: 2.1, priority: undefined };
   const coverage = { tiles, active: [tiles[0]] };
@@ -129,16 +207,15 @@ test("tight budgets serve primary places first while broad street maps require e
 test("setup recommendations leave a tenth for individual picks after counting existing content", () => {
   const status = { installedBytes: 2 * GB, downloads: { promised: 1 * GB, available: 1e12 } };
   const coverage = { tiles, active: [tiles[0]] };
-  const plan = planFor(56, { places: [west, east], coverage, status, leaveRoom: true });
+  const plan = planFor(56, { places: [west, east], coverage, status });
   assert.equal(plan.used, 5 * GB);
   assert.equal(plan.reserved, 5.6 * GB);
   assert.ok(plan.used + plan.bytes <= plan.target - plan.reserved);
-  assert.equal(planFor(56).reserved, 0);
-  const smallerDrive = planFor(56, { status: { disk: { free: 30.256 * GB } }, leaveRoom: true });
+  const smallerDrive = planFor(56, { status: { disk: { free: 30.256 * GB } } });
   assert.equal(smallerDrive.target, 30 * GB);
   assert.equal(smallerDrive.reserved, 3 * GB);
   assert.ok(smallerDrive.bytes <= 27 * GB);
-  assert.equal(planFor(56, { status: { installedBytes: 51 * GB }, leaveRoom: true }).bytes, 0);
+  assert.equal(planFor(56, { status: { installedBytes: 51 * GB } }).bytes, 0);
 });
 
 test("setup budgets for each selected index as well as completed and pending indexes", () => {
@@ -147,11 +224,21 @@ test("setup budgets for each selected index as well as completed and pending ind
   const status = { installedBytes: 1 * GB, downloads: {
     promised: 2 * GB, indexBytes: 1 * GB, indexReserve: 1 * GB, availableForContent: 100 * GB,
   } };
-  const plan = planFor(56, { cat: indexed, status, leaveRoom: true });
+  const plan = planFor(56, { cat: indexed, status });
   assert.equal(plan.used, 5 * GB);
   assert.ok(!plan.items.includes("wikipedia-top1m"));
-  const larger = planFor(92, { cat: indexed, status, leaveRoom: true });
+  const larger = planFor(92, { cat: indexed, status });
   assert.ok(larger.items.includes("wikipedia-top1m"));
   assert.equal(larger.indexBytes, 6 * GB);
   assert.ok(larger.used + larger.bytes + larger.indexBytes <= larger.target - larger.reserved);
+});
+
+test("Maps and Review both count updates to installed tiles", () => {
+  const coverage = { tiles: [tiles[0]], active: [{ ...tiles[0], version: "old" }] };
+  const plan = planFor(32, { coverage, places: [west] });
+  assert.equal(plan.tileBytes, tiles[0].size);
+  ctx.state.coverageData = coverage;
+  ctx.saveCoverageDraft(ctx.presetCoverage(plan));
+  assert.equal(ctx.selectedCoverage().files.length, 1);
+  ctx.saveCoverageDraft(null);
 });

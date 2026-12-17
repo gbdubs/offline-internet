@@ -27,6 +27,7 @@ import (
 	"github.com/gbdubs/offline-internet/internal/llm"
 	"github.com/gbdubs/offline-internet/internal/rag"
 	"github.com/gbdubs/offline-internet/internal/speech"
+	"github.com/gbdubs/offline-internet/internal/sysinfo"
 	"github.com/gbdubs/offline-internet/internal/update"
 	"github.com/gbdubs/offline-internet/internal/userdata"
 	"github.com/gbdubs/offline-internet/internal/workshop"
@@ -95,6 +96,7 @@ type Server struct {
 	terrain        terrainCache
 
 	modeOnce sync.Once
+	media    sysinfo.Media
 	floating bool
 	volume   string
 
