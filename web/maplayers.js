@@ -31,11 +31,57 @@ const MAP_BASE_GROUPS = [
   { id: "poi", title: "Shops and landmarks", layers: ["poi"], color: "#0c8599", hi: "dot", minzoom: 12 },
 ];
 
-function mapLayers({ map, own, panel, overlays, reload, local, views }) {
+// A mode replaces the base map and collection settings in any view. Omitted
+// settings take their normal defaults, even after a heavily customized mode.
+const MAP_MODES = [
+  { name: "Exploration", layers: {} },
+  { name: "Bike Navigation", layers: {
+    base: { trails: "hi", streets: "hi", poi: "off", airports: "off" },
+    ark: { articles: "off", lands: "off", outdoors: "off", "drinking-water": "hi" },
+    kinds: { "services.store": false, "services.health": false }, contours: "off",
+  } },
+  { name: "Trail Navigation", layers: {
+    base: { trails: "hi", buildings: "off", poi: "off", airports: "off" },
+    ark: { outdoors: "hi", services: "off", articles: "off", lands: "off" },
+  } },
+  { name: "Car Navigation", layers: {
+    base: { highways: "hi", roads: "hi", trails: "off", poi: "off" },
+    ark: { outdoors: "off", articles: "off", lands: "off", "drinking-water": "off" },
+    relief: "off", contours: "off",
+  } },
+  { name: "Stores", layers: {
+    base: { trails: "off" }, fade: 75, relief: "off", contours: "off",
+    ark: { services: "hi", outdoors: "off", articles: "off", lands: "off", "drinking-water": "off" },
+    kinds: { "services.health": false, "services.toilet": false },
+  } },
+  { name: "Land Rights", layers: {
+    base: { boundaries: "hi", poi: "off", parks: "off" }, fade: 60, relief: "off", contours: "off",
+    ark: { lands: "hi", outdoors: "off", services: "off", articles: "off", "drinking-water": "off" },
+  } },
+  { name: "Backcountry Navigation", layers: {
+    base: { trails: "hi", water: "hi", buildings: "off", poi: "off", airports: "off" },
+    ark: { services: "off", articles: "off" }, relief: "hi", contours: "hi", opacity: { "ark.lands": 55 },
+  } },
+  { name: "Drinking Water", layers: {
+    base: { poi: "off" }, fade: 75, contours: "off",
+    ark: { "drinking-water": "hi", outdoors: "off", services: "off", articles: "off", lands: "off" },
+  } },
+  { name: "Health Care", layers: {
+    base: { poi: "off", trails: "off" }, fade: 75, relief: "off", contours: "off",
+    ark: { services: "hi", outdoors: "off", articles: "off", lands: "off", "drinking-water": "off" },
+    kinds: { "services.food": false, "services.store": false, "services.toilet": false },
+  } },
+];
+
+function mapLayers({ map: viewer, own, panel, picker, overlays, reload, views }) {
+  // Wait for attach before changing the style, so we remember the original
+  // filters and colors even when the view loads first.
+  let attached = false;
+  const map = () => attached ? viewer() : null;
   const KEY = "ark.mapLayers";
   const blank = () => ({ base: {}, ark: {}, kinds: {}, colors: {}, opacity: {}, fade: 100, labels: true, relief: "on", contours: "on", terrain3d: false });
   const clean = from => {
-    const st = { ...blank(), ...(from || {}) };
+    const st = { ...blank(), ...JSON.parse(JSON.stringify(from || {})) };
     for (const k of ["base", "ark", "kinds"]) if (typeof st[k] !== "object" || !st[k]) st[k] = {};
     st.colors = Object.fromEntries(Object.entries(st.colors || {}).filter(([, v]) => /^#[0-9a-f]{6}$/i.test(v)));
     st.opacity = Object.fromEntries(Object.entries(st.opacity || {}).filter(([, v]) => v >= 10 && v <= 100));
@@ -44,7 +90,11 @@ function mapLayers({ map, own, panel, overlays, reload, local, views }) {
   let state = blank();
   try { state = clean(JSON.parse(profileLocal.getItem(KEY) || "{}")); } catch {}
   // With views, the view keeps the state; phones keep it here.
-  const save = () => views ? views.save(JSON.parse(JSON.stringify(state))) : profileLocal.setItem(KEY, JSON.stringify(state));
+  function save() {
+    if (views) views.save(JSON.parse(JSON.stringify(state)));
+    else profileLocal.setItem(KEY, JSON.stringify(state));
+    updateMode();
+  }
   // Ark's earlier one-button toggles carry over. They go where the state was
   // kept before views, and the first view takes them from there.
   for (const [k, id] of [["ark.mapOutdoors", "outdoors"], ["ark.mapArticles", "articles"], ["ark.mapLands", "lands"]]) {
@@ -56,6 +106,83 @@ function mapLayers({ map, own, panel, overlays, reload, local, views }) {
   const available = new Set(["outdoors", "services", "drinking-water"]);
   let terrain = null; // { maxZoom } once the elevation source is known to be installed
   const open = new Set(); // overlays whose kinds are listed
+
+  // Named snapshots are shared across views in this browser profile. Keep the
+  // actual settings in each view so replacing or deleting a mode can't change it.
+  const modesKey = "ark.mapModes";
+  let saved = [];
+  try {
+    saved = JSON.parse(profileLocal.getItem(modesKey) || "[]").filter(m =>
+      typeof m?.name === "string" && m.name && m.layers && typeof m.layers === "object");
+  } catch {}
+  function storeModes(next) {
+    try { profileLocal.setItem(modesKey, JSON.stringify(next)); }
+    catch { toast("Could not save map modes in this browser."); return false; }
+    saved = next;
+    fillPicker();
+    return true;
+  }
+  const findMode = name => MAP_MODES.find(m => m.name === name) || saved.find(m => m.name === name);
+  const options = modes => modes.map(m => `<option value="${esc(m.name)}">${esc(m.name)}</option>`).join("");
+  function modeOptions() {
+    return `<option value="" disabled>Custom</option><optgroup label="Map modes">${options(MAP_MODES)}</optgroup>` +
+      (saved.length ? `<optgroup label="Saved modes">${options(saved)}</optgroup>` : "");
+  }
+  function fillPicker() {
+    picker.innerHTML = modeOptions() + `<option data-save>Save current layers as a mode…</option>`;
+  }
+  function updateMode() {
+    // Edits (including live sliders) leave the named snapshot untouched.
+    const { mode, ...settings } = state;
+    const preset = findMode(mode || "Exploration");
+    const name = preset && JSON.stringify(settings) === JSON.stringify(clean(preset.layers)) ? preset.name : "";
+    picker.value = name;
+    picker.parentElement.querySelector("span").textContent = name || "Custom";
+    picker.title = `Map mode · ${name || "Custom"}`;
+    const select = panel.querySelector("[data-a=mode]");
+    if (select) {
+      select.value = name;
+      panel.querySelector("[data-a=delete-mode]").hidden = !saved.includes(preset) || !name;
+    }
+  }
+  function chooseMode(name) {
+    const preset = findMode(name);
+    if (!preset) return;
+    change(() => { state = { ...clean(preset.layers), mode: name }; }, { refetch: true });
+    if (name === "Land Rights") toast(available.has("lands")
+      ? "Public land boundaries are approximate. Check access with the land manager."
+      : "Add Public lands in Get Content to see land boundaries. Check access with the land manager.", 6000);
+  }
+  async function saveMode() {
+    const name = await askName("Save layers as a map mode");
+    if (!name) return;
+    if (name.length > 120) return toast("Use a mode name of 120 characters or fewer.");
+    const same = m => m.name.toLowerCase() === name.toLowerCase();
+    if (name.toLowerCase() === "custom" || MAP_MODES.some(same)) return toast("Choose a different name for your mode.");
+    const old = saved.find(same);
+    if (old && await modal({ title: `Replace “${old.name}”?`, body: "Save the current layers over this mode. Other views will keep their settings.", ok: "Replace" }) !== true) return;
+    const { mode, ...settings } = state;
+    const snapshot = { name, layers: clean(settings) };
+    if (!storeModes(old ? saved.map(m => m === old ? snapshot : m) : [...saved, snapshot])) return;
+    state.mode = name;
+    save(); render();
+    toast("Map mode saved");
+  }
+  async function deleteMode() {
+    const name = picker.value;
+    if (!saved.some(m => m.name === name)) return;
+    if (await modal({ title: `Delete “${name}”?`, body: "Your current layers and views will stay as they are.", ok: "Delete", danger: true }) !== true) return;
+    if (!storeModes(saved.filter(m => m.name !== name))) return;
+    delete state.mode;
+    save(); render();
+  }
+  fillPicker();
+  picker.disabled = !!views;
+  picker.addEventListener("change", () => {
+    if (picker.selectedOptions[0]?.hasAttribute("data-save")) { updateMode(); return saveMode(); }
+    chooseMode(picker.value);
+  });
+  updateMode();
 
   const baseOf = id => state.base[id] || "on";
   const arkOf = id => state.ark[id] || "on";
@@ -251,11 +378,12 @@ function mapLayers({ map, own, panel, overlays, reload, local, views }) {
     const r = await fetch("/api/terrain").then(x => x.json()).catch(() => null);
     const had = !!terrain;
     terrain = r?.available ? r : null;
-    if (!!terrain !== had) { attach(); render(); }
+    if (!!terrain !== had) { if (map()) applyTerrain(map()); loadContours(); render(); }
   }
 
   // --- everything at once ---
   function attach() {
+    attached = true;
     const m = map(); if (!m) return;
     orig = new Map(); arkOrig.clear();
     if (!m._arkLayersZoom) { m._arkLayersZoom = true; m.on("zoomend", () => { if (farKey() !== shownFar) render(); }); }
@@ -268,7 +396,7 @@ function mapLayers({ map, own, panel, overlays, reload, local, views }) {
   }
   function change(fn, { refetch = false } = {}) {
     fn(); save(); apply(); render();
-    if (refetch) reload();
+    if (refetch && map()) reload();
   }
 
   // --- the panel ---
@@ -300,6 +428,11 @@ function mapLayers({ map, own, panel, overlays, reload, local, views }) {
     shownFar = farKey();
     const scroll = panel.querySelector(".ml-body")?.scrollTop || 0; // redrawing keeps the place in the list
     panel.innerHTML = `<div class="map-head"><b>Layers</b><span class="grow"></span><button class="btn small" data-a="reset" title="Show the base map and Ark's layers as they were">Reset</button><button class="map-x" data-a="close" aria-label="Close">${ic("x", "sm")}</button></div>
+      <div class="ml-mode">
+        <label class="small" for="ml-mode">Mode</label><select id="ml-mode" data-a="mode" ${picker.disabled ? "disabled" : ""}>${modeOptions()}</select>
+        <button class="btn small" data-a="save-mode" title="Save current layers as a mode">Save as…</button>
+        <button class="map-x" data-a="delete-mode" aria-label="Delete mode" title="Delete mode" hidden>${ic("trash", "sm")}</button>
+      </div>
       <div class="map-body ml-body">
         ${views ? views.bar() + views.section(seg, far) : ""}
         <div class="ml-sec">Look</div>
@@ -314,6 +447,7 @@ function mapLayers({ map, own, panel, overlays, reload, local, views }) {
         <div class="ml-sec">Base map</div>
         ${MAP_BASE_GROUPS.map(g => row(`base.${g.id}`, g.title, g.color, baseOf(g.id), far(g.minzoom, baseOf(g.id)), `base.${g.id}`)).join("")}
       </div>`;
+    updateMode();
     const body = panel.querySelector(".ml-body"); if (body) body.scrollTop = scroll;
   }
   panel.addEventListener("click", e => {
@@ -321,10 +455,14 @@ function mapLayers({ map, own, panel, overlays, reload, local, views }) {
     const b = e.target.closest("[data-l], [data-a], [data-k]"); if (!b) return;
     if (b.dataset.a === "close") { panel.hidden = true; panel.dispatchEvent(new Event("ark-close")); return; }
     if (b.dataset.a === "reset") return change(() => { state = blank(); }, { refetch: true });
+    if (b.dataset.a === "save-mode") return saveMode();
+    if (b.dataset.a === "delete-mode") return deleteMode();
     if (b.dataset.k) { open.has(b.dataset.k) ? open.delete(b.dataset.k) : open.add(b.dataset.k); return render(); }
+    if (!b.dataset.l) return;
     const [kind, id] = b.dataset.l.includes(".") ? b.dataset.l.split(".") : [b.dataset.l, ""], v = b.dataset.v;
-    if (kind === "base") change(() => { state.base[id] = v; });
-    else if (kind === "ark") change(() => { state.ark[id] = v; }, { refetch: true });
+    if (kind === "base" || kind === "ark") change(() => {
+      if (v === "on") delete state[kind][id]; else state[kind][id] = v;
+    }, { refetch: kind === "ark" });
     else if (kind === "relief") change(() => { state.relief = v; });
     else if (kind === "contours") change(() => { state.contours = v; }, { refetch: true });
   });
@@ -340,12 +478,13 @@ function mapLayers({ map, own, panel, overlays, reload, local, views }) {
       return;
     }
     if (e.target.dataset.a !== "fade") return;
-    state.fade = +e.target.value; save(); applyBase(map());
+    state.fade = +e.target.value; save(); if (map()) applyBase(map());
     const n = panel.querySelector("#ml-fade"); if (n) n.textContent = `${state.fade}%`;
   });
   panel.addEventListener("change", e => {
     if (views?.event(e)) return;
     const t = e.target;
+    if (t.dataset.a === "mode") return chooseMode(t.value);
     if (t.dataset.a === "labels") change(() => { state.labels = t.checked; });
     if (t.dataset.a === "terrain3d") change(() => { state.terrain3d = t.checked; });
     if (t.dataset.kind) change(() => { if (t.checked) delete state.kinds[t.dataset.kind]; else state.kinds[t.dataset.kind] = false; }, { refetch: true });
@@ -355,7 +494,7 @@ function mapLayers({ map, own, panel, overlays, reload, local, views }) {
   return {
     attach, render, loadContours, checkTerrain,
     // The view changed: show the map as it says.
-    useState(from) { state = clean(from); if (map()) { apply(); loadContours(); reload(); } render(); },
+    useState(from) { state = clean(from); picker.disabled = false; updateMode(); if (map()) { apply(); reload(); } render(); },
     shown: id => !available.has(id) || arkOf(id) !== "off",
     setAvailable(id, yes) { if (available.has(id) === !!yes) return; yes ? available.add(id) : available.delete(id); apply(); render(); },
     terrain: () => terrain,

@@ -15,6 +15,7 @@ fmt_check() { out=$(gofmt -l catalog cmd internal web); [ -z "$out" ] || { echo 
 step "JavaScript syntax" js_check
 if command -v node >/dev/null 2>&1; then step "Manual editor" node scripts/test-manuals.js; fi
 if command -v node >/dev/null 2>&1; then step "Map navigation" node scripts/navigation-test.cjs; fi
+if command -v node >/dev/null 2>&1; then step "Map modes" node scripts/map-modes-test.cjs; fi
 if command -v node >/dev/null 2>&1 && node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 18 ? 0 : 1)'; then
   step "Calculator math" node --test scripts/calculators.test.js
   step "Parts and materials" node --test scripts/parts.test.js
