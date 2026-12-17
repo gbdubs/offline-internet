@@ -3122,17 +3122,12 @@ async function manage(params, returning) {
   }
   if (setup === "storage") return chooseContentStorage();
   if (setup === "places") return choosePresetPlaces(contentSetupHeading(setup), true);
-  state.coverageData = null;
-  if (state.presetPlaces.length || JSON.parse(state.geographicDraft || "null")?.catalogTiles) {
-    state.coverageData = await api("/api/map/coverage", {}).catch(() => null);
-    if (!live()) return;
-  }
+  state.coverageData = await api("/api/map/coverage", {}).catch(() => null);
+  if (!live()) return;
   if (setup === "preset") {
     main.innerHTML = `${contentSetupHeading(setup)}${floatingBanner()}
-      <h2 class="content-step-title" tabindex="-1">Choose a starting library</h2>
-      <p class="muted">${fmtBytes(state.status.downloads?.available ?? state.status.disk?.free)} available on <b>${esc(state.status.name)}</b>. You can adjust your choices before downloading.</p>
-      ${state.presetPlaces.length ? `<p class="small muted">Map recommendations for ${esc(state.presetPlaces.map(p => p.name).join(" · "))}</p>` : ""}
-      <div class="presets" id="presets"></div>
+      <h2 class="content-step-title" tabindex="-1">How much content should Ark store?</h2>
+      <div id="presets"></div>
       <div class="row wrap content-step-actions"><a class="btn" href="#/manage?setup=places">${ic("arrow-left", "sm")}Back</a>
         <a class="btn" href="#/manage?setup=review&amp;customize=1">Choose individually ${ic("arrow-right", "sm")}</a></div>`;
     drawPresets(() => { location.hash = "#/manage?setup=review"; });
@@ -3155,10 +3150,9 @@ async function manage(params, returning) {
     ${review ? `<h2 class="content-step-title" tabindex="-1">Review your downloads</h2>` : `<p class="muted">Pick what you want on <b>${esc(state.status.name)}</b>. Start with a preset, then add or remove anything. <span class="internet-only">Downloads resume automatically if your connection drops.</span></p>`}
     ${floatingBanner()}<div id="online"></div>
     <div class="card" id="storage"></div>
-    ${review ? `<div id="setup-selection"></div>` : `<div class="row split preset-heading"><h2>Start from a preset</h2>
+    ${review ? `<div id="setup-selection"></div>` : `<div class="row split preset-heading"><h2>Choose how much to store</h2>
       <button class="btn small" id="edit-places">${ic("pin", "sm")}${state.presetPlaces.length ? "Change places" : "Personalize by place"}</button></div>
-      ${state.presetPlaces.length ? `<p class="muted small">For ${esc(state.presetPlaces.map(p => p.name).join(" · "))}</p>` : ""}
-      <div class="presets" id="presets"></div>`}
+      <div id="presets"></div>`}
     <div id="preset-routing" class="small"></div>
     <div id="jobs"></div>
     ${review ? `<details class="card setup-customize" ${params.has("customize") ? "open" : ""}><summary>Add or remove individual items</summary>${catalogChoices}</details>
@@ -3187,44 +3181,93 @@ async function manage(params, returning) {
 }
 
 function drawPresets(onChoose) {
-  if (!$("#presets")) return;
+  const box = $("#presets");
+  if (!box) return;
   const live = onScreen();
   const cat = state.catalog;
   const byId = itemsById();
-  const { draft, ids, active: installed } = selectedCoverage();
-  const places = state.presetPlaces;
-  const presets = cat.presets.map(p => contentPreset(p, cat, places, state.coverageData?.tiles || []));
-  const chosen = manageChosen();
-  $("#presets").innerHTML = presets.map(p => {
-    const over = p.bytes > p.budget;
-    const sameRegions = !draft?.catalogTiles || JSON.stringify(draft.zones) === JSON.stringify(p.zones);
-    const active = sameRegions && p.items.every(id => chosen.has(id) || includedBy(byId[id], chosen)) &&
-      p.files.every(t => ids.has(t.id) || installed.has(t.id));
-    const routing = p.files.length ? `Local routing · ${p.zones[0].km} km radius · ${fmtBytes(p.tileBytes)}`
-      : state.coverageData ? "No nearby tiles available within budget" : "Routing data unavailable";
-    return `<div class="card preset ${active ? "selected" : ""}" data-p="${esc(p.id)}">
-      <div class="row wrap"><h3>${esc(p.title)}</h3><span class="spacer"></span><span class="size">${esc(fmtBytes(p.bytes))}</span></div>
-      <p class="muted small">${esc(p.description)}</p>
-      ${p.omitted.length ? `<p class="small muted">To fit this drive size, Ark left out ${esc(p.omitted.join(", "))}.</p>` : ""}
-      <div class="small preset-map">${ic("map", "sm")}${esc(p.street?.title || "Overview only · no street map")}
-        ${places.length ? `<div class="muted">${esc(routing)}</div>` : ""}</div>
-      <button class="btn small ${active || over ? "" : "primary"}" ${over ? "disabled" : ""}>${over ? "Over budget" : active ? (onChoose ? "Review selection" : "Selected") : "Use this preset"}</button></div>`;
-  }).join("");
-  $("#presets").onclick = async e => {
-    const card = e.target.closest(".preset"); if (!card || $("button", card).disabled) return;
-    if (onChoose && card.classList.contains("selected")) return onChoose();
-    const p = presets.find(x => x.id === card.dataset.p);
-    const extra = [...state.selection].filter(id => !p.items.includes(id) && !byId[id]?.installed);
-    const replace = draft && !draft.example && (p.files.length || draft.catalogTiles);
-    if ((extra.length || replace) && !(await modal({ title: `Switch to ${p.title}?`, body: `This replaces your current choices${replace ? " and map coverage draft" : ""}. Installed content and saved plans are kept.`, ok: "Switch" }))) return;
+  const { active: installed } = selectedCoverage();
+  const coverage = state.coverageData || {};
+  const free = state.status.downloads?.available ?? state.status.disk?.free;
+  const key = "ark.presetSize:" + state.status.root;
+  const presets = storagePresets(cat);
+  const max = presets.length * presetStep;
+  if (!max) return;
+  const position = Math.max(0, Math.min(max, Number(profileSession.getItem(key) ?? presetStep)));
+  box.innerHTML = `<section class="card stack preset-planner">
+    <div class="row split wrap"><label for="preset-size"><b>Storage target</b></label>
+      <output id="preset-limit" for="preset-size"></output></div>
+    <input id="preset-size" type="range" min="0" max="${max}" step="1" value="${position}" list="preset-stops" aria-describedby="preset-space">
+    <datalist id="preset-stops">${presets.map((_, i) => `<option value="${(i + 1) * presetStep}"></option>`).join("")}</datalist>
+    <div class="row wrap preset-shortcuts" aria-label="Storage presets">
+      ${presets.map((p, i) => `<button class="btn small" data-size="${(i + 1) * presetStep}" type="button">
+        <b>${esc(p.title)}</b><span class="muted">${esc(presetSizes[p.id] || fmtBytes(p.budget))}</span>
+      </button>`).join("")}</div>
+    <p class="small muted" id="preset-space">${fmtBytes(free)} free for downloads on <b>${esc(state.status.name)}</b>. Installed and queued content counts toward the target.</p>
+    <div id="preset-preview"></div>
+    <button class="btn primary" id="apply-preset">${onChoose ? "Review recommended downloads" : "Use this recommendation"}</button>
+  </section>`;
+  const slider = $("#preset-size", box), preview = $("#preset-preview", box), button = $("#apply-preset", box);
+  let plan;
+  function update() {
+    const budget = presetBudget(presets, +slider.value);
+    const limit = fmtBytes(budget);
+    $("#preset-limit", box).textContent = limit;
+    slider.setAttribute("aria-valuetext", limit);
+    for (const shortcut of $$("[data-size]", box)) shortcut.setAttribute("aria-pressed", shortcut.dataset.size === slider.value);
+
+    plan = recommendContent(cat, state.presetPlaces, coverage, state.status, budget);
+    const open = $("details", preview)?.open;
+    const count = plan.items.length;
+    const { files, missing } = selectedCoverage();
+    const current = new Set(selectionInfo().toInstall);
+    const currentFiles = new Set(files.map(t => t.id));
+    const newFiles = plan.files.filter(t => !installed.has(t.id));
+    const applied = plan.bytes && !missing && count === current.size && plan.items.every(id => current.has(id)) &&
+      newFiles.length === currentFiles.size && newFiles.every(t => currentFiles.has(t.id));
+    button.disabled = !plan.bytes || (applied && !onChoose);
+    button.textContent = onChoose ? "Review recommended downloads" : applied ? "Recommendation selected" : "Use this recommendation";
+    preview.innerHTML = `<div class="row split wrap"><b>Recommended downloads</b><strong aria-live="polite">${fmtBytes(plan.bytes)}</strong></div>
+      ${plan.used ? `<div class="small muted">${fmtBytes(plan.used)} already installed or queued.</div>` : ""}
+      ${budget - plan.used > plan.limit ? `<div class="small muted">Available space allows up to ${fmtBytes(plan.limit)} in new downloads.</div>` : ""}
+      ${plan.street ? `<div class="small preset-map">${ic("map", "sm")}${esc(plan.street.title)}</div>` : ""}
+      ${plan.zones.length ? `<ul class="preset-zones small muted">
+        ${plan.zones.map(zone => `<li>${esc(zone.name)} · ${zone.km} km local coverage</li>`).join("")}</ul>` : ""}
+      ${state.presetPlaces.some(place => !plan.zones.some(zone => zone.name === place.name)) ?
+        '<p class="small muted">Some places have no local files available within this target.</p>' : ""}
+      ${count ? `<details ${open ? "open" : ""}><summary>See ${count} recommended collection${count === 1 ? "" : "s"}</summary>
+        <ul>${plan.items.map(id => `<li>${esc(byId[id].title)} <span class="muted">${fmtBytes(byId[id].size)}</span></li>`).join("")}</ul></details>` : ""}
+      ${!plan.bytes ? '<p class="small muted">No new downloads are recommended at this target. You can still choose items individually.</p>' : ""}`;
+  }
+  function change() {
+    profileSession.setItem(key, slider.value);
+    update();
+  }
+  slider.oninput = change;
+  for (const shortcut of $$("[data-size]", box)) shortcut.onclick = () => {
+    slider.value = shortcut.dataset.size;
+    change();
+  };
+  button.onclick = async () => {
+    const { items, zones, files } = plan;
+    const { draft } = selectedCoverage();
+    const filesToAdd = files.filter(t => !installed.has(t.id)).map(t => t.id);
+    const current = selectionInfo().toInstall;
+    const extra = current.some(id => !items.includes(id));
+    const priorFiles = draft?.catalogTiles?.filter(id => !installed.has(id)) || [];
+    const replace = draft && !draft.example &&
+      (priorFiles.some(id => !filesToAdd.includes(id)) || (!draft.catalogTiles && files.length));
+    if ((extra || replace) && !(await modal({ title: "Use these recommended downloads?",
+      body: `This replaces your current download choices${replace ? " and map coverage draft" : ""}. Installed content and saved plans are kept.`, ok: "Use recommendation" }))) return;
     if (!live()) return;
-    if (p.files.length || draft?.catalogTiles) saveCoverageDraft(p.files.length ? presetCoverage(p) : null);
-    state.selection = new Set([...state.selection].filter(id => byId[id]?.installed));
-    for (const id of p.items) toggleItem(id, true);
+    if (files.length || draft?.catalogTiles) saveCoverageDraft(files.length ? presetCoverage({ zones, files }) : null);
+    const pending = new Set(state.status.downloads?.pending);
+    state.selection = new Set([...state.selection].filter(id => byId[id]?.installed || pending.has(id)).concat(items));
     saveSelection();
     if (onChoose) return onChoose();
-    drawPresets(); drawCats(); drawStorage();
+    drawCats(); drawStorage(); update();
   };
+  update();
 }
 
 // Voice and dictation samples (web/samples, made by `ark speech-samples`), so
@@ -3495,7 +3538,7 @@ async function drawJobs() {
   if (!box) return;
   const visible = jobs.filter(j => j.kind === "install");
   const unfinished = visible.filter(j => j.state !== "done").map(j => j.key).sort().join(",");
-  if (unfinished !== drawJobs._unfinished) { drawJobs._unfinished = unfinished; await loadStatus(); if ($("#storage")) { drawStorage(); drawCats(); } }
+  if (unfinished !== drawJobs._unfinished) { drawJobs._unfinished = unfinished; await loadStatus(); if ($("#storage")) { drawStorage(); drawCats(); drawPresets(); } }
   if (!visible.length) { box.innerHTML = ""; return; }
   const active = visible.filter(j => j.state === "running" || j.state === "queued");
   const remain = active.reduce((a, j) => a + Math.max(0, (j.total || 0) - (j.done || 0)), 0);

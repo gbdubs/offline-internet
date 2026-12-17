@@ -39,13 +39,13 @@ These are default download estimates. Sizes change as sources update.
 On first opening **Get Content** with an empty library, choose where to store
 your downloads. Use the current Ark or set up a copy on a removable drive such
 as an external SSD, then open that copy to download directly to the drive.
-Next, personalize the presets by US ZIP code or town. The lookup works offline.
-Ark picks a street map where it fits
-and adds available routing and local data around each place. Pocket starts at
-25 km, Standard at 150 km and Complete at 500 km. Overlapping tiles count once.
-Ark can reduce the radius or omit optional collections to stay within budget.
-Pocket targets at most 56 GB of downloads on a 64 GB drive. Choose **Skip this
-step** to use the defaults or **Change places** to update recommendations.
+Next, add places by US ZIP code or town. The lookup works offline. Mark each
+place **Primary**, **Secondary** or **Occasional**. Ark gives primary places
+more local map coverage when space allows and counts overlapping files once.
+Set a storage target with the slider or choose **Pocket**, **Standard** or
+**Complete**. Ark recommends additional content based on that target, the
+space available and what is already installed or queued. Review and adjust
+the recommendations before downloading.
 
 ## Landed and Floating
 
