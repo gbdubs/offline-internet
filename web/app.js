@@ -3993,7 +3993,7 @@ async function about() {
       <tr><th>This computer</th><td>${esc(s.platform)} · ${s.ramGB} GB memory</td></tr>
       <tr><th>Content</th><td>${s.installedCount} items · ${fmtBytes(s.installedBytes)}</td></tr>
       <tr><th>Search engine</th><td>${s.kiwix.running ? `Running (${s.kiwix.books} archives)` : "Not running"}</td></tr>
-      <tr><th>Answer model</th><td>${s.llm.running ? "Running " + esc(s.llm.model) : ((s.llm.models || []).length ? "Starts when you ask a question" : "No model installed")}</td></tr>
+      <tr><th>Answer model</th><td>${s.llm.running ? "Running " + esc(s.llm.model) : ((s.llm.models || []).length ? "Loads into memory when needed" : "No model installed")}</td></tr>
       <tr><th>Voices and dictation</th><td>${(s.speech?.voices || []).filter(v => v.model !== "system").length ? "Ark's voices" : "This Mac's voices"}${(s.speech?.recognizers || []).length ? " · dictation" : " · no dictation model"}</td></tr>
     </table></div>
     <h2>Sources & licenses</h2><p class="muted small">All content is public domain or freely licensed. Wikipedia and Stack Exchange are CC BY-SA; map data © OpenStreetMap contributors (ODbL).</p>

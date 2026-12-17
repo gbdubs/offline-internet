@@ -427,8 +427,8 @@ go test ./...
 - **The assistant** runs `llama-server` (llama.cpp, Metal-accelerated) with an
   open-weight model and a small tool loop: `search_library` → `read_article`
   → answer with `[n]` citations. Models are Apache-2.0 (Qwen 3.5/3.6,
-  Gemma 4) and vision-capable. The model starts on first question and unloads
-  after 20 idle minutes.
+  Gemma 4) and vision-capable. Ark loads the model into memory when needed and
+  unloads it after 20 minutes of inactivity.
 - **Downloads** use Kiwix's metalink mirror lists: 8 MB chunks spread over
   the fastest mirrors, endgame racing of stragglers, a state file for resume,
   and SHA-256 verification.
