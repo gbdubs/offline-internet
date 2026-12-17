@@ -75,10 +75,16 @@ function modal({ title, body, ok = "OK", cancel = "Cancel", danger = false, extr
 // microphone the page may use (browsers allow it only on the Mac itself).
 const canSpeak = () => !!state.status?.speech?.voices?.length;
 const canDictate = () => !!state.status?.speech?.recognizers?.length && arkSpeech.canRecord();
-function speakButton(btn, start) {
-  const paint = on => { btn.classList.toggle("on", on); btn.innerHTML = ic(on ? "stop" : "volume"); btn.dataset.tip = on ? "Stop reading (Escape)" : "Read aloud"; btn.setAttribute("aria-label", btn.dataset.tip); };
-  btn.onclick = () => { if (btn.classList.contains("on")) arkSpeech.stop(); else start(paint); };
-  paint(false);
+function paintSpeechButton(btn, on, waiting, label, size = "", { iconOnly = false, sample = false } = {}) {
+  if (!btn) return;
+  const stop = sample ? "Stop sample" : "Stop reading";
+  const action = on ? (waiting ? `${waiting} ${stop}` : stop) : label;
+  const caption = waiting || (on && !sample ? "Stop" : label);
+  btn.classList.toggle("on", on);
+  btn.classList.toggle("speech-waiting", !!waiting);
+  btn.innerHTML = ic(waiting ? "refresh" : on && !sample ? "stop" : "volume", size) + (iconOnly ? "" : esc(caption));
+  btn.setAttribute("aria-label", action);
+  if (iconOnly) btn.dataset.tip = waiting || (on ? `${stop} (Escape)` : label);
 }
 function saveSelection() { profileLocal.setItem("ark.selection", JSON.stringify([...state.selection])); }
 function catInfo(id) { return (state.catalog?.categories || []).find(c => c.id === id) || { id, title: id, icon: "folder" }; }
@@ -1400,11 +1406,17 @@ async function read(params, returning) {
     }
     paintMark();
   };
-  if ($("#speak")) speakButton($("#speak"), paint => {
-    let doc = null;
-    try { doc = frame.contentDocument; } catch {}
-    if (doc?.body) arkSpeech.readDocument(doc, { onState: paint });
-  });
+  const speak = $("#speak");
+  if (speak) {
+    const paint = (on, waiting) => paintSpeechButton(speak, on, waiting, "Read aloud", "", { iconOnly: true });
+    paint(false);
+    speak.onclick = () => {
+      if (speak.classList.contains("on")) return arkSpeech.stop();
+      let doc = null;
+      try { doc = frame.contentDocument; } catch {}
+      if (doc?.body) arkSpeech.readDocument(doc, { onState: paint });
+    };
+  }
   const translate = $("#translate-page");
   if (translate) {
     translate.onmousedown = e => e.preventDefault(); // keep the frame's selection
@@ -2666,6 +2678,8 @@ async function ask(params, returning, side = null) {
   const msgs = $("#msgs", target), ci = $("#ci", target);
   if (side) { ci.placeholder = "Ask a question…"; updatePageContext(); }
   let images = [], files = [], reading = 0, drawn = -1; // drawn: how many messages are showing, -1 for the welcome
+  let answerSpeech = null;
+  const paintAnswerSpeech = (i, on, waiting) => paintSpeechButton(msgs.querySelector(`[data-say-msg="${i}"]`), on, waiting, "Listen", "xs");
   // answered runs when an answer finishes (set up below, for reading aloud).
   let answered = null, wasBusy = !!state.chatState;
   const showState = () => {
@@ -2695,6 +2709,7 @@ async function ask(params, returning, side = null) {
       while (msgs.children.length > start) msgs.lastElementChild.remove();
       msgs.insertAdjacentHTML("beforeend", state.chat.slice(start).map((m, k) => msgHTML(m, start + k)).join(""));
     }
+    if (answerSpeech) paintAnswerSpeech(answerSpeech.i, true, answerSpeech.waiting);
     if (atEnd || drawn < 0 || from === 0) msgs.scrollTop = msgs.scrollHeight;
     drawn = state.chat.length;
     arkLinks.mark(msgs);
@@ -2749,6 +2764,7 @@ async function ask(params, returning, side = null) {
   // A new conversation leaves any answer being written to finish on its own.
   const startNew = (folder = "") => {
     arkSpeech.cancelDictation();
+    if (answerSpeech) arkSpeech.stop();
     if (!local) { chatAbort?.abort(); chatAbort = null; profileSession.removeItem("ark.chat"); }
     state.chat = []; state.convId = ""; state.chatState = ""; state.chatUnread = false; state.newFolder = folder;
     profileSession.setItem("ark.convId", ""); if (!side) history.replaceState(null, "", "#/ask");
@@ -2757,12 +2773,15 @@ async function ask(params, returning, side = null) {
   };
   if (side) $("#side-new").onclick = () => startNew();
   if ($("#newchat2")) $("#newchat2").onclick = () => startNew();
-  // Reads an answer aloud, marking each paragraph; its Listen button becomes Stop.
+  // Read an answer aloud and keep its button current when messages redraw.
   function readAnswer(i, btn) {
     const bubble = msgs.children[i]?.querySelector(".bubble");
     if (!bubble) return;
     if (btn?.classList.contains("on")) { arkSpeech.stop(); return; }
-    const paint = on => { const b = msgs.querySelector(`[data-say-msg="${i}"]`); if (b) { b.classList.toggle("on", on); b.innerHTML = `${ic(on ? "stop" : "volume", "xs")}${on ? "Stop" : "Listen"}`; } };
+    const paint = (on, waiting) => {
+      answerSpeech = on ? { i, waiting } : null;
+      paintAnswerSpeech(i, on, waiting);
+    };
     arkSpeech.readElement(bubble, { onState: paint });
   }
   // Read answers aloud: each answer is read when it finishes, while Ask is showing.
@@ -3174,7 +3193,8 @@ function drawCats() {
     if (sample) {
       e.preventDefault();
       if (sample.classList.contains("on")) return arkSpeech.stop();
-      arkSpeech.play(sample.dataset.sample, { onState: on => sample.classList.toggle("on", on) });
+      const label = sample.textContent;
+      arkSpeech.play(sample.dataset.sample, { onState: (on, waiting) => paintSpeechButton(sample, on, waiting, label, "xs", { sample: true }) });
       return;
     }
     const rm = e.target.dataset.remove;
@@ -3948,7 +3968,7 @@ async function drawSpeechSettings() {
     const b = e.currentTarget;
     if (b.classList.contains("on")) return arkSpeech.stop();
     arkSpeech.read([{ text: "Hello. This is how Ark sounds when it reads to you. Boil water for at least one minute before drinking it." }],
-      { voice: $("#sp-voice").value, onState: on => { b.classList.toggle("on", on); b.innerHTML = `${ic(on ? "stop" : "volume", "sm")}${on ? "Stop" : "Listen to this voice"}`; } });
+      { voice: $("#sp-voice").value, onState: (on, waiting) => paintSpeechButton(b, on, waiting, "Listen to this voice", "sm") });
   };
 }
 

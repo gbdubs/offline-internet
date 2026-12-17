@@ -275,6 +275,7 @@ function mapNavigation({ host, map, segs, stops, mode, destination, book, draw, 
         <button class="btn" data-nav="center" hidden>${ic("locate","sm")}Recenter</button>
         <button class="btn danger" data-nav="end">End</button>
       </div>
+      <div class="nav-speech"></div>
       <div class="nav-note"></div>
     </div>`;
   host.append(ui); host.classList.add("navigating");
@@ -287,7 +288,10 @@ function mapNavigation({ host, map, segs, stops, mode, destination, book, draw, 
   function hush() { if (speaking) arkSpeech.stop(); }
   function say(text) {
     if (!voice || !text || ended || !host.isConnected) return;
-    arkSpeech.read([{ text }], { onState: on => { speaking = on; }, onError: () => {
+    arkSpeech.read([{ text }], { onState: (on, waiting) => {
+      speaking = on;
+      put(".nav-speech", waiting || "");
+    }, onError: () => {
       voice = false; controls();
       toast("Voice unavailable. Follow the on-screen cues.", 5000);
     } });
