@@ -139,6 +139,7 @@ async function routeAtlas(host, params) {
     const trip = d.routes?.[d.choice || 0];
     bar.innerHTML = `<select aria-label="Travel mode">${FOLLOW_MODES.map(([k, label]) => `<option value="${k}" ${k === d.mode ? "selected" : ""}>${esc(label)}</option>`).join("")}</select>
       <span class="grow">${esc(preview ? "Previewing a detour. Choose Insert stop or Back." : d.busy ? "Finding the way…" : d.error || (trip ? routeSummary(trip) + " · " + trip.guidance : d.segs.length ? fmtDistance(d.segs.reduce((n, s) => n + s.meters, 0) / 1000) + " · straight lines" : "Click the map or search to add stops."))}</span>
+      ${!preview && !d.busy && d.mode !== "straight" && !navProblem(d.segs, d.waypoints) ? `<button class="btn small" data-go="directions">${ic("list", "sm")}${esc(directionsLabel(d.segs))}</button>` : ""}
       <button class="btn small" data-go="undo" ${d.waypoints.length ? "" : "disabled"}>Undo</button><button class="btn small" data-go="clear">Clear</button><button class="btn small primary" data-go="options">Trip options</button>`;
   }
   const change = () =>
@@ -174,7 +175,8 @@ async function routeAtlas(host, params) {
     change();
   };
   bar.onclick = (e) => {
-    const act = e.target.dataset.go;
+    const act = e.target.closest("[data-go]")?.dataset.go;
+    if (act === "directions") return showDirections(host, d);
     if (act === "options") return options.open();
     if (act === "undo") d.waypoints.pop();
     else if (act === "clear") d.waypoints = [];
