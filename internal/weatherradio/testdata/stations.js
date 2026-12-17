@@ -1,5 +1,5 @@
 var cclData = [
-  {"sitename":"Mead/Longmont","sitestate":"CO","freq":"162.475","callsign":"WXM51","status":"OUT OF SERVICE","counties":[
+  {"sitename":"Mead/Longmont","sitestate":"CO","freq":"162.475","callsign":"WXM51","lat":"40.2","lon":"-105.1","status":"OUT OF SERVICE","counties":[
     {"same":"008013","county":"Boulder","state":"Colorado","st":"CO","remarks":"ALL"},
     {"same":"108013","county":"Boulder","state":"Colorado","st":"CO","remarks":"NORTHWEST "}
   ]},

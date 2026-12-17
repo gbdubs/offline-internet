@@ -46,8 +46,11 @@ func TestMergeDirectory(t *testing.T) {
 	if !reflect.DeepEqual(d.Areas, want) {
 		t.Fatalf("got %+v, want %+v", d.Areas, want)
 	}
-	if len(d.Stations) != 2 || d.Stations["WXM99"] != (station{"Cheyenne", "WY", "162.550"}) {
+	if len(d.Stations) != 2 || d.Stations["WXM99"] != (station{Name: "Cheyenne", State: "WY", Frequency: "162.550"}) {
 		t.Fatalf("unexpected transmitter directory: %+v", d.Stations)
+	}
+	if point := d.Stations["WXM51"].Point; point == nil || *point != [2]float64{40.2, -105.1} {
+		t.Fatalf("unexpected transmitter coordinates: %v", point)
 	}
 	b, err := json.Marshal(d)
 	if err != nil || bytes.Contains(b, []byte("OUT OF SERVICE")) {

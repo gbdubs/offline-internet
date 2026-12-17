@@ -1,0 +1,59 @@
+{
+  "fcc": {
+    "name": "FCC Licensing and Management System",
+    "url": "https://enterpriseefiling.fcc.gov/dataentry/public/tv/lmsDatabase.html",
+    "coverage": "U.S. licensed AM and FM facilities, including low-power FM, translators and boosters. December 16, 2026."
+  },
+  "fcc-mx": {
+    "name": "FCC international coordination records",
+    "url": "https://enterpriseefiling.fcc.gov/dataentry/public/tv/lmsDatabase.html",
+    "coverage": "Mexican AM and FM coordination records. Operating status can differ from the record. December 16, 2026."
+  },
+  "ised": {
+    "name": "Innovation, Science and Economic Development Canada",
+    "url": "https://open.canada.ca/data/en/dataset/508040d7-6fa9-46e4-afbc-aa61f3ca317e",
+    "license": "https://open.canada.ca/en/open-government-licence-canada",
+    "coverage": "Canadian AM and FM authorizations marked operational in the November 30, 2026 TAFL extract. Contains information licensed under the Open Government Licence – Canada."
+  },
+  "openrepeaterdb": {
+    "name": "OpenRepeaterDB contributors",
+    "url": "https://github.com/OpenRepeaterDB/Database",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "coverage": "Community-contributed amateur repeaters with limited geographic coverage. Adapted fields and rounded coordinates, December 16, 2026."
+  },
+  "cisa": {
+    "name": "CISA National Interoperability Field Operations Guide",
+    "url": "https://www.cisa.gov/safecom/field-operations-guides",
+    "coverage": "Selected U.S. public-safety interoperability channels for scanner listening, version 2.02. A channel can be deployed at many sites."
+  },
+  "wwv": {
+    "name": "NIST Radio Station WWV",
+    "url": "https://www.nist.gov/pml/time-and-frequency-division/time-distribution/radio-station-wwv",
+    "coverage": "WWV shortwave time and frequency broadcasts in Colorado."
+  },
+  "wwvh": {
+    "name": "NIST Radio Station WWVH",
+    "url": "https://www.nist.gov/pml/time-and-frequency-division/time-distribution/radio-station-wwvh",
+    "coverage": "WWVH shortwave time and frequency broadcasts in Hawaii."
+  },
+  "wrmi": {
+    "name": "WRMI Radio Miami International",
+    "url": "https://www.wrmi.net/index.php/programming/",
+    "coverage": "Selected shortwave frequencies published by WRMI."
+  },
+  "uscg": {
+    "name": "National Weather Service and U.S. Coast Guard",
+    "url": "https://www.weather.gov/marine/uscg_broadcasts",
+    "coverage": "U.S. Coast Guard marine safety and weather broadcasts. Consult the source for UTC broadcast schedules."
+  },
+  "skywarn-arx": {
+    "name": "National Weather Service La Crosse",
+    "url": "https://www.weather.gov/arx/skywarn",
+    "coverage": "Amateur repeaters listed for SKYWARN spotters in the La Crosse service area, December 16, 2026."
+  },
+  "formats": {
+    "name": "Radio Browser contributors",
+    "url": "https://api.radio-browser.info/",
+    "coverage": "Community-listed programming formats, matched to AM and FM broadcasts by country, callsign and frequency. December 16, 2026."
+  }
+}

@@ -11,9 +11,9 @@ func TestWeatherRadioUsesBundledData(t *testing.T) {
 	h := newTestServer(t)
 	for _, tc := range []struct{ path, want string }{
 		{"/api/weather-radio", `"code":"008013","name":"Boulder","state":"CO"`},
-		{"/api/guides", `"available":true,"link":"#/weather-radio"`},
+		{"/api/guides", `"available":true,"link":"#/radio?kind=weather\u0026same=1"`},
 		{"/", `<script src="/weatherradio.js"></script>`},
-		{"/weatherradio.js", "async function weatherRadio"},
+		{"/weatherradio.js", "function mountRadioWeather"},
 	} {
 		w := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodGet, "http://127.0.0.1"+tc.path, nil)

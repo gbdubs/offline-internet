@@ -2621,9 +2621,14 @@
      ],
      "read": [
       {
+       "title": "Radio station directory",
+       "why": "Find AM and FM broadcasts, NOAA stations and other frequencies offline.",
+       "link": "#/radio"
+      },
+      {
        "title": "NOAA Weather Radio directory",
        "why": "Find the transmitters and six-digit SAME code for your county, offline.",
-       "link": "#/weather-radio"
+       "link": "#/radio?kind=weather&same=1"
       },
       {
        "title": "NOAA Weather Radio",

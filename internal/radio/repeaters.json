@@ -1,0 +1,14 @@
+[
+{"band":"amateur","hz":145270000,"country":"US","source":"openrepeaterdb","call":"KD0YLG","place":"Paynesville","region":"Minnesota","point":[45.36847,-94.70102],"approximate":true},
+{"band":"amateur","hz":146940000,"country":"US","source":"openrepeaterdb","call":"KL7AA","place":"Anchorage","region":"Alaska","point":[61.07787,-149.7575],"approximate":true},
+{"band":"amateur","hz":147300000,"country":"US","source":"openrepeaterdb","call":"KL7AA","place":"Anchorage","region":"Alaska","point":[61.26269,-149.53055],"approximate":true},
+{"band":"amateur","hz":147330000,"country":"US","source":"openrepeaterdb","call":"KL7AA","place":"Fishhook","region":"Alaska","point":[61.64896,-149.29966],"approximate":true},
+{"band":"amateur","hz":147345000,"country":"US","source":"openrepeaterdb","call":"KD0YLG","place":"Becker","region":"Minnesota","point":[45.37842,-93.89755],"approximate":true},
+{"band":"amateur","hz":224800000,"country":"US","source":"openrepeaterdb","call":"KD0YLG","place":"Paynesville","region":"Minnesota","point":[45.36856,-94.70022],"approximate":true},
+{"band":"amateur","hz":224940000,"country":"US","source":"openrepeaterdb","call":"KL7AA","place":"Anchorage","region":"Alaska","point":[61.03954,-149.68815],"approximate":true},
+{"band":"amateur","hz":443475000,"country":"US","source":"openrepeaterdb","call":"KD0YLG","place":"Becker","region":"Minnesota","point":[45.3816,-93.89417],"approximate":true},
+{"band":"amateur","hz":443850000,"country":"US","source":"openrepeaterdb","call":"KD0YLG","place":"Saint Cloud","region":"Minnesota","point":[45.56802,-94.15852],"approximate":true},
+{"band":"amateur","hz":443900000,"country":"US","source":"openrepeaterdb","call":"KL7AA","place":"Fishhook","region":"Alaska","point":[61.76171,-149.28174],"approximate":true},
+{"band":"amateur","hz":444200000,"country":"US","source":"openrepeaterdb","call":"KL7AA","place":"Anchorage","region":"Alaska","point":[61.05151,-149.77429],"approximate":true},
+{"band":"amateur","hz":444700000,"country":"US","source":"openrepeaterdb","call":"KL7AA","place":"Anchorage","region":"Alaska","point":[61.08106,-149.73287],"approximate":true}
+]

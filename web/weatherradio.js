@@ -1,10 +1,12 @@
 "use strict";
 
-async function weatherRadio(params) {
-  const live = onScreen();
-  const data = await api("/api/weather-radio");
-  if (!live()) return;
+function weatherRadio(params) {
+  params.set("kind", "weather");
+  params.set("same", "1");
+  return radio(params);
+}
 
+function mountRadioWeather(panel, data, params, onAreaChange, onStation) {
   const { states, stations } = data;
   const areas = data.areas.sort((a, b) => a.name.localeCompare(b.name) || a.state.localeCompare(b.state) || a.code.localeCompare(b.code));
   const byCode = new Map(areas.map(a => [a.code, a]));
@@ -24,34 +26,27 @@ async function weatherRadio(params) {
     };
   });
 
-  main.className = "weather-radio";
-  main.innerHTML = `<section id="weather-radio">
-    <header class="nwr-controls">
-      <h1 class="ttl">${ic("volume", "lg")}NOAA Weather Radio</h1>
-      <p>Find the station frequencies and six-digit SAME location code to enter in your weather radio.</p>
-      <div class="card nwr-lookup">
-        <label class="fld">Search by area name, SAME code or callsign<input type="search" id="nwr-query" autocomplete="off" spellcheck="false" placeholder="Boulder, 008013 or WXM51" aria-controls="nwr-matches"></label>
-        <div id="nwr-matches" hidden></div>
-        <div class="nwr-selectors">
-          <label class="fld">State or territory<select id="nwr-state">${option("", "Choose a state or territory")}${jurisdictions.map(st => option(st, states[st])).join("")}</select></label>
-          <label class="fld">County or equivalent area<select id="nwr-area" disabled>${option("", "Choose an area")}</select></label>
-        </div>
+  panel.innerHTML = `<summary id="nwr-summary" class="nwr-controls">NOAA weather alerts and SAME codes</summary>
+    <div class="nwr-controls">
+      <div id="nwr-matches" hidden></div>
+      <div class="nwr-selectors">
+        <label class="fld">State or territory<select id="nwr-state">${option("", "Choose a state or territory")}${jurisdictions.map(st => option(st, states[st])).join("")}</select></label>
+        <label class="fld">County or equivalent area<select id="nwr-area" disabled>${option("", "Choose an area")}</select></label>
       </div>
-    </header>
+    </div>
     <div id="nwr-result"></div>
-    <section class="nwr-controls nwr-help">
-      <h2>Set up and test your radio</h2>
+    <details class="nwr-controls nwr-help">
+      <summary>Set up and test your radio</summary>
       <ol>
         <li>Choose a transmitter listed for your area and tune to its frequency. A closer or stronger station may carry warnings for a different area.</li>
         <li>Enter all six digits of the SAME code, including leading zeros, and put the radio in alert mode. If the listing shows partial-area codes, contact your local National Weather Service office to confirm which code to use for your address.</li>
         <li>Test the radio where you’ll keep it, including on backup power. Listen for a clear broadcast and check that your receiver recognizes the local station’s routine weekly test. Ask your local NWS office about the test schedule if needed.</li>
       </ol>
       <p class="muted small">Source: NOAA’s National Weather Service. Station data dated ${esc(date)}. Reception varies by location and terrain. Ark does not receive alerts or show live station status.</p>
-    </section>
-  </section>`;
+    </details>`;
 
-  const query = $("#nwr-query"), matches = $("#nwr-matches"), stateSelect = $("#nwr-state"), areaSelect = $("#nwr-area"), result = $("#nwr-result");
-  const clearSearch = () => { query.value = ""; matches.hidden = true; matches.replaceChildren(); };
+  const matches = $("#nwr-matches"), stateSelect = $("#nwr-state"), areaSelect = $("#nwr-area"), result = $("#nwr-result"), summary = $("#nwr-summary");
+  let selected = byCode.get(params.get("area"));
   const selectState = st => {
     stateSelect.value = st;
     areaSelect.disabled = !stateSelect.value;
@@ -60,7 +55,7 @@ async function weatherRadio(params) {
   };
   const stationList = (list, partial) => `<ul class="nwr-stations">${list.map(l => {
     const s = stations[l.callsign];
-    return `<li>${partial ? `<b class="nwr-digits">${esc(l.partial)}</b> · ` : ""}<b>${esc(s.name)}</b>, ${esc(s.state)} · ${esc(l.callsign)} · <b class="nwr-digits">${esc(s.frequency)} MHz</b>${l.note ? `<div class="small">Coverage note: ${esc(l.note)}</div>` : ""}</li>`;
+    return `<li>${partial ? `<b class="nwr-digits">${esc(l.partial)}</b> · ` : ""}<b>${esc(s.name)}</b>, ${esc(s.state)} · <button type="button" class="linkish nwr-controls" data-call="${esc(l.callsign)}">${esc(l.callsign)}</button><span class="nwr-print-only">${esc(l.callsign)}</span> · <b class="nwr-digits">${esc(s.frequency)} MHz</b>${l.note ? `<div class="small">Coverage note: ${esc(l.note)}</div>` : ""}</li>`;
   }).join("")}</ul>`;
   const drawArea = a => {
     if (!a) {
@@ -93,27 +88,25 @@ async function weatherRadio(params) {
       else window.print();
     };
   };
-  const rememberArea = () => {
-    const selection = new URLSearchParams();
-    if (stateSelect.value) selection.set("state", stateSelect.value);
-    if (areaSelect.value) selection.set("area", areaSelect.value);
-    history.replaceState(null, "", "#/weather-radio" + (selection.size ? "?" + selection : ""));
+  const setArea = a => {
+    selected = a;
+    areaSelect.value = a?.code || "";
+    drawArea(a);
   };
 
   stateSelect.onchange = () => {
-    clearSearch();
     selectState(stateSelect.value);
-    drawArea();
-    rememberArea();
+    setArea();
+    onAreaChange();
   };
   areaSelect.onchange = () => {
-    clearSearch();
-    drawArea(byCode.get(areaSelect.value));
-    rememberArea();
+    setArea(byCode.get(areaSelect.value));
+    onAreaChange(selected);
   };
-  query.oninput = () => {
-    const value = normalize(query.value);
+  function search(text) {
+    const value = normalize(text);
     matches.hidden = !value;
+    summary.textContent = "NOAA weather alerts and SAME codes";
     if (!value) {
       matches.replaceChildren();
       return;
@@ -130,23 +123,38 @@ async function weatherRadio(params) {
       found.sort((a, b) => Number(b.names.includes(locality)) - Number(a.names.includes(locality)));
     }
     const shown = exactCall ? found : found.slice(0, 12);
+    if (found.length) summary.textContent += ` · ${found.length} matching ${found.length === 1 ? "area" : "areas"}`;
     matches.innerHTML = `<p class="small muted" role="status">${found.length
       ? esc(found.length > shown.length ? `Showing ${shown.length} of ${found.length} matches. Refine your search for more specific results.` : `${found.length} ${found.length === 1 ? "match" : "matches"}`)
       : "No matching areas in this snapshot."}</p>
       ${shown.length ? `<ul class="nwr-matches">${shown.map(({ area }) => `<li><button type="button" class="btn small" data-area="${esc(area.code)}">${esc(areaLabel(area))}</button></li>`).join("")}</ul>` : ""}`;
-  };
+  }
   matches.onclick = e => {
     const a = byCode.get(e.target.closest("button[data-area]")?.dataset.area);
     if (!a) return;
-    clearSearch();
     selectState(a.state);
-    areaSelect.value = a.code;
-    drawArea(a);
-    rememberArea();
+    setArea(a);
+    onAreaChange(a);
     $("#nwr-selected").focus();
   };
-  const selected = byCode.get(params.get("area"));
+  result.onclick = e => {
+    const call = e.target.closest("button[data-call]")?.dataset.call;
+    if (call) onStation(call);
+  };
   selectState(selected?.state || params.get("state") || "");
-  if (selected) areaSelect.value = selected.code;
-  drawArea(selected);
+  setArea(selected);
+  return {
+    search, clearArea: () => setArea(),
+    area: () => selected,
+    state: () => stateSelect.value,
+    codeListings(code) {
+      if (!/^\d{6}$/.test(code)) return null;
+      const area = byCode.get("0" + code.slice(1));
+      if (!area) return null;
+      const listings = area.listings || [];
+      if (code === area.code) return listings;
+      const partial = listings.filter(l => l.partial === code);
+      return partial.length ? partial : null;
+    },
+  };
 }

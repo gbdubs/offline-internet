@@ -9,7 +9,7 @@
    "linkLabel": "Open the Library",
    "text": [
     "Ark is an offline library for Macs. It keeps useful parts of the internet on a drive or on the Mac itself, so they still work with no connection: Wikipedia, medical references, survival and repair guides, books, poetry and novels, public-domain music, maps, programming documentation and a private AI assistant.",
-    "The bar across the top has Back and Forward, a search box, and icons for Search, Ask (the assistant), Learn (guided study paths), Library, Manuals, Saved and Maps, and Music once music has been added. Point at an icon to see its name. More, the ⋯ button, holds Get Content, Storage, Downloads, Copy to Drive, Calculators, Phone, Translate, Weather Radio, Workshop, Care & Updates, Help and About, along with light and dark appearance. When you read a page, its own buttons, such as Bookmark and Open in new window, appear in the top bar too. Press / or Command-K to jump to search.",
+    "The bar across the top has Back and Forward, a search box, and icons for Search, Ask (the assistant), Learn (guided study paths), Library, Manuals, Saved and Maps, and Music once music has been added. Point at an icon to see its name. More, the ⋯ button, holds Get Content, Storage, Downloads, Copy to Drive, Calculators, Phone, Translate, Radio, Workshop, Care & Updates, Help and About, along with light and dark appearance. When you read a page, its own buttons, such as Bookmark and Open in new window, appear in the top bar too. Press / or Command-K to jump to search.",
     "Ark belongs to whoever has the copy. There is no account, administrator or online service behind it."
    ]
   },
@@ -28,16 +28,29 @@
    ]
   },
   {
+   "id": "radio",
+   "title": "Find radio stations and frequencies offline",
+   "summary": "Find AM, FM, weather and emergency broadcasts, shortwave stations, amateur repeaters and public-safety channels.",
+   "keywords": "radio stations broadcast AM FM DX shortwave ham amateur repeater public safety scanner emergency NOAA callsign frequency transmitter distance terrain receive listening",
+   "link": "#/radio",
+   "linkLabel": "Open Radio",
+   "text": [
+    "Open Radio from More. Search by callsign, place, frequency, programming format or NOAA SAME code. Try 850 kHz or 88.5 MHz. Use the Kind menu or click a kind in the station table to filter, and use Country to narrow the results. The Kind column also shows community-listed genres or programming formats where available. The directory includes U.S. and Canadian AM/FM stations and selected Mexican stations from FCC coordination records. Other services have smaller collections. Directory sources and coverage shows which sources Ark uses.",
+    "Use Sort by to scan from lowest to highest frequency or from nearest to farthest transmitter. Set your listening location with decimal latitude and longitude or use device location when available. Distance is measured in a straight line. Listings with unknown transmitter locations appear last in distance order. Open a transmitter to find it in Maps or see its ground elevation profile where installed elevation data covers the path. Reception depends on more than terrain. AM and shortwave signals can travel beyond the horizon, particularly at night.",
+    "Public-safety listings include U.S. interoperability scanner channels. Local deployment and traffic vary. Open NOAA weather alerts and SAME codes beside the station list to choose an area."
+   ]
+  },
+  {
    "id": "weather-radio",
    "title": "Find a NOAA Weather Radio station",
    "summary": "Look up the SAME location code and NOAA Weather Radio frequencies for your area without internet.",
    "keywords": "weather radio nwr noaa nws same counties county frequency transmitter callsign alerts warning emergency codes partial county",
-   "link": "#/weather-radio",
+   "link": "#/radio?kind=weather&same=1",
    "linkLabel": "Open the weather radio directory",
    "guide": "#/learn?g=radio",
    "guideLabel": "Follow the radio guide",
    "text": [
-    "Open Weather Radio from More, the Listen first step in the radio guide, or Using NOAA Weather Radio in Ark's reader. The directory is included with Ark and works without internet. Choose your state or territory and county or equivalent area, or search by name, six-digit SAME code or transmitter callsign.",
+    "Open Radio from More and expand NOAA weather alerts and SAME codes on the Radio page. You can also open the lookup from the Listen first step in the radio guide or Using NOAA Weather Radio in Ark's reader. The directory works offline. Choose your state or territory and county or equivalent area, or use the shared Radio search and pick a matching area. Selecting a county filters the station table to its listed NOAA stations.",
     "Use a station listed for your location that you can receive clearly on your radio. Enter the SAME code with all its leading zeros. If the directory lists partial-area codes or shows a coverage gap, check with your local National Weather Service office before relying on the radio there.",
     "Print the selected area to keep its code, frequencies and coverage notes beside your radio. The directory shows the date of the NOAA data. Ark does not receive alerts or track station outages."
    ]

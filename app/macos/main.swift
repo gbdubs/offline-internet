@@ -168,7 +168,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         case "newWindow":
             newWindow(nil)
         case "print":
-            guard message.frameInfo.isMainFrame, wv.url?.fragment?.split(separator: "?").first == "/weather-radio" else { break }
+            guard message.frameInfo.isMainFrame, let url = wv.url, let server = serverURL,
+                  url.scheme == server.scheme, url.host == server.host, url.port == server.port,
+                  url.path == "/", let route = url.fragment?.split(separator: "?").first,
+                  route == "/radio" || route == "/weather-radio" else { break }
             let operation = wv.printOperation(with: NSPrintInfo.shared)
             operation.runModal(for: w, delegate: nil, didRun: nil, contextInfo: nil)
         default:
