@@ -29,7 +29,7 @@
    "id": "practical",
    "title": "Repair, Home & Energy",
    "icon": "wrench",
-   "description": "Fixing things, appropriate technology, off-grid energy, agriculture."
+   "description": "Repairs, recipes and cookbooks, appropriate technology, off-grid energy and agriculture."
   },
   {
    "id": "books",
@@ -938,6 +938,156 @@
      "bundled": "articles/ark_en_construction.zim",
      "name": "ark_en_construction.zim",
      "size": 21124
+    }
+   ]
+  },
+  {
+   "id": "public-domain-recipes",
+   "title": "Public Domain Recipes",
+   "category": "practical",
+   "description": "Hundreds of community recipes, from garlic spaghetti to sourdough bread. Browse by tag or search for a dish.",
+   "kind": "zim",
+   "license": "Public domain (Unlicense)",
+   "sources": [
+    {
+     "kiwix": "publicdomainrecipes.com_en_all"
+    }
+   ]
+  },
+  {
+   "id": "grimgrains",
+   "title": "GrimGrains Recipes",
+   "category": "practical",
+   "description": "Illustrated plant-based recipes and an ingredient guide by Rek Bell and Devine Lu Linvega. Try red lentil stew, bean chili or stovetop pizza.",
+   "kind": "zim",
+   "license": "CC BY-NC-SA 4.0",
+   "sources": [
+    {
+     "kiwix": "grimgrains_en_all"
+    }
+   ]
+  },
+  {
+   "id": "docs-healthy-dinners",
+   "title": "NIH Keep the Beat Recipes – Deliciously Healthy Dinners (PDF)",
+   "category": "practical",
+   "description": "A printable cookbook with 75 heart-healthy recipes, including Moroccan chicken stew and Thai-style chicken curry. Includes serving sizes and nutrition information.",
+   "kind": "file",
+   "license": "NIH/NHLBI (free download and self-printing)",
+   "sources": [
+    {
+     "url": "https://www.nhlbi.nih.gov/sites/default/files/publications/10-2921.pdf",
+     "name": "NIH Keep the Beat Recipes - Deliciously Healthy Dinners.pdf",
+     "size": 8498955,
+     "sha256": "dd231614d9ffcd982338104329d0410fb6c2493ffe320ab98d952ad2c9d0acc7"
+    }
+   ]
+  },
+  {
+   "id": "docs-healthy-family-meals",
+   "title": "NIH Keep the Beat Recipes – Deliciously Healthy Family Meals (PDF)",
+   "category": "practical",
+   "description": "A printable cookbook with 40 kid-tested recipes for meals and snacks, tips for cooking with children and ideas for using leftovers.",
+   "kind": "file",
+   "license": "NIH/NHLBI (free download and self-printing)",
+   "sources": [
+    {
+     "url": "https://www.nhlbi.nih.gov/sites/default/files/publications/10-7531.pdf",
+     "name": "NIH Keep the Beat Recipes - Deliciously Healthy Family Meals.pdf",
+     "size": 9116310,
+     "sha256": "5d60aa181465d5cc286c3518aaef2f0b7c10afcb9ad0d8ff8951dcae66b6354e"
+    }
+   ]
+  },
+  {
+   "id": "docs-meat-cuts",
+   "title": "Meat cuts and safe cooking (PDFs)",
+   "category": "practical",
+   "description": "USDA skeletal charts and descriptions of beef, pork and lamb cuts, plus an FDA kitchen guide with a chart of safe cooking temperatures.",
+   "kind": "file",
+   "license": "Public domain (USDA and FDA text). Separate credits for illustrations.",
+   "sources": [
+    {
+     "url": "https://www.ams.usda.gov/sites/default/files/media/IMPS_100_Fresh_Beef%5B1%5D.pdf",
+     "name": "USDA Fresh Beef - Meat Cuts (IMPS 100).pdf",
+     "size": 1787865,
+     "sha256": "fe7413bd8e30a3bf58a2d887ca22e4803e723b986f1f0c8c1bae4ae59dbbd569"
+    },
+    {
+     "url": "https://www.ams.usda.gov/sites/default/files/media/IMPS_400_Fresh_Pork%5B1%5D.pdf",
+     "name": "USDA Fresh Pork - Meat Cuts (IMPS 400).pdf",
+     "size": 872781,
+     "sha256": "be6a926b6f6507bf7d9bc4d2dea0b96537e641dfdf42071eeb9b8abd0fc0fdcf"
+    },
+    {
+     "url": "https://www.ams.usda.gov/sites/default/files/media/IMPS_200_Fresh_Lamb_and_Mutton%5B1%5D.pdf",
+     "name": "USDA Fresh Lamb - Meat Cuts (IMPS 200).pdf",
+     "size": 1235836,
+     "sha256": "456e323a05a85fe33927e21485e4530d0a5965166db5fcd1618302f1680730eb"
+    },
+    {
+     "url": "https://www.fda.gov/media/91319/download",
+     "name": "FDA Safe Food Handling.pdf",
+     "size": 310598,
+     "sha256": "41d19d5b61e42629b4d3268a03743bd1009ce354f03004cdeb4e1e1ce47133d3"
+    }
+   ]
+  },
+  {
+   "id": "docs-meat-preparation",
+   "title": "Game preparation, preservation and sausage making (PDFs)",
+   "category": "practical",
+   "description": "Three North Dakota State University Extension guides on butchering and freezing game, preserving meat and fish, and making sausage. Includes illustrated cuts and recipes.",
+   "kind": "file",
+   "license": "CC BY-NC-SA (NDSU Extension)",
+   "sources": [
+    {
+     "url": "https://www.ndsu.edu/agriculture/sites/default/files/2022-09/fn125_0.pdf",
+     "name": "NDSU Field to Freezer.pdf",
+     "size": 701907,
+     "sha256": "3ad58b4314420a78657aa39b60ffefb4454c04124346a9ae8ac8aeb59fa2dfd2"
+    },
+    {
+     "url": "https://www.ndsu.edu/agriculture/sites/default/files/2022-10/fn155.pdf",
+     "name": "NDSU Preservation of Game Meats and Fish.pdf",
+     "size": 397623,
+     "sha256": "c0bcc44a3d51bdbb046ecd499236e4222d5dea354ebac349144fc346879d1889"
+    },
+    {
+     "url": "https://www.ndsu.edu/agriculture/sites/default/files/2022-10/fn176.pdf",
+     "name": "NDSU The Art and Practice of Sausage Making.pdf",
+     "size": 276310,
+     "sha256": "83aaef242cae4a959d40a2f7a7a2f2505aa27621cc3164bd7c631bac74277554"
+    }
+   ]
+  },
+  {
+   "id": "docs-animal-anatomy",
+   "title": "Anatomy and Physiology of Animals (PDF)",
+   "category": "practical",
+   "description": "Illustrated Wikibooks textbook on bones, muscles, organs and how they work, with diagrams and review questions.",
+   "kind": "file",
+   "license": "CC BY-SA 3.0 (see figure credits)",
+   "sources": [
+    {
+     "url": "https://upload.wikimedia.org/wikipedia/commons/c/c7/Anatomy_and_Physiology_of_Animals.pdf",
+     "name": "Anatomy and Physiology of Animals.pdf",
+     "size": 18071205,
+     "sha256": "fc4f120e23eb81c6c933602779777c371ccc2984965c75aad29189d326e31f8f"
+    }
+   ]
+  },
+  {
+   "id": "wikivet",
+   "title": "WikiVet",
+   "category": "practical",
+   "description": "Searchable veterinary encyclopedia covering animal anatomy, physiology and diseases. Compare organs and body systems across livestock and companion animals.",
+   "kind": "zim",
+   "license": "CC BY-NC-ND 3.0 (text unless otherwise noted, media terms vary)",
+   "sources": [
+    {
+     "kiwix": "wikivet.net_en_all",
+     "flavour": "maxi"
     }
    ]
   },
@@ -3716,6 +3866,8 @@
     "dictation-whisper-base",
     "docs-survival-manuals",
     "docs-field-medicine",
+    "public-domain-recipes",
+    "grimgrains",
     "docs-home-canning",
     "docs-energy",
     "docs-homestead",
@@ -3794,6 +3946,8 @@
     "dictation-parakeet",
     "docs-survival-manuals",
     "docs-field-medicine",
+    "public-domain-recipes",
+    "grimgrains",
     "docs-home-canning",
     "docs-energy",
     "docs-homestead",
@@ -3882,6 +4036,8 @@
     "dictation-whisper-base",
     "docs-survival-manuals",
     "docs-field-medicine",
+    "public-domain-recipes",
+    "grimgrains",
     "docs-home-canning",
     "docs-energy",
     "docs-homestead",

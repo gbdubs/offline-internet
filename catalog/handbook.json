@@ -201,6 +201,46 @@
    ]
   },
   {
+   "id": "recipes",
+   "title": "Recipes and cookbooks",
+   "summary": "Choose from everyday recipes, illustrated plant-based dishes and two printable NIH cookbooks.",
+   "keywords": "recipe recipes recipies cookbook cookbooks cooking food meals dinner family kids snacks baking vegan plant-based nutrition heart healthy GrimGrains NIH Keep the Beat",
+   "link": "#/manage?cat=practical",
+   "linkLabel": "Find cookbooks in Get Content",
+   "text": [
+    "Pocket, Standard and Complete all include Public Domain Recipes and GrimGrains Recipes. The two NIH cookbooks are optional. To choose individually, open Repair, Home & Energy in Get Content. Once downloaded, open the collections in Library to cook offline.",
+    "Start with Public Domain Recipes for hundreds of everyday dishes. Choose GrimGrains Recipes for illustrated vegan recipes and an ingredient guide. Search Ark for a dish such as red lentil stew to go straight to the recipe.",
+    "For a printable cookbook, choose Deliciously Healthy Dinners for 75 heart-healthy recipes with nutrition information, or Deliciously Healthy Family Meals for kid-tested meals, snacks and ways children can help in the kitchen. Both are from the National Heart, Lung, and Blood Institute."
+   ]
+  },
+  {
+   "id": "animal-husbandry",
+   "title": "Animal husbandry guides",
+   "summary": "Plan for livestock and learn the daily routines for laying hens and rabbits.",
+   "keywords": "learn guides animal husbandry livestock homestead keeping chickens poultry coop eggs laying hens rabbits hay feeding housing shelter water veterinary care",
+   "link": "#/learn?g=animal-husbandry",
+   "linkLabel": "Start Animal husbandry basics",
+   "text": [
+    "Open Learn and choose Animal husbandry basics to budget for a group of animals, walk the site and prepare instructions for a backup keeper. You can do the exercises before you own animals.",
+    "Keeping laying hens covers the coop, feed, egg collection and flock health. Caring for rabbits covers a bonded adult pair, their space and diet, and changes that need urgent veterinary attention.",
+    "The guides come with Ark. For the readings, add Gardening & livestock manuals under Repair, Home & Energy in Get Content. All three presets include these manuals. WikiVet offers optional background reading."
+   ]
+  },
+  {
+   "id": "meat-and-anatomy",
+   "title": "Meat preparation and animal anatomy",
+   "summary": "Find meat cuts, safe cooking temperatures, game and fish preservation guides, and illustrated animal anatomy references.",
+   "keywords": "meat preparation butcher butchery butchering beef pork lamb venison game fish sausage preservation freezing smoking cuts food safety cooking temperature anatomy physiology bones muscles livestock veterinary WikiVet",
+   "link": "#/manage?cat=practical",
+   "linkLabel": "Find these references in Get Content",
+   "text": [
+    "In Get Content, open Repair, Home & Energy. These four collections are optional. Download the ones you want, then open them offline in Library.",
+    "Choose Meat cuts and safe cooking for USDA descriptions of individual cuts. The skeletal charts are on page 24 of Fresh Beef and page 18 of both Fresh Pork and Fresh Lamb. Some later diagrams are missing from the original USDA files. Open FDA Safe Food Handling for the cooking temperature chart on page 2.",
+    "Choose Game preparation, preservation and sausage making for three North Dakota State University Extension guides. Field to Freezer illustrates how to separate cuts and wrap them for freezing. The other two guides cover preserving game and fish and making sausage.",
+    "For an illustrated introduction to bones, muscles and organs, choose Anatomy and Physiology of Animals. For a specific question, download WikiVet and search Ark for a term such as rumen."
+   ]
+  },
+  {
    "id": "construction",
    "title": "Construction guides and FAQs",
    "summary": "Six printable projects for beginners, with drawings, cut lists, workshop skills and common fixes.",

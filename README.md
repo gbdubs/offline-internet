@@ -272,6 +272,8 @@ Keep them accurate when Ark changes.
 power systems, water, foraging, agriculture, programming, wildlife, navigation, radio
 and shelter walk through what to understand, what to read, what to try, and how to
 know you're ready to move on, using whatever is installed.
+Three animal husbandry paths cover planning for livestock, keeping laying hens
+and caring for rabbits. Every preset includes the poultry and rabbit manuals.
 Name any other subject and Ark builds a reading list from overview to depth,
 with no AI model required. Paths live in `catalog/guides.json`.
 
