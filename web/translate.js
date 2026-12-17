@@ -107,7 +107,7 @@ const arkTranslate = (() => {
     const root = document.createElement("aside");
     root.className = "translator tr-pane";
     root.setAttribute("aria-label", "Translate");
-    frame.after(root);
+    frame.closest(".reader-view").after(root);
     open(root, source);
   }
 
