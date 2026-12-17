@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -342,6 +343,11 @@ func (s *Server) apiSearch(w http.ResponseWriter, r *http.Request) (any, error) 
 	if docs == nil {
 		docs = []docsearch.Doc{}
 	}
+	if (item == "" || item == "documents") && (cat == "" || cat == "documents") {
+		for _, hit := range requestProfile(r).search(ctx, findex.ParseQuery(q), false) {
+			docs = append(docs, docsearch.Doc{ItemID: "documents", Title: hit.Title, Item: hit.Source, Link: hit.Link, Size: int64(hit.Size)})
+		}
+	}
 	resp := map[string]any{"results": results, "total": total, "docs": docs}
 	if err != nil {
 		resp["error"] = err.Error()
@@ -665,7 +671,7 @@ func (s *Server) apiChat(w http.ResponseWriter, r *http.Request) {
 	}
 	emit := modelStream(w)
 	done := s.track("assistant", "The assistant is answering", "#/ask")
-	err := s.LLM.Chat(r.Context(), &agentLibrary{s}, req.Model, req.Messages, emit)
+	err := s.LLM.Chat(r.Context(), &agentLibrary{s: s, profile: requestProfile(r)}, req.Model, req.Messages, emit)
 	done()
 	if err != nil && r.Context().Err() == nil {
 		emit(llm.Event{Type: "error", Text: err.Error()})
@@ -709,7 +715,15 @@ func (s *Server) apiChatAttachment(w http.ResponseWriter, r *http.Request) (any,
 }
 
 // agentLibrary adapts the library for the AI agent.
-type agentLibrary struct{ s *Server }
+type agentLibrary struct {
+	s       *Server
+	profile *personal
+}
+
+func requestProfile(r *http.Request) *personal {
+	p, _ := r.Context().Value(profileKey{}).(*personal)
+	return p
+}
 
 func (a *agentLibrary) Search(ctx context.Context, q, collection string, limit int) ([]llm.Hit, error) {
 	names := a.s.booksInCategory(collection)
@@ -717,6 +731,17 @@ func (a *agentLibrary) Search(ctx context.Context, q, collection string, limit i
 		names = nil // unknown topic: search everything
 	}
 	var hits []llm.Hit
+	if a.profile != nil && (collection == "" || strings.EqualFold(collection, "documents") || strings.EqualFold(collection, "Ark Documents")) {
+		for _, hit := range a.profile.search(ctx, findex.ParseQuery(q), true) {
+			hits = append(hits, llm.Hit{Title: hit.Title, Link: hit.Link, Source: hit.Source, Snippet: hit.Snippet, Passage: hit.Snippet})
+			if len(hits) >= min(limit, 4) {
+				break
+			}
+		}
+		if strings.EqualFold(collection, "documents") || strings.EqualFold(collection, "Ark Documents") {
+			return hits, nil
+		}
+	}
 	for _, p := range catalog.FindHandbook([]string{q}) {
 		hits = append(hits, llm.Hit{Title: p.Title, Link: p.Href(), Snippet: p.Summary, Source: "Ark handbook"})
 	}
@@ -749,6 +774,13 @@ func (a *agentLibrary) Search(ctx context.Context, q, collection string, limit i
 }
 
 func (a *agentLibrary) Read(ctx context.Context, link string) (string, string, error) {
+	if key, ok := strings.CutPrefix(link, documentLink); ok {
+		id, err := url.QueryUnescape(key)
+		if a.profile == nil || err != nil {
+			return "", "", errors.New("personal document unavailable")
+		}
+		return a.profile.documentText(ctx, id)
+	}
 	if strings.HasPrefix(link, "#/help") {
 		pages, err := catalog.LoadHandbook()
 		if err != nil {
@@ -780,6 +812,15 @@ func (a *agentLibrary) Read(ctx context.Context, link string) (string, string, e
 
 // AboutArk finds handbook pages for a question about Ark.
 func (a *agentLibrary) AboutArk(messages []string) *llm.ArkHelp {
+	// Keep the search tools available for questions about personal files.
+	if a.profile != nil && len(messages) > 0 {
+		last := strings.ToLower(messages[len(messages)-1])
+		for _, ref := range []string{"my documents", "my notes", "my files", "my saved", "in ark documents", "my chats", "my plans"} {
+			if strings.Contains(last, ref) {
+				return nil
+			}
+		}
+	}
 	pages := catalog.FindHandbook(messages)
 	if len(pages) == 0 {
 		return nil
@@ -796,6 +837,9 @@ func (a *agentLibrary) AboutArk(messages []string) *llm.ArkHelp {
 
 func (a *agentLibrary) Collections() map[string][]string {
 	out := map[string][]string{}
+	if a.profile != nil {
+		out["documents"] = []string{"Ark Documents (personal files, notes, plans and prior conversations)"}
+	}
 	for _, b := range a.s.Kiwix.Books() {
 		c := b.Category
 		if c == "" {

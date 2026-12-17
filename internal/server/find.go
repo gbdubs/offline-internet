@@ -376,13 +376,24 @@ func (s *Server) apiFindText(w http.ResponseWriter, r *http.Request) (any, error
 		q.Text = t // the words after typo correction
 	}
 	out := map[string]any{"results": []findex.Result{}, "total": 0}
-	if q.Text == "" || q.Scope == "names" || !wantsArticles(q) {
+	if q.Text == "" || q.Scope == "names" {
 		return out, nil
 	}
 	start := time.Now()
 	limit, offset := intParam(r, "limit", 30, 1, 100), intParam(r, "offset", 0, 0, 5000)
 	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 	defer cancel()
+	personalHits := requestProfile(r).search(ctx, q, false)
+	// Page the two independent indexes together. Filtering a Kiwix page
+	// can hide hits, so advance by the requested count, not the rows shown.
+	end := min(offset+limit, len(personalHits))
+	page := personalHits[min(offset, end):end:end]
+	out["nextOffset"] = offset + limit
+	out["more"] = offset+limit < len(personalHits)
+	if !wantsArticles(q) {
+		out["results"], out["total"] = page, len(personalHits)
+		return out, nil
+	}
 	in, not := s.Find.MatchSources(q.In), s.Find.MatchSources(q.Not)
 	allowed := func(book, item string) bool {
 		k := book + "|" + item
@@ -429,7 +440,9 @@ func (s *Server) apiFindText(w http.ResponseWriter, r *http.Request) (any, error
 			}
 		}
 	}
-	out["results"], out["total"], out["millis"], out["otherLanguages"] = results, total, int(time.Since(start).Milliseconds()), hidden
+	results = append(page, results...)
+	out["more"] = offset+limit < max(total, len(personalHits))
+	out["results"], out["total"], out["millis"], out["otherLanguages"] = results, total+len(personalHits), int(time.Since(start).Milliseconds()), hidden
 	if searchErr != nil {
 		out["error"] = searchErr.Error()
 	}

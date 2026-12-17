@@ -97,7 +97,7 @@ function mapEditor(ctx, data, { select = "" } = {}) {
     while (saving) await saving;
     if (!dirty) return !status.startsWith("Couldn't");
     dirty = false; setStatus("Saving…");
-    saving = api("/api/maps/map", { id: data.id, name, note: data.note || "", folder: data.folder || "", features })
+    saving = api("/api/maps/map", { id: data.id, revision:data.revision, name, note: data.note || "", folder: data.folder || "", features })
       .then(r => { data = { ...data, ...r }; ctx.cache(r); if (!dirty) setStatus("Saved"); return true; })
       .catch(e => { dirty = true; setStatus(`Couldn't save: ${e.message}`); return false; })
       .finally(() => { saving = null; });
@@ -580,7 +580,7 @@ function mapEditor(ctx, data, { select = "" } = {}) {
     if (a === "move") moveToMap(f);
   }, own);
   async function moveToMap(f) {
-    const others = ctx.lib.maps.filter(x => x.id !== data.id);
+    const others = ctx.lib.maps.filter(x => !x.source && x.id !== data.id);
     let to = null, copy = false;
     const ok = await modal({ title: `Move “${f.title || KIND_TITLE[f.kind]}” to another map`, ok: "Move",
       body: `<label class="fld">Map<select id="me-to">${others.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("")}<option value="+">New map…</option></select></label>
@@ -601,10 +601,23 @@ function mapEditor(ctx, data, { select = "" } = {}) {
   }
 
   // --- closing ---
+  async function canLeave() {
+    if (await save()) return true;
+    const choice = await modal({ title:"This map couldn’t be saved", body:esc(status), ok:"Save a copy", cancel:"Keep editing", extra:"Discard changes" });
+    if (!choice) return false;
+    if (choice === true) {
+      try {
+        const copy = await api("/api/maps/map", { name:name + " copy", note:data.note, features, folder:ctx.lib.folders.some(f => f.id === data.folder) ? data.folder : "" });
+        toast("Saved " + copy.name + " in Documents.");
+      } catch (e) { documentError(e); return false; }
+    }
+    dirty = false;
+    return true;
+  }
   async function close(saveFirst = true) {
     if (closed) return;
     if (drawing) await finishDrawing();
-    if (saveFirst && !(await save()) && await modal({ title: "This map couldn't be saved", body: esc(status), ok: "Keep editing", cancel: "Leave without saving" }) === true) return;
+    if (saveFirst && !await canLeave()) return;
     closed = true;
     clearTimeout(saveTimer);
     m.off("mousemove", onMove);
@@ -626,7 +639,7 @@ function mapEditor(ctx, data, { select = "" } = {}) {
     id: data.id,
     features: () => features,
     selected: () => sel,
-    click: mapClick, key, close, save,
+    click: mapClick, key, close, save, canLeave,
     flush: save,
     // Changes made to this map from elsewhere while it is open.
     setInfo(info) { data = { ...data, ...info }; if (info.name !== undefined) { name = info.name; const n = panel.querySelector(".me-name"); if (n) n.value = name; } dirty = true; scheduleSave(); },

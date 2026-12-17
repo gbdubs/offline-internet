@@ -23,7 +23,10 @@ const arkFind = (() => {
   }
 
   function clear() {
-    clearTimeout(timer); timer = 0;
+    clearTimeout(timer);
+    timer = 0;
+    CSS.highlights?.delete("ark-editor");
+    marks[at]?.field?.classList.remove("editor-match");
     for (const m of placed) {
       const p = m.parentNode;
       if (!p) continue;
@@ -41,6 +44,50 @@ const arkFind = (() => {
     styleFor(doc);
     const root = doc === document ? (document.querySelector("#main") || document.body) : doc.body;
     const want = q.toLocaleLowerCase();
+    // Textareas and off-page cells are absent from the text-node walker.
+    // Keep matches as positions, never inject markup into editable fields.
+    if (root.classList.contains("document-editor") && root.querySelector(".record-block,.sheet-grid")) {
+      const scope = root.querySelector(".expanded-section") || root;
+      for (const el of scope.querySelectorAll(".sheet-grid,.writing,.record-block > textarea,[data-field]")) {
+        if (marks.length >= MAX) break;
+        if (el.findCells) {
+          el.findCells(want,marks,MAX);
+          continue;
+        }
+        if (el.isContentEditable) {
+          const walker = doc.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+          while (marks.length < MAX && walker.nextNode()) {
+            const node = walker.currentNode;
+            add(node.data, (start,end) => {
+              const range = doc.createRange();
+              range.setStart(node,start);
+              range.setEnd(node,end);
+              return (select = false) => {
+                if (select) {
+                  const s = doc.getSelection();
+                  s.removeAllRanges(); s.addRange(range);
+                } else if (CSS.highlights) CSS.highlights.set("ark-editor",new Highlight(range));
+                node.parentElement?.scrollIntoView({block:"center"});
+                return el;
+              };
+            });
+          }
+        } else add(el.value,(start,end) => () => {
+          el.setSelectionRange(start,end);
+          el.scrollIntoView({block:"center"});
+          el.scrollTop = el.scrollHeight * start / el.value.length - el.clientHeight / 2;
+          return el;
+        });
+      }
+      function add(value, make) {
+        const text = value.toLocaleLowerCase();
+        for (let i=text.indexOf(want); i>=0 && marks.length<MAX; i=text.indexOf(want,i+want.length)) {
+          if (i+q.length<=value.length) marks.push({show:make(i,i+q.length)});
+        }
+      }
+      if (marks.length) go(0);
+      return paint();
+    }
     const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
       acceptNode(n) {
         for (let e = n.parentElement; e && e !== root.parentElement; e = e.parentElement) {
@@ -72,9 +119,18 @@ const arkFind = (() => {
 
   function go(i) {
     if (!marks.length) return;
-    marks[at]?.classList.remove("now");
+    CSS.highlights?.delete("ark-editor");
+    marks[at]?.classList?.remove("now");
+    marks[at]?.field?.classList.remove("editor-match");
     at = (i + marks.length) % marks.length;
     const m = marks[at];
+    if (m.show) {
+      const input = bar.querySelector("input");
+      m.field = m.show();
+      m.field?.classList.add("editor-match");
+      input.focus({preventScroll:true});
+      return paint();
+    }
     m.classList.add("now");
     m.scrollIntoView({ block: "center", inline: "nearest" });
     paint();
@@ -112,7 +168,7 @@ const arkFind = (() => {
         if (f === "prev") step(true);
       });
     }
-    returnFocus = document.activeElement;
+    if (!bar.contains(document.activeElement)) returnFocus = document.activeElement;
     const input = bar.querySelector("input");
     let sel = "";
     try { sel = String(target().getSelection?.() || "").trim(); } catch {}
@@ -120,14 +176,18 @@ const arkFind = (() => {
     bar.hidden = false;
     input.focus();
     input.select();
-    if (input.value && (!marks.length || doc !== target())) search(input.value);
+    search(input.value);
   }
 
   function close() {
     if (!bar || bar.hidden) return;
+    const match = marks[at];
     clear();
     bar.hidden = true;
-    try { returnFocus?.focus?.(); } catch {}
+    try {
+      (match?.field || returnFocus)?.focus?.();
+      if (match?.field?.isContentEditable) match.show(true);
+    } catch {}
   }
 
   function step(back) {
@@ -141,7 +201,7 @@ const arkFind = (() => {
   function keys(e) {
     const k = e.key.toLowerCase();
     if ((e.ctrlKey || e.metaKey) && !e.altKey && k === "f") { e.preventDefault(); e.stopPropagation(); open(); }
-    else if (e.metaKey && !e.ctrlKey && k === "g") { e.preventDefault(); step(e.shiftKey); }
+    else if ((e.metaKey || e.ctrlKey) && !e.altKey && k === "g") { e.preventDefault(); step(e.shiftKey); }
     else if (e.key === "Escape" && bar && !bar.hidden && e.target.ownerDocument !== document) close();
   }
   function watch(d) {

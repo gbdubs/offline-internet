@@ -9,6 +9,9 @@
   stop, an X for dismiss, and a bin for delete. Give destinations their own
   symbols when they would otherwise look like an action or settings.
 -->
+<symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></symbol>
+<symbol id="i-collapse" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></symbol>
+<symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8"/></symbol>
 <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4L3 19.5h18z"/><path d="M12 10v4.5"/><path d="M12 17v.01"/></symbol>
 <symbol id="i-anchor" viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="2"/><path d="M12 7.5v13"/><path d="M8.5 11h7"/><path d="M4 13.5c.3 4 3.5 7 8 7s7.7-3 8-7"/></symbol>
 <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19.5 12h-15"/><path d="M10.5 6l-6 6 6 6"/></symbol>

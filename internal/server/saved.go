@@ -192,12 +192,16 @@ func (s *Server) apiBookmarks(w http.ResponseWriter, r *http.Request) (any, erro
 		Available bool   `json:"available"`
 	}
 	items := []row{}
-	for _, b := range person(r).saved.Bookmarks() {
+	marks, folders, err := person(r).saved.BookmarkFiles()
+	if err != nil {
+		return nil, err
+	}
+	for _, b := range marks {
 		link, icon, ok := s.currentLink(b.Link, stems)
 		b.Link = link
 		items = append(items, row{b, icon, ok})
 	}
-	return map[string]any{"items": items, "folders": person(r).saved.Folders()}, nil
+	return map[string]any{"items": items, "folders": folders}, nil
 }
 
 func (s *Server) apiFolderSave(w http.ResponseWriter, r *http.Request) (any, error) {

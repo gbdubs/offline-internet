@@ -1,13 +1,16 @@
 package userdata
 
 import (
+	"bytes"
 	"encoding/json"
 	"encoding/xml"
 	"errors"
 	"fmt"
 	"html"
 	"io"
+	"maps"
 	"math"
+	"slices"
 	"strings"
 	"time"
 )
@@ -193,7 +196,7 @@ type geoGeometry struct {
 func lonLat(pts [][2]float64) [][2]float64 {
 	out := make([][2]float64, len(pts))
 	for i, p := range pts {
-		out[i] = [2]float64{math.Round(p[1]*1e7) / 1e7, math.Round(p[0]*1e7) / 1e7}
+		out[i] = [2]float64{p[1], p[0]}
 	}
 	return out
 }
@@ -202,6 +205,16 @@ func lonLat(pts [][2]float64) [][2]float64 {
 // the names other map apps understand (simplestyle), and Ark's own besides,
 // so the file comes back into Ark as it was.
 func WriteGeoJSON(w io.Writer, features []Feature) error {
+	return writeGeoJSON(w, features, nil)
+}
+
+func mapBytes(m Map) ([]byte, error) {
+	var buf bytes.Buffer
+	err := writeGeoJSON(&buf, m.Features, &m.MapInfo)
+	return buf.Bytes(), err
+}
+
+func writeGeoJSON(w io.Writer, features []Feature, info *MapInfo) error {
 	type out struct {
 		Type       string         `json:"type"`
 		Properties map[string]any `json:"properties"`
@@ -209,7 +222,9 @@ func WriteGeoJSON(w io.Writer, features []Feature) error {
 	}
 	list := []out{}
 	for _, f := range features {
-		p := map[string]any{"name": f.Title, "ark:kind": f.Kind}
+		p := map[string]any{}
+		maps.Copy(p, f.Properties)
+		p["name"], p["ark:kind"] = f.Title, f.Kind
 		if f.Note != "" {
 			p["description"] = f.Note
 		}
@@ -237,6 +252,15 @@ func WriteGeoJSON(w io.Writer, features []Feature) error {
 		if f.Meters > 0 {
 			p["ark:meters"] = f.Meters
 		}
+		if info != nil {
+			if len(f.Points) == 0 {
+				return errors.New("missing map coordinates")
+			}
+			p["ark:id"], p["ark:at"], p["ark:hidden"] = f.ID, f.At, f.Hidden
+			if len(f.Waypoints) > 0 {
+				p["ark:waypoints"] = lonLat(f.Waypoints)
+			}
+		}
 		var g map[string]any
 		switch f.Kind {
 		case "point", "closed":
@@ -250,13 +274,23 @@ func WriteGeoJSON(w io.Writer, features []Feature) error {
 		list = append(list, out{Type: "Feature", Properties: p, Geometry: g})
 	}
 	e := json.NewEncoder(w)
-	return e.Encode(map[string]any{"type": "FeatureCollection", "features": list})
+	doc := map[string]any{"type": "FeatureCollection", "features": list}
+	if info != nil {
+		doc["ark:note"], doc["ark:created"] = info.Note, info.Created
+	}
+	return e.Encode(doc)
 }
 
 // ReadGeoJSON reads points, lines and areas from GeoJSON. Areas keep their
 // outer edge only.
 func ReadGeoJSON(r io.Reader) ([]Feature, error) {
+	return readGeoJSON(r, nil)
+}
+
+func readGeoJSON(r io.Reader, info *MapInfo) ([]Feature, error) {
 	var doc struct {
+		Note        string          `json:"ark:note"`
+		Created     time.Time       `json:"ark:created"`
 		Type        string          `json:"type"`
 		Features    []geoFeature    `json:"features"`
 		Properties  map[string]any  `json:"properties"`
@@ -266,6 +300,12 @@ func ReadGeoJSON(r io.Reader) ([]Feature, error) {
 	}
 	if err := json.NewDecoder(io.LimitReader(r, 64<<20)).Decode(&doc); err != nil {
 		return nil, errors.New("that file isn't GeoJSON Ark can read")
+	}
+	if info != nil {
+		if doc.Type != "FeatureCollection" || doc.Features == nil {
+			return nil, errors.New("expected a GeoJSON feature collection")
+		}
+		info.Note, info.Created = doc.Note, doc.Created
 	}
 	list := doc.Features
 	switch doc.Type {
@@ -278,13 +318,31 @@ func ReadGeoJSON(r io.Reader) ([]Feature, error) {
 	now := time.Now()
 	var out []Feature
 	for n, gf := range list {
+		if info != nil && (gf.Geometry == nil || !slices.Contains([]string{"Point", "LineString", "Polygon"}, gf.Geometry.Type)) {
+			return nil, errors.New("unsupported map geometry")
+		}
 		if gf.Geometry == nil {
 			continue
 		}
 		str := func(k string) string { s, _ := gf.Properties[k].(string); return strings.TrimSpace(s) }
 		num := func(k string) float64 { v, _ := gf.Properties[k].(float64); return v }
 		base := Feature{Title: str("name"), Note: str("description"), At: now}
-		if base.Title == "" {
+		if info != nil {
+			base.ID = str("ark:id")
+			base.Hidden, _ = gf.Properties["ark:hidden"].(bool)
+			if at, err := time.Parse(time.RFC3339Nano, str("ark:at")); err == nil {
+				base.At = at
+			}
+			if w := gf.Properties["ark:waypoints"]; w != nil {
+				raw, _ := json.Marshal(w)
+				var pts [][2]float64
+				if err := json.Unmarshal(raw, &pts); err != nil {
+					return nil, err
+				}
+				base.Waypoints = lonLat(pts)
+			}
+		}
+		if base.Title == "" && info == nil {
 			base.Title = str("title")
 		}
 		base.Color = str("stroke")
@@ -293,6 +351,13 @@ func ReadGeoJSON(r io.Reader) ([]Feature, error) {
 		}
 		base.Icon, base.Dash, base.Mode, base.Width, base.Meters = str("ark:icon"), str("ark:dash"), str("ark:mode"), num("stroke-width"), num("ark:meters")
 		kind := str("ark:kind")
+		fill, hasFill := gf.Properties["fill-opacity"].(float64)
+		for _, key := range []string{"name", "description", "ark:kind", "ark:icon", "ark:dash", "ark:mode", "ark:meters", "ark:id", "ark:at", "ark:hidden", "ark:waypoints", "stroke", "marker-color", "stroke-width", "fill", "fill-opacity"} {
+			delete(gf.Properties, key)
+		}
+		if len(gf.Properties) > 0 {
+			base.Properties = gf.Properties
+		}
 		add := func(kindFor string, pts [][2]float64) {
 			f := base
 			f.Kind = kindFor
@@ -302,17 +367,17 @@ func ReadGeoJSON(r io.Reader) ([]Feature, error) {
 			f.Points = pts
 			if f.Kind == "area" {
 				f.Fill = 25
-				if v, ok := gf.Properties["fill-opacity"].(float64); ok {
-					f.Fill = int(math.Round(v * 100))
+				if hasFill {
+					f.Fill = int(math.Round(fill * 100))
 				}
 				if len(pts) > 3 && pts[0] == pts[len(pts)-1] {
 					f.Points = pts[:len(pts)-1]
 				}
 			}
-			if (f.Kind == "line" || f.Kind == "track") && f.Meters == 0 {
+			if info == nil && (f.Kind == "line" || f.Kind == "track") && f.Meters == 0 {
 				f.Meters = lengthOf(f.Points)
 			}
-			if f.Title == "" && f.Kind != "closed" {
+			if info == nil && f.Title == "" && f.Kind != "closed" {
 				f.Title = fmt.Sprintf("Imported %s %d", f.Kind, n+1)
 			}
 			out = append(out, f)
@@ -354,7 +419,7 @@ func ReadGeoJSON(r io.Reader) ([]Feature, error) {
 					}
 				}
 			case "Polygon":
-				if json.Unmarshal(g.Coordinates, &rings) == nil && len(rings) > 0 && len(rings[0]) >= 4 {
+				if json.Unmarshal(g.Coordinates, &rings) == nil && len(rings) > 0 && (info == nil || len(rings) == 1) && len(rings[0]) >= 4 {
 					add("area", flip(rings[0]))
 				}
 			case "MultiPolygon":
@@ -372,6 +437,12 @@ func ReadGeoJSON(r io.Reader) ([]Feature, error) {
 			}
 		}
 		walk(*gf.Geometry)
+		if info != nil && len(out) != n+1 {
+			return nil, errors.New("invalid geometry in map file")
+		}
+	}
+	if info != nil && len(out) == 0 {
+		return []Feature{}, nil
 	}
 	if len(out) == 0 {
 		return nil, errors.New("that GeoJSON file has no points, lines or areas")

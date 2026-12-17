@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -288,4 +289,66 @@ func TestChatsKeepDraftedSheets(t *testing.T) {
 		t.Fatalf("%+v", h)
 	}
 	waitIdle(t, r, "chat-a")
+}
+
+func TestConversationCopiedWithCitations(t *testing.T) {
+	r, f, s := newFakeRunner(t)
+	doc, err := s.NewDocument("", "Well.md", []byte("depth"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := &liveChat{info: userdata.ConversationInfo{ID: "chat-one", Title: "Water"}, msgs: []chatMessage{{Role: "assistant", Text: "well [1]", Sources: []llm.Source{{N: 1, Link: documentLink + doc.ID}}}}}
+	if err = r.saveLocked(c); err != nil {
+		t.Fatal(err)
+	}
+	_, file, err := s.DocumentFile("chat-one", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	folder, err := s.SaveFolder(userdata.Folder{Name: "Copy"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	copyDoc, err := s.NewDocument(folder.ID, "Well.md", []byte("new depth"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	chat, err := s.NewDocument(folder.ID, "Water.chat copy.json", file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v, err := r.View(chat.ID)
+	if err != nil || v.Chat[0].Sources[0].Link != documentLink+copyDoc.ID {
+		t.Fatal(v, err)
+	}
+	if err := r.Send(chat.ID, "", "model", "follow up", nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	if h := f.next(t); len(h) != 2 || h[0].Text != "well [1]" {
+		t.Fatal(h)
+	}
+	path, _, _ := s.DocumentFile(chat.ID, false)
+	if err := os.WriteFile(path, []byte(`{"chat":[{"role":"user","text":"external edit"}]}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	close(f.release)
+	for range 200 {
+		if len(s.Conversations()) == 3 {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if got, err := r.View(chat.ID); err != nil || got.Chat[0].Text != "external edit" {
+		t.Fatal(got, err)
+	}
+	for _, c := range s.Conversations() {
+		if strings.Contains(c.Title, "recovered") {
+			got, err := r.View(c.ID)
+			if err != nil || got.Chat[2].Text != "re: follow up" {
+				t.Fatal(got, err)
+			}
+			return
+		}
+	}
+	t.Fatal("missing recovered answer")
 }

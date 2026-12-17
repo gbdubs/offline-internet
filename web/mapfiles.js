@@ -1,4 +1,4 @@
-// The maps people make, kept like files: each map holds points, lines,
+// The maps people make, kept as GeoJSON files: each map holds points, lines,
 // tracks, areas and closures, and maps sit in folders that can sit inside each
 // other. Views choose which maps, or whole folders of maps, show on the map
 // screen and how: highlighted, faded, without names, only when zoomed in, or
@@ -36,7 +36,7 @@ function mapFiles(ctx, panel) {
   }
   const same = (l, ref) => ref.map ? l.map === ref.map : l.folder === ref.folder;
   const entry = ref => active()?.show.find(l => same(l, ref));
-  let viewTimer = 0, viewFailed = false;
+  let viewTimer = 0, viewFailed = false, saving = Promise.resolve();
   function saveViews(now = false) {
     clearTimeout(viewTimer); viewTimer = 0;
     const go = async () => {
@@ -46,11 +46,13 @@ function mapFiles(ctx, panel) {
       if (!r) return;
       // A reply to an older save mustn't undo a change made since; that change saves next.
       if (JSON.stringify(lib.views) === sent) lib.views = r.views;
+      else lib.views.revisions = r.views.revisions;
       // Routes now go around what the server knows is shown.
       ctx.closuresChanged();
     };
-    if (now) return go();
-    viewTimer = setTimeout(() => { viewTimer = 0; go(); }, 400);
+    const enqueue = () => saving = saving.then(go);
+    if (now) return enqueue();
+    viewTimer = setTimeout(() => { viewTimer = 0; enqueue(); }, 400);
   }
   // Something about what shows changed: draw it now, and save it.
   async function changed({ panelToo = true } = {}) {
@@ -95,6 +97,8 @@ function mapFiles(ctx, panel) {
   async function newView(from = active()) {
     const name = await askName("New view", from ? `${from.name} copy` : "");
     if (!name) return ctx.layers()?.render();
+    await saveViews(true);
+    if (viewFailed) return;
     const v = { id: "", name, show: JSON.parse(JSON.stringify(from?.show || [])), layers: from?.layers ? JSON.parse(JSON.stringify(from.layers)) : undefined };
     lib.views.views.push(v);
     lib.views.active = "";
@@ -124,7 +128,7 @@ function mapFiles(ctx, panel) {
           <label class="check small"><input type="checkbox" data-mn="${esc(key)}" ${l.noLabels ? "" : "checked"}><span>Names on the map</span></label>
           <label class="small ml-zoom">Show <select data-mz="${esc(key)}">${MAP_MIN_ZOOMS.map(([z, t]) => `<option value="${z}" ${+(l.minZoom || 0) === z ? "selected" : ""}>${z ? `from ${esc(t.toLowerCase())}` : "at every zoom"}</option>`).join("")}</select></label>
           ${closures ? `<label class="check small"><input type="checkbox" data-mc="${esc(key)}" ${l.openClosures ? "" : "checked"}><span>Routes go around its closures</span></label>` : ""}
-          <div class="row wrap">${m ? `<button class="btn small" data-me="${esc(m.id)}">${ic("pencil", "sm")}Edit map</button>` : ""}<button class="btn small" data-mr="${esc(key)}">${ic("x", "sm")}Remove from this view</button></div></div>` : "";
+          <div class="row wrap">${m && !m.source ? `<button class="btn small" data-me="${esc(m.id)}">${ic("pencil", "sm")}Edit map</button>` : ""}<button class="btn small" data-mr="${esc(key)}">${ic("x", "sm")}Remove from this view</button></div></div>` : "";
       return `<div class="ml-row ${l.mode === "off" ? "is-off" : ""}"><span class="mm-sw" style="background:${esc(color)}"></span><span class="grow" title="${esc(title)}">${m ? "" : ic("folder", "xs")}${esc(m ? m.name : f.name)}</span>
         ${far(l.minZoom, l.mode)}<button class="map-x" data-mx="${esc(key)}" title="Settings for this map" aria-label="Settings" aria-expanded="${expanded.has(key)}">${ic("sliders", "sm")}</button>${seg(`mine.${key}`, l.mode)}</div>${more}`;
     }).join("");
@@ -179,8 +183,9 @@ function mapFiles(ctx, panel) {
       return `<div class="mm-item ${editing === m.id ? "on" : ""}" data-map="${esc(m.id)}" draggable="true" style="padding-left:${depth * 16}px">
         <input type="checkbox" data-a="show" ${s ? "checked" : ""} ${viaOn ? `disabled title="Shows with the folder “${esc(via.name)}”"` : ""} aria-label="Show ${esc(m.name)} on the map">
         <span class="mm-sw" style="background:${esc(ctx.mapColor(m.id))}"></span>
-        <button class="linkish grow" data-a="go" title="Show where it is"><span>${esc(m.name)}</span><small class="muted">${esc(mapCountText(m.count))}</small></button>
-        <button class="map-x" data-a="edit" title="Edit this map" aria-label="Edit ${esc(m.name)}">${ic("pencil", "sm")}</button>
+        <button class="linkish grow" data-a="go" title="Show where it is"><span>${esc(m.name)}</span><small class="muted">${m.source ? esc(m.source.toUpperCase()) + " · Read only · " : ""}${esc(mapCountText(m.count))}</small></button>
+        ${m.source ? `<button class="map-x" data-a="copy" title="Make an editable copy" aria-label="Make an editable copy of ${esc(m.name)}">${ic("copy", "sm")}</button>` :
+          `<button class="map-x" data-a="edit" title="Edit this map" aria-label="Edit ${esc(m.name)}">${ic("pencil", "sm")}</button>`}
         <button class="map-x" data-a="menu" title="Rename, copy, move, export or delete" aria-label="Options for ${esc(m.name)}">${ic("more", "sm")}</button></div>`;
     };
     const folderRow = (f, depth) => {
@@ -204,7 +209,7 @@ function mapFiles(ctx, panel) {
         <div class="row wrap"><button class="btn small primary" data-a="new">${ic("plus", "sm")}New map</button><button class="btn small" data-a="folder">${ic("folder-plus", "sm")}New folder</button><button class="btn small" data-a="import" title="GPX or GeoJSON">${ic("import", "sm")}Import</button></div>
         ${lib.maps.length > 6 || filter ? `<input type="search" class="mm-filter" data-a="filter" placeholder="Find a map…" value="${esc(filter)}" aria-label="Find a map">` : ""}
         <div class="mm-tree" data-drop="">${treeHTML()}</div>
-        <p class="muted small mm-tip">Checked maps show in the view <b>${esc(active()?.name || "")}</b>. Change how they look in ${ic("layers", "xs")}Layers. Drag a map onto a folder to move it.</p>
+        <p class="muted small mm-tip">Checked maps show in the view <b>${esc(active()?.name || "")}</b>. Change how they look in ${ic("layers", "xs")}Layers. Copy GPX and GeoJSON files into <a href="#/documents">Documents</a> to see them here. Make an editable copy to draw on them. Drag a map onto a folder to move it.</p>
       </div>`;
     const body = panel.querySelector(".map-body"); if (body) body.scrollTop = keep;
   }
@@ -216,7 +221,7 @@ function mapFiles(ctx, panel) {
     if (ok && ed && ids.includes(ed.id)) ed.setInfo({ folder: to });
   }
   async function newMap(folder = "") {
-    const name = await askName("New map", "");
+    const name = await askName("New GeoJSON map in " + (folderOf(folder)?.name || "Ark Documents"), "");
     if (!name) return;
     const m = await api("/api/maps/map", { name, folder, features: [] }).catch(e => (toast(e.message, 5000), null));
     if (!m) return;
@@ -239,21 +244,32 @@ function mapFiles(ctx, panel) {
     ctx.fitBox(r.map.bounds);
   }
   async function exportMaps(what, name, format) {
-    toast("Choose where to save…");
-    const r = await api("/api/maps/export", { ...what, name, format }).catch(e => (toast(e.message, 5000), null));
-    if (r?.path) toast(`Saved ${r.path.split("/").pop()}`);
+    if (ctx.editing() && !await ctx.editing().flush()) return;
+    await saveFileAs("Export map", name, "." + format,
+      to => api(documentsAPI, { ...to, action:format, ids:what.ids, mapFolder:what.folder })).catch(documentError);
   }
   const exportItems = [["gpx", "export", "Export as GPX"], ["geojson", "export", "Export as GeoJSON"]];
+  async function editMapCopy(id) {
+    if (ctx.editing() && !await ctx.editing().flush()) return;
+    const copy = await api("/api/maps/copy", { id }).catch(documentError);
+    if (!copy) return;
+    await ctx.load();
+    ctx.edit(copy.id);
+  }
   async function mapMenu(m) {
-    const a = await menu(m.name, [["edit", "pencil", "Edit"], ["rename", "pencil", "Rename"], ["copy", "copy", "Make a copy"], ["move", "folder", "Move to a folder"], ["import", "import", "Import into this map"], ...exportItems, ["delete", "trash", "Delete", true]],
+    const a = await menu(m.name, m.source ? [
+      ["copy", "copy", "Make an editable copy"], ["finder", "folder", "Show in Finder"], ["move", "folder", "Move to a folder"], ...exportItems,
+    ] : [["edit", "pencil", "Edit"], ["finder", "folder", "Show in Finder"], ["rename", "pencil", "Rename"], ["copy", "copy", "Make a copy"], ["move", "folder", "Move to a folder"], ["import", "import", "Import into this map"], ...exportItems, ["delete", "trash", "Delete", true]],
       `<p class="small">${esc(mapCountText(m.count))}${m.note ? `<br>${esc(m.note)}` : ""}</p>`);
+    if (a === "finder") return inFinder(m.id);
     if (a === "edit") ctx.edit(m.id);
     if (a === "rename") {
       const name = await askName("Rename map", m.name);
       if (name && ctx.editing()?.id === m.id) { ctx.editing().setInfo({ name }); }
       else if (name) { const full = await ctx.fetchMap(m.id); if (full) { await api("/api/maps/map", { ...full, name }).catch(e => toast(e.message)); ctx.load(); } }
     }
-    if (a === "copy") { const c = await api("/api/maps/copy", { id: m.id }).catch(e => (toast(e.message, 5000), null)); if (c) { toast(`Copied as “${c.name}”`); ctx.load(); } }
+    if (a === "copy" && m.source) return editMapCopy(m.id);
+    if (a === "copy") { if (ctx.editing() && !await ctx.editing().flush()) return; const c = await api("/api/maps/copy", { id: m.id }).catch(e => (toast(e.message, 5000), null)); if (c) { toast(`Copied as “${c.name}”`); ctx.load(); } }
     if (a === "move") { const to = await chooseFolder(`Move “${m.name}” to`, lib.folders, m.folder || ""); if (to !== null) { await moved([m.id], to); if (to) { open.add(to); saveOpen(); } ctx.load(); } }
     if (a === "import") { if (ctx.editing()?.id === m.id) toast("Press Done in the editor first, then import into this map.", 4000); else importFile("", m.id); }
     if (a === "gpx" || a === "geojson") exportMaps({ ids: [m.id] }, m.name, a);
@@ -264,14 +280,14 @@ function mapFiles(ctx, panel) {
     }
   }
   async function folderMenu(f) {
-    const a = await menu(`Folder “${f.name}”`, [["map", "plus", "New map here"], ["folder", "folder-plus", "New folder inside"], ["rename", "pencil", "Rename"], ["copy", "copy", "Make a copy"], ["move", "folder", "Move to a folder"], ...exportItems, ["delete", "trash", "Delete folder", true]]);
+    const a = await menu(`Folder “${f.name}”`, [["map", "plus", "New map here"], ["folder", "folder-plus", "New folder inside"], ["rename", "pencil", "Rename"], ["copy", "copy", "Copy maps and folders"], ["move", "folder", "Move to a folder"], ...exportItems, ["delete", "trash", "Delete folder", true]]);
     if (a === "map") newMap(f.id);
     if (a === "folder") newFolder(f.id);
     if (a === "rename") { const name = await askName("Rename folder", f.name); if (name) { await api("/api/maps/folder", { ...f, name }).catch(e => toast(e.message)); ctx.load(); } }
     if (a === "copy") { const c = await api("/api/maps/folder/copy", { id: f.id }).catch(e => (toast(e.message, 5000), null)); if (c) { toast(`Copied as “${c.name}”`); ctx.load(); } }
     if (a === "move") { const to = await chooseFolder(`Move “${f.name}” to`, lib.folders, f.parent || "", f.id); if (to !== null) { await api("/api/maps/folder", { ...f, parent: to }).catch(e => toast(e.message)); ctx.load(); } }
     if (a === "gpx" || a === "geojson") exportMaps({ folder: f.id }, f.name, a);
-    if (a === "delete" && await modal({ title: `Delete the folder “${f.name}”?`, body: "The maps and folders in it move up one level. No map is deleted.", ok: "Delete folder", danger: true }) === true) {
+    if (a === "delete" && await modal({ title: `Delete the folder “${f.name}”?`, body: "All files and folders in this Documents folder move up one level, including calculations and bookmarks.", ok: "Delete folder", danger: true }) === true) {
       await api("/api/maps/folder/remove", { id: f.id }).catch(e => toast(e.message));
       const ed = ctx.editing(), em = ed && lib.maps.find(x => x.id === ed.id);
       if (em?.folder === f.id) ed.setInfo({ folder: f.parent || "" });
@@ -289,6 +305,7 @@ function mapFiles(ctx, panel) {
     else if (a === "import") importFile();
     else if (a === "go" && m) { ensureShown(m.id); ctx.fitBox(m.bounds); }
     else if (a === "edit" && m) ctx.edit(m.id);
+    else if (a === "copy" && m) editMapCopy(m.id);
     else if (a === "menu" && m) mapMenu(m);
     else if (a === "ftoggle" && f) { open.has(f.id) ? open.delete(f.id) : open.add(f.id); saveOpen(); render(); }
     else if (a === "fmenu" && f) folderMenu(f);
@@ -319,7 +336,7 @@ function mapFiles(ctx, panel) {
     ctx.load();
   });
 
-  return { render, computeShown, active, ensureShown, setShown, viewBar, layersSection, layersEvent, saveViews, async flushViews() { if (viewTimer || viewFailed) await saveViews(true); return !viewFailed; }, newMap };
+  return { render, computeShown, active, switchView, ensureShown, setShown, viewBar, layersSection, layersEvent, saveViews, async flushViews() { if (viewTimer || viewFailed) await saveViews(true); await saving; return !viewFailed; }, newMap };
 }
 
 // menu shows a list of choices in a dialog. It resolves to the chosen key, or

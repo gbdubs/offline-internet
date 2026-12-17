@@ -18,8 +18,6 @@ import (
 	"github.com/gbdubs/offline-internet/internal/library"
 )
 
-const maxConversations = 300
-
 type Visit struct {
 	ID       string    `json:"id"`
 	Link     string    `json:"link"`
@@ -38,7 +36,8 @@ type Place struct {
 }
 
 type Bookmark struct {
-	ID       string    `json:"id"`
+	Revision string    `json:"revision,omitempty"`
+	ID       string    `json:"id,omitempty"`
 	Link     string    `json:"link"`
 	Title    string    `json:"title"`
 	Book     string    `json:"book,omitempty"`
@@ -50,7 +49,7 @@ type Bookmark struct {
 	At       time.Time `json:"at"`
 }
 
-// Folder groups bookmarks. Folders can sit inside other folders.
+// Folder groups documents. Folders can sit inside other folders.
 type Folder struct {
 	ID     string `json:"id"`
 	Name   string `json:"name"`
@@ -58,6 +57,7 @@ type Folder struct {
 }
 
 type ConversationInfo struct {
+	Revision string    `json:"-"`
 	ID       string    `json:"id"`
 	Title    string    `json:"title"`
 	Updated  time.Time `json:"updated"`
@@ -68,21 +68,21 @@ type ConversationInfo struct {
 
 type Conversation struct {
 	ConversationInfo
-	Model string            `json:"model,omitempty"`
-	Chat  []json.RawMessage `json:"chat"`
+	Model      string            `json:"model,omitempty"`
+	References map[string]string `json:"references,omitempty"` // cited file IDs to relative names on disk, current IDs on read
+	Chat       []json.RawMessage `json:"chat"`
 }
 
 type Store struct {
 	dir string
 
-	mu          sync.Mutex
-	seq         int64
-	history     historyData
-	bookmarks   []Bookmark
-	folders     []Folder
-	chatFolders []Folder // folders for conversations, apart from those for bookmarks
+	mu        sync.Mutex
+	seq       int64
+	history   historyData
+	chatCache map[string]cachedConversation
 
 	mapsLoaded bool
+	mapErr     error
 	maps       []MapInfo
 	mapFolders []Folder
 	mapViews   MapViews
@@ -132,9 +132,7 @@ func Open(dir string) *Store {
 	if info, err := os.Stat(path + ".bak"); err == nil && info.Size()+int64(s.history.size()) > int64(s.history.LimitMB)*1e6 {
 		s.history.dirty, s.history.purgeBackup = true, true
 	}
-	readJSON(filepath.Join(dir, "bookmarks.json"), &s.bookmarks)
-	readJSON(filepath.Join(dir, "folders.json"), &s.folders)
-	readJSON(filepath.Join(dir, "conversations", "folders.json"), &s.chatFolders)
+
 	return s
 }
 
@@ -144,48 +142,97 @@ func (s *Store) newID(prefix string) string {
 }
 
 func (s *Store) Bookmarks() []Bookmark {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	out := append([]Bookmark{}, s.bookmarks...)
-	sort.SliceStable(out, func(i, j int) bool { return out[i].At.After(out[j].At) })
-	return out
+	list, _, _ := s.BookmarkFiles()
+	return list
 }
 
-// SaveBookmark adds a bookmark, or replaces the one with the same ID.
+func (s *Store) BookmarkFiles() ([]Bookmark, []Folder, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	d, err := s.documentsLocked()
+	if err != nil {
+		return nil, nil, err
+	}
+	defer d.Close()
+	list := []Bookmark{}
+	for _, f := range d.files {
+		if f.Kind != markExt {
+			continue
+		}
+		data, err := d.read(f, 1<<20)
+		var b Bookmark
+		if err != nil || json.Unmarshal(data, &b) != nil || !validLink(b.Link) {
+			continue
+		}
+		if b.Title == "" {
+			b.Title = d.title(f)
+		}
+		if b.At.IsZero() {
+			b.At = f.Modified
+		}
+		b.ID, b.Folder, b.Revision = f.ID, f.Folder, revision(f.Path, data)
+		list = append(list, b)
+	}
+	sort.SliceStable(list, func(i, j int) bool { return list[i].At.After(list[j].At) })
+	return list, d.folders(), nil
+}
+
+func bookmarkBytes(b Bookmark) []byte {
+	b.ID, b.Folder, b.Revision = "", "", ""
+	data, _ := json.MarshalIndent(b, "", "  ")
+	return data
+}
+
 func (s *Store) SaveBookmark(b Bookmark) (Bookmark, error) {
 	if !validLink(b.Link) {
 		return b, errors.New("not a library link")
 	}
 	b.Link = StableLink(b.Link)
 	b.Fraction = min(max(b.Fraction, 0), 1)
-	s.mu.Lock()
 	b.At = time.Now()
-	found := false
-	for i := range s.bookmarks {
-		if b.ID != "" && s.bookmarks[i].ID == b.ID {
-			s.bookmarks[i], found = b, true
-		}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	d, err := s.documentsLocked()
+	if err != nil {
+		return b, err
 	}
-	if !found {
+	defer d.Close()
+	old := d.files[b.ID]
+	tag := d.index.Tags[old.Path]
+	var path string
+	if b.ID == "" {
 		b.ID = s.newID("b")
-		s.bookmarks = append(s.bookmarks, b)
+		tag.ID = b.ID
+		path, err = d.unique(b.Folder, b.Title, markExt, "")
+	} else {
+		if old.Kind != markExt {
+			return b, errors.New("bookmark no longer exists")
+		}
+		path, err = d.target(b.Folder, filepath.Base(old.Path))
 	}
-	data := append([]Bookmark{}, s.bookmarks...)
-	s.mu.Unlock()
-	return b, writeJSON(filepath.Join(s.dir, "bookmarks.json"), data)
+	if err != nil {
+		return b, err
+	}
+	data := bookmarkBytes(b)
+	if len(data) > 1<<20 {
+		return b, errors.New("bookmark too large")
+	}
+	if err = d.put(path, tag, data, b.Revision); err != nil {
+		return b, err
+	}
+	b.Revision = revision(path, data)
+	return b, nil
 }
 
 func (s *Store) RemoveBookmark(id string) error {
 	s.mu.Lock()
-	kept := []Bookmark{}
-	for _, b := range s.bookmarks {
-		if b.ID != id {
-			kept = append(kept, b)
-		}
+	defer s.mu.Unlock()
+	d, err := s.documentsLocked()
+	if err != nil {
+		return err
 	}
-	s.bookmarks = kept
-	s.mu.Unlock()
-	return writeJSON(filepath.Join(s.dir, "bookmarks.json"), kept)
+	defer d.Close()
+	return d.remove(id, markExt)
 }
 
 // folderSet is a list of folders that can sit inside each other.
@@ -264,177 +311,69 @@ func (fs *folderSet) remove(id string) (parent string, ok bool) {
 	return parent, true
 }
 
-// Folders lists bookmark folders by name.
+// Calculations, maps and bookmarks share the same real folders.
 func (s *Store) Folders() []Folder {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return folderSet(s.folders).sorted()
-}
-
-func (s *Store) saveOrganizationLocked() error {
-	folders, marks := append([]Folder{}, s.folders...), append([]Bookmark{}, s.bookmarks...)
-	if err := writeJSON(filepath.Join(s.dir, "folders.json"), folders); err != nil {
-		return err
+	d, err := s.documentsLocked()
+	if err != nil {
+		return nil
 	}
-	return writeJSON(filepath.Join(s.dir, "bookmarks.json"), marks)
+	defer d.Close()
+	return d.folders()
 }
 
-// SaveFolder creates a bookmark folder, or renames or moves the one with this ID.
 func (s *Store) SaveFolder(f Folder) (Folder, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	f, err := (*folderSet)(&s.folders).save(f, func() string { return s.newID("f") })
+	d, err := s.documentsLocked()
 	if err != nil {
 		return f, err
 	}
-	return f, s.saveOrganizationLocked()
+	defer d.Close()
+	s.mapsLoaded = false
+	return d.saveFolder(f)
 }
 
-// RemoveFolder deletes a folder. What it held moves up one level.
-func (s *Store) RemoveFolder(id string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	parent, ok := (*folderSet)(&s.folders).remove(id)
-	if !ok {
-		return nil
-	}
-	for i := range s.bookmarks {
-		if s.bookmarks[i].Folder == id {
-			s.bookmarks[i].Folder = parent
-		}
-	}
-	return s.saveOrganizationLocked()
-}
+func (s *Store) RemoveFolder(id string) error { return s.RemoveMapFolder(id) }
 
-// MoveBookmarks files bookmarks in a folder; "" means no folder.
 func (s *Store) MoveBookmarks(ids []string, folder string) error {
+	return s.moveFiles(ids, folder, markExt)
+}
+
+func (s *Store) moveFiles(ids []string, folder, kind string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if folder != "" && folderSet(s.folders).find(folder) == nil {
-		return errors.New("that folder no longer exists")
+	d, err := s.documentsLocked()
+	if err != nil {
+		return err
 	}
-	want := map[string]bool{}
+	defer d.Close()
+	if _, err := d.folder(folder); err != nil {
+		return err
+	}
+	if kind == mapExt {
+		s.mapsLoaded = false
+	}
 	for _, id := range ids {
-		want[id] = true
-	}
-	for i := range s.bookmarks {
-		if want[s.bookmarks[i].ID] {
-			s.bookmarks[i].Folder = folder
+		f := d.files[id]
+		if f.Kind != kind && !(kind == mapExt && f.isMap()) {
+			return errors.New("file no longer exists")
+		}
+		p, err := d.target(folder, filepath.Base(f.Path))
+		if err != nil {
+			return err
+		}
+		if err = d.move(f, p); err != nil {
+			return err
 		}
 	}
-	return s.saveOrganizationLocked()
+	return nil
 }
 
 var conversationID = regexp.MustCompile(`^[a-z0-9-]{6,48}$`)
 
 func (s *Store) conversationDir() string { return filepath.Join(s.dir, "conversations") }
-
-func (s *Store) Conversations() []ConversationInfo {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	out := []ConversationInfo{}
-	readJSON(filepath.Join(s.conversationDir(), "index.json"), &out)
-	return out
-}
-
-func (s *Store) writeIndex(list []ConversationInfo) error {
-	sort.SliceStable(list, func(i, j int) bool { return list[i].Updated.After(list[j].Updated) })
-	for len(list) > maxConversations {
-		os.Remove(filepath.Join(s.conversationDir(), list[len(list)-1].ID+".json"))
-		list = list[:len(list)-1]
-	}
-	return writeJSON(filepath.Join(s.conversationDir(), "index.json"), list)
-}
-
-func (s *Store) SaveConversation(c Conversation) error {
-	if !conversationID.MatchString(c.ID) {
-		return errors.New("bad conversation id")
-	}
-	if c.Updated.IsZero() { // a caller that only marks it read keeps its place in the list
-		c.Updated = time.Now()
-	}
-	c.Messages = len(c.Chat)
-	if err := writeJSON(filepath.Join(s.conversationDir(), c.ID+".json"), c); err != nil {
-		return err
-	}
-	list := s.Conversations()
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	next := []ConversationInfo{c.ConversationInfo}
-	for _, x := range list {
-		if x.ID != c.ID {
-			next = append(next, x)
-		}
-	}
-	return s.writeIndex(next)
-}
-
-func (s *Store) Conversation(id string) (*Conversation, error) {
-	if !conversationID.MatchString(id) {
-		return nil, errors.New("bad conversation id")
-	}
-	var c Conversation
-	readJSON(filepath.Join(s.conversationDir(), id+".json"), &c)
-	if c.ID != id {
-		return nil, errors.New("that conversation wasn't found")
-	}
-	return &c, nil
-}
-
-func (s *Store) DeleteConversation(id string) error {
-	if !conversationID.MatchString(id) {
-		return errors.New("bad conversation id")
-	}
-	list := s.Conversations()
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	os.Remove(filepath.Join(s.conversationDir(), id+".json"))
-	os.Remove(filepath.Join(s.conversationDir(), id+".json.bak"))
-	next := []ConversationInfo{}
-	for _, x := range list {
-		if x.ID != id {
-			next = append(next, x)
-		}
-	}
-	return s.writeIndex(next)
-}
-
-// ChatFolders lists the folders conversations are kept in, by name.
-func (s *Store) ChatFolders() []Folder {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return folderSet(s.chatFolders).sorted()
-}
-
-// HasChatFolder reports whether a conversation folder exists.
-func (s *Store) HasChatFolder(id string) bool {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return folderSet(s.chatFolders).find(id) != nil
-}
-
-// SaveChatFolder creates a conversation folder, or renames or moves one.
-func (s *Store) SaveChatFolder(f Folder) (Folder, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	f, err := (*folderSet)(&s.chatFolders).save(f, func() string { return s.newID("cf") })
-	if err != nil {
-		return f, err
-	}
-	return f, writeJSON(filepath.Join(s.conversationDir(), "folders.json"), s.chatFolders)
-}
-
-// RemoveChatFolder deletes a conversation folder and returns the folder it
-// was in. The folders inside it move up; the caller moves its conversations.
-func (s *Store) RemoveChatFolder(id string) (parent string, err error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	parent, ok := (*folderSet)(&s.chatFolders).remove(id)
-	if !ok {
-		return "", nil
-	}
-	return parent, writeJSON(filepath.Join(s.conversationDir(), "folders.json"), s.chatFolders)
-}
 
 // CopyIfMissing brings saved data along when an Ark lands, unless the
 // destination already has its own.

@@ -38,13 +38,13 @@ func TestPassageSettings(t *testing.T) {
 	if code != http.StatusOK || out["models"] != false {
 		t.Fatalf("GET /api/passages = %d %v, want no models and the default setting", code, out)
 	}
-	if (&agentLibrary{s}).FindsPassages() {
+	if (&agentLibrary{s: s}).FindsPassages() {
 		t.Error("claims to find passages without the models")
 	}
 	if code, _ := call("GET", "/api/passages/search?q=water", ""); code == http.StatusOK {
 		t.Error("passage search answered without the models")
 	}
-	if hits, err := (&agentLibrary{s}).findPassages(t.Context(), "how do I purify water", nil, 5); err != nil || hits != nil {
+	if hits, err := (&agentLibrary{s: s}).findPassages(t.Context(), "how do I purify water", nil, 5); err != nil || hits != nil {
 		t.Errorf("findPassages without models = %v, %v; want nothing, so search falls back to articles", hits, err)
 	}
 	if code, out := call("GET", "/api/passages", ""); code != http.StatusOK || out["paused"] != false {

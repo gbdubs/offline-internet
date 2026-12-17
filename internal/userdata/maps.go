@@ -1,6 +1,7 @@
 package userdata
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -13,7 +14,7 @@ import (
 	"unicode/utf8"
 )
 
-// Maps people make. Each map is a file of its own (user/maps/<id>.json)
+// Maps people make. Each map is a file of its own (Ark Documents/*.ark.geojson)
 // holding points, lines, tracks, areas and closures, and maps are kept in
 // folders that can sit inside each other. Views choose which maps, or folders
 // of maps, show on the map screen and how: each view also holds how the base
@@ -29,33 +30,36 @@ import (
 //   - closed: a road or area marked closed, which routes go around while it
 //     shows: its one position is the middle and Meters how far around it is closed.
 type Feature struct {
-	ID        string       `json:"id"`
-	Kind      string       `json:"kind"`
-	Title     string       `json:"title,omitempty"`
-	Note      string       `json:"note,omitempty"`
-	Color     string       `json:"color,omitempty"`
-	Icon      string       `json:"icon,omitempty"`  // a point's icon
-	Width     float64      `json:"width,omitempty"` // a line's width in pixels; 0 is the usual
-	Dash      string       `json:"dash,omitempty"`  // "", "dash" or "dot"
-	Fill      int          `json:"fill,omitempty"`  // how strongly an area is filled, in percent
-	Points    [][2]float64 `json:"points"`          // latitude, longitude
-	Waypoints [][2]float64 `json:"waypoints,omitempty"`
-	Mode      string       `json:"mode,omitempty"`   // how a track follows the map: straight, trail, walk, drive or gps
-	Meters    float64      `json:"meters,omitempty"` // a track's or line's length, or how far around a closure reaches
-	Hidden    bool         `json:"hidden,omitempty"`
-	At        time.Time    `json:"at"`
+	Properties map[string]any `json:"properties,omitempty"` // extra GeoJSON attributes from other tools
+	ID         string         `json:"id"`
+	Kind       string         `json:"kind"`
+	Title      string         `json:"title,omitempty"`
+	Note       string         `json:"note,omitempty"`
+	Color      string         `json:"color,omitempty"`
+	Icon       string         `json:"icon,omitempty"`  // a point's icon
+	Width      float64        `json:"width,omitempty"` // a line's width in pixels; 0 is the usual
+	Dash       string         `json:"dash,omitempty"`  // "", "dash" or "dot"
+	Fill       int            `json:"fill,omitempty"`  // how strongly an area is filled, in percent
+	Points     [][2]float64   `json:"points"`          // latitude, longitude
+	Waypoints  [][2]float64   `json:"waypoints,omitempty"`
+	Mode       string         `json:"mode,omitempty"`   // how a track follows the map: straight, trail, walk, drive or gps
+	Meters     float64        `json:"meters,omitempty"` // a track's or line's length, or how far around a closure reaches
+	Hidden     bool           `json:"hidden,omitempty"`
+	At         time.Time      `json:"at"`
 }
 
 // MapInfo describes a map without what is drawn on it.
 type MapInfo struct {
-	ID      string         `json:"id"`
-	Name    string         `json:"name"`
-	Note    string         `json:"note,omitempty"`
-	Folder  string         `json:"folder,omitempty"`
-	Created time.Time      `json:"created"`
-	Updated time.Time      `json:"updated"`
-	Count   map[string]int `json:"count,omitempty"`  // features of each kind
-	Bounds  []float64      `json:"bounds,omitempty"` // south, west, north, east
+	Source   string         `json:"source,omitempty"` // GPX and plain GeoJSON are read-only
+	Revision string         `json:"revision,omitempty"`
+	ID       string         `json:"id"`
+	Name     string         `json:"name"`
+	Note     string         `json:"note,omitempty"`
+	Folder   string         `json:"folder,omitempty"`
+	Created  time.Time      `json:"created"`
+	Updated  time.Time      `json:"updated"`
+	Count    map[string]int `json:"count,omitempty"`  // features of each kind
+	Bounds   []float64      `json:"bounds,omitempty"` // south, west, north, east
 }
 
 // Map is a map and everything drawn on it.
@@ -66,6 +70,7 @@ type Map struct {
 
 // ViewLayer is a map, or a folder of maps, that a view shows.
 type ViewLayer struct {
+	Path         string  `json:"path,omitempty"`
 	Map          string  `json:"map,omitempty"`
 	Folder       string  `json:"folder,omitempty"`
 	Mode         string  `json:"mode"`                   // on, hi (highlighted) or off
@@ -73,6 +78,19 @@ type ViewLayer struct {
 	NoLabels     bool    `json:"noLabels,omitempty"`     // names aren't written on the map
 	MinZoom      float64 `json:"minZoom,omitempty"`      // shows only this close in
 	OpenClosures bool    `json:"openClosures,omitempty"` // routes ignore its closures
+}
+
+func (l *ViewLayer) normalize() {
+	if l.Mode != "hi" && l.Mode != "off" {
+		l.Mode = "on"
+	}
+	if l.Opacity != 0 {
+		l.Opacity = min(max(l.Opacity, 10), 100)
+	}
+	if math.IsNaN(l.MinZoom) {
+		l.MinZoom = 0
+	}
+	l.MinZoom = min(max(l.MinZoom, 0), 20)
 }
 
 // MapView is one way of looking at the map: the maps it shows, and how the
@@ -86,8 +104,9 @@ type MapView struct {
 
 // MapViews are the views, and which one the map screen uses.
 type MapViews struct {
-	Active string    `json:"active"`
-	Views  []MapView `json:"views"`
+	Revisions map[string]string `json:"revisions,omitempty"`
+	Active    string            `json:"active"`
+	Views     []MapView         `json:"views"`
 }
 
 // ShownMap is a map the active view shows, with how it shows.
@@ -152,28 +171,38 @@ func (s *Store) loadMapsLocked() {
 	if s.mapsLoaded {
 		return
 	}
+
+	d, err := s.documentsLocked()
+	s.mapErr = err
+	if err != nil {
+		return
+	}
+	defer d.Close()
 	s.mapsLoaded = true
-	s.maps, s.mapFolders, s.mapViews = nil, nil, MapViews{}
-	readJSON(filepath.Join(s.mapDir(), "folders.json"), &s.mapFolders)
-	readJSON(filepath.Join(s.mapDir(), "views.json"), &s.mapViews)
-	entries, _ := os.ReadDir(s.mapDir())
-	for _, e := range entries {
-		id, ok := strings.CutSuffix(e.Name(), ".json")
-		if !ok || !mapIDOK(id) {
+	prior := map[string]MapInfo{}
+	for _, m := range s.maps {
+		prior[m.ID] = m
+	}
+	s.maps, s.mapFolders, s.mapViews = nil, d.folders(), MapViews{}
+	s.mapViews = d.views()
+	for _, f := range d.files {
+		if !f.isMap() {
 			continue
 		}
-		var m Map
-		readJSON(s.mapPath(id), &m)
-		if m.ID != id {
-			continue
+		if m, ok := prior[f.ID]; ok && m.Updated.Equal(f.Modified) && m.Name == d.title(f) {
+			m.Folder, m.Name = f.Folder, d.title(f)
+			s.maps = append(s.maps, m)
+		} else if m, err := d.readMap(f); err == nil {
+			s.maps = append(s.maps, m.MapInfo)
 		}
-		s.maps = append(s.maps, m.MapInfo)
 	}
 	s.migrateMapItemsLocked()
 	if len(s.mapViews.Views) == 0 {
 		s.mapViews = MapViews{Active: "v-main", Views: []MapView{{ID: "v-main", Name: "Main view"}}}
 		for _, m := range s.maps {
-			s.mapViews.Views[0].Show = append(s.mapViews.Views[0].Show, ViewLayer{Map: m.ID, Mode: "on"})
+			if m.Source == "" {
+				s.mapViews.Views[0].Show = append(s.mapViews.Views[0].Show, ViewLayer{Map: m.ID, Mode: "on"})
+			}
 		}
 	}
 	if !slices.ContainsFunc(s.mapViews.Views, func(v MapView) bool { return v.ID == s.mapViews.Active }) {
@@ -259,7 +288,10 @@ func (s *Store) migrateMapItemsLocked() {
 		got, err := s.saveMapLocked(m, true)
 		if err != nil { // undo, and try again next time
 			for _, id := range saved {
-				_ = os.Remove(s.mapPath(id))
+				if d, err := s.documentsLocked(); err == nil {
+					_ = d.remove(id, mapExt)
+					d.Close()
+				}
 			}
 			s.maps = slices.DeleteFunc(s.maps, func(x MapInfo) bool { return slices.Contains(saved, x.ID) })
 			return
@@ -270,27 +302,63 @@ func (s *Store) migrateMapItemsLocked() {
 	_ = os.Remove(old + ".bak")
 }
 
-func (s *Store) saveFoldersLocked() error {
-	return writeJSON(filepath.Join(s.mapDir(), "folders.json"), s.mapFolders)
-}
-
-func (s *Store) saveViewsLocked() error {
-	return writeJSON(filepath.Join(s.mapDir(), "views.json"), s.mapViews)
-}
-
 // Maps lists the maps, their folders and the views.
 func (s *Store) Maps() ([]MapInfo, []Folder, MapViews) {
+	list, folders, views, _ := s.MapFiles()
+	return list, folders, views
+}
+
+func (s *Store) MapFiles() ([]MapInfo, []Folder, MapViews, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.mapsLoaded = false
 	s.loadMapsLocked()
 	v := s.mapViews
 	v.Views = slices.Clone(v.Views)
 	for i := range v.Views {
-		v.Views[i].Show = slices.Clone(v.Views[i].Show)
+		v.Views[i].Show = append([]ViewLayer{}, v.Views[i].Show...)
 	}
 	maps := slices.Clone(s.maps)
 	slices.SortStableFunc(maps, func(a, b MapInfo) int { return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)) })
-	return maps, folderSet(s.mapFolders).sorted(), v
+	return maps, folderSet(s.mapFolders).sorted(), v, s.mapErr
+}
+
+// MapFeatures reads a selection in one directory scan. A bad file stops
+// the export so an incomplete folder never looks like a complete one.
+func (s *Store) MapFeatures(ids []string, folder string) ([]Feature, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.loadMapsLocked()
+	d, err := s.documentsLocked()
+	if err != nil {
+		return nil, err
+	}
+	defer d.Close()
+	if _, err := d.folder(folder); err != nil {
+		return nil, err
+	}
+	for _, id := range ids {
+		if !d.files[id].isMap() {
+			return nil, errors.New("that map no longer exists")
+		}
+	}
+	folders := d.folders()
+	var files []Document
+	for _, f := range d.files {
+		if f.isMap() && (slices.Contains(ids, f.ID) || (folder != "" && folders.within(f.Folder, folder))) {
+			files = append(files, f)
+		}
+	}
+	slices.SortFunc(files, func(a, b Document) int { return strings.Compare(a.Path, b.Path) })
+	var features []Feature
+	for _, f := range files {
+		m, err := d.readMap(f)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", f.Path, err)
+		}
+		features = append(features, m.Features...)
+	}
+	return features, nil
 }
 
 // Map reads one map with everything on it.
@@ -302,17 +370,53 @@ func (s *Store) Map(id string) (*Map, error) {
 
 func (s *Store) mapLocked(id string) (*Map, error) {
 	s.loadMapsLocked()
-	if !mapIDOK(id) || !slices.ContainsFunc(s.maps, func(m MapInfo) bool { return m.ID == id }) {
+	d, err := s.documentsLocked()
+	if err != nil {
+		return nil, err
+	}
+	defer d.Close()
+	return d.readMap(d.files[id])
+}
+
+func (d *documents) readMap(f Document) (*Map, error) {
+	if !f.isMap() {
 		return nil, errors.New("that map no longer exists")
 	}
-	var m Map
-	readJSON(s.mapPath(id), &m)
-	if m.ID != id {
-		return nil, errors.New("that map can't be read")
+	data, err := d.read(f, 64<<20)
+	if err != nil {
+		return nil, err
 	}
-	if m.Features == nil {
-		m.Features = []Feature{}
+	m := Map{MapInfo: MapInfo{ID: f.ID, Folder: f.Folder, Name: d.title(f), Updated: f.Modified, Revision: revision(f.Path, data)}}
+	if f.Kind == mapExt {
+		m.Features, err = readGeoJSON(bytes.NewReader(data), &m.MapInfo)
+	} else {
+		// Display supported features without rewriting the source or creating
+		// a second file. Give repeated reads of each feature the same ID.
+		m.Source = strings.TrimPrefix(f.Kind, ".")
+		m.Created = f.Modified
+		read := ReadGeoJSON
+		if f.Kind == ".gpx" {
+			read = ReadGPX
+		}
+		m.Features, err = read(bytes.NewReader(bytes.TrimPrefix(data, []byte("\xef\xbb\xbf"))))
+		if err == nil {
+			m.Features = CleanFeatures(m.Features)
+			if len(m.Features) == 0 {
+				return nil, errors.New("no valid positions in this map")
+			}
+			for i := range m.Features {
+				m.Features[i].ID = fmt.Sprintf("%s-%d", f.ID, i)
+				m.Features[i].At = f.Modified
+			}
+		}
 	}
+	if err != nil {
+		return nil, err
+	}
+	if err = d.store.validateMap(&m); err != nil {
+		return nil, err
+	}
+	summarize(&m)
 	return &m, nil
 }
 
@@ -447,22 +551,22 @@ func (s *Store) SaveMap(m Map) (Map, error) {
 	return s.saveMapLocked(m, true)
 }
 
-func (s *Store) saveMapLocked(m Map, show bool) (Map, error) {
+func (s *Store) validateMap(m *Map) error {
 	m.Name, m.Note = strings.TrimSpace(m.Name), strings.TrimSpace(m.Note)
 	if m.Name == "" {
 		m.Name = "Untitled map"
 	}
 	if len(m.Name) > 200 || len(m.Note) > 4000 {
-		return m, errors.New("that name or note is too long")
+		return errors.New("that name or note is too long")
 	}
 	if len(m.Features) > maxFeatures {
-		return m, errors.New("a map holds at most 5,000 things. Split it into more maps")
+		return errors.New("a map holds at most 5,000 things. Split it into more maps")
 	}
 	points, seen := 0, map[string]bool{}
 	for i := range m.Features {
 		f := &m.Features[i]
 		if err := cleanFeature(f); err != nil {
-			return m, err
+			return err
 		}
 		points += len(f.Points) + len(f.Waypoints)
 		if f.ID == "" || len(f.ID) > 80 || seen[f.ID] {
@@ -471,31 +575,66 @@ func (s *Store) saveMapLocked(m Map, show bool) (Map, error) {
 		seen[f.ID] = true
 	}
 	if points > maxMapPoints {
-		return m, errors.New("that map has too many positions. Split it into more maps")
+		return errors.New("that map has too many positions. Split it into more maps")
 	}
 	if m.Features == nil {
 		m.Features = []Feature{}
 	}
-	if m.Folder != "" && folderSet(s.mapFolders).find(m.Folder) == nil {
-		m.Folder = ""
+	return nil
+}
+
+func (s *Store) saveMapLocked(m Map, show bool) (Map, error) {
+	if err := s.validateMap(&m); err != nil {
+		return m, err
 	}
+	d, err := s.documentsLocked()
+	if err != nil {
+		return m, err
+	}
+	defer d.Close()
+	s.mapFolders = d.folders()
 	i := slices.IndexFunc(s.maps, func(x MapInfo) bool { return x.ID == m.ID })
-	if m.ID != "" && i >= 0 {
+	old := d.files[m.ID]
+	tag := d.index.Tags[old.Path]
+	if m.ID != "" {
+		if old.isMap() && old.Kind != mapExt {
+			return m, errors.New("make an editable copy of this map first")
+		}
+		if old.Kind != mapExt || i < 0 {
+			return m, errors.New("that map no longer exists")
+		}
 		m.Created = s.maps[i].Created
+		m.Folder = old.Folder
 	} else {
 		if len(s.maps) >= maxMaps {
-			return m, errors.New("there are too many maps. Delete some first")
+			return m, errors.New("too many maps")
 		}
-		m.ID, m.Created = s.newID("m"), time.Now()
+		m.ID, m.Created, m.Revision = s.newID("m"), time.Now(), ""
+		tag.ID = m.ID
 	}
-	m.Updated = time.Now()
+	m.Source = ""
+	path := old.Path
+	if path == "" || m.Name != d.title(old) {
+		path, err = d.unique(m.Folder, m.Name, mapExt, path)
+		if err != nil {
+			return m, err
+		}
+		tag.Title = ""
+		if filepath.Base(path) != m.Name+mapExt {
+			tag.Title = m.Name
+		}
+	}
+	data, err := mapBytes(m)
+	if err != nil {
+		return m, err
+	}
+	if err = d.put(path, tag, data, m.Revision); err != nil {
+		return m, err
+	}
+	m.Name = d.title(d.files[m.ID])
+	m.Updated = d.files[m.ID].Modified
+	m.Revision = revision(path, data)
 	summarize(&m)
-	if err := os.MkdirAll(s.mapDir(), 0o755); err != nil {
-		return m, err
-	}
-	if err := writeJSON(s.mapPath(m.ID), m); err != nil {
-		return m, err
-	}
 	if i >= 0 {
 		s.maps[i] = m.MapInfo
 	} else {
@@ -540,7 +679,7 @@ func (s *Store) copyMapLocked(m Map, name string, folder *string, show bool) (Ma
 	if name = strings.TrimSpace(name); name != "" {
 		m.Name = name
 	} else {
-		m.Name += " copy"
+		m.Name = cut(m.Name, 195) + " copy"
 	}
 	if folder != nil {
 		m.Folder = *folder
@@ -556,14 +695,22 @@ func (s *Store) RemoveMaps(ids []string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.loadMapsLocked()
+	d, err := s.documentsLocked()
+	if err != nil {
+		return err
+	}
+	defer d.Close()
 	for _, id := range ids {
-		if !mapIDOK(id) || !slices.ContainsFunc(s.maps, func(m MapInfo) bool { return m.ID == id }) {
-			continue
+		if d.files[id].isMap() && d.files[id].Kind != mapExt {
+			return errors.New("manage GPX and GeoJSON originals in Finder")
 		}
-		if err := os.Remove(s.mapPath(id)); err != nil && !os.IsNotExist(err) {
-			return err
+	}
+	for _, id := range ids {
+		if d.files[id].Kind == mapExt {
+			if err := d.remove(id, mapExt); err != nil {
+				return err
+			}
 		}
-		_ = os.Remove(s.mapPath(id) + ".bak")
 	}
 	s.maps = slices.DeleteFunc(s.maps, func(m MapInfo) bool { return slices.Contains(ids, m.ID) })
 	for vi := range s.mapViews.Views {
@@ -575,41 +722,12 @@ func (s *Store) RemoveMaps(ids []string) error {
 
 // MoveMaps puts maps in a folder, or in none.
 func (s *Store) MoveMaps(ids []string, folder string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.loadMapsLocked()
-	if folder != "" && folderSet(s.mapFolders).find(folder) == nil {
-		return errors.New("that folder no longer exists")
-	}
-	for _, id := range ids {
-		m, err := s.mapLocked(id)
-		if err != nil {
-			continue
-		}
-		m.Folder = folder
-		if _, err := s.saveMapLocked(*m, false); err != nil {
-			return err
-		}
-	}
-	return nil
+	return s.moveFiles(ids, folder, mapExt)
 }
 
 // SaveMapFolder creates a folder for maps, or renames or moves one.
 func (s *Store) SaveMapFolder(f Folder) (Folder, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.loadMapsLocked()
-	if len(strings.TrimSpace(f.Name)) > 120 {
-		return f, errors.New("that name is too long")
-	}
-	f, err := (*folderSet)(&s.mapFolders).save(f, func() string { return s.newID("mf") })
-	if err != nil {
-		return f, err
-	}
-	if err := os.MkdirAll(s.mapDir(), 0o755); err != nil {
-		return f, err
-	}
-	return f, s.saveFoldersLocked()
+	return s.SaveFolder(f)
 }
 
 // RemoveMapFolder deletes a folder. The maps and folders in it move up one
@@ -624,20 +742,20 @@ func (s *Store) RemoveMapFolder(id string) error {
 			kids = append(kids, f.ID)
 		}
 	}
-	parent, ok := (*folderSet)(&s.mapFolders).remove(id)
-	if !ok {
-		return nil
+	d, err := s.documentsLocked()
+	if err != nil {
+		return err
 	}
+	defer d.Close()
+	if err = d.promote(id); err != nil {
+		return err
+	}
+	s.mapFolders = d.folders()
 	var moved []string
-	for _, m := range s.maps {
+	for i, m := range s.maps {
 		if m.Folder == id {
 			moved = append(moved, m.ID)
-			if mm, err := s.mapLocked(m.ID); err == nil {
-				mm.Folder = parent
-				if _, err := s.saveMapLocked(*mm, false); err != nil {
-					return err
-				}
-			}
+			s.maps[i].Folder = d.files[m.ID].Folder
 		}
 	}
 	for vi := range s.mapViews.Views {
@@ -660,10 +778,10 @@ func (s *Store) RemoveMapFolder(id string) error {
 		}
 		v.Show = show
 	}
-	if err := s.saveViewsLocked(); err != nil {
-		return err
+	if len(s.mapViews.Revisions) == 0 {
+		return nil
 	}
-	return s.saveFoldersLocked()
+	return s.saveViewsLocked()
 }
 
 // CopyMapFolder copies a folder, with every map and folder inside it, beside it.
@@ -677,7 +795,13 @@ func (s *Store) CopyMapFolder(id string) (Folder, error) {
 	}
 	var walk func(from, parent, name string) (Folder, error)
 	walk = func(from, parent, name string) (Folder, error) {
-		f, err := (*folderSet)(&s.mapFolders).save(Folder{Name: name, Parent: parent}, func() string { return s.newID("mf") })
+		d, err := s.documentsLocked()
+		if err != nil {
+			return Folder{}, err
+		}
+		f, err := d.saveFolder(Folder{Name: name, Parent: parent})
+		s.mapFolders = d.folders()
+		d.Close()
 		if err != nil {
 			return f, err
 		}
@@ -703,8 +827,8 @@ func (s *Store) CopyMapFolder(id string) (Folder, error) {
 		return f, nil
 	}
 	f, err := walk(src.ID, src.Parent, src.Name+" copy")
-	if err2 := s.saveFoldersLocked(); err == nil {
-		err = err2
+	if err != nil {
+		return f, err
 	}
 	// The copy shows wherever the folder it came from does.
 	for vi := range s.mapViews.Views {
@@ -760,26 +884,15 @@ func (s *Store) SaveMapViews(v MapViews) (MapViews, error) {
 		}
 		for j := range w.Show {
 			l := &w.Show[j]
-			if l.Mode != "hi" && l.Mode != "off" {
-				l.Mode = "on"
-			}
-			if l.Opacity != 0 {
-				l.Opacity = min(max(l.Opacity, 10), 100)
-			}
-			if math.IsNaN(l.MinZoom) {
-				l.MinZoom = 0
-			}
-			l.MinZoom = min(max(l.MinZoom, 0), 20)
+			l.normalize()
 		}
 	}
 	if !ids[v.Active] {
 		v.Active = v.Views[0].ID
 	}
-	if err := os.MkdirAll(s.mapDir(), 0o755); err != nil {
-		return v, err
-	}
 	s.mapViews = v
-	return v, s.saveViewsLocked()
+	err := s.saveViewsLocked()
+	return s.mapViews, err
 }
 
 // ShownMaps lists the maps the active view shows, with how each shows. A map

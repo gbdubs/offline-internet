@@ -206,7 +206,7 @@ async function routeAtlas(host, params, coveragePanel) {
   host.querySelector("#atlas-in").onclick = () => magnify(1);
   host.querySelector("#atlas-out").onclick = () => magnify(-1);
   new ResizeObserver(draw).observe(canvas);
-  if (coveragePanel) return coverage.open();
+  if (coveragePanel) return coverage.open(false,params.get("coverage"));
   host.querySelector("#atlas-fit").after(host.querySelector(".coverage-open"));
 
   options = tripPanel(
@@ -267,4 +267,5 @@ async function routeAtlas(host, params, coveragePanel) {
   });
   redraw();
   if (params.has("lat")) map.easeTo({ center: [lng, lat], zoom: 12 });
+  else if (params.has("coverage")) coverage.open(false,params.get("coverage"));
 }
