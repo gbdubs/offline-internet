@@ -127,9 +127,10 @@ also finds unnamed water sources and toilets.
 
 **Drawing and routes** (`web/maptools.js`, `internal/findex/maproute.go`): markers and paths
 are saved in folders under My maps and exported or imported as GPX. Drawing tiles alone give
-estimates with inferred crossings and no turn restrictions. **Maps → Offline coverage**
-adds optional BRouter walking, trail and cycling networks, or local OSM packs with driving,
-turn directions and address search. Trip options compares routes and finds stops along
+estimates with inferred crossings and no turn restrictions. **Get Content → Offline map coverage**
+combines street maps, terrain and place lists with BRouter walking, trail and cycling
+networks and local OSM road and address packs. Compare the size of regional downloads,
+shared radii around multiple points or custom areas as you edit. Trip options compares routes and finds stops along
 the way. See [offline routing](ROUTING.md) for installation, limitations and the Colorado pilot.
 
 **Public lands** (`internal/lands`): outlines of public lands from PAD-US 4.1 (USGS, which
@@ -222,10 +223,11 @@ the books are written with the same ZIM writer into one text-only archive (about
 47 MB of novels, 2 MB of thesauruses and rhyming dictionaries), with a main page by period and an index by author.
 
 **Moby Thesaurus** (`internal/moby`): a source with `"moby": true` is built on the Mac when it is added.
-Ark downloads Grady Ward's public-domain Moby Thesaurus II (`mthesaur.txt`, in Project Gutenberg's
-`files.zip` for ebook 3202: one line per headword, then its synonyms) and writes one page per
-headword, with each word that has its own page linked, into a ZIM of about 15 MB. The pages that
-aren't words start with an underscore (`_index`, `_letter-a`) so no word can share their paths.
+Software engineer Grady Ward compiled the public-domain Moby Thesaurus II. Grady Berry Ward develops Ark.
+Ark downloads `mthesaur.txt` from Project Gutenberg's `files.zip` for ebook 3202. The file has one line per
+headword followed by its synonyms. Ark writes one page per headword, with each word that has its own page
+linked, into a ZIM of about 15 MB. The pages that aren't words start with an underscore (`_index`, `_letter-a`)
+so no word can share their paths.
 
 **Music** (`music` category, `music()` and `player` in `web/app.js`): public-domain recordings are
 ordinary pinned files saved as `Artist - Title (Year).mp3`. The Music screen groups them by

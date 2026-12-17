@@ -81,14 +81,22 @@ const arkLinks = (() => {
   function unhover() { hoverRun++; const el = status(); if (el) el.hidden = true; }
 
   // --- following a link ---
-  async function follow(a, e) {
+  function openTab(hash, e) {
+    window.webkit.messageHandlers.ark.postMessage({ tab: hash, foreground: e.shiftKey });
+  }
+  async function follow(a, e, newTab) {
     const href = a.href;
     if (!isWeb(href)) return false;
     e.preventDefault();
     e.stopPropagation();
     if (!known.has(href)) await resolve([href]);
     const t = known.get(href);
-    if (t) { unhover(); location.hash = arkHref(t); return true; }
+    if (t) {
+      unhover();
+      if (newTab) openTab(arkHref(t), e);
+      else location.hash = arkHref(t);
+      return true;
+    }
     leave(href, (a.textContent || "").trim().slice(0, 120));
     return true;
   }
@@ -118,8 +126,26 @@ const arkLinks = (() => {
     doc.addEventListener("mouseout", e => { const a = e.target.closest?.("a[href]"); if (a && !a.contains(e.relatedTarget)) unhover(); }, true);
     doc.addEventListener("click", e => {
       const a = e.target.closest?.("a[href]");
-      if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || a.hasAttribute("download") || /^geo:/i.test(a.getAttribute("href") || "")) return;
-      follow(a, e);
+      if (!a || e.button || e.ctrlKey || a.hasAttribute("download")) return;
+      const newTab = window.arkTabs && e.metaKey;
+      if (!newTab && (e.metaKey || e.shiftKey)) return;
+      if (newTab && !isWeb(a.href)) {
+        let url;
+        try { url = new URL(a.href, doc.baseURI); } catch { return; }
+        const geo = parseGeo(a.getAttribute("href"));
+        let hash;
+        if (geo) hash = geoHash(geo);
+        else if (url.origin === location.origin && url.pathname === "/" && url.hash.startsWith("#/")) hash = url.search + url.hash;
+        else if (url.origin === location.origin && /^\/(kiwix\/content|files)\//.test(url.pathname)) {
+          hash = arkHref({ link: url.pathname + url.search + url.hash, title: a.textContent.trim().slice(0, 120) });
+        } else return;
+        e.preventDefault();
+        e.stopPropagation();
+        unhover();
+        openTab(hash, e);
+        return;
+      }
+      follow(a, e, newTab);
     }, true);
     if (doc !== document) mark(doc);
   }

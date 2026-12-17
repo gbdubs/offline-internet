@@ -18,11 +18,7 @@ import (
 	"github.com/gbdubs/offline-internet/internal/library"
 )
 
-const (
-	maxHistory       = 5000
-	maxPlaces        = 3000
-	maxConversations = 300
-)
+const maxConversations = 300
 
 type Visit struct {
 	ID       string    `json:"id"`
@@ -80,10 +76,8 @@ type Store struct {
 	dir string
 
 	mu          sync.Mutex
-	dirty       bool
 	seq         int64
-	history     []Visit
-	places      map[string]Place
+	history     historyData
 	bookmarks   []Bookmark
 	folders     []Folder
 	chatFolders []Folder // folders for conversations, apart from those for bookmarks
@@ -130,15 +124,13 @@ func writeJSON(path string, v any) error {
 
 // Open loads saved data; damaged files fall back to their backups.
 func Open(dir string) *Store {
-	s := &Store{dir: dir, places: map[string]Place{}}
-	var h struct {
-		Visits []Visit          `json:"visits"`
-		Places map[string]Place `json:"places"`
-	}
-	readJSON(filepath.Join(dir, "history.json"), &h)
-	s.history = h.Visits
-	if h.Places != nil {
-		s.places = h.Places
+	s := &Store{dir: dir}
+	path := filepath.Join(dir, "history.json")
+	readJSON(path, &s.history)
+	s.history.recount()
+	// A backup from before byte limits may no longer fit.
+	if info, err := os.Stat(path + ".bak"); err == nil && info.Size()+int64(s.history.size()) > int64(s.history.LimitMB)*1e6 {
+		s.history.dirty, s.history.purgeBackup = true, true
 	}
 	readJSON(filepath.Join(dir, "bookmarks.json"), &s.bookmarks)
 	readJSON(filepath.Join(dir, "folders.json"), &s.folders)
@@ -149,116 +141,6 @@ func Open(dir string) *Store {
 func (s *Store) newID(prefix string) string {
 	s.seq++
 	return fmt.Sprintf("%s%x-%x", prefix, time.Now().UnixNano(), s.seq)
-}
-
-// Flush writes reading history. It is batched so scrolling doesn't wear a drive.
-func (s *Store) Flush() error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if !s.dirty {
-		return nil
-	}
-	data := struct {
-		Visits []Visit          `json:"visits"`
-		Places map[string]Place `json:"places"`
-	}{s.history, s.places}
-	if err := writeJSON(filepath.Join(s.dir, "history.json"), data); err != nil {
-		return err
-	}
-	s.dirty = false
-	return nil
-}
-
-// Visit records opening a page; revisiting the latest page just refreshes it.
-func (s *Store) Visit(link, title, book string) error {
-	if !validLink(link) {
-		return errors.New("not a library link")
-	}
-	link = StableLink(link)
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	now := time.Now()
-	s.dirty = true
-	if n := len(s.history); n > 0 && s.history[n-1].Link == link {
-		s.history[n-1].At = now
-		if title != "" {
-			s.history[n-1].Title = title
-		}
-		return nil
-	}
-	s.history = append(s.history, Visit{ID: s.newID("v"), Link: link, Title: title, Book: book, At: now})
-	if len(s.history) > maxHistory {
-		s.history = s.history[len(s.history)-maxHistory:]
-	}
-	return nil
-}
-
-// SetPlace remembers how far through a page the reader got.
-func (s *Store) SetPlace(link string, p Place) {
-	if !validLink(link) {
-		return
-	}
-	link = StableLink(link)
-	p.Fraction = min(max(p.Fraction, 0), 1)
-	p.At = time.Now()
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.places[link] = p
-	s.dirty = true
-	if len(s.places) > maxPlaces {
-		var oldest string
-		for k, v := range s.places {
-			if oldest == "" || v.At.Before(s.places[oldest].At) {
-				oldest = k
-			}
-		}
-		delete(s.places, oldest)
-	}
-}
-
-func (s *Store) Place(link string) (Place, bool) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	p, ok := s.places[StableLink(link)]
-	return p, ok
-}
-
-// History lists visits newest first, optionally filtered by words in the title.
-func (s *Store) History(q string, limit int) []Visit {
-	q = strings.ToLower(strings.TrimSpace(q))
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	out := []Visit{}
-	for i := len(s.history) - 1; i >= 0 && len(out) < limit; i-- {
-		v := s.history[i]
-		if q != "" && !strings.Contains(strings.ToLower(v.Title+" "+v.Book), q) {
-			continue
-		}
-		if p, ok := s.places[v.Link]; ok {
-			v.Fraction, v.Section = p.Fraction, p.Section
-		}
-		out = append(out, v)
-	}
-	return out
-}
-
-func (s *Store) RemoveVisit(id string) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	for i, v := range s.history {
-		if v.ID == id {
-			s.history = append(s.history[:i], s.history[i+1:]...)
-			s.dirty = true
-			return
-		}
-	}
-}
-
-func (s *Store) ClearHistory() error {
-	s.mu.Lock()
-	s.history, s.places, s.dirty = nil, map[string]Place{}, true
-	s.mu.Unlock()
-	return s.Flush()
 }
 
 func (s *Store) Bookmarks() []Bookmark {

@@ -57,6 +57,7 @@ function mapTools({ view, book, host, local }) {
   let navigation = null, routeRun = 0;
   let tool = null, back = null, draft = null, gps = null, gpsTimer = 0, follow = false, recording = null, firstFix = true;
   host.insertAdjacentHTML("beforeend", `<div class="map-tools" role="toolbar" aria-label="Map tools">
+      <label class="map-mode">${ic("compass")}<span></span>${ic("chevron", "xs")}<select aria-label="Map mode"></select></label>
       ${local ? `<button id="tgps" title="Where am I? (USB GPS receiver)" aria-label="Where am I">${ic("locate")}</button>` : ""}
       <button id="tlay" title="Layers: choose what the map shows, highlight it, or fade the rest" aria-label="Layers">${ic("layers")}</button>
       ${local ? `<button id="tmark" title="Add a marker" aria-label="Add a marker">${ic("pin")}</button>
@@ -1000,7 +1001,7 @@ function mapTools({ view, book, host, local }) {
 
   // What the Layers panel offers of Ark's own drawing.
   const zr = (z0, a, z1, b) => ["interpolate", ["linear"], ["zoom"], z0, a, z1, b];
-  const layers = mapLayers({ map, own, local, panel: layPanel, reload: () => { loadPlaces(); loadArticles(); loadLands(); layers.loadContours(); }, overlays: [
+  const layers = mapLayers({ map, own, picker: $t(".map-mode select"), panel: layPanel, reload: () => { loadPlaces(); loadArticles(); loadLands(); layers.loadContours(); }, overlays: [
     { id: "outdoors", title: "Outdoor places", color: "#1b8a4b",
       layers: ["ark-peaks", "ark-peak-names", "ark-outdoor", "ark-outdoor-names", "ark-places-dot", "ark-places-name"], kindLayers: ["ark-places-dot", "ark-places-name"], paint: { "ark-places-dot": ["circle-color"], "ark-places-name": ["text-color"] },
       kinds: [["water", "Water", "#1f6fd1"], ["land", "Peaks and land forms", TONE.land], ["camp", "Camping", "#1b8a4b"], ["hut", "Huts and lookouts", "#c2410c"], ["trail", "Trails and trailheads", "#b23a12"], ["climb", "Climbing", "#9b3fc4"], ["other", "Other", "#5b6472"]],

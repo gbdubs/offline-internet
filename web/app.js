@@ -56,13 +56,16 @@ function toast(msg, ms = 2600) {
 function modal({ title, body, ok = "OK", cancel = "Cancel", danger = false, extra = "", extraStyle = "danger", onOk }) {
   return new Promise(resolve => {
     const root = $("#modal-root");
-    root.innerHTML = `<div class="modal-bg"><div class="modal"><h3>${esc(title)}</h3><div class="muted">${body}</div>
+    root.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><h3 id="modal-title">${esc(title)}</h3><div class="muted">${body}</div>
       <div class="row">${extra ? `<button class="btn ${extraStyle}" data-a="2">${esc(extra)}</button><span class="spacer"></span>` : ""}${cancel ? `<button class="btn" data-a="0">${esc(cancel)}</button>` : ""}
       <button class="btn ${danger ? "danger" : "primary"}" data-a="1">${esc(ok)}</button></div></div></div>`;
+    root.onkeydown = e => {
+      if (e.key === "Escape" && cancel) { e.stopPropagation(); $('[data-a="0"]', root).click(); }
+    };
     root.onclick = e => {
       const a = e.target.dataset.a;
       if (a === undefined && !e.target.classList.contains("modal-bg")) return;
-      if (a === "1") onOk?.(root);
+      if (a === "1" && onOk?.(root) === false) return;
       root.innerHTML = "";
       resolve(a === "1" ? true : a === "2" ? "extra" : false);
     };
@@ -79,6 +82,17 @@ function speakButton(btn, start) {
 }
 function saveSelection() { profileLocal.setItem("ark.selection", JSON.stringify([...state.selection])); }
 function catInfo(id) { return (state.catalog?.categories || []).find(c => c.id === id) || { id, title: id, icon: "folder" }; }
+
+// Keep the mode outside the route hash so it survives navigation and reloads.
+const incognito = window.arkIncognito || new URLSearchParams(location.search).get("incognito") === "1";
+if (incognito) {
+  const brand = $(".brand");
+  brand.classList.add("incognito");
+  brand.innerHTML = `${ic("shield")}<span>Incognito</span>`;
+  brand.dataset.tip = "Home · Ark won’t save visits or reading positions";
+  brand.setAttribute("aria-label", brand.dataset.tip);
+}
+function pageTitle(title) { document.title = incognito ? "Incognito · " + title : title; }
 
 // ---------- router ----------
 const routes = { "": home, ask, translate: arkTranslate.screen, learn, calculators, library, parts, music, maps, manage, storage, downloads, copy, land, care, phone, saved, manuals, about, help, read, related, browse, workshop, radio, "weather-radio": weatherRadio, search: home };
@@ -155,6 +169,7 @@ function themeSwitch() {
 }
 function applyTheme() {
   const dark = isDark();
+  if (window.arkTabs) window.webkit.messageHandlers.ark.postMessage({ dark, profile: profileID });
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   document.documentElement.style.colorScheme = dark ? "dark" : "light";
   $$(".theme-sw").forEach(el => { el.innerHTML = themeSwitch(); });
@@ -162,6 +177,7 @@ function applyTheme() {
   const m = $("#mapf"); if (m) { try { themeMap(m); } catch {} }
 }
 darkQuery.addEventListener("change", applyTheme);
+window.addEventListener("storage", e => { if (e.key === "ark.theme") applyTheme(); });
 document.addEventListener("click", e => { const b = e.target.closest("[data-theme-set]"); if (b) { localStorage.setItem("ark.theme", b.dataset.themeSet); applyTheme(); } });
 applyTheme();
 
@@ -172,15 +188,68 @@ applyTheme();
 let navSeq = 0;
 function onScreen() { const seq = navSeq; return () => seq === navSeq; }
 
+// Rasterize only local artwork. The Mac tab bar and the browser use the same
+// favicon, including the installed collection's thumbnail when available.
+function localIcon(src) {
+  return src?.startsWith("/kiwix/") && new URL(src, location.origin).origin === location.origin ? src : "";
+}
+let tabSymbols;
+async function tabIcon(route, params, nav, seq) {
+  const colors = getComputedStyle(document.documentElement);
+  const palette = colors.getPropertyValue("--tab-colors").split(",");
+  const symbol = nav?.querySelector("use")?.getAttribute("href")?.split("#i-")[1];
+  const extras = { read: params.get("u")?.startsWith("/files/") ? "file" : "book", related: "graph", browse: "list", parts: "wrench", land: "drive" };
+  const name = extras[route] || symbol;
+  const artwork = async url => {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    return image;
+  };
+  let image;
+  const book = /^\/kiwix\/content\/([^/]+)/.exec(params.get("u") || "")?.[1] || params.get("book");
+  if (book && ["read", "browse", "related"].includes(route)) {
+    const lib = await api("/api/library").catch(() => null);
+    const src = lib?.books?.find(b => b.name === book)?.icon;
+    if (localIcon(src)) image = await artwork(src).catch(() => null);
+  }
+  if (!image && name && route) {
+    tabSymbols ||= fetch("/icons.svg").then(r => r.text()).then(s => new DOMParser().parseFromString(s, "image/svg+xml"));
+    const shape = (await tabSymbols).getElementById("i-" + name);
+    if (shape) {
+      const tint = { search: 0, map: 1, message: 2, bookmark: 5, library: 3, file: 4, compass: 6, book: 0 };
+      const bg = palette[tint[name] ?? name.length % palette.length].trim();
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="${esc(bg)}"/><g transform="translate(4 4)" fill="none" stroke="${esc(colors.getPropertyValue("--tab-icon").trim())}" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">${shape.innerHTML}</g></svg>`;
+      image = await artwork("data:image/svg+xml," + encodeURIComponent(svg));
+    }
+  }
+  image ||= await artwork("/icon.svg");
+  if (seq !== navSeq) return;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 32;
+  canvas.getContext("2d").drawImage(image, 0, 0, 32, 32);
+  const png = canvas.toDataURL();
+  $('link[rel="icon"]').href = png;
+  if (window.arkTabs) window.webkit.messageHandlers.ark.postMessage({ favicon: png.split(",")[1] });
+}
+
 async function render() {
   const seq = ++navSeq;
   rememberScroll();
+  arkReaderZoom.close();
   const returning = trackHistory();
   const { route, params } = parseHash();
   const fn = routes[route] || home;
   currentRoute = route;
   const here = route === "search" || !route ? "home" : route === "weather-radio" ? "radio" : route;
   $$(".nav-links a, .more-links a").forEach(a => a.classList.toggle("active", a.dataset.route === here));
+  const nav = $(".nav-links a.active, .more-links a.active");
+  const label = nav?.getAttribute("aria-label") || nav?.querySelector("span")?.textContent;
+  const titles = { read: "Reader", related: "Related pages", browse: "Browse", land: "Land Ark", parts: "Parts & materials", "weather-radio": "Weather Radio" };
+  const detail = route === "read" ? params.get("t") || params.get("u")?.split("/").pop()
+    : here === "home" ? params.get("q") : here === "maps" ? params.get("label") || params.get("q") : "";
+  pageTitle(detail || titles[route] || label || "Ark");
+  tabIcon(route, params, nav, seq).catch(() => {});
   $("#more-btn").classList.toggle("active", $$(".more-links a").some(a => a.dataset.route === here));
   document.body.classList.toggle("no-tb-search", here === "home"); // the home page has its own search box
   arkTranslate.close();
@@ -305,7 +374,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#act-p
 pollActivity();
 arkLinks.watch(document); // links to the web anywhere in Ark open in Ark when they can
 
-// In the Mac app the header is the title bar: drag it to move the window, double-click to zoom.
+// In the Mac app the header also acts as a title bar: drag it to move the window, double-click to zoom.
 {
   const native = () => window.webkit?.messageHandlers?.ark;
   const bare = e => !e.target.closest("a, button, input, select, textarea, label, form, .more-menu, .suggest-box, [data-tip]");
@@ -677,7 +746,7 @@ async function home(params) {
   }
   const hasMaps = lib.books.some(b => b.category === "maps");
   const tile = (href, icon, title, sub) => `<a class="card tile" href="${href}"><div class="t-icon">${ic(icon)}</div><h3>${title}</h3><div class="muted small">${sub}</div></a>`;
-  const recent = s?.local ? (await api("/api/saved/history?limit=25").catch(() => ({ items: [] }))).items.find(v => v.available && v.fraction > 0.03 && v.fraction < 0.97) : null;
+  const recent = s?.local && !incognito ? (await api("/api/saved/history?limit=25").catch(() => ({ items: [] }))).items.find(v => v.available && v.fraction > 0.03 && v.fraction < 0.97) : null;
   if (!live()) return;
   $("#results").innerHTML = `${recent ? `<a class="card continue" href="${readHref(recent)}">${ic("book")}<div><div class="small muted">Continue reading</div><b>${esc(recent.title)}</b><div class="small muted">${esc(recent.section || recent.book || "")} · ${Math.round(recent.fraction * 100)}% through</div></div></a>` : ""}<div class="tiles">
     ${tile("#/ask", "message", "Ask a question", s?.llm?.models?.length ? "Your AI assistant reads the library for you" : "Add an AI model to enable")}
@@ -1056,12 +1125,13 @@ async function read(params, returning) {
   const u = params.get("u");
   if (!u || !(u.startsWith("/kiwix/") || u.startsWith("/files/"))) { location.hash = "#/"; return; }
   const at = parseFloat(params.get("at") || ""), page = +params.get("page") || 0, isDoc = u.startsWith("/files/"), local = state.status?.local;
+  const trackReading = local && !incognito;
   const isWeb = u.startsWith("/files/web/");
   const spot = mapSpotFromLink(u);
   if (spot) { goReplace("#/maps?" + new URLSearchParams({ ...spot, label: params.get("t") || "" })); return; }
   main.className = "full";
   // The article's controls live in the header, beside its title.
-  const shellLink = (link, title) => `/#/read?${new URLSearchParams({ u: link, t: title || "" })}`;
+  const shellLink = (link, title) => `#/read?${new URLSearchParams({ u: link, t: title || "" })}`;
   pageBar(`<span class="tb-title" id="rt">${esc(params.get("t") || "")}</span><button class="btn small tb-pill" id="resume" hidden>Continue where you left off</button><span class="grow"></span>
     ${local ? manualActions() : ""}
     ${isDoc ? "" : `<a class="tb-icon" id="rel" data-tip="Related pages" aria-label="Related pages">${ic("graph")}</a><a class="tb-icon" id="srcb" data-tip="Browse this source" aria-label="Browse this source">${ic("list")}</a>`}
@@ -1075,7 +1145,7 @@ async function read(params, returning) {
   // the new page paints before it has its theme and margins.
   let frame = $("#frame"), stale = null;
   try {
-    const here = frame?.parentElement === main.firstElementChild && main.firstElementChild.className === "reader" && frame.contentWindow.location;
+    const here = frame?.closest(".reader") === main.firstElementChild && frame?.contentWindow.location;
     if (here && !isDoc && !page && here.pathname.startsWith("/kiwix/")) {
       stale = frame.contentDocument; // still showing the page being left; it is not the new one
       const to = new URL(u, location.origin);
@@ -1085,9 +1155,23 @@ async function read(params, returning) {
   } catch { frame = null; }
   if (!frame) {
     stale = null;
-    main.innerHTML = `<div class="reader"><iframe id="frame" title="Page" ${isWeb ? 'sandbox="allow-scripts"' : ""} src="${esc(page ? `${u}#page=${page}` : u)}"></iframe></div>`;
+    main.innerHTML = `<div class="reader"><div class="reader-view">
+      <div class="reader-viewport">
+        <div class="reader-controls">
+          <button class="reader-tools-toggle" type="button" aria-controls="reader-tools" aria-expanded="false" title="Zoom and pan" aria-label="Zoom and pan">${ic("zoom", "sm")}</button>
+          <div class="reader-tools" id="reader-tools" role="group" aria-label="Viewer controls" hidden>
+            <button type="button" data-zoom="-1" title="Zoom out (Ctrl or Command with −)" aria-label="Zoom out">${ic("minus", "sm")}</button>
+            <button type="button" data-zoom="0" title="Reset zoom (Ctrl or Command with 0)" aria-label="Reset zoom">100%</button>
+            <button type="button" data-zoom="1" title="Zoom in (Ctrl or Command with +)" aria-label="Zoom in">${ic("plus", "sm")}</button>
+            <button type="button" data-pan aria-pressed="false" title="Drag to pan the page">Pan</button>
+          </div>
+        </div>
+        <div class="reader-scroll"><iframe id="frame" title="Page" ${isWeb ? 'sandbox="allow-scripts"' : ""} src="${esc(page ? `${u}#page=${page}` : u)}"></iframe></div>
+        <div class="reader-pan" role="region" tabindex="-1" aria-label="Pan the page with the arrow keys" hidden></div>
+      </div></div></div>`;
     frame = $("#frame");
   }
+  arkReaderZoom.open(frame, stale, /\.pdf(?:[?#]|$)/i.test(u));
   const backTo = returning ? savedScroll().frac || 0 : 0;
   const cur = { link: u, title: params.get("t") || "" };
   let marks = local ? (await api("/api/saved/bookmarks").catch(() => ({ items: [] }))).items : [];
@@ -1113,7 +1197,7 @@ async function read(params, returning) {
         printSlot.replaceChildren(button);
       }
     }
-    if (doc?.title) { cur.title = doc.title; $("#rt").textContent = doc.title; }
+    if (doc?.title) { cur.title = doc.title; pageTitle(cur.title); $("#rt").textContent = doc.title; }
     $("#newtab").href = shellLink(cur.link, cur.title);
     if (!isDoc) {
       $("#rel").href = `#/related?u=${encodeURIComponent(cur.link)}&t=${encodeURIComponent(cur.title)}`;
@@ -1121,7 +1205,7 @@ async function read(params, returning) {
       $("#srcb").href = m ? `#/browse?book=${encodeURIComponent(m[1])}&at=${encodeURIComponent(cur.title)}` : "#/library";
     }
     paintMark();
-    if (local) api("/api/saved/history", { link: cur.link, title: cur.title }).catch(() => {});
+    if (trackReading) api("/api/saved/history", { link: cur.link, title: cur.title }).catch(() => {});
     const textDoc = doc && doc.documentElement && !isDoc;
     if (textDoc) {
       if (/^\/kiwix\/content\/ark_en_without-power(?:_[^/]+)?\/noaa-weather-radio(?:\.html)?$/.test(doc.location.pathname)) {
@@ -1136,11 +1220,11 @@ async function read(params, returning) {
       }
       const moveTo = f => { const el = scrollerOf(doc); el.scrollTop = f * (el.scrollHeight - el.clientHeight); };
       if (first && (at > 0 || backTo > 0)) setTimeout(() => moveTo(at || backTo), 60);
-      else if (local) {
+      else if (trackReading) {
         const p = await api("/api/saved/place?link=" + encodeURIComponent(cur.link)).catch(() => null), r = $("#resume");
         if (p?.found && p.place.fraction > 0.03 && p.place.fraction < 0.97 && r) { r.hidden = false; r.onclick = () => { moveTo(p.place.fraction); r.hidden = true; }; }
       }
-      if (local) doc.addEventListener("scroll", () => {
+      if (trackReading) doc.addEventListener("scroll", () => {
         if (Date.now() - lastSent < 2500) return;
         lastSent = Date.now();
         api("/api/saved/place", { link: cur.link, ...readingPlace(doc) }).catch(() => {});
@@ -1324,16 +1408,145 @@ async function browse(params) {
 
 // ---------- Saved ----------
 function whenText(iso) { const d = new Date(iso), t = new Date(); return d.toDateString() === t.toDateString() ? d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: d.getFullYear() === t.getFullYear() ? undefined : "numeric" }); }
+function savedIcon(item) {
+  const file = item.link.startsWith("/files/");
+  const src = localIcon(item.icon);
+  return `<span class="src-ic saved-icon ${file ? "document" : ""}" title="${esc(item.book || (file ? "Document" : "Article"))}">${ic(file ? "file" : "book", "xs")}${src ? `<img src="${esc(src)}" alt="" loading="lazy" draggable="false" onerror="this.remove()">` : ""}</span>`;
+}
+
+async function historyLimit(h) {
+  let limitMB;
+  const done = modal({ title: "History storage", ok: "Save",
+    body: `<p>Visits and reading positions use ${esc(h.usedBytes < 1000 ? h.usedBytes + " bytes" : fmtBytes(h.usedBytes))} of ${esc(h.limitMB)} MB.</p>
+      <label class="fld">Storage limit (1–1,000 MB)<input type="number" id="h-limit" min="1" max="1000" required value="${esc(h.limitMB)}"></label>
+      <p>Ark removes the oldest entries first. Lowering the limit can remove entries immediately.</p>`,
+    onOk: () => {
+      const input = $("#h-limit");
+      if (!input.reportValidity()) return false;
+      limitMB = input.valueAsNumber;
+    } });
+  $("#h-limit").select();
+  if (await done && limitMB !== h.limitMB) return { limitMB };
+}
+
+async function historyRange() {
+  let range;
+  const done = modal({ title: "Clear history", ok: "Clear history", danger: true,
+    body: `<div class="history-range">
+      <label><input type="radio" name="range" id="h-recent" checked> Last</label>
+      <input type="number" id="h-count" aria-label="Amount of time" value="1" min="1" required>
+      <select id="h-unit" aria-label="Unit of time"><option value="1">minute</option><option value="60" selected>hour</option><option value="1440">day</option></select>
+      <label><input type="radio" name="range" id="h-all-time"> All time</label></div>
+      <p>This deletes visits and reading positions saved during that time across this profile, even outside the search results. Bookmarks and conversations stay.</p>`,
+    onOk: () => {
+      if ($("#h-all-time").checked) range = { all: true };
+      else {
+        if (!count.reportValidity()) return false;
+        range = { minutes: count.valueAsNumber * unit.value };
+      }
+    } });
+  const count = $("#h-count"), unit = $("#h-unit");
+  const update = () => {
+    count.disabled = unit.disabled = $("#h-all-time").checked;
+    count.max = 36500 * 1440 / unit.value;
+    for (const option of unit.options) option.textContent = option.textContent.replace(/s$/, "") + (count.valueAsNumber === 1 ? "" : "s");
+  };
+  $(".history-range").oninput = update;
+  update();
+  count.focus();
+  if (await done) return range;
+}
+
+async function savedHistory(box, params, place) {
+  const q = params.get("q") || "", limit = 100;
+  const offset = Math.max(0, parseInt(params.get("offset")) || 0);
+  const href = (offset, query = q) => "#/saved?" + new URLSearchParams({ tab: "history", q: query, offset });
+  const h = await api("/api/saved/history?" + new URLSearchParams({ q, limit, offset }));
+  if (!box.isConnected) return;
+  if (!h.items.length && offset) { goReplace(href(0)); return; }
+  const empty = keep => q ? "No visits match this search." : keep ? "Pages you read in regular tabs will appear here." : "History is off.";
+  const row = v => {
+    const title = esc(v.title || v.link);
+    const sub = [v.book, ...place(v), whenText(v.at), v.available ? "" : "Not in this library"].filter(Boolean).join(" · ");
+    return `<div class="res"><input type="checkbox" value="${esc(v.id)}" aria-label="Select ${title}">${savedIcon(v)}
+      <div class="grow">${v.available ? `<a href="${esc(readHref(v))}"><b>${title}</b></a>` : `<b class="muted">${title}</b>`}<div class="small muted">${esc(sub)}</div></div>
+      <button class="icon-btn" data-del="${esc(v.id)}" aria-label="Remove ${title}" title="Remove">${ic("trash", "sm")}</button></div>`;
+  };
+  box.innerHTML = `<div class="row wrap history-tools">
+    <form id="hf" class="grow"><input type="search" id="hq" aria-label="Search history" placeholder="Search history" value="${esc(q)}"></form>
+    <label class="check"><input type="checkbox" id="hk" ${h.keep ? "checked" : ""}>Keep history</label>
+    <button class="btn small" id="h-storage">${ic("sliders", "sm")}${esc(h.limitMB)} MB limit</button>
+    <button class="btn small" id="hc">Clear history…</button></div>
+    ${incognito ? '<p class="muted small">This window is incognito. Keep history applies to regular tabs.</p>' : ""}
+    ${h.items.length ? `<div class="card history-list">
+      <div class="row wrap history-actions">
+        <label class="row"><input type="checkbox" id="h-select">Select all shown</label>
+        <span class="grow small muted" id="h-status" aria-live="polite"></span>
+        <button class="btn small danger" id="h-delete" disabled>${ic("trash", "sm")}Delete selected</button>
+        ${offset ? `<a class="btn small" href="${esc(href(offset - limit))}">Newer</a>` : ""}
+        ${h.more ? `<a class="btn small" href="${esc(href(offset + limit))}">Older</a>` : ""}
+      </div>${h.items.map(row).join("")}</div>` : `<div class="card muted">${empty(h.keep)}</div>`}`;
+  $("#hf").onsubmit = e => { e.preventDefault(); location.hash = href(0, $("#hq").value); };
+  $("#hq").onsearch = e => { if (!e.target.value && q) location.hash = href(0, ""); };
+  const change = async (action, body) => {
+    if (!body || !box.isConnected) return;
+    try {
+      await api("/api/saved/history/" + action, body);
+      if (box.isConnected) await savedHistory(box, params, place);
+    } catch (err) { toast(err.message); }
+  };
+  $("#hk").onchange = async e => {
+    const input = e.target;
+    input.disabled = true;
+    try {
+      await api("/api/saved/history/settings", { keep: input.checked });
+      if (!h.items.length) $(".card", box).textContent = empty(input.checked);
+    } catch (err) { input.checked = !input.checked; toast(err.message); }
+    input.disabled = false;
+  };
+  $("#h-storage").onclick = async () => change("settings", await historyLimit(h));
+  $("#hc").onclick = async () => change("clear", await historyRange());
+  if (!h.items.length) return;
+
+  const checks = $$(".res input", box), all = $("#h-select"), del = $("#h-delete");
+  const selected = () => checks.filter(c => c.checked);
+  let anchor = -1;
+  function update() {
+    const n = selected().length;
+    all.checked = n === checks.length;
+    all.indeterminate = n > 0 && !all.checked;
+    del.disabled = !n;
+    $("#h-status", box).textContent = n ? `${n} selected` : "Shift-click to select a range";
+  }
+  all.onclick = () => {
+    checks.forEach(c => c.checked = all.checked);
+    anchor = -1;
+    update();
+  };
+  checks.forEach((check, i) => {
+    check.onclick = e => {
+      if (e.shiftKey && anchor >= 0) {
+        for (let j = Math.min(anchor, i); j <= Math.max(anchor, i); j++) checks[j].checked = check.checked;
+      }
+      anchor = i;
+      update();
+    };
+  });
+  del.onclick = () => change("remove", { ids: selected().map(c => c.value) });
+  $$(".res [data-del]", box).forEach(b => b.onclick = () => change("remove", { id: b.dataset.del }));
+  update();
+}
+
 async function saved(params) {
   const live = onScreen(); // see render()
   await currentStatus();
   if (!live()) return;
-  const tab = params.get("tab") || "bookmarks", q = params.get("q") || "";
+  const tab = params.get("tab") || "bookmarks";
   const tabs = [["bookmarks", "Bookmarks", "bookmark"], ["history", "History", "clock"], ["chats", "Conversations", "message"]];
   main.innerHTML = `<h1>Saved</h1><p class="muted">Stored on this Ark only. Copies you make for other people don't include any of this.</p>
     <div class="tabs">${tabs.map(([id, t, i]) => `<a class="chip ${id === tab ? "active" : ""}" href="#/saved?tab=${id}">${ic(i, "sm")}${t}</a>`).join("")}</div><div id="sv"></div>`;
   const box = $("#sv");
-  const row = (href, title, sub, id, off) => `<div class="res">${ic("file", "sm")}<div class="grow">${off ? `<b class="muted">${esc(title)}</b>` : `<a href="${href}"><b>${esc(title)}</b></a>`}<div class="small muted">${esc(sub)}</div></div><button class="icon-btn" data-del="${esc(id)}" title="Remove">${ic("trash", "sm")}</button></div>`;
+  const row = (href, title, sub, id) => `<div class="res">${ic("file", "sm")}<div class="grow"><a href="${esc(href)}"><b>${esc(title)}</b></a><div class="small muted">${esc(sub)}</div></div><button class="icon-btn" data-del="${esc(id)}" title="Remove">${ic("trash", "sm")}</button></div>`;
   const place = x => [x.section, x.page ? `page ${x.page}` : "", x.fraction > 0.03 ? `${Math.round(x.fraction * 100)}% through` : ""].filter(Boolean);
   if (tab === "bookmarks") {
     const { items, folders } = await api("/api/saved/bookmarks");
@@ -1348,7 +1561,7 @@ async function saved(params) {
     const pathOf = id => { const f = folders.find(x => x.id === id); return f ? [...(f.parent ? pathOf(f.parent) : []), f.name] : []; };
     box.innerHTML = `<div class="marks"><aside class="folds" data-resize="right" data-resize-key="saved-folders" data-resize-min="150" data-resize-max="45%" data-resize-label="Drag to change the width of the folder list">${link("all", "All bookmarks", items.length, 0, "bookmark")}${link("none", "Not in a folder", items.filter(b => !b.folder).length, 0, "file")}${tree("", 0)}<button class="btn small" id="newf">${ic("plus", "sm")}New folder</button></aside>
       <div class="grow marks-main">${open ? `<div class="row"><h2 class="ttl" style="margin:0">${ic("folder")}${esc(pathOf(open.id).join(" / "))}</h2><span class="spacer"></span><button class="btn small" id="subf">New folder inside</button><button class="btn small" id="renf">Rename</button><button class="btn small" id="delf">Delete</button></div>` : ""}
-      ${shown.length ? `<div class="card">${shown.map(b => `<div class="res mark" draggable="true" data-id="${esc(b.id)}">${ic("file", "sm")}<div class="grow">${b.available ? `<a href="${readHref(b)}"><b>${esc(b.title)}</b></a>` : `<b class="muted">${esc(b.title)}</b>`}<div class="small muted">${esc([b.book, ...place(b), whenText(b.at), b.note, b.available ? "" : "Not in this library"].filter(Boolean).join(" · "))}</div></div>
+      ${shown.length ? `<div class="card">${shown.map(b => `<div class="res mark" draggable="true" data-id="${esc(b.id)}">${savedIcon(b)}<div class="grow">${b.available ? `<a href="${esc(readHref(b))}"><b>${esc(b.title)}</b></a>` : `<b class="muted">${esc(b.title)}</b>`}<div class="small muted">${esc([b.book, ...place(b), whenText(b.at), b.note, b.available ? "" : "Not in this library"].filter(Boolean).join(" · "))}</div></div>
         <select class="mv" aria-label="Move to folder"><option value="">${folders.length ? "No folder" : "No folders yet"}</option>${opts(b.folder || "")}</select><button class="icon-btn" data-del="${esc(b.id)}" title="Remove">${ic("x", "sm")}</button></div>`).join("")}</div>` : `<div class="card muted">${items.length ? "Nothing in this folder yet. Drag a bookmark here, or use the menu beside it." : "Open any article and press Bookmark to save your place."}</div>`}</div></div>`;
     const ask = askName;
     const addIn = async parent => { const name = await ask("New folder", ""); if (name) { const f = await api("/api/saved/folders", { name, parent }); location.hash = `#/saved?tab=bookmarks&f=${f.id}`; } };
@@ -1366,14 +1579,7 @@ async function saved(params) {
     box.ondrop = e => { const f = e.target.closest(".fold"), id = e.dataTransfer.getData("text/ark-mark"); if (f && id) { e.preventDefault(); move(id, f.dataset.drop); } };
     box.onclick = async e => { const b = e.target.closest("[data-del]"); if (b) { await api("/api/saved/bookmarks/remove", { id: b.dataset.del }); saved(params); } };
   } else if (tab === "history") {
-    const h = await api(`/api/saved/history?q=${encodeURIComponent(q)}`);
-    box.innerHTML = `<div class="row wrap" style="margin-bottom:10px"><form id="hf" class="grow"><input type="search" id="hq" placeholder="Search history" value="${esc(q)}"></form>
-      <label class="check"><input type="checkbox" id="hk" ${h.keep ? "checked" : ""}><span>Keep history</span></label><button class="btn small" id="hc">Clear history</button></div>
-      ${h.items.length ? `<div class="card">${h.items.map(v => row(readHref(v), v.title || v.link, [v.book, ...place(v), whenText(v.at), v.available ? "" : "Not in this library"].filter(Boolean).join(" · "), v.id, !v.available)).join("")}</div>` : `<div class="card muted">Pages you read will appear here.</div>`}`;
-    $("#hf").onsubmit = e => { e.preventDefault(); location.hash = `#/saved?tab=history&q=${encodeURIComponent($("#hq").value)}`; };
-    $("#hk").onchange = e => api("/api/saved/history/settings", { keep: e.target.checked });
-    $("#hc").onclick = async () => { if (await modal({ title: "Clear all history?", body: "This also forgets your place in every article. Bookmarks and conversations stay.", ok: "Clear", danger: true })) { await api("/api/saved/history/clear", {}); saved(params); } };
-    box.onclick = async e => { const b = e.target.closest("[data-del]"); if (b) { await api("/api/saved/history/remove", { id: b.dataset.del }); saved(params); } };
+    await savedHistory(box, params, place);
   } else {
     const { items, folders } = await api("/api/conversations");
     box.innerHTML = items.length ? `<div class="card">${items.map(c => row(`#/ask?c=${c.id}`, c.title, [chatFolderPath(folders, c.folder).join(" / "), chatStateText(c.state), c.unread ? "New answer" : "", whenText(c.updated), `${c.messages} messages`].filter(Boolean).join(" · "), c.id)).join("")}</div>` : `<div class="card muted">Conversations from Ask will appear here.</div>`;
@@ -1777,7 +1983,7 @@ async function maps(params) {
   }
   if (!books.length) {
     const g = params.has("lat") ? `<div class="notice">Location: <b>${esc(fmtCoords({ lat: params.get("lat"), lon: params.get("lon") }))}</b>${params.get("label") ? ` (${esc(params.get("label"))})` : ""}</div>` : "";
-    main.innerHTML = `<h1>Maps</h1>${g}<div class="notice">No maps installed. ${state.status?.local ? `<a href="#/manage?cat=maps">Add a map →</a>` : ""}</div>
+    main.innerHTML = `<h1>Maps</h1>${g}<div class="notice">No maps installed. ${state.status?.local ? `<a href="#/manage?tab=coverage&amp;item=maps-usa">Add a map →</a>` : ""}</div>
       <p class="muted small">Tip: for turn-by-turn directions on your phone, also install a free offline navigation app (Organic Maps or CoMaps) and download your region while you have internet.</p>`;
     return;
   }
@@ -1826,13 +2032,13 @@ async function maps(params) {
     layout();
     if (on && focus) input.focus();
   }
-  if (hasSpot && !covered) { note.innerHTML = `<div class="notice warn">${esc(params.get("label") || "This location")} (${esc(fmtCoords({ lat, lon }))}) is outside your installed maps.${state.status?.local ? ` <a href="#/manage?cat=maps">Add a larger map</a>` : ""}</div>`; count.textContent = "Location"; showPanel(true); }
+  if (hasSpot && !covered) { note.innerHTML = `<div class="notice warn">${esc(params.get("label") || "This location")} (${esc(fmtCoords({ lat, lon }))}) is outside your installed maps.${state.status?.local ? ` <a href="#/manage?tab=coverage&amp;item=maps-usa">Add a larger map</a>` : ""}</div>`; count.textContent = "Location"; showPanel(true); }
   if (spot) {
     view.setSpot(spot);
     $("#mspot").innerHTML = `<div class="map-card"><b>${esc(spot.title)}</b><div class="small muted">${esc(fmtCoords(spot))}</div>${actions(spot)}</div>`;
     $("#mspot").onclick = e => { const b = e.target.closest("[data-act]"); if (b) doAct(b.dataset.act, spot, b); };
     count.textContent = "Location"; showPanel(true);
-    if (state.status?.local) api("/api/saved/history", { link: spot.link, title: spot.title }).catch(() => {});
+    if (state.status?.local && !incognito) api("/api/saved/history", { link: spot.link, title: spot.title }).catch(() => {});
   }
   function pick(i, fly) {
     if (folded) { folded = false; layout(); }
@@ -1849,7 +2055,7 @@ async function maps(params) {
   const kindText = p => p.type || (({ place: "Place", landmark: p.source.split(" (")[0], intersection: "Intersection", street: "Street", trail: "Trail", coordinates: "" })[p.kind] ?? p.source);
   function nothingFound(r, q, live) {
     if (r.drinkingWater === "install") return state.status?.local
-      ? `<p class="map-tip">Add <a href="#/manage?cat=maps">US drinking water</a> to search for taps and fountains offline.</p>`
+      ? `<p class="map-tip">Add <a href="#/manage?tab=coverage&amp;item=places-drinking-water">US drinking water</a> to search for taps and fountains offline.</p>`
       : `<p class="map-tip">Add US drinking water on the Mac running Ark to search for taps and fountains offline.</p>`;
     if (r.drinkingWater === "indexing") return `<p class="map-tip">Ark is preparing the US drinking water collection. Search again when indexing finishes.</p>`;
     if (r.drinkingWater === "location") return `<p class="map-tip">Zoom into an area on your map or include a nearby town in your search.</p>`;
@@ -1857,7 +2063,7 @@ async function maps(params) {
     if (live) return `<p class="muted map-tip">Nothing yet. Press Return to look further.</p>`;
     const e = r.elsewhere || {}, out = r.outside || [], maps = e.maps || [], lib = e.library || [];
     return `<p class="map-tip"><b>Nothing on this map for “${esc(q)}”.</b></p>
-      ${out.length ? `<h4 class="map-h">Outside this map</h4>${out.map(p => `<a class="map-link" href="${esc(resultHref({ link: p.article, title: p.title }))}">${ic("book", "sm")}<span>${esc(p.title)}<small class="muted">${esc(p.source)}</small></span></a>`).join("")}${state.status?.local ? `<a class="small" href="#/manage?cat=maps">Add a larger map</a>` : ""}` : ""}
+      ${out.length ? `<h4 class="map-h">Outside this map</h4>${out.map(p => `<a class="map-link" href="${esc(resultHref({ link: p.article, title: p.title }))}">${ic("book", "sm")}<span>${esc(p.title)}<small class="muted">${esc(p.source)}</small></span></a>`).join("")}${state.status?.local ? `<a class="small" href="#/manage?tab=coverage&amp;item=maps-usa">Add a larger map</a>` : ""}` : ""}
       ${maps.length ? `<h4 class="map-h">On your other maps</h4>${maps.map(m => `<a class="map-link" href="#/maps?${esc(new URLSearchParams({ q, book: m.book }).toString())}">${ic("map", "sm")}<span>${esc(m.title)}<small class="muted">${m.count.toLocaleString()} found, such as ${esc(m.first)}</small></span></a>`).join("")}` : ""}
       ${lib.length ? `<h4 class="map-h">In your library</h4>${lib.map(x => `<a class="map-link" href="${esc(resultHref(x))}">${ic(x.kind === "guide" ? "compass" : "file", "sm")}<span>${esc(x.title)}<small class="muted">${esc(x.source)}</small></span></a>`).join("")}` : ""}
       <a class="btn small map-all" href="${esc(libraryLink(q))}">${ic("search", "sm")}Search the whole library${e.libraryTotal > lib.length ? ` (${e.libraryTotal.toLocaleString()})` : ""}</a>`;
@@ -2127,6 +2333,7 @@ async function ask(params) {
     const kids = id => folders.filter(f => (f.parent || "") === id);
     const under = id => [id, ...kids(id).flatMap(f => under(f.id))];
     const cur = items.find(c => c.id === state.convId);
+    pageTitle(cur?.title || "Ask");
     for (let f = cur && folders.find(x => x.id === home(cur)); f; f = folders.find(x => x.id === f.parent)) openFolds.add(f.id); // keep the open conversation in view
     const pad = d => `style="padding-left:${9 + d * 14}px"`;
     const conv = (c, d) => `<a class="conv${c.id === state.convId ? " on" : ""}${c.unread ? " unread" : ""}" draggable="true" data-conv="${esc(c.id)}" ${pad(d)} href="#/ask?c=${esc(c.id)}" title="${esc(c.title)}">${esc(c.title)}<span class="small ${c.state ? "conv-busy" : "muted"}">${esc(chatStateText(c.state) || (c.unread ? "New answer · " : "") + whenText(c.updated))}</span><button type="button" class="conv-more" data-more-conv="${esc(c.id)}" aria-label="More actions for this conversation">${ic("more", "sm")}</button></a>`;
@@ -2458,19 +2665,38 @@ function toggleItem(id, on) {
   saveSelection();
 }
 
-async function manage(params) {
+async function manage(params, returning) {
   const live = onScreen(); // see render()
   await currentStatus();
   if (!live()) return;
+  const coverage = state.status.local && params.get("tab") === "coverage";
+  const heading = `<h1>Get Content</h1>${state.status.local ? `<nav class="tabs" aria-label="Get Content">
+    <a class="chip ${coverage ? "" : "active"}" href="#/manage">${ic("library", "sm")}Catalog</a>
+    <a class="chip ${coverage ? "active" : ""}" href="#/manage?tab=coverage">${ic("map", "sm")}Offline map coverage</a></nav>` : ""}`;
   await loadCatalog(true);
   if (!live()) return;
   const cat = state.catalog;
   // Installed items always count as part of the plan.
   for (const it of cat.items) if (it.installed && !it.required) state.selection.add(it.id);
+  if (coverage) {
+    main.innerHTML = `${heading}
+      <p class="muted">Choose one area per data type for <b>${esc(state.status.name)}</b>. Select a size again to clear it. Installed files stay on the drive.</p>
+      ${floatingBanner()}
+      <div class="coverage-layout">
+        <div class="atlas"></div>
+        <section class="coverage small" aria-label="Offline coverage"></section>
+      </div>
+      <section class="geography" aria-label="Geographic data"></section>`;
+    await routeAtlas($(".coverage-layout .atlas"), params, $(".coverage-layout .coverage"));
+    if (!returning && params.has("item")) requestAnimationFrame(() => {
+      if (live()) $$(".geo-packs [data-geo]").find(b => b.dataset.geo === params.get("item"))?.scrollIntoView({ block: "center" });
+    });
+    return;
+  }
   if (params.get("cat")) state.openCats.add(params.get("cat"));
   state.samples ??= await fetch("/samples/samples.json").then(r => r.json()).catch(() => ({}));
   if (!live()) return;
-  main.innerHTML = `<h1>Get Content</h1>
+  main.innerHTML = `${heading}
     <p class="muted">Pick what you want on <b>${esc(state.status.name)}</b>. Start with a preset, then add or remove anything. Downloads resume automatically if your connection drops.</p>
     ${floatingBanner()}<div id="online"></div>
     <div class="card" id="storage"></div>
@@ -2490,6 +2716,9 @@ async function manage(params) {
   drawCats();
   drawStorage();
   drawJobs();
+  if (!returning && params.has("cat")) requestAnimationFrame(() => {
+    if (live()) $$(".cat").find(c => c.dataset.cat === params.get("cat"))?.scrollIntoView({ block: "start" });
+  });
   $("#expand").onclick = () => { const all = $$(".cat").every(c => c.classList.contains("open")); $$(".cat").forEach(c => { c.classList.toggle("open", !all); all ? state.openCats.delete(c.dataset.cat) : state.openCats.add(c.dataset.cat); }); profileLocal.setItem("ark.openCats", JSON.stringify([...state.openCats])); };
   $("#refresh").onclick = async e => {
     e.target.disabled = true; e.target.textContent = "Checking…";
@@ -2503,6 +2732,7 @@ async function manage(params) {
 }
 
 function drawPresets() {
+  if (!$("#presets")) return;
   const cat = state.catalog;
   const byId = itemsById();
   const tools = cat.bundledRuntime ? 0 : cat.items.filter(i => i.required).reduce((a, i) => a + i.size, 0);
@@ -2605,6 +2835,7 @@ function editionRow(full, items, chosen, pending) {
 function drawCats() {
   const cat = state.catalog;
   const box = $("#cats");
+  if (!box) return;
   const chosen = manageChosen();
   const pending = new Set(state.status.downloads?.pending || []);
   box.innerHTML = cat.categories.filter(c => c.id !== "system").map(c => {
@@ -2617,7 +2848,11 @@ function drawCats() {
       <div class="cat-head"><span class="chev">${ic("chevron", "sm")}</span>${ic(c.icon)}<span class="ct">${esc(c.title)}</span>
         <span class="muted small">${esc(c.description)}</span><span class="spacer"></span>
         ${selN ? `<span class="pill ok">${selN} · ${fmtBytes(selSize)}</span>` : ""}</div>
-      <div class="cat-body">${items.some(i => i.edition) ? `<p class="muted small">Every size has a “minus illustrations” option. XSmall through Large keep the same books either way, with popular titles from a mix of authors. Full uses the Kiwix archive. Full minus illustrations uses Gutenberg’s text catalog.</p>` : ""}${items.map(i => {
+      <div class="cat-body">
+        ${c.id === "maps" && state.status.local ? `<a class="item" href="#/manage?tab=coverage">${ic("map")}
+          <div class="main"><b>Offline map coverage</b><div class="desc">Plan street maps, terrain, routing and places together.</div></div>${ic("chevron", "sm")}</a>` : ""}
+        ${items.some(i => i.edition) ? `<p class="muted small">Every size has a “minus illustrations” option. XSmall through Large keep the same books either way, with popular titles from a mix of authors. Full uses the Kiwix archive. Full minus illustrations uses Gutenberg’s text catalog.</p>` : ""}
+        ${items.map(i => {
         if (i.edition) return i.id === i.group ? editionRow(i, items, chosen, pending) : "";
         const by = i.installed ? null : includedBy(i, chosen);
         const sel = state.selection.has(i.id) && !by;
@@ -2689,6 +2924,7 @@ function drawCats() {
 }
 
 function drawStorage() {
+  if (!$("#storage")) return;
   const s = state.status;
   const disk = s.disk || {};
   const { download, toInstall, pending } = selectionInfo();
@@ -2752,6 +2988,7 @@ async function drawJobs() {
 
 async function kiwixSearch(q) {
   const box = $("#kres");
+  if (!box) return;
   if (!q.trim()) { box.innerHTML = ""; return; }
   const r = await api(`/api/kiwix-library?q=${encodeURIComponent(q)}&lang=all`);
   box.innerHTML = r.entries.length ? r.entries.slice(0, 60).map(e => `<div class="item"><div class="main"><div class="row"><h3>${esc(e.title)} ${e.flavour ? `<span class="pill">${esc(e.flavour)}</span>` : ""}</h3>
@@ -3708,7 +3945,7 @@ loadStatus().then(async () => {
   if (state.status?.local) {
     try { await refreshProfiles(); }
     catch (e) {
-      if (profileID !== "default" && e.message === "Unknown Ark profile") { sessionStorage.removeItem("ark.profile"); location.reload(); return; }
+      if (profileID !== "default" && e.message === "Unknown Ark profile") { sessionStorage.setItem("ark.profile", "default"); location.reload(); return; }
       toast(e.message);
     }
   }
