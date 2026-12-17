@@ -8,5 +8,5 @@ import "embed"
 // srcdoc, and Workshop previews use their own loopback port. Explicit links are handled separately by links.js.
 const LocalAssets = "default-src 'self' data: blob:; connect-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: data:; style-src 'self' 'unsafe-inline'; frame-src 'self' blob: data: http://127.0.0.1:*; form-action 'self'; base-uri 'self'"
 
-//go:embed index.html profiles.js documents.js documenteditor.js writing.js grid.js printing.js markdown.js geography.js search.js coverage.js discovery.js atlas.js atlas.json navigation.js maptools.js maplayers.js mapfiles.js mapedit.js find.js resize.js links.js inspect.js speech.js translate.js units.js calculators.js calculatorview.js weatherradio.js radio.js readerzoom.js address.js toolbar.js app.js style.css parts.json parts.js parts.css icon.svg icons.svg samples
+//go:embed index.html profiles.js ideas.js documents.js documenteditor.js writing.js grid.js printing.js markdown.js geography.js search.js coverage.js discovery.js atlas.js atlas.json navigation.js maptools.js maplayers.js mapfiles.js mapedit.js find.js resize.js links.js inspect.js speech.js translate.js units.js calculators.js calculatorview.js weatherradio.js radio.js readerzoom.js address.js toolbar.js app.js style.css parts.json parts.js parts.css icon.svg icons.svg samples
 var Files embed.FS

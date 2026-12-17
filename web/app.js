@@ -2572,7 +2572,7 @@ async function openSidebar(question = "") {
   askPanel.hidden = false;
   $("#ask-side").setAttribute("aria-expanded", "true");
   if (!question && $("#ci", askPanel)) {
-    updatePageContext();
+    updatePageContext(true);
     if (!sidebarEvents) sidebarView?.subscribe();
     markChatRead();
     $("#ci", askPanel).focus();
@@ -2606,7 +2606,7 @@ function pageContext() {
   if (route === "search") return { title: "Search results for “" + params.get("q") + "”" };
   return { title: $("h1", main)?.textContent || document.title };
 }
-function updatePageContext() {
+function updatePageContext(reopened = false) {
   const label = $(".side-context", askPanel);
   if (!label) return;
   const context = pageContext();
@@ -2615,7 +2615,11 @@ function updatePageContext() {
   label.title = context?.path ? "Include this title and library path with your question" : "Include this page title with your question";
   const check = $("input", label);
   check.checked = profileSession.getItem("ark.usePage") === "1";
-  check.onchange = () => profileSession.setItem("ark.usePage", check.checked ? "1" : "0");
+  check.onchange = () => {
+    profileSession.setItem("ark.usePage", check.checked ? "1" : "0");
+    sidebarView?.refreshIdeas();
+  };
+  if (!askPanel.hidden) sidebarView?.refreshIdeas(reopened);
 }
 function withPageContext(text) {
   const context = pageContext();
@@ -2667,7 +2671,7 @@ async function ask(params, returning, side = null) {
       ${side ? `<label class="side-context" hidden><input type="checkbox">Use page <span></span></label>` : ""}
       <form class="cbox" id="cf" data-resize="top" data-resize-key="chat-input" data-resize-min="76" data-resize-max="65vh" data-resize-label="Drag to change the height of the message box">
         <div class="attach-preview" id="ap"></div>
-        <textarea id="ci" rows="1" aria-label="Message" placeholder="Ask anything — e.g. “How do I purify water from a stream?”"></textarea>
+        <textarea id="ci" rows="1" aria-label="Message" placeholder="Ask a question…"></textarea>
         <div class="cbox-bar">
           <label class="cbox-btn tip-up" data-tip="Attach a photo or file" aria-label="Attach a photo, such as a plant, a rash or a part, or a file, such as a PDF, Word document or spreadsheet">${ic("paperclip")}<input type="file" id="img" multiple hidden></label>
           ${canDictate() ? `<button class="cbox-btn tip-up" type="button" id="dictate" aria-label="Dictate: speak instead of typing">${ic("mic")}</button>` : ""}
@@ -2771,7 +2775,7 @@ async function ask(params, returning, side = null) {
     $("#newfold").onclick = () => newFolder();
   }
   const msgs = $("#msgs", target), ci = $("#ci", target);
-  if (side) { ci.placeholder = "Ask a question…"; updatePageContext(); }
+  if (side) updatePageContext();
   let images = [], files = [], reading = 0, drawn = -1; // drawn: how many messages are showing, -1 for the welcome
   let answerSpeech = null;
   const paintAnswerSpeech = (i, on, waiting) => paintSpeechButton(msgs.querySelector(`[data-say-msg="${i}"]`), on, waiting, "Listen", "xs");
@@ -2784,18 +2788,38 @@ async function ask(params, returning, side = null) {
     $("#stop").hidden = st !== "answering";
     $("#chint").textContent = st ? `${chatStateText(st)} · Enter queues a follow-up` : "Enter to send · Shift-Enter for a new line";
   };
+  let ideaSource;
+  function refreshIdeas(force = false) {
+    const box = $(".suggest", msgs);
+    if (!box || !msgs.isConnected) return;
+    const shared = side && $(".side-context input", target).checked && pageContext()?.path;
+    const path = params.get("ctx") || shared;
+    const photo = images.length && models.find(m => m.id === $("#model", target).value)?.vision;
+    const pool = files.length ? "file" : photo ? "photo" : path ? "page" : "ask";
+    const source = pool === "page" ? path : pool;
+    if (!force && source === ideaSource) return;
+    ideaSource = source;
+    const context = params.get("ctx");
+    const examples = arkIdeas.pick(pool, context ? 4 : side ? 3 : 5);
+    ci.placeholder = context ? `Ask about “${params.get("ctxt")}”…` : examples.pop();
+    box.innerHTML = examples.map(q => `<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join("");
+  }
   // Redraws from message `from` on, since earlier ones haven't changed.
   const draw = (from = 0) => {
     if (!msgs.isConnected) return;
     if (!state.chat.length) {
       drawn = -1;
       const inFolder = state.newFolder && chatFolderPath(convData.folders, state.newFolder).join(" / ");
-      msgs.innerHTML = side ? `<div class="side-welcome"><h2>What would you like to know?</h2><p>Ask a question or search your offline library. Open a source to read it alongside the answer.</p></div>` : `<div class="msg"><h2 style="text-align:center">What would you like to know?</h2>${inFolder ? `<p class="muted small" style="text-align:center">${ic("folder", "xs")} This conversation will be kept in ${esc(inFolder)}</p>` : ""}
-      <div class="suggest">${["How do I treat a deep cut without a hospital?", "How can I make stream water safe to drink?", "What vegetables grow fastest from seed?", "How do I size a small solar battery system?"]
-        .map(q => `<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div></div>`;
+      msgs.innerHTML = `<div class="${side ? "side-welcome" : "msg"}"><h2 style="text-align:center">What would you like to know?</h2>
+        ${side ? "<p>Ask a question or search your offline library. Open a source to read it alongside the answer.</p>" : ""}
+        ${inFolder ? `<p class="muted small" style="text-align:center">${ic("folder", "xs")} This conversation will be kept in ${esc(inFolder)}</p>` : ""}
+        <div class="suggest" aria-live="polite"></div>
+        <div style="text-align:center;margin-top:10px"><button class="btn small" data-more-ideas>${ic("shuffle", "sm")}More ideas</button></div></div>`;
+      refreshIdeas(true);
       showState();
       return;
     }
+    if (drawn < 0) ci.placeholder = "Ask a follow-up…";
     const atEnd = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 80;
     if (drawn < 0 || from === 0 || from > drawn) msgs.innerHTML = state.chat.map(msgHTML).join("");
     else {
@@ -2809,7 +2833,9 @@ async function ask(params, returning, side = null) {
     arkLinks.mark(msgs);
     showState();
   };
-  draw();
+  // A link that sends a question immediately skips the welcome examples.
+  if (params.get("q")?.trim()) showState();
+  else draw();
   const onEvent = ev => {
     if (!msgs.isConnected) return;
     if (ev.type === "list") { drawConvs(); return; }
@@ -2827,9 +2853,10 @@ async function ask(params, returning, side = null) {
     }
     watchChat(state.convId, onEvent, !!side);
   };
-  if (side) sidebarView = { subscribe, draft: () => ({ text: ci.value, images, files }) };
+  if (side) sidebarView = { subscribe, refreshIdeas, draft: () => ({ text: ci.value, images, files }) };
   subscribe();
   msgs.onclick = async e => {
+    if (e.target.closest("[data-more-ideas]")) { refreshIdeas(true); return; }
     const q = e.target.dataset?.q; if (q) { arkSpeech.cancelDictation(); ci.value = q; send(); return; }
     const say = e.target.closest("[data-say-msg]");
     if (say) { readAnswer(+say.dataset.sayMsg, say); return; }
@@ -2851,7 +2878,7 @@ async function ask(params, returning, side = null) {
   // Without the conversation list (in a narrow window), these are here.
   $("#chatmore").onclick = e => popMenu(e.currentTarget, [["New conversation", () => startNew()], ["Copy conversation", () => copyChat()],
     ...chatFileActions(findConv(state.convId)), ["Save as Markdown…", () => saveChat(state.convId)]]);
-  $("#model").onchange = e => { profileLocal.setItem("ark.model", e.target.value); };
+  $("#model").onchange = e => { profileLocal.setItem("ark.model", e.target.value); refreshIdeas(); };
   $("#stop").onclick = () => api(`/api/conversations/${state.convId}/stop`, {}).catch(() => {});
   // A new conversation leaves any answer being written to finish on its own.
   const startNew = (folder = "") => {
@@ -2890,8 +2917,9 @@ async function ask(params, returning, side = null) {
     if ((!side || !askPanel.hidden) && speakAnswers() && canSpeak() && m?.role === "assistant" && m.text && !m.error && !m.pending && msgs.isConnected) readAnswer(i);
   };
   if ($("#dictate")) arkSpeech.dictateInto($("#dictate"), ci);
-  const drawAttached = () => {
+  const drawAttached = (refresh = true) => {
     if (!ci.isConnected) return;
+    if (refresh && !reading) refreshIdeas();
     $("#ap").innerHTML = images.map(i => `<img src="${i}">`).join("") + files.map(fileChip).join("")
       + (reading ? `<span class="muted small">Reading ${reading === 1 ? "the file" : reading + " files"}…</span>` : "")
       + (images.length || files.length ? ` <button type="button" class="icon-btn" id="clrimg" aria-label="Remove attachments">${ic("x", "sm")}</button>` : "");
@@ -2940,7 +2968,7 @@ async function ask(params, returning, side = null) {
       params.delete("ctx");
     }
     const sent = images, sentFiles = files;
-    ci.value = ""; images = []; files = []; drawAttached(); ci.oninput();
+    ci.value = ""; images = []; files = []; drawAttached(false); ci.oninput();
     if (!state.convId) {
       state.convId = newConversationId();
       profileSession.setItem("ark.convId", state.convId);
@@ -2948,10 +2976,15 @@ async function ask(params, returning, side = null) {
       subscribe();
     }
     try { await api(`/api/conversations/${state.convId}/send`, { model: $("#model").value, text: full, images: sent, files: sentFiles, folder: state.newFolder || "" }); state.newFolder = ""; }
-    catch (e) { toast(e.message); if (!ci.value) ci.value = text; }
+    catch (e) {
+      toast(e.message);
+      if (!ci.value) ci.value = text;
+      if (!msgs.hasChildNodes()) draw();
+      else refreshIdeas();
+    }
   }
   if (params.get("q")) { ci.value = params.get("q"); if (!side) history.replaceState(null, "", "#/ask"); send(); }
-  else if (params.get("ctx")) { ci.placeholder = `Ask about “${params.get("ctxt")}”…`; ci.focus(); }
+  else if (params.get("ctx")) ci.focus();
   else if (!side || !askPanel.hidden) ci.focus();
 }
 
@@ -3068,7 +3101,7 @@ async function manage(params, returning) {
     <div id="cats"></div>
     <h2 class="ttl">${ic("library")}Browse the full Kiwix library</h2>
     <p class="muted small">Thousands more archives in many languages: other Wikipedias, Stack Exchange sites, TED talks, textbooks, and more.</p>
-    <input type="search" id="kq" aria-label="Search the Kiwix library" autocomplete="off" placeholder="Search the Kiwix library (e.g. “spanish wikipedia”, “woodworking”, “ted”)">
+    <input type="search" id="kq" aria-label="Search the Kiwix library" autocomplete="off" placeholder="Search the Kiwix library (e.g. ${esc(arkIdeas.pick("kiwix", 3).join(", "))})">
     <div id="kres" aria-live="polite"></div>
     <div class="actionbar" id="actionbar"></div>`;
   drawPresets();
@@ -3879,6 +3912,15 @@ async function workshopProject(id) {
   };
 }
 
+// Name the approach before the click, since these links send immediately.
+function askOptions(label, options, prompt) {
+  return `<div class="row wrap small" style="margin-top:10px">${ic("message", "sm")}${esc(label)}
+    ${options.map(([title, request]) => {
+      const q = prompt + " " + request;
+      return `<a class="chip" title="${esc(q)}" href="#/ask?q=${esc(encodeURIComponent(q))}">${esc(title)}</a>`;
+    }).join("")}</div>`;
+}
+
 // ---------- About ----------
 async function help(params) {
   const live = onScreen(); // see render()
@@ -3890,7 +3932,7 @@ async function help(params) {
   if (p) {
     main.innerHTML = `<a class="backlink" href="#/help">${ic("arrow-left", "sm")}Help</a><h1 style="margin-top:8px">${esc(p.title)}</h1><p class="muted">${esc(p.summary)}</p>
       <div class="card stack">${p.text.map(t => `<p>${esc(t)}</p>`).join("")}<div class="row wrap">${action(p.link, p.linkLabel, true)}${action(p.guide, p.guideLabel)}</div></div>
-      <p class="small muted"><a href="#/ask?q=${encodeURIComponent(`Tell me more about this part of Ark: ${p.title}`)}">Ask about this</a></p>`;
+      ${askOptions("Ask about this", arkIdeas.pick("help", 2), `Use the Ark handbook page “${p.title}”.`)}`;
     return;
   }
   main.innerHTML = `<h1>Help</h1><p class="muted">How Ark works and how to use it.</p>
@@ -4017,7 +4059,7 @@ async function learn(params) {
   }
   if (topic) return topicView(topic, guides);
   main.innerHTML = `<div class="hero"><h1>What do you want to learn?</h1><p class="muted">Pick a guided path, or name any subject and Ark will build a reading list from your library.</p></div>
-    ${searchForm({ placeholder: "e.g. beekeeping, radio, first aid, bread", learn: true })}
+    ${searchForm({ placeholder: "e.g. " + arkIdeas.pick("topics", 4).join(", "), learn: true })}
     <a class="card tile" href="#/calculators"><span class="ttl">${ic("calculator")}<span><b>Calculator</b> · Math with units, variables and saved calculations</span></span></a>
     <h2>Guided paths</h2><div class="grid">${guides.map(g => {
       const steps = g.stages.flatMap((st, i) => st.do.map((_, j) => `${g.id}.${i}.${j}`)), done = steps.filter(checked).length;
@@ -4031,6 +4073,7 @@ function guideView(g) {
   const planning = g.planner;
   const relatedTools = arkCalculators.starters.filter(t => t.guide === g.id);
   const hasAI = (state.status.llm?.models || []).length && !state.status.llm?.unsupported;
+  const lessons = hasAI && arkIdeas.pick("lesson", g.stages.length * 2, "lesson." + g.id);
   main.innerHTML = `<a class="backlink" href="#/learn">${ic("arrow-left", "sm")}All paths</a><h1 class="ttl" style="margin-top:8px">${ic(g.icon, "lg")}${esc(g.title)}</h1><p class="muted">${esc(g.summary)} ${esc(g.time)}</p>
     <div class="notice warn"><b>Safety first</b><ul style="margin:6px 0 0;padding-left:1.2rem">${g.safety.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
     ${relatedTools.length ? `<div class="row wrap notice"><a href="#/calculators"><b>Calculator</b></a>${relatedTools.map(t => `<a href="#/calculators?starter=${esc(t.id)}">${esc(t.title)}</a>`).join("")}</div>` : ""}
@@ -4042,7 +4085,7 @@ function guideView(g) {
         ${r.available ? "" : r.item ? `<span class="pill offline-only">Not in this library</span><button class="btn small" data-get="${esc(r.item)}" title="${esc(r.itemTitle || "")}">Get · ${fmtBytes(r.size)}</button>` : `<span class="pill">Not in this library</span>`}</div>`).join("")}
       <h4>Try it</h4>${st.do.map((x, j) => { const k = `${g.id}.${i}.${j}`; return `<label class="check"><input type="checkbox" data-step="${k}" ${checked(k) ? "checked" : ""}><span>${esc(x)}</span></label>`; }).join("")}
       <div class="ready"><b>You're ready to move on when:</b> ${esc(st.ready)}</div>
-      ${hasAI ? `<a class="btn small" style="margin-top:10px" href="#/ask?q=${encodeURIComponent(`Teach me "${st.title}" from the subject ${g.title}. Use my offline library, start from the basics, and quiz me at the end.`)}">${ic("message", "sm")}Ask for a lesson</a>` : ""}</div>`).join("")}`;
+      ${hasAI ? askOptions("Ask for a lesson", lessons.slice(2 * i, 2 * i + 2), `Teach me “${st.title}” from “${g.title}” using my offline library. The learning goal is “${st.goal}”`) : ""}</div>`).join("")}`;
   guidePrintActions(g);
   if (planning) plannerView().catch(documentError);
   if (g.scratchpad) scratchpadInit();
@@ -4055,15 +4098,29 @@ function guideView(g) {
 // ---------- Code scratchpad ----------
 function scratchpadHTML() {
   return `<div class="card stage"><h2 class="ttl" style="margin:0">${ic("terminal")}Try code right here</h2><p class="muted" style="margin-top:6px">This runs JavaScript in a sealed sandbox, with nothing to install. Use <code>print()</code> to show results.</p>
-    <textarea id="code" rows="7" spellcheck="false">// Add up the numbers from 1 to 10\nlet total = 0;\nfor (let n = 1; n <= 10; n++) {\n  total += n;\n}\nprint("The total is", total);</textarea>
-    <div class="row" style="margin:8px 0"><button class="btn primary small" id="runcode">Run</button></div><pre class="code-out" id="codeout">Output appears here.</pre><iframe id="codebox" sandbox="allow-scripts" hidden></iframe></div>`;
+    <textarea id="code" rows="7" spellcheck="false">${esc(arkIdeas.pick("code")[0])}</textarea>
+    <div class="row wrap" style="margin:8px 0"><button class="btn primary small" id="runcode">Run</button>
+      <button class="btn small" id="nextcode">Next example</button><button class="btn small" id="sumcode">Sum for exercise 1</button></div><pre class="code-out" id="codeout">Output appears here.</pre><iframe id="codebox" sandbox="allow-scripts" hidden></iframe></div>`;
 }
 function scratchpadInit() {
   const out = $("#codeout"), box = $("#codebox"); let timer;
+  const editor = $("#code");
+  let example = editor.value;
+  async function switchExample(sum) {
+    if (editor.value !== example && !await modal({ title: "Replace your code?", body: "Your edits to this example will be lost.", cancel: "Cancel", ok: "Replace" })) return;
+    clearTimeout(timer);
+    box.removeAttribute("srcdoc");
+    const next = sum ? arkIdeas.firstProgram : arkIdeas.pick("code")[0];
+    example = !sum && next === example ? arkIdeas.pick("code")[0] : next;
+    editor.value = example;
+    out.textContent = "Output appears here.";
+  }
+  $("#nextcode").onclick = () => switchExample(false);
+  $("#sumcode").onclick = () => switchExample(true);
   window.onmessage = e => { if (e.source !== box.contentWindow) return; const d = e.data || {}; if (d.line !== undefined) out.textContent += d.line + "\n"; if (d.done) clearTimeout(timer); };
   $("#runcode").onclick = () => {
     clearTimeout(timer); out.textContent = "";
-    const code = JSON.stringify($("#code").value).replace(/</g, "\\u003c");
+    const code = JSON.stringify(editor.value).replace(/</g, "\\u003c");
     box.srcdoc = `<script>const send=m=>parent.postMessage(m,"*");const print=(...a)=>send({line:a.map(x=>typeof x==="object"?JSON.stringify(x):String(x)).join(" ")});console.log=print;try{(0,eval)(${code});}catch(e){print("Error: "+e.message)}send({done:true})<\/script>`;
     timer = setTimeout(() => { box.removeAttribute("srcdoc"); box.src = "about:blank"; out.textContent += "Stopped: the program ran too long.\n"; }, 4000);
   };
@@ -4158,7 +4215,7 @@ async function topicView(topic, guides) {
   const hasAI = (state.status.llm?.models || []).length && !state.status.llm?.unsupported;
   main.innerHTML = `<a class="backlink" href="#/learn">${ic("arrow-left", "sm")}Learn</a><h1 style="margin-top:8px">Learning: ${esc(topic)}</h1>
     ${match.map(g => `<div class="notice notice-row"><span>There's a full guided path for this: <b>${esc(g.title)}</b></span><a class="btn small primary" href="#/learn?g=${g.id}">Open it</a></div>`).join("")}
-    ${hasAI ? `<a class="btn" href="#/ask?q=${encodeURIComponent(`I want to learn everything I can about ${topic}. Using my offline library, give me a beginner-to-advanced plan with what to read first, key concepts, and practice exercises.`)}">${ic("message", "sm")}Ask for a study plan</a>` : ""}
+    ${hasAI ? askOptions("Ask for a study plan", arkIdeas.pick("plan", 2), `Make a study plan for “${topic}” using my offline library. Include a first reading and a practice exercise.`) : ""}
     ${r.sections.length ? r.sections.map((sec, i) => `<div class="card stage"><h2 style="margin:0"><span class="stage-num">${i + 1}</span>${esc(sec.title)}</h2><p class="muted" style="margin-top:6px">${esc(sec.why)}</p>
       ${sec.items.map(x => `<div class="res"><div><a href="${esc(x.link)}"><b>${esc(x.title)}</b></a><div class="small muted">${esc(x.source)}</div></div></div>`).join("")}</div>`).join("") : `<div class="notice">Nothing in this library matches yet. Try a broader word, or add sources under <a href="#/manage">Get Content</a>.</div>`}`;
 }

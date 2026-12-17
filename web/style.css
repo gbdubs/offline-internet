@@ -507,6 +507,7 @@ span.cite { cursor: default; }
 .calc-sec.shut > .calc-list { display: none; }
 .calc-newfold { padding: 3px; }
 .calc-item { position: relative; }
+#calc-starters summary { display: list-item; cursor: pointer; list-style-position: inside; color: var(--muted); }
 .calc-item .conv-more { right: 2px; }
 button.calc-item { border: 0; background: none; width: 100%; text-align: left; cursor: pointer; font: inherit; font-size: .92rem; }
 /* The guide to the language */
@@ -597,7 +598,7 @@ button.calc-item { border: 0; background: none; width: 100%; text-align: left; c
 .calc-ai-ask { display: flex; gap: 8px; align-items: flex-end; }
 .calc-ai-ask textarea { flex: 1; resize: vertical; }
 .calc-ideas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.calc-ideas:empty { display: none; }
+.calc-ideas[hidden], .calc-ideas:empty { display: none; }
 .calc-ideas .chip { text-align: left; color: var(--text); }
 .calc-ai-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; }
 #calc-ai-log:not(:empty) { margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }

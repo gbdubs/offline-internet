@@ -19,6 +19,7 @@ if command -v node >/dev/null 2>&1; then step "Map modes" node scripts/map-modes
 if command -v node >/dev/null 2>&1 && node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 18 ? 0 : 1)'; then
   step "Ark addresses" node --test scripts/address.test.js
   step "Live search" node --test scripts/search.test.js
+  step "Rotating examples" node --test scripts/ideas.test.js
   step "Calculator math" node --test scripts/calculators.test.js
   step "Parts and materials" node --test scripts/parts.test.js
 fi

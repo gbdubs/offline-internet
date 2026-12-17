@@ -174,6 +174,7 @@ async function editSpreadsheet(f,items,live) {
 
 function wireGrid(el,b,changed,book,folder) {
   const standalone = !!book;
+  const examples = arkIdeas.pick("formula", 2).join(" and ");
   const undo = [], redo = [];
   let row = 0, col = 0, page = 0, active, bar, inputs, values, lastEdit;
   const pageSize = 60;
@@ -423,7 +424,7 @@ function wireGrid(el,b,changed,book,folder) {
       <div class="grid-scroll"><table><thead><tr><th></th>${columns.map(j => `<th>${gridLetter(j)}</th>`).join("")}</tr></thead>
       <tbody>${Array.from({length:end-page},(_,k) => k+page).map(i => `<tr><th>${i+1}</th>${columns.map(j => `<td><textarea rows="1" spellcheck="false" wrap="off" aria-label="${addr(i,j)}" data-cell="${addr(i,j)}" data-row="${i}" data-col="${j}"></textarea></td>`).join("")}</tr>`).join("")}</tbody></table></div>
       <div class="row small muted">${height > pageSize ? `<button class="btn small" data-prev ${page ? "" : "disabled"}>Previous</button>Rows ${page+1}–${end}<button class="btn small" data-next ${end === height ? "disabled" : ""}>Next</button>` : ""}
-      <span class="grow">Paste cells or try =A2*3 and =SUM(B2:B5). Tab moves across and Enter moves down.</span></div>
+      <span class="grow">Paste cells or try ${esc(examples)}. Tab moves across and Enter moves down.</span></div>
       ${standalone ? "" : `<div class="row"><label>Print range <input aria-label="Table range" size="10" placeholder="A1:C4" value="${esc(b.range)}" data-range></label>
       <button class="btn small" data-use>Use range</button><button class="btn small" data-all>Whole table</button>
       <span class="grow small">${esc(b.range || "All cells")}</span>

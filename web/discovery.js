@@ -47,7 +47,7 @@ function tripPanel(host, book, current, changed, draw, coverage) {
   panel.className = "map-mine trip-panel small";
   panel.hidden = true;
   host.append(panel);
-  let preview, cancelSearch,
+  let preview, cancelSearch, examples,
     run = 0;
   function render() {
     const d = current();
@@ -84,7 +84,7 @@ function tripPanel(host, book, current, changed, draw, coverage) {
         trip
           ? `<div>${esc({ turns: "Turn directions", shape: "Estimated bends", overview: "Overview only", none: "Planning only" }[trip.guidance] || "Planning only")} · ${esc(trip.warnings?.join(" "))}</div>
         ${trip.maneuvers?.length ? `<details><summary>Directions</summary><ol>${trip.maneuvers.map((m) => `<li>${esc(m.instruction)}${m.lanes ? " · " + esc(m.lanes) : ""}</li>`).join("")}</ol></details>` : ""}
-        <form class="row"><input type="search" autocomplete="off" required minlength="2" aria-label="Find along route" placeholder="Fuel, water, groceries, name…"><button class="btn small">Find</button></form>
+        <form class="row"><input type="search" autocomplete="off" required minlength="2" aria-label="Find along route" placeholder="${esc(examples ??= arkIdeas.pick("along", 3).join(", "))}…"><button class="btn small">Find</button></form>
         <div class="muted">Along this trip · No live traffic or opening hours.</div><div id="along" aria-live="polite"></div>`
           : ""
       }
@@ -177,6 +177,7 @@ function tripPanel(host, book, current, changed, draw, coverage) {
   };
   return {
     open() {
+      examples = null;
       panel.hidden = false;
       render();
     },

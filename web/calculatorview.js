@@ -11,12 +11,6 @@ const calculatorView = (() => {
   const secKey = "ark.calc.sections", sideKey = "ark.calc.side", foldKey = "ark.calc.folds";
   // The assistant can write sheets on the Mac, when a model is installed.
   const aiReady = () => !!state.status?.llm?.models?.length && !state.status.llm.unsupported;
-  const ideas = [
-    "How long will 30 gallons of water last 4 people and a dog?",
-    "How long do two 12 V 100 Ah batteries run a 60 W fridge that runs half the time, plus four 8 W lights for 5 hours a day?",
-    "A 100 mL bottle of amoxicillin is 400 mg per 5 mL. When does it run out at 400 mg twice a day, starting today?",
-    "We have 25 lb of rice and 10 lb of beans for 5 people. How many days of food at 2000 kcal a day?",
-  ];
   const href = (key, value) => "#/calculators?" + key + "=" + encodeURIComponent(value);
   const wordsOf = s => s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
   const titleFrom = text => {
@@ -105,6 +99,7 @@ const calculatorView = (() => {
     const practical = { "US cup": "mL", "metric cup": "mL", "US fl oz": "mL", "imp fl oz": "mL", tbsp: "mL", tsp: "mL", oz: "g", mg: "g",
       "µg": "mg", in: "cm", ft: "in", yd: "m", mi: "km", min: "s", s: "ms", ms: "s", kcal: "kJ", psi: "kPa", mmHg: "kPa", acre: "m²", lb: "kg" };
     const print = $("#unit-print");
+    let hints;
     print.onclick = () => {
       const bridge = window.webkit?.messageHandlers?.ark;
       if (bridge) bridge.postMessage("printUnits");
@@ -133,7 +128,7 @@ const calculatorView = (() => {
       $("#unit-tables").innerHTML = tables ? `<h2>Unit equivalents</h2>
         <p class="small">Symbols are case-sensitive where it matters (mW and MW differ). Metric prefixes work on SI units: kPa, µm, GHz. Δ means a difference. Cups and spoons are US customary. Values are rounded for display.</p>
         ${tables}<p class="small muted">${esc(nist)}</p>`
-        : '<p role="status">No matches. Try “volume” or “Wh”.</p>';
+        : `<p role="status">No matches. Try ${esc((hints ??= arkIdeas.rotate("glossary", groups, 2)).join(" or "))}.</p>`;
     };
     search.oninput();
   }
@@ -215,6 +210,9 @@ const calculatorView = (() => {
 
   function render(sheet, sheets, askFirst, folders = []) {
     const canAsk = aiReady();
+    const featured = arkIdeas.rotate("starters", starters.slice(1), 3);
+    const others = starters.slice(1).filter(s => !featured.includes(s));
+    const starterLink = s => `<a class="calc-item${sheet.starter === s ? " on" : ""}" href="${esc(href("starter", s.id))}" title="${esc(s.purpose)}">${ic(s.icon, "sm")}<span>${esc(s.title)}</span></a>`;
     const shut = new Set(JSON.parse(profileLocal.getItem(secKey) || "[]")); // closed sections of the list
     const sec = (key, title, body, extra = "") => `<section class="calc-sec${shut.has(key) ? " shut" : ""}" data-sec="${key}">
       <div class="calc-sec-h"><button type="button" class="calc-sec-t" aria-expanded="${!shut.has(key)}">${ic("chevron", "xs")}${esc(title)}</button>${extra}</div>${body}</section>`;
@@ -223,7 +221,8 @@ const calculatorView = (() => {
         <div class="calc-new-row"><a class="btn small" href="#/calculators?new=1">${ic("plus", "sm")}New calculation</a>
         ${canAsk ? `<a class="btn small" href="#/calculators?new=1&ai=1" title="Describe what to work out and the assistant drafts the calculation">${ic("message", "sm")}Draft with assistant</a>` : ""}</div>
         ${sec("mine", "Your calculations", '<div class="calc-list" id="calc-mine"></div>', `<button type="button" class="icon-btn calc-newfold" id="calc-newfold" title="New folder" aria-label="New folder">${ic("folder-plus", "sm")}</button>`)}
-        ${sec("starters", "Starters", `<div class="calc-list" id="calc-starters">${starters.map(s => `<a class="calc-item${sheet.starter === s ? " on" : ""}" href="${esc(href("starter", s.id))}" title="${esc(s.purpose)}">${ic(s.icon, "sm")}<span>${esc(s.title)}</span></a>`).join("")}</div>`)}
+        ${sec("starters", "Starters", `<div class="calc-list" id="calc-starters">${[starters[0], ...featured].map(starterLink).join("")}
+          <details${others.includes(sheet.starter) ? " open" : ""}><summary class="calc-item">More starters</summary>${others.map(starterLink).join("")}</details></div>`)}
         ${sec("reference", "Reference", `<div class="calc-list"><button type="button" class="calc-item" id="calc-guide-link">${ic("help", "sm")}<span>Guide to the language</span></button><a class="calc-item" href="#/calculators?tool=glossary">${ic("book", "sm")}<span>Unit glossary</span></a></div>`)}
       </aside>
       <section class="calc-main">
@@ -242,7 +241,7 @@ const calculatorView = (() => {
           <div class="small muted calc-ai-foot"><span>A local AI model drafts the calculation. Ark runs each line and sends errors back to the model for correction. Check the inputs before relying on the result.</span><span id="calc-ai-link"></span></div>
         </form>` : ""}
         <div class="notice calc-review" id="calc-review" hidden></div>
-        <div class="calc-sheet"><div class="calc-edit" data-resize="right" data-resize-key="calc-split" data-resize-min="160" data-resize-max="85%" data-resize-label="Drag to change how much room the results get"><pre id="calc-hl" aria-hidden="true"></pre><textarea id="calc-text" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Calculation" placeholder="Type a calculation, like 12 V * 100 Ah to Wh">${esc(sheet.text)}</textarea></div>
+        <div class="calc-sheet"><div class="calc-edit" data-resize="right" data-resize-key="calc-split" data-resize-min="160" data-resize-max="85%" data-resize-label="Drag to change how much room the results get"><pre id="calc-hl" aria-hidden="true"></pre><textarea id="calc-text" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Calculation">${esc(sheet.text)}</textarea></div>
           <div id="calc-results" aria-hidden="true"></div></div>
         <section class="card" id="calc-detail" aria-live="polite"></section>
         ${help}
@@ -286,6 +285,7 @@ const calculatorView = (() => {
       text.style.height = Math.max(text.scrollHeight, 240) + "px";
     }
     function recalc() {
+      if (!text.value && !text.placeholder) text.placeholder = "Try " + arkIdeas.pick("expression")[0];
       try { sheetResult = evaluateSheet(text.value); }
       catch (e) { sheetResult = { lines: text.value.split("\n").map(() => ({ kind: "blank" })), units: [], vars: new Map() }; status.textContent = e.message; }
       paint();
@@ -553,6 +553,7 @@ const calculatorView = (() => {
 
     // ---------- The assistant ----------
     const ai = $("#calc-ai"), bar = $("#calc-review");
+    let refreshAssistant;
     function settle(keep) {
       if (!review) return;
       if (!keep) {
@@ -563,6 +564,7 @@ const calculatorView = (() => {
       fresh = new Set();
       bar.hidden = true;
       recalc();
+      if (!keep) refreshAssistant?.();
       if (keep && (id || text.value.trim())) save();
     }
     // A draft replaces the sheet until it is kept (or edited) or undone.
@@ -585,24 +587,32 @@ const calculatorView = (() => {
       const toggle = $("#calc-ai-toggle"), log = $("#calc-ai-log"), q = $("#calc-ai-q"), go = $("#calc-ai-go"), list = $("#calc-ideas");
       let asking = false, wasEmpty;
       const link = () => { $("#calc-ai-link").innerHTML = chat ? `<a href="#/ask?c=${esc(chat)}">Open the conversation</a>` : ""; };
-      const ready = () => {
-        const empty = wasEmpty = !text.value.trim();
-        q.placeholder = empty ? "Describe what you want to work out, like how long 30 gallons of water lasts 4 people and a dog"
-          : "Ask for a change, like add two dogs, or show the answer in weeks";
+      const ready = (refresh = false) => {
+        if (ai.hidden) return;
+        const empty = !text.value.trim();
         go.textContent = asking ? "Working…" : empty ? "Draft" : "Revise";
         go.disabled = asking;
-        list.innerHTML = empty && !asking ? ideas.map(t => `<button type="button" class="chip">${esc(t)}</button>`).join("") : "";
+        list.hidden = asking;
+        if (!asking && (refresh || empty !== wasEmpty)) {
+          wasEmpty = empty;
+          const examples = arkIdeas.pick(empty ? "draft" : "revise", empty ? 5 : 3);
+          q.placeholder = (empty ? "Try “" : "Ask for a change, like “") + examples.pop() + "”";
+          list.innerHTML = examples.map(t => `<button type="button" class="chip">${esc(t)}</button>`).join("")
+            + `<button type="button" class="btn small" data-more-ideas>${ic("shuffle", "sm")}More ideas</button>`;
+        }
         link();
       };
+      refreshAssistant = ready;
       const show = on => {
         ai.hidden = !on;
         toggle.setAttribute("aria-expanded", on);
         toggle.classList.toggle("active", on);
-        if (on) { ready(); q.focus(); }
+        if (on) { ready(true); q.focus(); }
       };
       toggle.onclick = () => show(ai.hidden);
       text.addEventListener("input", () => { if (!asking && !text.value.trim() !== wasEmpty) ready(); });
       list.onclick = e => {
+        if (e.target.closest("[data-more-ideas]")) { ready(true); $("[data-more-ideas]", list).focus(); return; }
         const b = e.target.closest(".chip");
         if (b) { q.value = b.textContent; ai.requestSubmit(); }
       };
@@ -645,7 +655,7 @@ const calculatorView = (() => {
           asking = false;
           api(`/api/conversations/${chat}/read`, {}).catch(() => {});
           if (m.sheet) propose(m.sheet, m.text);
-          ready();
+          ready(true);
           if (!m.sheet && !m.error) log.insertAdjacentHTML("beforeend", '<p class="small muted">The assistant didn’t write a calculation this time. Try describing the numbers you have and what you want to know.</p>');
         });
       };
