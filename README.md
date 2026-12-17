@@ -127,9 +127,10 @@ also finds unnamed water sources and toilets.
 
 **Drawing and routes** (`web/maptools.js`, `internal/findex/maproute.go`): markers and paths
 are saved in folders under My maps and exported or imported as GPX. Drawing tiles alone give
-estimates with inferred crossings and no turn restrictions. **Maps → Offline coverage**
-adds optional BRouter walking, trail and cycling networks, or local OSM packs with driving,
-turn directions and address search. Trip options compares routes and finds stops along
+estimates with inferred crossings and no turn restrictions. **Get Content → Offline map coverage**
+combines street maps, terrain and place lists with BRouter walking, trail and cycling
+networks and local OSM road and address packs. Compare the size of regional downloads,
+shared radii around multiple points or custom areas as you edit. Trip options compares routes and finds stops along
 the way. See [offline routing](ROUTING.md) for installation, limitations and the Colorado pilot.
 
 **Public lands** (`internal/lands`): outlines of public lands from PAD-US 4.1 (USGS, which
@@ -277,6 +278,8 @@ Keep them accurate when Ark changes.
 power systems, water, foraging, agriculture, programming, wildlife, navigation, radio
 and shelter walk through what to understand, what to read, what to try, and how to
 know you're ready to move on, using whatever is installed.
+Three animal husbandry paths cover planning for livestock, keeping laying hens
+and caring for rabbits. Every preset includes the poultry and rabbit manuals.
 Name any other subject and Ark builds a reading list from overview to depth,
 with no AI model required. Paths live in `catalog/guides.json`.
 

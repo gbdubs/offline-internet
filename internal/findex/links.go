@@ -84,7 +84,7 @@ func captureFor(a *archiveIndex) *capture {
 			c.hosts[lang+"."+domain] = true
 			c.hosts[lang+".m."+domain] = true
 		}
-	case first == "gutenberg":
+	case first == "gutenberg" || strings.HasPrefix(name, "ark_en_gutenberg-"):
 		c.kind = capGutenberg
 		c.hosts["gutenberg.org"], c.hosts["www.gutenberg.org"] = true, true
 	case strings.Contains(first, ".") && (stackSites[first] || strings.HasSuffix(first, ".stackexchange.com")):
@@ -158,6 +158,9 @@ func (c *capture) candidates(u *url.URL) []string {
 		m := gutenbergBook.FindStringSubmatch(u.Path)
 		if m == nil {
 			return nil
+		}
+		if strings.HasPrefix(c.a.info.Book, "ark_en_gutenberg-") {
+			return []string{m[1] + "/pg" + m[1] + "-images.html"}
 		}
 		c.once.Do(c.indexGutenberg)
 		if e := c.gutenberg[m[1]]; e != "" {

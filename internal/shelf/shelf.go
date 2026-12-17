@@ -1,15 +1,19 @@
-// Package shelf builds a text-only archive from a hand-picked set of Project
-// Gutenberg books (catalog/shelves.json). Each book's HTML edition is
-// downloaded from a Gutenberg mirror, its pictures are removed, and the books
-// are written into one ZIM that Ark installs like any other collection.
+// Package shelf builds one ZIM from a selection of Project Gutenberg books.
+// The classic shelves are text only. Ranked selections also keep illustrations
+// from Gutenberg's zipped HTML editions where the size budget permits.
 package shelf
 
 import (
+	"archive/zip"
+	"bytes"
 	"context"
 	"fmt"
 	"html"
+	"io"
+	"io/fs"
 	"log"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -30,69 +34,152 @@ var Mirrors = []string{
 }
 
 var (
-	get       = download.GetSmall
+	get = func(ctx context.Context, url string) ([]byte, error) {
+		return download.GetWithin(ctx, url, 10*time.Minute, 64<<20)
+	}
 	retryWait = 2 * time.Second
 )
 
 // Build downloads the shelf's books and writes the archive to out, reporting
-// progress as books arrive. A few missing books are skipped; more than one
-// in ten is an error.
+// progress as books arrive. Full text requires every book. Other shelves can
+// skip up to one book in ten.
 func Build(ctx context.Context, out string, s *catalog.Shelf, date time.Time, progress func(done, total int)) error {
-	pages := make([][]byte, len(s.Books))
-	var mu sync.Mutex
-	var wg sync.WaitGroup
-	var missing []string
-	done := 0
-	sem := make(chan struct{}, 4) // gentle on the mirror
-	for i, b := range s.Books {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			select {
-			case sem <- struct{}{}:
-			case <-ctx.Done():
-				return
-			}
-			defer func() { <-sem }()
-			page, err := fetch(ctx, b.ID)
-			mu.Lock()
-			defer mu.Unlock()
-			if err != nil {
-				missing = append(missing, fmt.Sprintf("%s (%d): %v", b.Title, b.ID, err))
-			} else {
-				pages[i] = page
-			}
-			done++
-			if progress != nil {
-				progress(done, len(s.Books))
-			}
-		}()
-	}
-	wg.Wait()
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	if len(missing)*10 > len(s.Books) {
-		slices.Sort(missing)
-		return fmt.Errorf("couldn't download %d of %d books from Project Gutenberg; try again later. First: %s", len(missing), len(s.Books), missing[0])
-	}
-	for _, m := range missing {
-		log.Printf("shelf %s: skipped %s", s.ID, m)
-	}
-	book, err := Assemble(s, pages, date)
-	if err != nil {
-		return err
-	}
 	if err := os.MkdirAll(filepath.Dir(out), 0o755); err != nil {
 		return err
 	}
-	return zim.Write(out, book)
+	pictures := "no"
+	if s.Ranked && slices.ContainsFunc(s.Books, func(b catalog.ShelfBook) bool { return !b.TextOnly }) {
+		pictures = "yes"
+	}
+	book := zim.Book{Main: "index", Items: []zim.Item{{Path: "shelf.css", Mime: "text/css", Data: []byte(style)}}, Metadata: map[string]string{
+		"Name": s.Name, "Title": s.Title, "Description": s.Description, "Language": "eng",
+		"Creator": "Project Gutenberg", "Publisher": "Ark", "Date": date.Format("2006-01-02"),
+		"Tags": "_category:gutenberg;gutenberg;_pictures:" + pictures + ";_videos:no;_details:yes",
+	}}
+	var cache *textCache
+	if s.FullText {
+		var err error
+		cache, err = openCache(out + ".books.part")
+		if err != nil {
+			return err
+		}
+		defer cache.close()
+	}
+	err := zim.WriteStream(out, book, func(add func(zim.Item) error) error {
+		paths := make([]string, len(s.Books))
+		used := map[string]bool{"index": true, "authors": true, "shelf.css": true}
+		var missing []string
+		// Four requests at a time, both to be gentle on the mirror and
+		// to bound memory independently of the size of the selection.
+		const parallel = 4
+		for start := 0; start < len(s.Books); start += parallel {
+			batch := s.Books[start:min(start+parallel, len(s.Books))]
+			var data [parallel][]byte
+			var errs [parallel]error
+			var wg sync.WaitGroup
+			cached := 0
+			if cache != nil {
+				for j, b := range batch {
+					data[j], errs[j] = cache.read(b.ID)
+					if errs[j] != nil {
+						return errs[j]
+					}
+					if data[j] == nil {
+						break
+					}
+					cached++
+				}
+			}
+			for j := cached; j < len(batch); j++ {
+				b := batch[j]
+				wg.Go(func() { data[j], errs[j] = fetch(ctx, b.ID, s.Ranked && !b.TextOnly) })
+			}
+			wg.Wait()
+			for j, b := range batch {
+				if err := ctx.Err(); err != nil {
+					return err
+				}
+				i := start + j
+				p := fmt.Sprintf("%d/pg%d-images.html", b.ID, b.ID)
+				if !s.Ranked && !s.FullText {
+					p = slug(b.Title) + "-" + slug(surname(b.Author))
+					if used[p] {
+						p += fmt.Sprintf("-%d", b.ID)
+					}
+					used[p] = true
+				}
+				var images []zim.Item
+				if errs[j] == nil && s.Ranked && !b.TextOnly {
+					data[j], images, errs[j] = unzip(data[j], p)
+				}
+				if errs[j] != nil {
+					if s.FullText {
+						return fmt.Errorf("couldn't download %s (%d) from Project Gutenberg. Retry to resume: %w", b.Title, b.ID, errs[j])
+					}
+					missing = append(missing, fmt.Sprintf("%s (%d): %v", b.Title, b.ID, errs[j]))
+				} else {
+					if cache != nil && j >= cached {
+						if err := cache.append(b.ID, data[j]); err != nil {
+							return err
+						}
+					}
+					for _, img := range images {
+						if err := add(img); err != nil {
+							return err
+						}
+					}
+					paths[i] = p
+					if err := add(bookPage(s, b, p, data[j], len(images) > 0)); err != nil {
+						return err
+					}
+				}
+				if progress != nil {
+					progress(i+1, len(s.Books))
+				}
+			}
+		}
+		if len(missing)*10 > len(s.Books) {
+			return fmt.Errorf("couldn't download %d of %d books from Project Gutenberg; try again later. First: %s", len(missing), len(s.Books), missing[0])
+		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if len(s.Books) == 0 {
+			return fmt.Errorf("no books could be downloaded")
+		}
+		for _, m := range missing {
+			log.Printf("shelf %s: skipped %s", s.ID, m)
+		}
+		if err := add(zim.Item{Path: "index", Title: s.Title, Mime: "text/html", Data: []byte(doc(s.Title, s.Description, "", indexPage(s, paths), "")), Front: true}); err != nil {
+			return err
+		}
+		return add(zim.Item{Path: "authors", Title: s.Title + ": authors", Mime: "text/html", Data: []byte(doc(s.Title+": authors", s.Description, "", authorsPage(s, paths), ""))})
+	})
+	if err == nil && cache != nil {
+		os.Remove(cache.file.Name())
+	}
+	return err
 }
 
-func fetch(ctx context.Context, id int) ([]byte, error) {
+func bookPage(s *catalog.Shelf, b catalog.ShelfBook, p string, data []byte, pictures bool) zim.Item {
+	root := ""
+	if s.Ranked || s.FullText {
+		root = "../"
+	}
+	css, body := clean(data, pictures)
+	page := fmt.Sprintf(`<nav class="crumbs"><a href="%sindex">%s</a> › <a href="%sindex#%s">%s</a> · <a href="%sauthors#%s">%s</a></nav>
+<div class="book">%s</div>`, root, esc(s.Title), root, slug(b.Section), esc(b.Section), root, slug(b.Author), esc(b.Author), body)
+	title := b.Title + " — " + b.Author
+	return zim.Item{Path: p, Title: title, Mime: "text/html", Data: []byte(doc(title, about(b), css, page, root)), Front: true}
+}
+
+func fetch(ctx context.Context, id int, illustrated bool) ([]byte, error) {
 	var last error
 	for try := 0; try < 2; try++ {
 		for _, m := range Mirrors {
+			if illustrated {
+				m = strings.TrimSuffix(m, "-images.html") + "-h.zip"
+			}
 			b, err := get(ctx, fmt.Sprintf(m, id))
 			if err == nil && len(b) > 0 {
 				return b, nil
@@ -114,41 +201,53 @@ func fetch(ctx context.Context, id int) ([]byte, error) {
 	return nil, last
 }
 
-// Assemble turns downloaded pages (nil for a book that couldn't be fetched)
-// into an archive: a main page listing the books by section, an index by
-// author, and one page per book.
-func Assemble(s *catalog.Shelf, pages [][]byte, date time.Time) (zim.Book, error) {
-	items := []zim.Item{{Path: "shelf.css", Mime: "text/css", Data: []byte(style)}}
-	paths := make([]string, len(s.Books))
-	used := map[string]bool{"index": true, "authors": true, "shelf.css": true}
-	for i, b := range s.Books {
-		if pages[i] == nil {
+var imageTypes = map[string]string{
+	".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif",
+	".png": "image/png", ".webp": "image/webp",
+}
+
+// The ZIP contains pgNN-images.html with relative links into images/.
+// Namespace each book separately so identical filenames don't collide.
+func unzip(data []byte, page string) ([]byte, []zim.Item, error) {
+	z, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+	if err != nil {
+		return nil, nil, err
+	}
+	var html []byte
+	var images []zim.Item
+	remaining := int64(128 << 20)
+	for _, f := range z.File {
+		if !fs.ValidPath(f.Name) || f.FileInfo().IsDir() {
 			continue
 		}
-		p := slug(b.Title) + "-" + slug(surname(b.Author))
-		if used[p] {
-			p += fmt.Sprintf("-%d", b.ID)
+		mime := imageTypes[strings.ToLower(path.Ext(f.Name))]
+		main := f.Name == path.Base(page)
+		if !main && mime == "" {
+			continue
 		}
-		used[p] = true
-		paths[i] = p
-		css, body := Clean(pages[i])
-		page := fmt.Sprintf(`<nav class="crumbs"><a href="index">%s</a> › <a href="index#%s">%s</a> · <a href="authors#%s">%s</a></nav>
-<div class="book">%s</div>`, esc(s.Title), slug(b.Section), esc(b.Section), slug(b.Author), esc(b.Author), body)
-		title := b.Title + " — " + b.Author
-		items = append(items, zim.Item{Path: p, Title: title, Mime: "text/html", Data: []byte(doc(title, about(b), css, page)), Front: true})
+		r, err := f.Open()
+		if err != nil {
+			return nil, nil, err
+		}
+		b, err := io.ReadAll(io.LimitReader(r, remaining+1))
+		r.Close()
+		if err != nil {
+			return nil, nil, err
+		}
+		remaining -= int64(len(b))
+		if remaining < 0 {
+			return nil, nil, fmt.Errorf("oversize Gutenberg edition")
+		}
+		if main {
+			html = b
+		} else {
+			images = append(images, zim.Item{Path: path.Join(path.Dir(page), f.Name), Mime: mime, Data: b})
+		}
 	}
-	if !slices.ContainsFunc(paths, func(p string) bool { return p != "" }) {
-		return zim.Book{}, fmt.Errorf("no books could be downloaded")
+	if len(html) == 0 {
+		return nil, nil, fmt.Errorf("missing %s", path.Base(page))
 	}
-	items = append(items,
-		zim.Item{Path: "index", Title: s.Title, Mime: "text/html", Data: []byte(doc(s.Title, s.Description, "", indexPage(s, paths))), Front: true},
-		zim.Item{Path: "authors", Title: s.Title + ": authors", Mime: "text/html", Data: []byte(doc(s.Title+": authors", s.Description, "", authorsPage(s, paths)))},
-	)
-	return zim.Book{Main: "index", Items: items, Metadata: map[string]string{
-		"Name": s.Name, "Title": s.Title, "Description": s.Description, "Language": "eng",
-		"Creator": "Project Gutenberg", "Publisher": "Ark", "Date": date.Format("2006-01-02"),
-		"Tags": "_category:gutenberg;gutenberg;_pictures:no;_videos:no;_details:yes",
-	}}, nil
+	return html, images, nil
 }
 
 func about(b catalog.ShelfBook) string {
@@ -159,11 +258,14 @@ func about(b catalog.ShelfBook) string {
 }
 
 var (
-	styleRE  = regexp.MustCompile(`(?is)<style[^>]*>(.*?)</style>`)
-	bodyRE   = regexp.MustCompile(`(?is)<body[^>]*>(.*)</body>`)
-	scriptRE = regexp.MustCompile(`(?is)<script\b.*?</script>`)
-	imgRE    = regexp.MustCompile(`(?is)<img\b[^>]*>`)
-	linkRE   = regexp.MustCompile(`(?is)<link\b[^>]*>`)
+	styleRE        = regexp.MustCompile(`(?is)<style[^>]*>(.*?)</style>`)
+	bodyStartRE    = regexp.MustCompile(`(?i)<body\b`)
+	bodyRE         = regexp.MustCompile(`(?is)<body[^>]*>(.*)</body>`)
+	scriptRE       = regexp.MustCompile(`(?is)<script\b.*?</script>`)
+	imgRE          = regexp.MustCompile(`(?is)<img\b[^>]*>`)
+	illustrationRE = regexp.MustCompile(`(?is)<svg\b.*?</svg>|<picture\b.*?</picture>`)
+	imageURLRE     = regexp.MustCompile(`(?i)url\(\s*["']?(?:\./)?(?:images/|data:image/)[^)]*\)`)
+	linkRE         = regexp.MustCompile(`(?is)<link\b[^>]*>`)
 	// A link to a picture's full-size file, which isn't in the archive.
 	picRE = regexp.MustCompile(`(?is)<a\b[^>]*\bhref="images/[^"]*"[^>]*>(.*?)</a>`)
 )
@@ -171,10 +273,14 @@ var (
 // Clean takes a Gutenberg HTML edition and returns its styles and the
 // contents of its body, without pictures or scripts.
 func Clean(page []byte) (css, body string) {
+	return clean(page, false)
+}
+
+func clean(page []byte, pictures bool) (css, body string) {
 	s := string(page)
 	head, rest := s, s
-	if i := strings.Index(strings.ToLower(s), "<body"); i >= 0 {
-		head, rest = s[:i], s[i:]
+	if loc := bodyStartRE.FindStringIndex(s); loc != nil {
+		head, rest = s[:loc[0]], s[loc[0]:]
 	}
 	var styles []string
 	for _, m := range styleRE.FindAllStringSubmatch(head, -1) {
@@ -186,10 +292,14 @@ func Clean(page []byte) (css, body string) {
 		body = rest
 	}
 	body = scriptRE.ReplaceAllString(body, "")
-	body = picRE.ReplaceAllString(body, "$1")
-	body = imgRE.ReplaceAllString(body, "")
-	body = linkRE.ReplaceAllString(body, "")
 	css = strings.Join(styles, "\n")
+	if !pictures {
+		css = imageURLRE.ReplaceAllString(css, "none")
+		body = illustrationRE.ReplaceAllString(body, "")
+		body = picRE.ReplaceAllString(body, "$1")
+		body = imgRE.ReplaceAllString(body, "")
+	}
+	body = linkRE.ReplaceAllString(body, "")
 	return css, strings.TrimSpace(body)
 }
 
@@ -218,7 +328,7 @@ func indexPage(s *catalog.Shelf, paths []string) string {
 		}
 		b.WriteString("</ul>\n")
 	}
-	b.WriteString(`<p class="credit">These texts come from <a href="https://www.gutenberg.org/" class="ext">Project Gutenberg</a>, without their pictures. Each keeps Project Gutenberg's notes and license.</p></main>`)
+	b.WriteString(`<p class="credit">These texts come from <a href="https://www.gutenberg.org/" class="ext">Project Gutenberg</a>. Each keeps Project Gutenberg's notes and license.</p></main>`)
 	return b.String()
 }
 
@@ -252,7 +362,12 @@ func authorsPage(s *catalog.Shelf, paths []string) string {
 
 // surname is the last word of a name, ignoring suffixes like "Jr.".
 func surname(name string) string {
-	f := strings.Fields(strings.TrimSuffix(strings.TrimSuffix(name, ", Jr."), " Jr."))
+	name = strings.TrimSuffix(strings.TrimSuffix(name, ", Jr."), " Jr.")
+	// The RDF catalog already lists the family name first.
+	if last, _, ok := strings.Cut(name, ", "); ok {
+		return last
+	}
+	f := strings.Fields(name)
 	if len(f) == 0 {
 		return name
 	}
@@ -267,15 +382,15 @@ func slug(s string) string {
 
 func esc(s string) string { return html.EscapeString(s) }
 
-func doc(title, desc, css, body string) string {
+func doc(title, desc, css, body, root string) string {
 	if css != "" {
 		css = "<style>" + css + "</style>"
 	}
 	return fmt.Sprintf(`<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>%s</title><meta name="description" content="%s">%s<link rel="stylesheet" href="shelf.css"></head>
+<title>%s</title><meta name="description" content="%s">%s<link rel="stylesheet" href="%sshelf.css"></head>
 <body>%s</body></html>
-`, esc(title), esc(desc), css, body)
+`, esc(title), esc(desc), css, root, body)
 }
 
 // style comes after each book's own styles, so it wins where they disagree.

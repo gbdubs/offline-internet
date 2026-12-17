@@ -1,12 +1,14 @@
 package server
 
 import (
+	"errors"
 	"net/http"
 	"os"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/gbdubs/offline-internet/internal/kiwix"
 	"github.com/gbdubs/offline-internet/internal/userdata"
 )
 
@@ -17,33 +19,33 @@ func (s *Server) flushSaved() {
 	}
 }
 
-// currentLink maps a saved link onto whatever release of its archive is
-// installed now. ok is false if the content isn't in this library.
-func (s *Server) currentLink(link string, stems map[string]string) (string, bool) {
+// currentLink returns the installed release's link and icon, and whether
+// the content is in this library.
+func (s *Server) currentLink(link string, stems map[string]kiwix.Book) (string, string, bool) {
 	if strings.HasPrefix(link, "/files/") {
 		rel := strings.TrimPrefix(link, "/files/")
 		if i := strings.IndexAny(rel, "?#"); i >= 0 {
 			rel = rel[:i]
 		}
 		_, err := os.Stat(s.Lib.Path("content", rel))
-		return link, err == nil
+		return link, "", err == nil
 	}
 	rest := strings.TrimPrefix(link, "/kiwix/content/")
 	end := strings.IndexAny(rest, "/?#")
 	if end < 0 {
 		end = len(rest)
 	}
-	name, ok := stems[rest[:end]]
+	book, ok := stems[rest[:end]]
 	if !ok {
-		return link, false
+		return link, "", false
 	}
-	return "/kiwix/content/" + name + rest[end:], true
+	return "/kiwix/content/" + book.Name + rest[end:], book.Icon, true
 }
 
-func (s *Server) bookStems() map[string]string {
-	out := map[string]string{}
+func (s *Server) bookStems() map[string]kiwix.Book {
+	out := map[string]kiwix.Book{}
 	for _, b := range s.Kiwix.Books() {
-		out[userdata.BookStem(b.Name)] = b.Name
+		out[userdata.BookStem(b.Name)] = b
 	}
 	return out
 }
@@ -70,15 +72,20 @@ func (s *Server) apiHistory(w http.ResponseWriter, r *http.Request) (any, error)
 	stems := s.bookStems()
 	type row struct {
 		userdata.Visit
-		Available bool `json:"available"`
+		Icon      string `json:"icon,omitempty"`
+		Available bool   `json:"available"`
 	}
 	items := []row{}
-	for _, v := range person(r).saved.History(r.URL.Query().Get("q"), limit) {
-		link, ok := s.currentLink(v.Link, stems)
+	offset, _ := strconv.Atoi(r.URL.Query().Get("offset"))
+	store := person(r).saved
+	visits := store.HistoryPage(r.URL.Query().Get("q"), offset, limit+1)
+	for _, v := range visits[:min(len(visits), limit)] {
+		link, icon, ok := s.currentLink(v.Link, stems)
 		v.Link = link
-		items = append(items, row{v, ok})
+		items = append(items, row{v, icon, ok})
 	}
-	return map[string]any{"items": items, "keep": !s.historyOff(r)}, nil
+	used, mb := store.HistorySize()
+	return map[string]any{"items": items, "more": len(visits) > limit, "keep": !s.historyOff(r), "usedBytes": used, "limitMB": mb}, nil
 }
 
 func (s *Server) apiVisit(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -117,27 +124,60 @@ func (s *Server) apiGetPlace(w http.ResponseWriter, r *http.Request) (any, error
 }
 
 func (s *Server) apiVisitRemove(w http.ResponseWriter, r *http.Request) (any, error) {
-	var req struct{ ID string }
+	var req struct {
+		ID  string
+		IDs []string
+	}
 	if err := decode(r, &req); err != nil {
 		return nil, err
 	}
-	person(r).saved.RemoveVisit(req.ID)
-	return map[string]bool{"ok": true}, nil
+	if req.ID != "" {
+		req.IDs = append(req.IDs, req.ID)
+	}
+	if len(req.IDs) == 0 {
+		return nil, errors.New("select visits to remove")
+	}
+	return map[string]bool{"ok": true}, person(r).saved.RemoveVisits(req.IDs)
 }
 
 func (s *Server) apiHistoryClear(w http.ResponseWriter, r *http.Request) (any, error) {
-	return map[string]bool{"ok": true}, person(r).saved.ClearHistory()
+	var req struct {
+		All     bool
+		Minutes int
+	}
+	if err := decode(r, &req); err != nil {
+		return nil, err
+	}
+	if req.All && req.Minutes == 0 {
+		return map[string]bool{"ok": true}, person(r).saved.ClearHistory()
+	}
+	if req.All || req.Minutes < 1 || req.Minutes > 100*365*24*60 {
+		return nil, errors.New("choose all history or a time range up to 100 years")
+	}
+	since := time.Now().Add(-time.Duration(req.Minutes) * time.Minute)
+	return map[string]bool{"ok": true}, person(r).saved.ClearHistorySince(since)
 }
 
 func (s *Server) apiHistorySettings(w http.ResponseWriter, r *http.Request) (any, error) {
-	var req struct{ Keep bool }
+	var req struct {
+		Keep    *bool
+		LimitMB *int
+	}
 	if err := decode(r, &req); err != nil {
 		return nil, err
+	}
+	if req.LimitMB != nil {
+		if err := person(r).saved.SetHistoryLimit(*req.LimitMB); err != nil {
+			return nil, err
+		}
+	}
+	if req.Keep == nil {
+		return map[string]bool{"ok": true}, nil
 	}
 	return map[string]bool{"ok": true}, s.updateProfiles(func(list *[]profile) error {
 		for i, p := range *list {
 			if p.ID == person(r).id {
-				(*list)[i].NoHistory = !req.Keep
+				(*list)[i].NoHistory = !*req.Keep
 			}
 		}
 		return nil
@@ -148,13 +188,14 @@ func (s *Server) apiBookmarks(w http.ResponseWriter, r *http.Request) (any, erro
 	stems := s.bookStems()
 	type row struct {
 		userdata.Bookmark
-		Available bool `json:"available"`
+		Icon      string `json:"icon,omitempty"`
+		Available bool   `json:"available"`
 	}
 	items := []row{}
 	for _, b := range person(r).saved.Bookmarks() {
-		link, ok := s.currentLink(b.Link, stems)
+		link, icon, ok := s.currentLink(b.Link, stems)
 		b.Link = link
-		items = append(items, row{b, ok})
+		items = append(items, row{b, icon, ok})
 	}
 	return map[string]any{"items": items, "folders": person(r).saved.Folders()}, nil
 }
