@@ -62,10 +62,13 @@ function geographyControls(setup) {
 }
 
 function geographicTable(saving) {
-  const button = (key, label, price, on, disabled = false) =>
-    `<button data-geo="${esc(key)}" aria-label="${esc(label + ", " + price)}" aria-pressed="${on}" ${disabled || saving ? "disabled" : ""}>${on ? ic("check", "xs") : ""}${esc(price)}</button>`;
+  const button = (key, label, price, on, disabled = false) => {
+    const isSize = typeof price === "number";
+    const name = label + ", " + (isSize ? fmtBytes(price) : price);
+    return `<button data-geo="${esc(key)}" aria-label="${esc(name)}" aria-pressed="${on}" ${disabled || saving ? "disabled" : ""}>${on ? ic("check", "xs") : ""}${isSize ? downloadSize(price) : esc(price)}</button>`;
+  };
   const head = (label, columns) => `<thead><tr><th scope="col">${esc(label)}</th>${columns.map((c) => `<th scope="col">${esc(c)}</th>`).join("")}<th scope="col">To add</th></tr></thead>`;
-  const summary = (n, selected) => `<td class="geo-total">${selected ? esc(fmtBytes(n)) : "—"}</td>`;
+  const summary = (n, selected) => `<td class="geo-total">${selected ? downloadSize(n) : "—"}</td>`;
   return { button, head, summary };
 }
 
@@ -80,7 +83,7 @@ function geographicTiles(choices, plan, changed, saving) {
     const hint = layer === "rd5" ? "Walk, cycle & trails" : count ? local + " · " + count + (count === 1 ? " tile" : " tiles") : local;
     const cells = Object.entries(scopes).map(([scope, label]) => {
       const files = row[scope], on = chosen === scope;
-      const price = files.length ? fmtBytes(size(files)) : on ? "No tiles" : "—";
+      const price = files.length ? size(files) : on ? "No tiles" : "—";
       const count = files.length + (files.length === 1 ? " tile" : " tiles");
       return `<td data-area="${esc(label)}" title="${esc(count)}">${button(layer + "/" + scope, title + ", " + label + ", " + count, price, on, !files.length && !on)}</td>`;
     }).join("");
@@ -100,7 +103,7 @@ function geographicPacks(saving, setup) {
     const locked = i.installed || pending.has(i.id);
     const covered = includedBy(i, chosen);
     const included = covered && (covered.installed || pending.has(covered.id));
-    const price = i.installed ? "Installed" : pending.has(i.id) ? "Queued" : included ? "Included" : fmtBytes(i.size);
+    const price = i.installed ? "Installed" : pending.has(i.id) ? "Queued" : included ? "Included" : i.size;
     return `<td data-area="${esc(areas[index])}" title="${esc(i.description)}">${button(i.id, i.title, price, locked || chosen.has(i.id), locked || included)}</td>`;
   };
   function packRow(title, options, hint) {
@@ -114,5 +117,5 @@ function geographicPacks(saving, setup) {
     <p class="small muted">Street maps, terrain and place lists come in fixed areas. The North America street map covers the US, Canada and Mexico.${setup ? "" : ' <a href="#/manage?cat=maps">View details and manage installed files</a>'}</p>
     <div class="geo-scroll"><table>${head("Data type", areas)}
       <tbody>${packRow("Street maps", streets, "Display & search")}
-      ${other.map((i) => packRow(i.title, i.id === "osm-wiki" ? [i, null, null] : [null, null, i])).join("")}</tbody></table></div>`;
+      ${other.map((i) => packRow(i.title, i.group === "osm-wiki-maxi" ? [i, null, null] : [null, null, i])).join("")}</tbody></table></div>`;
 }

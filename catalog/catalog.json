@@ -91,7 +91,7 @@
    "id": "wikipedia-maxi",
    "title": "Wikipedia (complete, with images)",
    "category": "reference",
-   "description": "All ~7 million English Wikipedia articles with images. The best experience if you have room.",
+   "description": "English Wikipedia, from a selection of 50,000 articles to the full encyclopedia. Intro-only editions omit images.",
    "kind": "zim",
    "sources": [
     {
@@ -100,81 +100,44 @@
     }
    ],
    "license": "CC BY-SA",
-   "group": "wikipedia",
+   "group": "wikipedia-maxi",
+   "editionTitle": "Wikipedia",
+   "edition": "All · with images",
    "tags": [
     "essential"
    ],
    "covers": [
-    "wikipedia-nopic",
+    "wikipedia-top-mini",
+    "wikipedia-top",
+    "wikipedia-top-maxi",
+    "wikipedia-top1m-mini",
     "wikipedia-top1m",
+    "wikipedia-top1m-maxi",
     "wikipedia-mini",
-    "wikipedia-top"
+    "wikipedia-nopic"
    ]
   },
   {
-   "id": "wikipedia-nopic",
-   "title": "Wikipedia (complete, text only)",
+   "id": "wikipedia-top-mini",
+   "title": "Wikipedia (best ~50,000 articles, intros only)",
    "category": "reference",
-   "description": "All English Wikipedia articles in full, without images. The best value for space.",
+   "description": "A selection of about 50,000 English Wikipedia articles. Includes only introductions and infoboxes, without images.",
    "kind": "zim",
    "sources": [
     {
-     "kiwix": "wikipedia_en_all",
-     "flavour": "nopic"
-    }
-   ],
-   "license": "CC BY-SA",
-   "group": "wikipedia",
-   "tags": [
-    "essential"
-   ],
-   "covers": [
-    "wikipedia-top1m",
-    "wikipedia-mini",
-    "wikipedia-top"
-   ]
-  },
-  {
-   "id": "wikipedia-top1m",
-   "title": "Wikipedia (top 1 million articles, text only)",
-   "category": "reference",
-   "description": "The 1 million most-read articles in full, without images.",
-   "kind": "zim",
-   "sources": [
-    {
-     "kiwix": "wikipedia_en_top1m",
-     "flavour": "nopic"
-    }
-   ],
-   "license": "CC BY-SA",
-   "group": "wikipedia",
-   "tags": [
-    "essential"
-   ],
-   "covers": [
-    "wikipedia-top"
-   ]
-  },
-  {
-   "id": "wikipedia-mini",
-   "title": "Wikipedia (all articles, intros only)",
-   "category": "reference",
-   "description": "Every article, but only the introduction and infobox. Broad but shallow.",
-   "kind": "zim",
-   "sources": [
-    {
-     "kiwix": "wikipedia_en_all",
+     "kiwix": "wikipedia_en_top",
      "flavour": "mini"
     }
    ],
    "license": "CC BY-SA",
-   "group": "wikipedia"
+   "group": "wikipedia-maxi",
+   "edition": "Best 50k · intros only"
   },
   {
    "id": "wikipedia-top",
    "title": "Wikipedia (best ~50,000 articles, text only)",
    "category": "reference",
-   "description": "A small 'best of Wikipedia' selection for very small drives.",
+   "description": "A selection of about 50,000 English Wikipedia articles.",
    "kind": "zim",
    "sources": [
     {
@@ -183,7 +146,143 @@
     }
    ],
    "license": "CC BY-SA",
-   "group": "wikipedia"
+   "group": "wikipedia-maxi",
+   "edition": "Best 50k · text only",
+   "covers": [
+    "wikipedia-top-mini"
+   ]
+  },
+  {
+   "id": "wikipedia-top-maxi",
+   "title": "Wikipedia (best ~50,000 articles, with images)",
+   "category": "reference",
+   "description": "A selection of about 50,000 English Wikipedia articles.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "wikipedia_en_top",
+     "flavour": "maxi"
+    }
+   ],
+   "license": "CC BY-SA",
+   "group": "wikipedia-maxi",
+   "edition": "Best 50k · with images",
+   "covers": [
+    "wikipedia-top-mini",
+    "wikipedia-top"
+   ]
+  },
+  {
+   "id": "wikipedia-top1m-mini",
+   "title": "Wikipedia (top 1 million articles, intros only)",
+   "category": "reference",
+   "description": "The one million most-read English Wikipedia articles. Includes only introductions and infoboxes, without images.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "wikipedia_en_top1m",
+     "flavour": "mini"
+    }
+   ],
+   "license": "CC BY-SA",
+   "group": "wikipedia-maxi",
+   "edition": "Top 1M · intros only",
+   "covers": [
+    "wikipedia-top-mini"
+   ]
+  },
+  {
+   "id": "wikipedia-top1m",
+   "title": "Wikipedia (top 1 million articles, text only)",
+   "category": "reference",
+   "description": "The one million most-read English Wikipedia articles.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "wikipedia_en_top1m",
+     "flavour": "nopic"
+    }
+   ],
+   "license": "CC BY-SA",
+   "group": "wikipedia-maxi",
+   "edition": "Top 1M · text only",
+   "tags": [
+    "essential"
+   ],
+   "covers": [
+    "wikipedia-top-mini",
+    "wikipedia-top",
+    "wikipedia-top1m-mini"
+   ]
+  },
+  {
+   "id": "wikipedia-top1m-maxi",
+   "title": "Wikipedia (top 1 million articles, with images)",
+   "category": "reference",
+   "description": "The one million most-read English Wikipedia articles.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "wikipedia_en_top1m",
+     "flavour": "maxi"
+    }
+   ],
+   "license": "CC BY-SA",
+   "group": "wikipedia-maxi",
+   "edition": "Top 1M · with images",
+   "covers": [
+    "wikipedia-top-mini",
+    "wikipedia-top",
+    "wikipedia-top-maxi",
+    "wikipedia-top1m-mini",
+    "wikipedia-top1m"
+   ]
+  },
+  {
+   "id": "wikipedia-mini",
+   "title": "Wikipedia (all articles, intros only)",
+   "category": "reference",
+   "description": "Introductions and infoboxes for all English Wikipedia articles, without images.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "wikipedia_en_all",
+     "flavour": "mini"
+    }
+   ],
+   "license": "CC BY-SA",
+   "group": "wikipedia-maxi",
+   "edition": "All · intros only",
+   "covers": [
+    "wikipedia-top-mini",
+    "wikipedia-top1m-mini"
+   ]
+  },
+  {
+   "id": "wikipedia-nopic",
+   "title": "Wikipedia (complete, text only)",
+   "category": "reference",
+   "description": "All seven million English Wikipedia articles.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "wikipedia_en_all",
+     "flavour": "nopic"
+    }
+   ],
+   "license": "CC BY-SA",
+   "group": "wikipedia-maxi",
+   "edition": "All · text only",
+   "tags": [
+    "essential"
+   ],
+   "covers": [
+    "wikipedia-top-mini",
+    "wikipedia-top",
+    "wikipedia-top1m-mini",
+    "wikipedia-top1m",
+    "wikipedia-mini"
+   ]
   },
   {
    "id": "wiktionary",
@@ -199,6 +298,8 @@
    ],
    "license": "CC BY-SA",
    "group": "wiktionary",
+   "editionTitle": "Wiktionary",
+   "edition": "English · text only",
    "covers": [
     "wiktionary-simple"
    ]
@@ -216,13 +317,14 @@
     }
    ],
    "license": "CC BY-SA",
-   "group": "wiktionary"
+   "group": "wiktionary",
+   "edition": "Simple English · text only"
   },
   {
    "id": "wikivoyage-maxi",
    "title": "Wikivoyage (travel guide, with images)",
    "category": "reference",
-   "description": "Travel guides for destinations worldwide: getting around, staying safe, where to sleep.",
+   "description": "Travel guides with advice on getting around, staying safe and where to sleep.",
    "kind": "zim",
    "sources": [
     {
@@ -231,9 +333,48 @@
     }
    ],
    "license": "CC BY-SA",
-   "group": "wikivoyage",
+   "group": "wikivoyage-maxi",
+   "editionTitle": "Wikivoyage",
+   "edition": "Worldwide · with images",
    "covers": [
-    "wikivoyage-nopic"
+    "wikivoyage-nopic",
+    "wikivoyage-europe-maxi",
+    "wikivoyage-europe-nopic"
+   ]
+  },
+  {
+   "id": "wikivoyage-europe-nopic",
+   "title": "Wikivoyage (Europe, text only)",
+   "category": "reference",
+   "description": "Travel guides for destinations in Europe.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "wikivoyage_en_europe",
+     "flavour": "nopic"
+    }
+   ],
+   "license": "CC BY-SA",
+   "group": "wikivoyage-maxi",
+   "edition": "Europe · text only"
+  },
+  {
+   "id": "wikivoyage-europe-maxi",
+   "title": "Wikivoyage (Europe, with images)",
+   "category": "reference",
+   "description": "Travel guides for destinations in Europe.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "wikivoyage_en_europe",
+     "flavour": "maxi"
+    }
+   ],
+   "license": "CC BY-SA",
+   "group": "wikivoyage-maxi",
+   "edition": "Europe · with images",
+   "covers": [
+    "wikivoyage-europe-nopic"
    ]
   },
   {
@@ -249,7 +390,11 @@
     }
    ],
    "license": "CC BY-SA",
-   "group": "wikivoyage"
+   "group": "wikivoyage-maxi",
+   "edition": "Worldwide · text only",
+   "covers": [
+    "wikivoyage-europe-nopic"
+   ]
   },
   {
    "id": "wikisource-maxi",
@@ -264,7 +409,9 @@
     }
    ],
    "license": "CC BY-SA",
-   "group": "wikisource",
+   "group": "wikisource-maxi",
+   "editionTitle": "Wikisource",
+   "edition": "With images",
    "covers": [
     "wikisource-nopic"
    ]
@@ -282,7 +429,8 @@
     }
    ],
    "license": "CC BY-SA",
-   "group": "wikisource"
+   "group": "wikisource-maxi",
+   "edition": "Text only"
   },
   {
    "id": "factbook",
@@ -350,10 +498,30 @@
    ]
   },
   {
-   "id": "osm-wiki",
-   "title": "OpenStreetMap Wiki",
+   "id": "osm-wiki-maxi",
+   "title": "OpenStreetMap Wiki (with images)",
    "category": "maps",
-   "description": "How OpenStreetMap data works; useful for map nerds.",
+   "description": "How OpenStreetMap represents roads, buildings and other map features.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "openstreetmap-wiki_en_all",
+     "flavour": "maxi"
+    }
+   ],
+   "license": "CC BY-SA",
+   "group": "osm-wiki-maxi",
+   "editionTitle": "OpenStreetMap Wiki",
+   "edition": "With images",
+   "covers": [
+    "osm-wiki"
+   ]
+  },
+  {
+   "id": "osm-wiki",
+   "title": "OpenStreetMap Wiki (text only)",
+   "category": "maps",
+   "description": "How OpenStreetMap represents roads, buildings and other map features.",
    "kind": "zim",
    "sources": [
     {
@@ -361,7 +529,9 @@
      "flavour": "nopic"
     }
    ],
-   "license": "CC BY-SA"
+   "license": "CC BY-SA",
+   "group": "osm-wiki-maxi",
+   "edition": "Text only"
   },
   {
    "id": "places-peaks",
@@ -729,7 +899,7 @@
    "id": "wikimed-maxi",
    "title": "WikiMed medical encyclopedia (with images)",
    "category": "medical",
-   "description": "~50,000 Wikipedia articles on medicine, anatomy, drugs and diseases, with diagrams.",
+   "description": "About 50,000 Wikipedia articles on medicine, anatomy, drugs and diseases.",
    "kind": "zim",
    "sources": [
     {
@@ -738,13 +908,32 @@
     }
    ],
    "license": "CC BY-SA",
-   "group": "wikimed",
+   "group": "wikimed-maxi",
+   "editionTitle": "WikiMed medical encyclopedia",
+   "edition": "With images",
    "tags": [
     "essential"
    ],
    "covers": [
-    "wikimed-nopic"
+    "wikimed-nopic",
+    "wikimed-mini"
    ]
+  },
+  {
+   "id": "wikimed-mini",
+   "title": "WikiMed medical encyclopedia (intros only)",
+   "category": "medical",
+   "description": "Introductions and infoboxes from Wikipedia medical articles, without images.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "wikipedia_en_medicine",
+     "flavour": "mini"
+    }
+   ],
+   "license": "CC BY-SA",
+   "group": "wikimed-maxi",
+   "edition": "Intros only"
   },
   {
    "id": "wikimed-nopic",
@@ -759,11 +948,34 @@
     }
    ],
    "license": "CC BY-SA",
-   "group": "wikimed"
+   "group": "wikimed-maxi",
+   "edition": "Text only",
+   "covers": [
+    "wikimed-mini"
+   ]
+  },
+  {
+   "id": "mdwiki-video",
+   "title": "MDWiki medical encyclopedia (images and videos)",
+   "category": "medical",
+   "description": "Medical articles written and reviewed by health professionals.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "mdwiki_en_all"
+    }
+   ],
+   "license": "CC BY-SA",
+   "group": "mdwiki-video",
+   "editionTitle": "MDWiki medical encyclopedia",
+   "edition": "Images and videos",
+   "covers": [
+    "mdwiki"
+   ]
   },
   {
    "id": "mdwiki",
-   "title": "MDWiki medical encyclopedia",
+   "title": "MDWiki medical encyclopedia (images, no videos)",
    "category": "medical",
    "description": "Medical articles written and reviewed by health professionals.",
    "kind": "zim",
@@ -773,7 +985,9 @@
      "flavour": "maxi"
     }
    ],
-   "license": "CC BY-SA"
+   "license": "CC BY-SA",
+   "group": "mdwiki-video",
+   "edition": "Images, no videos"
   },
   {
    "id": "medlineplus",
@@ -1183,7 +1397,7 @@
   },
   {
    "id": "energypedia",
-   "title": "energypedia",
+   "title": "energypedia (with images)",
    "category": "practical",
    "description": "Solar, biomass, hydro and small-scale renewable energy for off-grid settings.",
    "kind": "zim",
@@ -1193,7 +1407,29 @@
      "flavour": "maxi"
     }
    ],
-   "license": "CC BY-SA"
+   "license": "CC BY-SA",
+   "group": "energypedia",
+   "editionTitle": "energypedia",
+   "edition": "With images",
+   "covers": [
+    "energypedia-nopic"
+   ]
+  },
+  {
+   "id": "energypedia-nopic",
+   "title": "energypedia (text only)",
+   "category": "practical",
+   "description": "Solar, biomass, hydro and small-scale renewable energy for off-grid settings.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "energypedia_en_all",
+     "flavour": "nopic"
+    }
+   ],
+   "license": "CC BY-SA",
+   "group": "energypedia",
+   "edition": "Text only"
   },
   {
    "id": "lowtech-magazine",
@@ -1515,7 +1751,9 @@
     }
    ],
    "license": "CC BY-SA",
-   "group": "wikibooks",
+   "group": "wikibooks-maxi",
+   "editionTitle": "Wikibooks",
+   "edition": "With images",
    "covers": [
     "wikibooks-nopic"
    ]
@@ -1533,7 +1771,8 @@
     }
    ],
    "license": "CC BY-SA",
-   "group": "wikibooks"
+   "group": "wikibooks-maxi",
+   "edition": "Text only"
   },
   {
    "id": "music-popular",
@@ -2715,8 +2954,28 @@
    "license": "CC BY-NC-SA"
   },
   {
+   "id": "wikiversity-maxi",
+   "title": "Wikiversity (with images)",
+   "category": "learning",
+   "description": "Open learning materials and courses.",
+   "kind": "zim",
+   "sources": [
+    {
+     "kiwix": "wikiversity_en_all",
+     "flavour": "maxi"
+    }
+   ],
+   "license": "CC BY-SA",
+   "group": "wikiversity-maxi",
+   "editionTitle": "Wikiversity",
+   "edition": "With images",
+   "covers": [
+    "wikiversity"
+   ]
+  },
+  {
    "id": "wikiversity",
-   "title": "Wikiversity",
+   "title": "Wikiversity (text only)",
    "category": "learning",
    "description": "Open learning materials and courses.",
    "kind": "zim",
@@ -2726,7 +2985,9 @@
      "flavour": "nopic"
     }
    ],
-   "license": "CC BY-SA"
+   "license": "CC BY-SA",
+   "group": "wikiversity-maxi",
+   "edition": "Text only"
   },
   {
    "id": "phet",

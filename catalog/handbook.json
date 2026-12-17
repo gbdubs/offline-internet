@@ -320,6 +320,21 @@
    ]
   },
   {
+   "id": "collection-editions",
+   "title": "Choosing a download size and whether to include images",
+   "summary": "Compare available editions in Get Content and see how much space each one takes.",
+   "keywords": "Wikipedia WikiMed Wikibooks Wikisource Wikivoyage Wikiversity OpenStreetMap Wiki energypedia Wiktionary MDWiki Kiwix size images pictures text only intros storage",
+   "link": "#/manage?cat=reference",
+   "linkLabel": "Compare editions in Get Content",
+   "text": [
+    "Open a category in Get Content to compare editions side by side. Select one cell in the grid to plan a download. Choose Clear to undo that choice. Downloading another edition keeps the old copy until you use Remove.",
+    "Download sizes in the catalog and offline map grids use color and shape to distinguish units. Kilobytes (KB) have a gray label, megabytes (MB) have a blue outline, gigabytes (GB) have a solid purple label and terabytes (TB) have an extra border. Each step is 1,000 times the previous unit. For example, 12 GB is 12,000 MB, about 522 times the size of 23 MB.",
+    "Wikipedia offers a selection of about 50,000 articles, the top million or the whole English encyclopedia. For each, choose introductions only, full text without images or full articles with images. WikiMed offers the same three formats for medical articles. Introductions leave out images and the rest of the article.",
+    "Wikivoyage offers Europe or worldwide coverage, each with or without images. Wikibooks, Wikisource, Wikiversity, OpenStreetMap Wiki and energypedia also have text-only and illustrated editions. Both MDWiki editions include images and the larger one adds videos. Wiktionary offers English and a smaller Simple English dictionary, both text only.",
+    "These choices depend on the archives Kiwix publishes. Collections with only one edition have a checkbox. Different editions can have different publication dates."
+   ]
+  },
+  {
    "id": "gutenberg",
    "title": "Choosing a Project Gutenberg collection size",
    "summary": "Choose XSmall through Full for a subject or the English library. Every size has a text-only option.",
@@ -327,10 +342,10 @@
    "link": "#/manage?cat=books",
    "linkLabel": "Choose books in Get Content",
    "text": [
-    "In Get Content, open Books (Project Gutenberg). Use the menu beside a subject or English library to choose XSmall, Small, Medium, Large or Full. Each size also has a “minus illustrations” option. The standard sizes grow by roughly ten times at each step. Choose None to clear a planned download.",
-    "The smaller sizes start with popular books that fit, using Project Gutenberg download counts and a mix of authors. Each includes the books in the smaller sizes for that row. Ark fetches individual books and builds a searchable collection on this Mac. From XSmall through Large, “minus illustrations” keeps the same books in the same order and skips the image files. Some standard selections already omit pictures to fit, so the savings vary. The finished size can differ from the download estimate.",
-    "Full minus illustrations includes every public-domain English HTML book listed for that subject in Ark’s Gutenberg catalog. The English library option includes all the text-only subjects. Ark downloads the books individually and leaves out the image files. A large collection can take hours. If interrupted, retry the download to reuse the books already fetched.",
-    "Full downloads the original Kiwix archive with illustrations. Its titles can differ because Kiwix uses a separate catalog snapshot. Smaller selections can overlap. Choosing a larger size keeps any copy already on the drive. Use Remove to delete a copy you no longer need."
+    "In Get Content, open Books (Project Gutenberg). Find a subject or the English library. Choose a row from XSmall through Full and select the download size under Text only or With images where possible. Choose Clear to cancel a planned selection.",
+    "The smaller sizes start with popular books that fit, using Project Gutenberg download counts and a mix of authors. Each includes the books in the smaller sizes for that collection. Ark fetches individual books and builds a searchable collection on this Mac. From XSmall through Large, Text only keeps the same books in the same order and skips the image files. Some selections already omit pictures to fit, so the savings vary. The finished size can differ from the download estimate.",
+    "The text-only Full edition includes every public-domain English HTML book listed for that subject in Ark’s Gutenberg catalog. The English library option includes all the text-only subjects. Ark downloads the books individually and leaves out the image files. A large collection can take hours. If interrupted, retry the download to reuse the books already fetched.",
+    "Choosing Full with images downloads the original Kiwix archive with illustrations. Its titles can differ because Kiwix uses a separate catalog snapshot. Smaller selections can overlap. Choosing a larger size keeps any copy already on the drive. Use Remove to delete a copy you no longer need."
    ]
   },
   {
@@ -354,7 +369,7 @@
    "link": "#/manage?cat=books",
    "linkLabel": "Find them in Get Content",
    "text": [
-    "For meanings, spelling, word origins and pronunciation, add Wiktionary (English dictionary) in Get Content, under Reference. It also lists synonyms, antonyms and translations on many entries. The complete Wiktionary is very large (about 15 GB). Wiktionary (Simple English, small) is about 31 MB, with about 55,000 entries written with simple words and grammar, so it has far fewer words; you can add one or the other.",
+    "For meanings, spelling, word origins and pronunciation, open Reference in Get Content and choose English in the Wiktionary grid. It also lists synonyms, antonyms and translations on many entries. The complete dictionary takes about 15 GB. Simple English takes about 31 MB and has about 55,000 entries written with simple words and grammar.",
     "Software engineer Grady Ward compiled the public-domain Moby Thesaurus II. Grady Berry Ward develops Ark. The thesaurus has about 30,000 words with 2.5 million synonyms and related terms. Ark downloads it from Project Gutenberg when you add it and builds one collection (about 15 MB) with a page for each word. Every word in a list that has its own page is a link, so you can follow related words, and search finds a word by its name. It lists related words without saying how they differ, so check a word's meaning in Wiktionary.",
     "Thesaurus and rhyming dictionaries is a tiny text-only collection (about 2 MB) built on this Mac from Project Gutenberg's public-domain editions when you add it: Roget's Thesaurus of English Words and Phrases, Richard Soule's Dictionary of English Synonymes, and two rhyming dictionaries that come with guides to writing verse, Tom Hood's Practical Guide to English Versification and Edward Bysshe's Art of English Poetry. The rhyming dictionaries are old, so they list words by their spelling and sound as they were in the 1700s and 1800s, and miss modern words.",
     "The complete Project Gutenberg library in Get Content already includes these books, so they aren't needed alongside it."

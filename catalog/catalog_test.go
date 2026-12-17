@@ -31,6 +31,47 @@ func TestKiwixSourcesExist(t *testing.T) {
 	}
 }
 
+func TestKiwixEditions(t *testing.T) {
+	cat, snap := load(t)
+	for group, want := range map[string]int{
+		"wikipedia-maxi": 9, "wikivoyage-maxi": 4, "wikimed-maxi": 3,
+		"wikisource-maxi": 2, "wikibooks-maxi": 2, "wikiversity-maxi": 2,
+		"osm-wiki-maxi": 2, "energypedia": 2, "wiktionary": 2, "mdwiki-video": 2,
+	} {
+		full := cat.Item(group)
+		if full == nil || full.EditionTitle == "" || full.Group != group {
+			t.Fatalf("missing picker for %s", group)
+		}
+		labels := map[string]bool{}
+		for _, it := range cat.Items {
+			if it.Group != group {
+				continue
+			}
+			if it.Category != full.Category || it.Edition == "" || labels[it.Edition] || len(it.Sources) != 1 {
+				t.Fatalf("invalid edition %s in %s", it.ID, group)
+			}
+			labels[it.Edition] = true
+			src := it.Sources[0]
+			e := snap.Lookup(src.Kiwix, src.Flavour)
+			if e == nil || e.Size != it.Size || strings.Contains(strings.ToLower(it.Edition), "images") != strings.Contains(e.Tags, "_pictures:yes") {
+				t.Errorf("%s: size or image label disagrees with Kiwix", it.ID)
+			}
+			if it != full && !slices.Contains(full.Covers, it.ID) {
+				t.Errorf("%s should include %s", group, it.ID)
+			}
+			for _, id := range it.Covers {
+				other := cat.Item(id).Sources[0]
+				if (other.Flavour == "maxi" && src.Flavour == "nopic") || (src.Flavour == "mini" && other.Flavour != "mini") {
+					t.Errorf("%s cannot replace %s", it.ID, id)
+				}
+			}
+		}
+		if len(labels) != want {
+			t.Errorf("%s has %d editions, want %d", group, len(labels), want)
+		}
+	}
+}
+
 func TestItemsWellFormed(t *testing.T) {
 	cat, _ := load(t)
 	shelves, err := LoadShelves()

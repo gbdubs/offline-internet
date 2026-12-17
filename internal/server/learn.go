@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -26,6 +27,27 @@ func readLink(link, title string) string {
 	return "#/read?u=" + url.QueryEscape(link) + "&t=" + url.QueryEscape(title)
 }
 
+// Guide searches also work in other editions of the same Kiwix archive.
+// Match the archive name, since a group can include different regions or subjects.
+func guideItems(cat *catalog.Catalog, r catalog.GuideResource) []string {
+	if cat == nil || r.Q == "" {
+		return r.Items
+	}
+	ids := slices.Clip(r.Items)
+	for _, id := range r.Items {
+		it := cat.Item(id)
+		if it == nil || it.Edition == "" || len(it.Sources) != 1 || it.Sources[0].Kiwix == "" {
+			continue
+		}
+		for _, other := range cat.Items {
+			if other.Group == it.Group && len(other.Sources) == 1 && other.Sources[0].Kiwix == it.Sources[0].Kiwix && !slices.Contains(ids, other.ID) {
+				ids = append(ids, other.ID)
+			}
+		}
+	}
+	return ids
+}
+
 func (s *Server) resolveResource(r catalog.GuideResource) resourceView {
 	v := resourceView{Title: r.Title, Why: r.Why}
 	if r.Link != "" {
@@ -34,9 +56,10 @@ func (s *Server) resolveResource(r catalog.GuideResource) resourceView {
 	}
 	cat := s.catalog()
 	var missing *catalog.Item
-	for _, id := range r.Items {
+	for n, id := range guideItems(cat, r) {
 		if s.Lib.Get(id) == nil {
-			if it := cat.Item(id); it != nil && (missing == nil || it.Size < missing.Size) {
+			// Keep download suggestions limited to the guide's original choices.
+			if it := cat.Item(id); n < len(r.Items) && it != nil && (missing == nil || it.Size < missing.Size) {
 				missing = it
 			}
 			continue

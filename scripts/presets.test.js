@@ -233,6 +233,56 @@ test("setup budgets for each selected index as well as completed and pending ind
   assert.ok(larger.used + larger.bytes + larger.indexBytes <= larger.target - larger.reserved);
 });
 
+test("edition grids align sizes by format and keep every catalog choice", () => {
+  const app = fs.readFileSync("web/app.js", "utf8");
+  const layout = vm.runInNewContext(app.slice(app.indexOf("function editionLayout("), app.indexOf("function editionRow(")) + "\neditionLayout");
+  const items = JSON.parse(fs.readFileSync("catalog/catalog.json", "utf8")).items;
+  for (const full of items.filter(i => i.edition && i.group === i.id)) {
+    const options = items.filter(i => i.group === full.id && i !== full).concat(full);
+    const { rows, columns } = layout(options);
+    assert.deepEqual(new Set(rows.flatMap(([, choices]) => choices)), new Set(options));
+    if (full.id === "wikipedia-maxi") {
+      assert.deepEqual([...columns], ["Intros only", "Text only", "With images"]);
+      assert.deepEqual(Array.from(rows, ([scope]) => scope), ["Best 50k", "Top 1M", "All"]);
+      assert.equal(rows[1][1][2].id, "wikipedia-top1m-maxi");
+    }
+  }
+  const books = ["Small minus illustrations", "Small", "Full minus illustrations", "Full"]
+    .map(edition => ({ group: "gutenberg-all", edition }));
+  const { rows } = layout(books);
+  assert.deepEqual(Array.from(rows, ([size]) => size), ["Small", "Full"]);
+  assert.equal(rows[1][1][0], books[2]);
+  assert.equal(rows[1][1][1], books[3]);
+});
+
+test("download labels distinguish units and keep map controls readable aloud", () => {
+  const app = fs.readFileSync("web/app.js", "utf8");
+  const ui = vm.createContext({});
+  vm.runInContext(app.slice(app.indexOf("function ic("), app.indexOf("function fmtDuration(")), ui);
+  vm.runInContext(fs.readFileSync("web/geography.js", "utf8"), ui);
+  const { button } = ui.geographicTable(false);
+  for (const [bytes, unit] of [[2000, "KB"], [23e6, "MB"], [12e9, "GB"], [1e12, "TB"]]) {
+    const html = button("map", "Map", bytes, false);
+    assert.ok(html.includes(`class="size-unit ${unit}">${unit}</span>`));
+    assert.ok(html.includes(`aria-label="Map, ${ui.fmtBytes(bytes)}"`));
+  }
+  assert.match(button("map", "Map", "Installed", false), />Installed<\/button>/);
+});
+
+test("Maps shows both OpenStreetMap Wiki editions under World", () => {
+  const ui = vm.createContext({
+    state: { catalog: bundledCatalog(131072) },
+    selectionInfo: () => ({ pending: new Set(), toInstall: [] }),
+    manageChosen: () => new Set(), includedBy: () => null,
+    esc: String, fmtBytes: String, downloadSize: String,
+  });
+  vm.runInContext(fs.readFileSync("web/geography.js", "utf8"), ui);
+  const packs = ui.geographicPacks(false, true);
+  for (const id of ["osm-wiki", "osm-wiki-maxi"]) {
+    assert.match(packs, new RegExp(`<td data-area="World"[^>]*><button data-geo="${id}"`));
+  }
+});
+
 test("Maps and Review both count updates to installed tiles", () => {
   const coverage = { tiles: [tiles[0]], active: [{ ...tiles[0], version: "old" }] };
   const plan = planFor(32, { coverage, places: [west] });

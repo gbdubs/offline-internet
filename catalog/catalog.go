@@ -63,9 +63,11 @@ type Item struct {
 	NoRedistribute bool `json:"noRedistribute,omitempty"`
 	// Group makes items mutually exclusive (e.g. different Wikipedia flavours).
 	Group string `json:"group,omitempty"`
-	// Editions share one size picker in Get Content.
-	Edition   string `json:"edition,omitempty"`
-	BookCount int    `json:"bookCount,omitempty"`
+	// Editions share one size picker in Get Content. The item with ID == Group
+	// supplies the collection title and completes the grid.
+	EditionTitle string `json:"editionTitle,omitempty"`
+	Edition      string `json:"edition,omitempty"`
+	BookCount    int    `json:"bookCount,omitempty"`
 	// Covers lists items whose content is fully included in this one.
 	Covers []string `json:"covers,omitempty"`
 	// Required items (helper binaries) are always installed and never shown as options.
