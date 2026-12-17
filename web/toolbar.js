@@ -18,7 +18,9 @@ function setupToolbar() {
     a.setAttribute("aria-label", label.textContent);
   }
   const key = "ark.toolbar";
+  const searchOverrides = new WeakMap();
   let prefs;
+  const preferredSearchMode = () => prefs.searchMode || (prefs.ai ? "ask" : "search");
   function load() {
     try { prefs = JSON.parse(profileLocal.getItem(key)); } catch { prefs = null; }
     prefs ||= {};
@@ -59,20 +61,33 @@ function setupToolbar() {
     moreButton.classList.toggle("active", !!$("a.active", more));
   }
 
+  function refreshSearchMode(form) {
+    const bar = form.id === "tb-search", input = $("input", form), action = $(".search-action", form);
+    const q = input.value.trim();
+    const preferred = preferredSearchMode();
+    if (searchOverrides.get(form) !== q) searchOverrides.delete(form);
+    const calculation = preferred === "calculate" || (preferred === "search" && !searchOverrides.has(form))
+      ? searchCalculation(q, preferred === "search") : null;
+    const mode = calculation ? "calculate" : preferred;
+    const [icon, label] = mode === "calculate" ? ["calculator", "Calculate"]
+      : mode === "ask" ? ["message", "Ask AI"] : ["search", bar ? "Search Ark" : "Search"];
+    form.dataset.searchMode = mode;
+    input.dataset.placeholder ??= input.placeholder;
+    input.placeholder = mode === "search" ? input.dataset.placeholder : label;
+    input.setAttribute("aria-label", mode === "search" ? "Search Ark" : label);
+    action.innerHTML = ic(icon, "sm") + (bar || prefs.compact ? "" : esc(label));
+    action.title = label;
+    action.setAttribute("aria-label", label);
+    return calculation;
+  }
+
   function refreshSearch() {
     for (const form of $$("#tb-search, #sf")) {
       const bar = form.id === "tb-search", input = $("input", form);
       const action = $(".search-action", form), options = $(".search-options", form);
       if (!action) continue;
-      const label = prefs.ai ? "Ask AI" : bar ? "Search Ark" : "Search";
       form.classList.toggle("icon-only", !!prefs.compact);
-      form.classList.toggle("use-ai", !!prefs.ai);
-      input.dataset.placeholder ??= input.placeholder;
-      input.placeholder = prefs.ai ? "Ask AI" : input.dataset.placeholder;
-      input.setAttribute("aria-label", prefs.ai ? "Ask AI" : "Search Ark");
-      action.innerHTML = ic(prefs.ai ? "message" : "search", "sm") + (bar || prefs.compact ? "" : esc(label));
-      action.title = label;
-      action.setAttribute("aria-label", label);
+      refreshSearchMode(form);
       if (bar) {
         // Keep the compact field open until a button click has landed.
         options.onmousedown = action.onmousedown = e => e.preventDefault();
@@ -81,6 +96,12 @@ function setupToolbar() {
       options.innerHTML = ic("chevron", "xs");
       options.title = "Search options";
       options.onclick = () => {
+        const mode = form.dataset.searchMode;
+        const selectMode = value => {
+          searchOverrides.delete(form);
+          if (value === "search" && input.value.trim()) searchOverrides.set(form, input.value.trim());
+          choose("searchMode", value);
+        };
         const choose = (name, value) => {
           prefs[name] = value;
           profileLocal.setItem(key, JSON.stringify(prefs));
@@ -90,8 +111,9 @@ function setupToolbar() {
           input.dispatchEvent(new Event("input"));
         };
         popMenu(options, [
-          ["Search library", () => choose("ai", false), !prefs.ai],
-          ["Ask AI in sidebar", () => choose("ai", true), !!prefs.ai],
+          ["Search library", () => selectMode("search"), mode === "search"],
+          ["Calculate", () => selectMode("calculate"), mode === "calculate"],
+          ["Ask AI in sidebar", () => selectMode("ask"), mode === "ask"],
           ["Icon and name", () => choose("compact", false), !prefs.compact],
           ["Icon only", () => choose("compact", true), !!prefs.compact]
         ]);
@@ -183,10 +205,10 @@ function setupToolbar() {
   new ResizeObserver(layout).observe($("#tb-act"));
   window.addEventListener("storage", e => {
     if (!e.key?.endsWith(key)) return;
-    const ai = prefs.ai;
+    const mode = preferredSearchMode();
     load();
-    if (ai !== prefs.ai && document.activeElement.matches("#tq, #q")) document.activeElement.dispatchEvent(new Event("input"));
+    if (mode !== preferredSearchMode() && document.activeElement.matches("#tq, #q")) document.activeElement.dispatchEvent(new Event("input"));
   });
   load();
-  return { layout, refreshSearch, useAI: () => prefs.ai };
+  return { layout, refreshSearch, refreshSearchMode };
 }
