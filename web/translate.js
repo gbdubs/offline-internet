@@ -9,6 +9,7 @@ const arkTranslate = (() => {
     const saved = profileLocal.getItem("ark.translateDefault") || profileLocal.getItem("ark.translateTo");
     return languages.includes(saved) ? saved : "English";
   }
+  const scrollPreference = "ark.translateOnScroll";
   let active = null;
 
   // The Settings page saves changes immediately. The toolbar dialog waits
@@ -65,7 +66,7 @@ const arkTranslate = (() => {
   function article(frame) {
     const doc = frame.contentDocument;
     const sections = [];
-    if (doc?.body) {
+    if (doc?.body && doc.URL !== "about:blank" && /^(text\/(html|plain)|application\/xhtml\+xml)$/.test(doc.contentType)) {
       const numbering = new Map();
       const blocks = arkSpeech.articleBlocks(doc, false, el => {
         if (!el.getClientRects().length) return "";
@@ -83,37 +84,32 @@ const arkTranslate = (() => {
         if (!sections.length || heading) sections.push({ title: heading ? text : "Introduction", blocks: [], el });
         sections.at(-1).blocks.push({ el, text });
       }
+      return { frame, doc, sections };
     }
-    return { frame, sections };
+    return {};
   }
 
-  // Measure the original at click time. Include complete passages that cross
-  // either edge, and remember the first unread one even on pages without headings.
-  function pagePassages(doc, resume, whole, ahead) {
+  // Keep passages crossing the viewport edges intact. Read visible text first,
+  // then text up to a third of a screen below it when following the scroll.
+  function pagePassages(doc, whole, follow = false) {
     const win = doc.defaultView, scroll = scrollerOf(doc);
     const bounds = scroll.getBoundingClientRect();
     const inner = scroll !== doc.scrollingElement;
-    let top = inner ? Math.max(0, bounds.top) : 0;
-    let bottom = inner ? Math.min(win.innerHeight, bounds.bottom) : win.innerHeight;
+    const top = inner ? Math.max(0, bounds.top) : 0;
+    const bottom = inner ? Math.min(win.innerHeight, bounds.bottom) : win.innerHeight;
+    const limit = follow ? bottom + (bottom - top) / 3 : bottom;
     const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
       acceptNode(node) {
-        if (node.nodeType === Node.TEXT_NODE || node.matches("br,img,svg,video,audio,iframe,canvas")) return NodeFilter.FILTER_ACCEPT;
+        if (node.parentElement?.classList.contains("ark-tr-layer")) return NodeFilter.FILTER_REJECT;
+        if (node.nodeType === Node.TEXT_NODE || node.matches("br,img,svg,video,audio,iframe,canvas,.ark-tr-layer")) return NodeFilter.FILTER_ACCEPT;
         return node.matches("script,style,noscript,textarea,select,template,[hidden]") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP;
       },
     });
     const range = doc.createRange(), passages = [];
-    let passage, first;
-    if (resume?.isConnected && resume.ownerDocument === doc) {
-      range.selectNodeContents(resume);
-      const distance = range.getBoundingClientRect().top - top;
-      // Measure the next screenful without scrolling the one being read.
-      if (ahead) { top += distance; bottom += distance; }
-      else scroll.scrollBy({ top: distance, behavior: "instant" });
-      first = walker.currentNode = resume;
-    } else first = walker.nextNode();
+    let passage;
     // Group inline links and emphasis with their surrounding text. Tables,
     // captions and plain divs can also contain visible text outside articleBlocks.
-    for (let node = first; node; node = walker.nextNode()) {
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       if (node.nodeType !== Node.TEXT_NODE) {
         if (node.getClientRects().length) passage = null;
         continue;
@@ -129,14 +125,16 @@ const arkTranslate = (() => {
       const style = win.getComputedStyle(parent);
       if (style.visibility !== "visible" || (style.display !== "contents" && parent.checkVisibility?.({ opacityProperty: true }) === false)) continue;
       if (passage?.el !== el) {
-        passage = { el, node, text: "", visible: false, below: r.top >= bottom, top: r.top };
+        passage = { el, node, text: "", visible: false, nearby: false, top: r.top };
         passages.push(passage);
       }
       passage.last = node;
       passage.text += node.data;
       if (whole || (r.bottom > top && r.top < bottom)) passage.visible = true;
+      if (r.bottom > top && r.top < limit) passage.nearby = true;
     }
-    return { passages: passages.filter(p => p.visible), next: passages.find(p => p.below && !p.visible)?.node };
+    return { readable: passages.length > 0,
+      passages: [...passages.filter(p => p.visible), ...passages.filter(p => p.nearby && !p.visible)] };
   }
 
   function reader(frame, link, page, automatic = false) {
@@ -144,7 +142,7 @@ const arkTranslate = (() => {
     const pdf = /\.pdf(?:[?#]|$)/i.test(link) ? link.split(/[?#]/)[0] : "";
     const source = pdf ? { pdf, page } : article(frame);
     const root = document.createElement("aside");
-    root.className = "translator tr-pane";
+    root.className = "translator tr-pane" + (source.frame ? " tr-overlay" : "");
     root.setAttribute("aria-label", "Translate");
     frame.closest(".reader-view").after(root);
     open(root, source, automatic);
@@ -159,9 +157,10 @@ const arkTranslate = (() => {
     root.innerHTML = source ? `<div class="row tr-head"><h2 class="ttl">${ic("translate")}Translate</h2>
       <span class="spacer"></span><button class="btn small tr-original">Original</button>
       <button class="btn small tr-compare" hidden>Show original</button>
+      <button class="btn small tr-options" hidden>Translation options</button>
       <button class="btn small" id="tr-clear" hidden>Clear</button>
       <button class="icon-btn tr-close" aria-label="Close translation">${ic("x")}</button></div>
-      <div class="tr-form"></div><button class="btn tr-return" hidden>Show translation</button>`
+      <div class="tr-form"><div class="small" role="status">Preparing translation…</div></div><button class="btn tr-return" hidden>Show translation</button>`
       : `<h1 class="ttl">${ic("translate", "lg")}Translate</h1><div class="tr-form"></div>`;
     if (source) {
       find(".tr-close").onclick = close;
@@ -171,17 +170,20 @@ const arkTranslate = (() => {
     const form = find(".tr-form");
     let llm;
     try { llm = await api("/api/llm"); }
-    catch (e) { form.textContent = e.message; return; }
+    catch (e) { root.classList.remove("tr-overlay"); form.textContent = e.message; return; }
     if (view !== active) return;
     if (!available(llm)) {
       if (automatic) return close();
+      root.classList.remove("tr-overlay");
       form.innerHTML = `<div class="notice warn">${esc(llm.unsupported || "Translation needs an installed language model that fits this Mac.")}</div>
         ${llm.unsupported ? "" : '<a class="btn primary" href="#/manage?cat=ai">Get Content</a>'}`;
       return;
     }
-    const { sections = [], frame, pdf } = source || {};
-    const doc = frame?.contentDocument;
-    if (frame && !doc?.body) {
+    const { sections = [], frame, doc, pdf } = source || {};
+    if (frame && frame.contentDocument !== doc) { close(); return; }
+    if (source && !pdf && !doc?.body) {
+      if (automatic) return close();
+      root.classList.remove("tr-overlay");
       form.innerHTML = '<p>No readable page found. Paste text into <a href="#/translate">Translate</a>.</p>';
       return;
     }
@@ -199,7 +201,7 @@ const arkTranslate = (() => {
         <label>To<select id="tr-to">${options}</select></label>
       </div>
       ${scope}
-      ${frame ? '<label class="tr-ahead small" hidden><input type="checkbox" id="tr-ahead">Translate ahead</label>' : ""}
+      ${frame ? '<label class="tr-follow small" hidden><input type="checkbox" id="tr-follow">Translate as you scroll</label>' : ""}
       ${frame ? '<p class="small muted tr-hint"></p>' : ""}
       <div class="tr-texts">
         ${source ? "" : '<textarea id="tr-input" rows="9" dir="auto" autocomplete="off" spellcheck="false" aria-label="Original text" placeholder="Type or paste text here"></textarea>'}
@@ -220,15 +222,21 @@ const arkTranslate = (() => {
     const output = find("#tr-output"), status = find("#tr-status"), copy = find("#tr-copy");
     const start = find("#tr-start"), stop = find("#tr-stop"), next = find("#tr-next");
     const warning = find("#tr-warning"), disclaimer = warning.textContent;
-    const clear = find("#tr-clear"), ahead = find("#tr-ahead");
-    let retry = null, resume = null, pending = null;
+    const clear = find("#tr-clear"), follow = find("#tr-follow");
+    let retry = null, scrollTimer, viewportChanged = false;
     const layers = [];
-    const compare = find(".tr-compare");
+    const compare = find(".tr-compare"), optionsButton = find(".tr-options");
     let selection = "", quick;
     to.value = language(llm.languages);
+    if (follow) follow.checked = profileLocal.getItem(scrollPreference) !== "off";
+    const inViewportMode = () => pick?.value === "visible" && root.classList.contains("tr-overlay");
     const original = () => input?.value.trim() || "";
     const results = () => layers.length ? layers.map(l => l.target) : $$(".tr-target", output);
-    const translated = () => results().flatMap(el => [...el.children].map(b => b.textContent)).join("\n\n");
+    const translated = () => {
+      const targets = layers.length ? [...layers].sort((a, b) =>
+        a.host.compareDocumentPosition(b.host) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1).map(l => l.target) : results();
+      return targets.flatMap(el => [...el.children].map(b => b.textContent)).join("\n\n");
+    };
     function controls() {
       const busy = !!view.job;
       for (const el of [from, to, pick, page]) if (el) el.disabled = busy;
@@ -236,17 +244,17 @@ const arkTranslate = (() => {
       swap.disabled = busy || !from.value;
       swap.title = from.value ? "Swap languages" : "Choose a source language to swap";
       if (!busy && !retry && pick?.value === "selection" && !selection) pick.value = "visible";
-      start.hidden = busy || (layers.length && !retry);
-      stop.hidden = !busy || !!pending;
-      if (ahead) ahead.parentElement.hidden = pick.value !== "visible" && !sections[+pick.value + 1] && !pending;
+      start.hidden = busy || (!retry && (inViewportMode() ? follow.checked : layers.length > 0));
+      stop.hidden = !busy || (inViewportMode() && follow.checked);
+      if (follow) follow.parentElement.hidden = !inViewportMode();
       start.textContent = retry ? "Retry" : pick?.value === "visible" ? "Translate this page" :
         pick?.value === "selection" ? "Translate selection" : "Translate";
       start.disabled = (input && !original()) || from.value === to.value || (page && (!page.value || !page.validity.valid));
       copy.disabled = !results().some(el => el.childElementCount);
-      clear.hidden = !input && !busy && !retry && !output.childElementCount && !layers.length && !selection && !resume;
+      clear.hidden = !input && !busy && !retry && !output.childElementCount && !layers.length && !selection;
       if (quick) {
         find(".tr-hint").textContent = selection ? "Select a different passage in the original at any time." : "Select text in the original to translate just that passage.";
-        quick.disabled = busy || from.value === to.value;
+        quick.disabled = (busy && !inViewportMode()) || from.value === to.value;
         positionQuick();
       }
     }
@@ -286,15 +294,19 @@ const arkTranslate = (() => {
     }
 
     function overlayMode(on) {
-      if (!doc) return;
+      if (!doc || (root.classList.contains("tr-overlay") === on && compare.hidden === !on)) return;
       root.classList.toggle("tr-overlay", on);
-      compare.hidden = !on;
-      if (on) showOriginal(false);
-      else find(".tr-head h2").innerHTML = ic("translate") + "Translate";
+      compare.hidden = optionsButton.hidden = !on;
+      if (on) showOriginal(compare.getAttribute("aria-pressed") === "true");
+      else {
+        compare.setAttribute("aria-pressed", "false");
+        find(".tr-head h2").innerHTML = ic("translate") + "Translate";
+      }
     }
 
     function reset() {
-      retry = resume = pending = null;
+      retry = null;
+      clearTimeout(scrollTimer);
       view.job?.abort();
       view.job = null;
       const restore = readingPosition();
@@ -322,8 +334,12 @@ const arkTranslate = (() => {
     };
     clear.onclick = () => {
       if (input) { input.value = ""; input.focus(); }
-      if (doc) { doc.getSelection()?.removeAllRanges(); selection = ""; pick.value = "visible"; ahead.checked = false; }
+      if (doc) { doc.getSelection()?.removeAllRanges(); selection = ""; pick.value = "visible"; }
       reset();
+    };
+    if (optionsButton) optionsButton.onclick = () => {
+      reset();
+      to.focus();
     };
     if (input) {
       input.onkeydown = e => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !view.job) start.click(); };
@@ -331,88 +347,74 @@ const arkTranslate = (() => {
     }
     copy.onclick = async () => { if (await copyText(translated())) flashCopied(copy); };
     stop.onclick = () => view.job?.abort();
-    start.onclick = () => retry ? run(retry.keep, retry.parts) : run(0, requests());
+    start.onclick = () => {
+      if (pick?.value === "visible") translateViewport();
+      else if (retry) run(retry.keep, retry.parts);
+      else run(0, requests());
+    };
     next.onclick = () => {
-      if (pending) { advance(true); return; }
-      if (pick.value !== "visible") {
-        pick.value = String(+pick.value + 1);
-        pick.onchange();
-      }
-      run(layers.length || output.childElementCount, requests(resume));
+      pick.value = String(+pick.value + 1);
+      pick.onchange();
+      run(output.childElementCount, requests());
     };
-    if (ahead) ahead.onchange = () => {
-      if (ahead.checked) prepareAhead();
-      else if (pending && view.job) cancelAhead("Translation complete.");
+    if (follow) follow.onchange = () => {
+      profileLocal.setItem(scrollPreference, follow.checked ? "on" : "off");
+      if (follow.checked) {
+        if (view.job) viewportChanged = true;
+        else translateViewport();
+      } else {
+        clearTimeout(scrollTimer);
+        view.job?.abort();
+      }
+      controls();
     };
-    if (doc) watchSelection();
-    else reset();
-    if (automatic) {
-      if (pick) {
-        pick.value = sections.length ? "all" : "visible";
-        ahead.checked = !sections.length;
+    if (doc) {
+      watchSelection();
+      // Opted-in profiles translate whole articles when they open. A toolbar
+      // click starts with the text in view and respects Translate as you scroll.
+      if (automatic && sections.length) {
+        pick.value = "all";
+        run(0, requests());
+      } else translateViewport();
+    } else {
+      reset();
+      if (automatic && pdf) run(0, requests());
+    }
+
+    function viewportRequests() {
+      const { readable, passages } = pagePassages(doc, null, follow.checked);
+      return { readable, parts: passages.flatMap(p => splitText(p.text.trim(), p)) };
+    }
+
+    function translateViewport() {
+      overlayMode(true);
+      viewportChanged = false;
+      const { readable, parts } = viewportRequests();
+      if (!readable && !layers.length) {
+        overlayMode(false);
+        status.textContent = "No readable text on this page.";
+        controls();
+        return;
       }
-      start.click();
+      run(layers.length, parts, true);
     }
 
-    // One section can be ready (or streaming) beyond the reader's position.
-    // It becomes the current section on Next or when the reader scrolls into it.
-    function prepareAhead() {
-      if (!ahead?.checked || pending || view.job || retry || next.hidden || view !== active) return;
-      const keep = layers.length || output.childElementCount;
-      if (!keep) return;
-      const scope = pick.value === "visible" ? "visible" : String(+pick.value + 1);
-      if (scope === "visible" && !resume?.isConnected) return;
-      const cursor = resume;
-      const parts = requests(cursor, scope, true);
-      if (!parts.length) { resume = cursor; return; }
-      const scroll = scope === "visible" ? scrollerOf(doc) : output.parentElement;
-      pending = { scope, cursor, keep, scroll };
-      run(keep, parts);
-    }
-
-    function cancelAhead(message) {
-      view.job?.abort();
-      view.job = null;
-      resume = pending.cursor;
-      if (pending.scope === "visible") removeLayers(pending.keep);
-      else output.lastElementChild.remove();
-      pending = null;
-      status.textContent = message;
-      controls();
-    }
-
-    function advance(jump) {
-      const { scope, keep } = pending;
-      pending = null;
-      pick.value = scope;
-      if (jump) {
-        if (scope === "visible") layers[keep].host.scrollIntoView({ block: "start" });
-        else {
-          pick.onchange();
-          output.children[keep].scrollIntoView({ block: "start" });
-        }
-      }
-      next.hidden = !!view.job || !(resume || sections[+scope + 1]);
-      status.textContent = view.job ? "Translating…" : "Translation complete.";
-      controls();
-      prepareAhead();
-    }
-
-    function readingAhead(event) {
-      if (!pending) return;
-      const { scope, keep, scroll } = pending;
-      if (event.target !== (scroll === doc.scrollingElement ? doc : scroll)) return;
-      const first = scope === "visible" ? layers[keep]?.host : output.children[keep];
-      if (!first) return;
-      const top = scroll === doc.scrollingElement ? 0 : scroll.getBoundingClientRect().top;
-      if (first.getBoundingClientRect().top <= top + scroll.clientHeight / 3) advance(false);
+    function queueViewport() {
+      if (!follow.checked || !inViewportMode() || retry) return;
+      clearTimeout(scrollTimer);
+      if (view.job && !view.job.signal.aborted) { viewportChanged = true; return; }
+      scrollTimer = setTimeout(() => {
+        if (view !== active || !inViewportMode() || !follow.checked || retry) return;
+        if (view.job) viewportChanged = true;
+        else translateViewport();
+      }, 120);
     }
 
     // Keep the action in Ark's shell so it never becomes part of the article.
     function positionQuick() {
       const sel = doc.getSelection();
       quick.hidden = true;
-      if (!selection || !sel?.rangeCount || view.job || getComputedStyle(frame).visibility === "hidden") return;
+      if (!selection || !sel?.rangeCount || (view.job && !inViewportMode()) || getComputedStyle(frame).visibility === "hidden") return;
       if (sel.anchorNode?.getRootNode() !== doc) return;
       if (pick.value === "selection" && output.querySelector(".tr-source")?.textContent === selection) return;
       const r = sel.getRangeAt(0).getBoundingClientRect();
@@ -432,7 +434,8 @@ const arkTranslate = (() => {
       frame.after(quick);
       quick.onmousedown = e => e.preventDefault();
       quick.onclick = () => {
-        if (!selection || view.job) return;
+        if (!selection || (view.job && !inViewportMode())) return;
+        reset();
         root.classList.remove("show-original");
         find(".tr-return").hidden = true;
         pick.value = "selection";
@@ -441,16 +444,16 @@ const arkTranslate = (() => {
       const update = () => {
         selection = doc.getSelection()?.toString().trim() || "";
         find('option[value="selection"]').disabled = !selection;
-        if (!view.job && !retry && !output.childElementCount && !layers.length) {
+        if (!inViewportMode() && !view.job && !retry && !output.childElementCount && !layers.length) {
           if (selection) pick.value = "selection";
           reset();
         } else controls();
       };
       doc.addEventListener("selectionchange", update, { signal: listeners.signal });
       doc.addEventListener("scroll", positionQuick, { capture: true, signal: listeners.signal });
-      doc.addEventListener("scroll", readingAhead, { capture: true, signal: listeners.signal });
-      output.parentElement.addEventListener("scroll", readingAhead, { signal: listeners.signal });
+      doc.addEventListener("scroll", queueViewport, { capture: true, signal: listeners.signal });
       frame.contentWindow.addEventListener("resize", positionQuick, { signal: listeners.signal });
+      frame.contentWindow.addEventListener("resize", queueViewport, { signal: listeners.signal });
       root.addEventListener("click", positionQuick, { signal: listeners.signal });
       const style = doc.createElement("style");
       const paint = () => {
@@ -465,6 +468,7 @@ const arkTranslate = (() => {
       theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
       view.cleanup = () => {
         const restore = readingPosition();
+        clearTimeout(scrollTimer);
         listeners.abort();
         quick.remove();
         removeLayers();
@@ -475,16 +479,14 @@ const arkTranslate = (() => {
       update();
     }
 
-    function requests(cursor, scope = pick?.value, ahead = false) {
-      resume = null;
+    function requests() {
       if (pdf) return [{ pdf, page: +page.value }];
       if (input) return splitText(original());
+      const scope = pick.value;
       if (scope === "selection") return splitText(selection, { text: selection });
-      if (scope === "visible" || scope === "all") {
-        const whole = scope === "all" ? new Set(sections.flatMap(s => s.blocks.map(b => b.el))) : null;
-        const page = pagePassages(doc, cursor, whole, ahead);
-        resume = page.next;
-        return page.passages.flatMap(p => splitText(p.text.trim(), p));
+      if (scope === "all") {
+        const whole = new Set(sections.flatMap(s => s.blocks.map(b => b.el)));
+        return pagePassages(doc, whole).passages.flatMap(p => splitText(p.text.trim(), p));
       }
       return splitText(sections[+scope].blocks.map(b => b.text).join("\n\n"));
     }
@@ -575,42 +577,40 @@ const arkTranslate = (() => {
       return target;
     }
 
-    async function run(keep, parts) {
+    async function run(keep, parts, viewport = false) {
       retry = null;
-      if (!keep) pending = null;
-      const overlay = !!parts[0]?.passage?.el || (keep > 0 && layers.length > 0);
+      const overlay = viewport || !!parts[0]?.passage?.el;
       removeLayers(keep);
-      if (!pending) overlayMode(overlay);
+      overlayMode(overlay);
       if (!keep) warning.textContent = disclaimer;
       while (output.childElementCount > keep) output.lastElementChild.remove();
+      next.hidden = true;
       if (!parts.length) {
-        status.textContent = "No readable text in view. Scroll or select text in the original.";
-        next.hidden = !resume;
+        status.textContent = layers.length ? "Translation complete." : "No readable text in view. Scroll or select text in the original.";
         controls();
         return;
       }
       const job = view.job = new AbortController();
       const container = document.createElement("div");
       if (!overlay) output.append(container);
-      next.hidden = !pending;
       controls();
-      if (!pending) {
-        if (overlay && !keep) align(parts[0].passage.node, parts[0].passage.top);
-        else if (keep && !overlay) container.scrollIntoView({ block: "start" });
+      if (!viewport) {
+        if (overlay) align(parts[0].passage.node, parts[0].passage.top);
+        else if (keep) container.scrollIntoView({ block: "start" });
         else output.parentElement.scrollTop = 0;
       }
-      status.textContent = pending ? "Translating ahead…" : "Preparing translation…";
-      let block, target;
+      status.textContent = "Preparing translation…";
+      let block, target, finishedLayers = keep;
       try {
-        for (const [i, { passage, ...part }] of parts.entries()) {
+        for (let i = 0; i < parts.length; i++) {
+          const { passage, ...part } = parts[i];
           if (!target || passage !== parts[i - 1].passage) {
             target = overlay ? cover(passage) : result(container, passage);
           }
           let done = false;
           for await (const ev of modelEvents("/api/translate", { ...part, from: from.value, to: to.value }, job.signal)) {
             if (job.signal.aborted) throw new Error("Stopped.");
-            if (ev.type === "status") status.textContent = pending ? `Translating ahead… ${i+1} of ${parts.length}` :
-              (parts.length > 1 ? `Part ${i+1} of ${parts.length} · ` : "") + ev.text;
+            if (ev.type === "status") status.textContent = (!viewport && parts.length > 1 ? `Part ${i+1} of ${parts.length} · ` : "") + ev.text;
             if (ev.type === "delta") {
               if (!block) {
                 block = document.createElement("div");
@@ -629,20 +629,35 @@ const arkTranslate = (() => {
           }
           if (job.signal.aborted || !done) throw new Error("Translation interrupted.");
           block = null;
+          if (viewport && passage !== parts[i + 1]?.passage) {
+            finishedLayers = layers.length;
+            // Finish the current passage before choosing work for the new viewport.
+            if (viewportChanged) {
+              viewportChanged = false;
+              parts = viewportRequests().parts;
+              i = -1;
+              target = null;
+            }
+          }
         }
-        status.textContent = pending ? "Next section ready." : "Translation complete.";
-        if (resume || (pick && sections[+pick.value + 1])) next.hidden = false;
+        status.textContent = "Translation complete.";
+        next.hidden = !pick || !sections[+pick.value + 1];
       } catch (e) {
         if (view.job !== job) return;
-        if (pending) {
-          ahead.checked = false;
-          cancelAhead("Couldn’t translate ahead. " + e.message);
-          return;
+        if (viewport) {
+          removeLayers(finishedLayers);
+          if (!job.signal.aborted) retry = { viewport: true };
+          status.textContent = job.signal.aborted ? "Translation paused." : e.message;
+        } else {
+          retry = { keep, parts };
+          status.textContent = job.signal.aborted ? "Stopped. Translation may be incomplete." : e.message;
         }
-        retry = { keep, parts };
-        status.textContent = job.signal.aborted ? "Stopped. Translation may be incomplete." : e.message;
       } finally {
-        if (view.job === job) { view.job = null; controls(); prepareAhead(); }
+        if (view.job === job) {
+          view.job = null;
+          controls();
+          if (viewport && viewportChanged) queueViewport();
+        }
       }
     }
   }

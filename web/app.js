@@ -94,7 +94,7 @@ const incognito = window.arkIncognito || new URLSearchParams(location.search).ge
 if (incognito) {
   const brand = $(".brand");
   brand.classList.add("incognito");
-  brand.innerHTML = `${ic("shield")}<span>Incognito</span>`;
+  brand.innerHTML = `${ic("incognito")}<span>Incognito</span>`;
   brand.dataset.tip = "Home · Ark won’t save visits or reading positions";
   brand.setAttribute("aria-label", brand.dataset.tip);
 }
@@ -297,7 +297,6 @@ async function render() {
   const resolve = book && book === arkAddress.stem(book);
   const archive = book && api(resolve ? "/api/library?wait=1" : "/api/library").then(lib => arkAddress.archive(lib.books, book));
   tabIcon(route, params, symbol, seq, archive).catch(() => {});
-  $("#more-btn").classList.toggle("active", !!nav);
   document.body.classList.toggle("no-tb-search", here === "home" || here === "library"); // these pages have their own search box
   arkTranslate.close();
   pageBar("");
@@ -887,8 +886,8 @@ async function home(params) {
   if (!live()) return;
   if (recent) $("#results").insertAdjacentHTML("beforeend", `<a class="card continue" href="${readHref(recent)}">${ic("book")}<div><div class="small muted">Continue reading</div><b>${esc(recent.title)}</b><div class="small muted">${esc(recent.section || recent.book || "")} · ${Math.round(recent.fraction * 100)}% through</div></div></a>`);
   const tile = (route, sub, [icon, title] = sections[route]) =>
-    `<a class="card tile" href="#/${esc(route)}"><div class="t-icon">${ic(icon)}</div><h3>${esc(title)}</h3><div class="muted small">${esc(sub)}</div></a>`;
-  $("#results").insertAdjacentHTML("beforeend", `<nav class="tiles" aria-label="Main">
+    `<a class="card tile" href="#/${esc(route)}"><h3><span class="t-icon">${ic(icon, "sm")}</span>${esc(title)}</h3><div class="muted small">${esc(sub)}</div></a>`;
+  $("#results").insertAdjacentHTML("beforeend", `<nav class="tiles home-tiles" aria-label="Main">
     ${tile("ask", s?.llm?.models?.length ? "Get answers with sources from your library" : "Add a model to get started")}
     ${tile("maps", "Explore offline maps and plan routes")}
     ${tile("calculators", "Math with units and variables")}

@@ -36,7 +36,6 @@
           <a href="#/downloads" data-route="downloads"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-download"/></svg><span>Downloads</span><span class="badge" id="jobs-badge" hidden></span></a>
           <a href="#/copy" data-route="copy"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-drive-copy"/></svg><span>Copy to Drive</span></a>
           <a href="#/workshop" data-route="workshop"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-wrench"/></svg><span>Workshop</span></a>
-          <button id="annotate-ui" type="button" aria-keyshortcuts="Alt+A"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-locate"/></svg>Annotate UI<span class="spacer"></span><span class="muted small">Option-A</span></button>
           <a href="#/care" data-route="care"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-lifebuoy"/></svg><span>Care &amp; Updates</span><span class="badge" id="care-badge" hidden></span></a>
           <a href="#/help" data-route="help"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-help"/></svg><span>Help</span></a>
           <a href="#/settings" data-route="settings"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-sliders"/></svg><span>Settings</span></a>
@@ -45,7 +44,10 @@
         <button class="btn small" id="customize"><svg class="icon sm" aria-hidden="true"><use href="/icons.svg#i-sliders"/></svg>Customize toolbar…</button>
         <div class="theme-sw"></div>
         <label class="offline-switch"><input type="checkbox" role="switch" id="offline-mode" disabled>Offline mode</label>
-        <div id="more-status"></div>
+        <div class="more-footer">
+          <div id="more-status"></div>
+          <button class="tb-icon" id="annotate-ui" type="button" aria-label="Annotate UI" aria-keyshortcuts="Alt+A" title="Annotate UI (Option-A)"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-locate"/></svg></button>
+        </div>
       </div>
     </div>
   </header>

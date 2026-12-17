@@ -20,6 +20,24 @@ lipo -create -output "$APP/Contents/Resources/ark-server" "$BUILD/ark-arm64" "$B
 
 echo "› Swift wrapper"
 if command -v swiftc >/dev/null; then
+  # Use the same spy artwork in the native tab bar and the web interface.
+  python3 - "$APP/Contents/Resources/Incognito.svg" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+
+svg = "http://www.w3.org/2000/svg"
+ET.register_namespace("", svg)
+symbol = ET.parse("web/icons.svg").find(f"{{{svg}}}symbol[@id='i-incognito']")
+if symbol is None:
+    sys.exit("Missing incognito symbol in web/icons.svg")
+icon = ET.Element(f"{{{svg}}}svg", {
+    "viewBox": symbol.attrib["viewBox"], "width": "24", "height": "24",
+    "fill": "none", "stroke": "black", "stroke-width": "1.75",
+    "stroke-linecap": "round", "stroke-linejoin": "round",
+})
+icon.extend(symbol)
+ET.ElementTree(icon).write(sys.argv[1], encoding="utf-8")
+PY
   swiftc -O -target arm64-apple-macos12 app/macos/main.swift app/macos/tabs.swift -o "$BUILD/Ark-arm64"
   swiftc -O -target x86_64-apple-macos12 app/macos/main.swift app/macos/tabs.swift -o "$BUILD/Ark-x86_64"
   # Check the window without showing one: header clicks reach the page, new windows open.
