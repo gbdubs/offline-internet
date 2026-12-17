@@ -1777,7 +1777,7 @@ async function maps(params) {
   }
   if (!books.length) {
     const g = params.has("lat") ? `<div class="notice">Location: <b>${esc(fmtCoords({ lat: params.get("lat"), lon: params.get("lon") }))}</b>${params.get("label") ? ` (${esc(params.get("label"))})` : ""}</div>` : "";
-    main.innerHTML = `<h1>Maps</h1>${g}<div class="notice">No maps installed. ${state.status?.local ? `<a href="#/manage?cat=maps">Add a map →</a>` : ""}</div>
+    main.innerHTML = `<h1>Maps</h1>${g}<div class="notice">No maps installed. ${state.status?.local ? `<a href="#/manage?tab=coverage&amp;item=maps-usa">Add a map →</a>` : ""}</div>
       <p class="muted small">Tip: for turn-by-turn directions on your phone, also install a free offline navigation app (Organic Maps or CoMaps) and download your region while you have internet.</p>`;
     return;
   }
@@ -1826,7 +1826,7 @@ async function maps(params) {
     layout();
     if (on && focus) input.focus();
   }
-  if (hasSpot && !covered) { note.innerHTML = `<div class="notice warn">${esc(params.get("label") || "This location")} (${esc(fmtCoords({ lat, lon }))}) is outside your installed maps.${state.status?.local ? ` <a href="#/manage?cat=maps">Add a larger map</a>` : ""}</div>`; count.textContent = "Location"; showPanel(true); }
+  if (hasSpot && !covered) { note.innerHTML = `<div class="notice warn">${esc(params.get("label") || "This location")} (${esc(fmtCoords({ lat, lon }))}) is outside your installed maps.${state.status?.local ? ` <a href="#/manage?tab=coverage&amp;item=maps-usa">Add a larger map</a>` : ""}</div>`; count.textContent = "Location"; showPanel(true); }
   if (spot) {
     view.setSpot(spot);
     $("#mspot").innerHTML = `<div class="map-card"><b>${esc(spot.title)}</b><div class="small muted">${esc(fmtCoords(spot))}</div>${actions(spot)}</div>`;
@@ -1849,7 +1849,7 @@ async function maps(params) {
   const kindText = p => p.type || (({ place: "Place", landmark: p.source.split(" (")[0], intersection: "Intersection", street: "Street", trail: "Trail", coordinates: "" })[p.kind] ?? p.source);
   function nothingFound(r, q, live) {
     if (r.drinkingWater === "install") return state.status?.local
-      ? `<p class="map-tip">Add <a href="#/manage?cat=maps">US drinking water</a> to search for taps and fountains offline.</p>`
+      ? `<p class="map-tip">Add <a href="#/manage?tab=coverage&amp;item=places-drinking-water">US drinking water</a> to search for taps and fountains offline.</p>`
       : `<p class="map-tip">Add US drinking water on the Mac running Ark to search for taps and fountains offline.</p>`;
     if (r.drinkingWater === "indexing") return `<p class="map-tip">Ark is preparing the US drinking water collection. Search again when indexing finishes.</p>`;
     if (r.drinkingWater === "location") return `<p class="map-tip">Zoom into an area on your map or include a nearby town in your search.</p>`;
@@ -1857,7 +1857,7 @@ async function maps(params) {
     if (live) return `<p class="muted map-tip">Nothing yet. Press Return to look further.</p>`;
     const e = r.elsewhere || {}, out = r.outside || [], maps = e.maps || [], lib = e.library || [];
     return `<p class="map-tip"><b>Nothing on this map for “${esc(q)}”.</b></p>
-      ${out.length ? `<h4 class="map-h">Outside this map</h4>${out.map(p => `<a class="map-link" href="${esc(resultHref({ link: p.article, title: p.title }))}">${ic("book", "sm")}<span>${esc(p.title)}<small class="muted">${esc(p.source)}</small></span></a>`).join("")}${state.status?.local ? `<a class="small" href="#/manage?cat=maps">Add a larger map</a>` : ""}` : ""}
+      ${out.length ? `<h4 class="map-h">Outside this map</h4>${out.map(p => `<a class="map-link" href="${esc(resultHref({ link: p.article, title: p.title }))}">${ic("book", "sm")}<span>${esc(p.title)}<small class="muted">${esc(p.source)}</small></span></a>`).join("")}${state.status?.local ? `<a class="small" href="#/manage?tab=coverage&amp;item=maps-usa">Add a larger map</a>` : ""}` : ""}
       ${maps.length ? `<h4 class="map-h">On your other maps</h4>${maps.map(m => `<a class="map-link" href="#/maps?${esc(new URLSearchParams({ q, book: m.book }).toString())}">${ic("map", "sm")}<span>${esc(m.title)}<small class="muted">${m.count.toLocaleString()} found, such as ${esc(m.first)}</small></span></a>`).join("")}` : ""}
       ${lib.length ? `<h4 class="map-h">In your library</h4>${lib.map(x => `<a class="map-link" href="${esc(resultHref(x))}">${ic(x.kind === "guide" ? "compass" : "file", "sm")}<span>${esc(x.title)}<small class="muted">${esc(x.source)}</small></span></a>`).join("")}` : ""}
       <a class="btn small map-all" href="${esc(libraryLink(q))}">${ic("search", "sm")}Search the whole library${e.libraryTotal > lib.length ? ` (${e.libraryTotal.toLocaleString()})` : ""}</a>`;
@@ -2458,19 +2458,38 @@ function toggleItem(id, on) {
   saveSelection();
 }
 
-async function manage(params) {
+async function manage(params, returning) {
   const live = onScreen(); // see render()
   await currentStatus();
   if (!live()) return;
+  const coverage = state.status.local && params.get("tab") === "coverage";
+  const heading = `<h1>Get Content</h1>${state.status.local ? `<nav class="tabs" aria-label="Get Content">
+    <a class="chip ${coverage ? "" : "active"}" href="#/manage">${ic("library", "sm")}Catalog</a>
+    <a class="chip ${coverage ? "active" : ""}" href="#/manage?tab=coverage">${ic("map", "sm")}Offline map coverage</a></nav>` : ""}`;
   await loadCatalog(true);
   if (!live()) return;
   const cat = state.catalog;
   // Installed items always count as part of the plan.
   for (const it of cat.items) if (it.installed && !it.required) state.selection.add(it.id);
+  if (coverage) {
+    main.innerHTML = `${heading}
+      <p class="muted">Choose one area per data type for <b>${esc(state.status.name)}</b>. Select a size again to clear it. Installed files stay on the drive.</p>
+      ${floatingBanner()}
+      <div class="coverage-layout">
+        <div class="atlas"></div>
+        <section class="coverage small" aria-label="Offline coverage"></section>
+      </div>
+      <section class="geography" aria-label="Geographic data"></section>`;
+    await routeAtlas($(".coverage-layout .atlas"), params, $(".coverage-layout .coverage"));
+    if (!returning && params.has("item")) requestAnimationFrame(() => {
+      if (live()) $$(".geo-packs [data-geo]").find(b => b.dataset.geo === params.get("item"))?.scrollIntoView({ block: "center" });
+    });
+    return;
+  }
   if (params.get("cat")) state.openCats.add(params.get("cat"));
   state.samples ??= await fetch("/samples/samples.json").then(r => r.json()).catch(() => ({}));
   if (!live()) return;
-  main.innerHTML = `<h1>Get Content</h1>
+  main.innerHTML = `${heading}
     <p class="muted">Pick what you want on <b>${esc(state.status.name)}</b>. Start with a preset, then add or remove anything. Downloads resume automatically if your connection drops.</p>
     ${floatingBanner()}<div id="online"></div>
     <div class="card" id="storage"></div>
@@ -2490,6 +2509,9 @@ async function manage(params) {
   drawCats();
   drawStorage();
   drawJobs();
+  if (!returning && params.has("cat")) requestAnimationFrame(() => {
+    if (live()) $$(".cat").find(c => c.dataset.cat === params.get("cat"))?.scrollIntoView({ block: "start" });
+  });
   $("#expand").onclick = () => { const all = $$(".cat").every(c => c.classList.contains("open")); $$(".cat").forEach(c => { c.classList.toggle("open", !all); all ? state.openCats.delete(c.dataset.cat) : state.openCats.add(c.dataset.cat); }); profileLocal.setItem("ark.openCats", JSON.stringify([...state.openCats])); };
   $("#refresh").onclick = async e => {
     e.target.disabled = true; e.target.textContent = "Checking…";
@@ -2503,6 +2525,7 @@ async function manage(params) {
 }
 
 function drawPresets() {
+  if (!$("#presets")) return;
   const cat = state.catalog;
   const byId = itemsById();
   const tools = cat.bundledRuntime ? 0 : cat.items.filter(i => i.required).reduce((a, i) => a + i.size, 0);
@@ -2565,6 +2588,7 @@ function markMisheard(said, wrote) {
 function drawCats() {
   const cat = state.catalog;
   const box = $("#cats");
+  if (!box) return;
   const groupsSeen = new Set();
   box.innerHTML = cat.categories.filter(c => c.id !== "system").map(c => {
     const items = cat.items.filter(i => i.category === c.id && !i.required);
@@ -2575,7 +2599,10 @@ function drawCats() {
       <div class="cat-head"><span class="chev">${ic("chevron", "sm")}</span>${ic(c.icon)}<span class="ct">${esc(c.title)}</span>
         <span class="muted small">${esc(c.description)}</span><span class="spacer"></span>
         ${selN ? `<span class="pill ok">${selN} · ${fmtBytes(selSize)}</span>` : ""}</div>
-      <div class="cat-body">${items.map(i => {
+      <div class="cat-body">
+        ${c.id === "maps" && state.status.local ? `<a class="item" href="#/manage?tab=coverage">${ic("map")}
+          <div class="main"><b>Offline map coverage</b><div class="desc">Plan street maps, terrain, routing and places together.</div></div>${ic("chevron", "sm")}</a>` : ""}
+        ${items.map(i => {
         let groupNote = "";
         if (i.group && !groupsSeen.has(i.group)) { groupsSeen.add(i.group); }
         const by = i.installed ? null : includedBy(i, manageChosen());
@@ -2639,6 +2666,7 @@ function drawCats() {
 }
 
 function drawStorage() {
+  if (!$("#storage")) return;
   const s = state.status;
   const disk = s.disk || {};
   const { download, toInstall, pending } = selectionInfo();
@@ -2702,6 +2730,7 @@ async function drawJobs() {
 
 async function kiwixSearch(q) {
   const box = $("#kres");
+  if (!box) return;
   if (!q.trim()) { box.innerHTML = ""; return; }
   const r = await api(`/api/kiwix-library?q=${encodeURIComponent(q)}&lang=all`);
   box.innerHTML = r.entries.length ? r.entries.slice(0, 60).map(e => `<div class="item"><div class="main"><div class="row"><h3>${esc(e.title)} ${e.flavour ? `<span class="pill">${esc(e.flavour)}</span>` : ""}</h3>

@@ -1,15 +1,18 @@
 // A small public-domain Natural Earth locator for libraries without a visual
 // map. Use a local equirectangular projection, with no online tile requests.
 "use strict";
-async function routeAtlas(host, params) {
+async function routeAtlas(host, params, coveragePanel) {
   const atlas = await getAtlas();
+  if (!host.isConnected) return;
+  const zoomTools = `<button class="btn small" id="atlas-out" aria-label="Zoom out">−</button><button class="btn small" id="atlas-in" aria-label="Zoom in">+</button>`;
   host.innerHTML = `<canvas aria-label="Offline overview map"></canvas>
-    <div class="atlas-tools small"><div class="row"><b>Overview map</b><span class="spacer"></span><a href="#/manage?cat=maps">Add street map</a></div>
+    <span class="atlas-source small">Natural Earth · © OpenStreetMap contributors · BRouter · ODbL</span>
+    ${coveragePanel ? `<div class="atlas-tools row">${zoomTools}</div>` : `
+    <div class="atlas-tools small"><div class="row"><b>Overview map</b><span class="spacer"></span><a href="#/manage?tab=coverage&amp;item=maps-usa">Add street map</a></div>
     <form class="row"><input required placeholder="City, address or lat, lon" aria-label="Find point"><button class="btn small">Find</button></form>
     <div id="atlas-results"></div>
-    <div class="row"><button class="btn small" id="atlas-out" aria-label="Zoom out">−</button><button class="btn small" id="atlas-in" aria-label="Zoom in">+</button><button class="btn small" id="atlas-fit">Fit trip</button></div></div>
-    <span class="atlas-source small">Natural Earth · © OpenStreetMap contributors · BRouter · ODbL</span>
-    <div class="map-bottom"><div class="map-draw small"></div></div>`;
+    <div class="row">${zoomTools}<button class="btn small" id="atlas-fit">Fit trip</button></div></div>
+    <div class="map-bottom"><div class="map-draw small"></div></div>`}`;
   const canvas = host.querySelector("canvas"),
     ctx = canvas.getContext("2d"),
     bar = host.querySelector(".map-draw");
@@ -39,7 +42,7 @@ async function routeAtlas(host, params) {
       lat: Math.max(-85, Math.min(85, lat - ((y - canvas.clientHeight / 2) * stretch()) / scale())),
     }),
     easeTo(o) {
-      zoom = Math.min(18, Math.max(0, o.zoom ?? zoom));
+      zoom = Math.min(18, Math.max(coveragePanel ? -2 : 0, o.zoom ?? zoom));
       [lng, lat] = o.center;
       lng -= (o.offset?.[0] || 0) / scale();
       draw();
@@ -158,29 +161,9 @@ async function routeAtlas(host, params) {
       const x = (await api("/api/gps")).fix;
       return x && [x.lat, x.lon];
     },
-    installed: change,
+    installed: coveragePanel ? loadStatus : change,
+    inlinePanel: coveragePanel,
   });
-  options = tripPanel(
-    host,
-    "",
-    () => d,
-    change,
-    redraw,
-    (corridor) => coverage.open(corridor)
-  );
-  bar.onchange = (e) => {
-    d.mode = e.target.value;
-    profileLocal.setItem("ark.mapFollow", d.mode);
-    change();
-  };
-  bar.onclick = (e) => {
-    const act = e.target.dataset.go;
-    if (act === "options") return options.open();
-    if (act === "undo") d.waypoints.pop();
-    else if (act === "clear") d.waypoints = [];
-    else return;
-    change();
-  };
   function add(p) {
     if (!coverage.click(p)) {
       d.waypoints.push(p);
@@ -206,10 +189,10 @@ async function routeAtlas(host, params) {
   };
   canvas.onpointercancel = () => (drag = null);
   const magnify = (n) => {
-    zoom = Math.min(18, Math.max(0, zoom + n));
+    zoom = Math.min(18, Math.max(coveragePanel ? -2 : 0, zoom + n));
     draw();
   };
-  canvas.onwheel = (e) => {
+  if (!coveragePanel) canvas.onwheel = (e) => {
     e.preventDefault();
     const p = map.unproject([e.offsetX, e.offsetY]);
     magnify(-Math.sign(e.deltaY) * 0.4);
@@ -220,6 +203,30 @@ async function routeAtlas(host, params) {
   };
   host.querySelector("#atlas-in").onclick = () => magnify(1);
   host.querySelector("#atlas-out").onclick = () => magnify(-1);
+  new ResizeObserver(draw).observe(canvas);
+  if (coveragePanel) return coverage.open();
+
+  options = tripPanel(
+    host,
+    "",
+    () => d,
+    change,
+    redraw,
+    (corridor) => coverage.open(corridor)
+  );
+  bar.onchange = (e) => {
+    d.mode = e.target.value;
+    profileLocal.setItem("ark.mapFollow", d.mode);
+    change();
+  };
+  bar.onclick = (e) => {
+    const act = e.target.dataset.go;
+    if (act === "options") return options.open();
+    if (act === "undo") d.waypoints.pop();
+    else if (act === "clear") d.waypoints = [];
+    else return;
+    change();
+  };
   function fitTrip() {
     const pts = preview ? preview.flatMap((s) => s.points).concat(previewStops) : trip();
     if (!pts.length) return;
@@ -257,8 +264,6 @@ async function routeAtlas(host, params) {
       draw();
     };
   };
-  new ResizeObserver(draw).observe(canvas);
   redraw();
   if (params.has("lat")) map.easeTo({ center: [lng, lat], zoom: 12 });
-  else coverage.open();
 }
