@@ -168,6 +168,126 @@ range(systolic)
 # Sources: FDA, Use Medicines Wisely. Follow the prescription label.
 `,
     },
+    {
+      id: "walk", title: "Walking time", icon: "route", terms: "hike trail distance speed breaks pace",
+      purpose: "Estimate a walk at a steady pace, including rest stops.",
+      text: `# Walking time
+distance = 12 km
+speed = 4 km/h
+stops = 3
+pause = 10 min
+
+Moving: distance / speed to h
+Resting: stops * pause
+Total time: distance / speed + stops * pause to h, min`,
+    },
+    {
+      id: "garden", title: "Soil for a raised bed", icon: "sprout", terms: "garden bags volume soil compost depth",
+      purpose: "Find the volume of a rectangular bed and round up to whole bags.",
+      text: `# Soil for a raised bed
+length = 2 m
+width = 1 m
+depth = 15 cm
+bag = 25 L
+
+volume = length * width * depth to L
+Bags to buy: ceil(volume / bag)
+Left over: ceil(volume / bag) * bag - volume to L`,
+    },
+    {
+      id: "recipe", title: "Scale a recipe", icon: "list", terms: "cooking baking bread ingredients flour portions servings",
+      purpose: "Scale three ingredients to a new number of servings.",
+      text: `# Scale a recipe
+original = 6
+wanted = 10
+flour = 450 g
+water = 300 mL
+salt = 9 g
+
+factor = wanted / original
+Flour needed: flour * factor
+Water needed: water * factor
+Salt needed: salt * factor`,
+    },
+    {
+      id: "rain", title: "Rainfall log", icon: "droplet", terms: "weather rain average mean range weekly total",
+      purpose: "Compare seven daily readings and add up the week.",
+      text: `# Rainfall log
+rain = [0, 5, 2, 0, 8, 4, 2] mm
+
+Weekly total: sum(rain) to mm, in
+Daily average: mean(rain)
+Median: median(rain)
+Wettest day: max(rain)
+Spread: range(rain)`,
+    },
+    {
+      id: "fuel", title: "Trip fuel", icon: "car", terms: "road miles mileage gallon drive mpg reserve",
+      purpose: "Estimate fuel for a trip from distance and average mileage.",
+      text: `# Trip fuel
+distance = 360 mi
+mileage = 30 mpg
+reserve = 15%
+
+fuel = distance / mileage to US gal
+Extra: fuel * reserve
+With reserve: fuel * (1 + reserve) to US gal, L`,
+    },
+    {
+      id: "paint", title: "Paint coverage", icon: "home", terms: "paint coats wall area cans coverage room",
+      purpose: "Use the coverage on the label to estimate cans for a wall.",
+      text: `# Paint coverage
+width = 6 m
+height = 3 m
+coats = 2
+coverage = 10 m2/L
+can_size = 2.5 L
+
+area = width * height
+needed = area * coats / coverage to L
+Cans to buy: ceil(needed / can_size)`,
+    },
+    {
+      id: "handouts", title: "Print handouts", icon: "printer", terms: "printing copies sheets paper spare",
+      purpose: "Work out how many sheets to print and how many spare copies that makes.",
+      text: `# Print handouts
+needed = 45 copies
+layout = 4 copies/sheet
+paper = ceil(needed / layout)
+Printed: paper * layout
+Spare copies: paper * layout - needed`,
+    },
+    {
+      id: "loan", title: "Library return", icon: "calendar", terms: "book loan due date reminder weeks",
+      purpose: "Calculate a return date and a day to check for renewals.",
+      text: `# Library return
+checkout = today
+loan = 3 weeks
+notice = 3 days
+due = checkout + loan
+Check for renewal: due - notice`,
+    },
+    {
+      id: "rental", title: "Share a room rental", icon: "home", terms: "cost budget price split share bill rent",
+      purpose: "Split an hourly rental and a flat cleaning fee equally.",
+      text: `# Share a room rental
+rental = 24 USD/h
+booking = 3 h
+cleanup = 18 USD
+group_size = 6 people
+bill = rental * booking + cleanup
+Each pays: bill / group_size`,
+    },
+    {
+      id: "frame", title: "Picture frame", icon: "camera", terms: "photo border width height perimeter",
+      purpose: "Find the outside dimensions of a photo with an even border.",
+      text: `# Picture frame
+photo_width = 30 cm
+photo_height = 40 cm
+border = 5 cm
+Outer width: photo_width + 2 * border
+Outer height: photo_height + 2 * border`,
+    },
   ];
 
   // The guide to the calculator's language: short lessons, each with an
