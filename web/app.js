@@ -251,7 +251,7 @@ async function render() {
   pageTitle(detail || titles[route] || label || "Ark");
   tabIcon(route, params, nav, seq).catch(() => {});
   $("#more-btn").classList.toggle("active", $$(".more-links a").some(a => a.dataset.route === here));
-  document.body.classList.toggle("no-tb-search", here === "home"); // the home page has its own search box
+  document.body.classList.toggle("no-tb-search", here === "home" || here === "library"); // these pages have their own search box
   arkTranslate.close();
   pageBar("");
   showMore(false);
@@ -293,12 +293,8 @@ document.addEventListener("keydown", e => {
     if (q) { e.preventDefault(); q.focus(); q.select(); }
   }
 });
-{
-  const tq = $("#tq");
-  const submit = () => { const q = tq.value.trim(); if (!q) return; tq.blur(); tq.value = ""; goSearch(freshSearch(q)); };
-  attachSuggest(tq, $("#tq-sg"), submit);
-  $("#tb-search").onsubmit = e => { e.preventDefault(); submit(); };
-}
+attachSearch($("#tb-search"));
+
 // ---------- Background work ----------
 // Everything Ark is doing in the background — downloads, copies, building the
 // search index, loading the AI model, starting up — behind one button in the
@@ -650,7 +646,7 @@ function searchFromParams(p) {
 function searchQS(s, extra = {}) {
   const u = new URLSearchParams();
   u.set("q", s.q);
-  for (const k of ["in", "not", "type", "xtype"]) if (s[k].length) u.set(k, s[k].join(","));
+  for (const k of ["in", "not", "type", "xtype"]) if (s[k]?.length) u.set(k, s[k].join(","));
   for (const k of ["sort", "match", "scope", "lang"]) if (s[k]) u.set(k, s[k]);
   for (const [k, v] of Object.entries(extra)) u.set(k, v);
   return u.toString();
@@ -666,28 +662,44 @@ function resultHref(r, anchor) {
   return `#/read?u=${encodeURIComponent(r.link + (anchor ? "#" + anchor : ""))}&t=${encodeURIComponent(r.title)}`;
 }
 
-// Suggestions as you type. Each keystroke cancels the request before it.
-function attachSuggest(input, box, submit) {
-  let timer, ctl, items = [], at = -1;
-  const close = () => { box.hidden = true; box.innerHTML = ""; items = []; at = -1; };
-  const mark = () => $$(".sg", box).forEach((el, i) => el.classList.toggle("on", i === at));
-  const load = async () => {
-    const q = input.value.trim();
-    ctl?.abort();
-    if (!q || input.readOnly) return close();
-    ctl = new AbortController();
-    try {
-      const r = await fetch(`/api/find?live=1&limit=7&scope=names&q=${encodeURIComponent(q)}`, { signal: ctl.signal }).then(x => x.json());
-      if (input.readOnly || document.activeElement !== input || input.value.trim() !== q) return;
-      items = r.response.results;
-      at = -1;
-      box.innerHTML = items.map((x, i) => `<a class="sg" data-i="${i}" href="${esc(resultHref(x))}">${ic(kindInfo(x)[1], "sm")}<span class="sg-t">${esc(x.title)}</span><span class="sg-s">${esc(x.kind === "street" ? x.snippet.split(" · ")[0] : x.source)}</span></a>`).join("") +
-        `<button type="button" class="sg all">${ic("search", "sm")}Search everything for “${esc(q)}”</button>`;
-      box.hidden = false;
-    } catch {}
+function searchForm({ placeholder = "Search Ark", value = "", mic = false, top = false, learn = false } = {}) {
+  return `<form class="searchbar${top ? " s-top" : ""}" id="${learn ? "lf" : "sf"}" role="search"><div class="sb-field"><input type="search" id="${learn ? "lq" : "q"}" placeholder="${esc(placeholder)}" value="${esc(value)}" autocomplete="off" spellcheck="false" aria-label="${learn ? "Learning topic" : "Search Ark"}"><div class="suggest-box" id="sg" aria-live="polite" hidden></div></div>
+    ${mic ? `<button class="btn sb-mic tip-up" type="button" id="qmic" aria-label="Search by speaking">${ic("mic")}</button>` : ""}<button class="btn primary">${learn ? "Start" : "Search"}</button></form>`;
+}
+
+// The toolbar and page forms share indexed suggestions and submission.
+function attachSearch(form, queryFor = freshSearch) {
+  const input = $("input", form), box = $(".suggest-box", form), mic = $("#qmic", form);
+  const learn = form.id === "lf";
+  let blurTimer, items = [], at = -1;
+  const hide = () => {
+    clearTimeout(blurTimer);
+    box.hidden = true; box.innerHTML = ""; items = []; at = -1;
   };
-  input.addEventListener("input", () => { clearTimeout(timer); if (input.readOnly) load(); else timer = setTimeout(load, 70); });
+  const close = () => { cancel(); hide(); };
+  const submit = q => {
+    close();
+    if (mic && arkSpeech.finishDictation(input)) return;
+    if (!q) return;
+    if (form.id === "tb-search") { input.blur(); input.value = ""; }
+    if (learn) location.hash = "#/learn?topic=" + encodeURIComponent(q);
+    else goSearch(queryFor(q));
+  };
+  if (mic) arkSpeech.dictateInto(mic, input, { onText: () => submit(input.value.trim()) });
+  const mark = () => $$(".sg", box).forEach((el, i) => el.classList.toggle("on", i === at));
+  const cancel = liveSearch(input, box, (q, signal) => {
+    const qs = searchQS(queryFor(q), { live: 1, limit: 7, scope: "names" });
+    return requestJSON("/api/find?" + qs, undefined, signal);
+  }, (r, q) => {
+    if (document.activeElement !== input) return;
+    items = r.response.results;
+    box.innerHTML = (items.map((x, i) => `<a class="sg" data-i="${i}" href="${esc(resultHref(x))}">${ic(kindInfo(x)[1], "sm")}<span class="sg-t">${esc(x.title)}</span><span class="sg-s">${esc(x.kind === "street" ? x.snippet.split(" · ")[0] : x.source)}</span></a>`).join("") ||
+      '<div class="muted small sg-empty">No indexed matches.</div>') +
+      `<button type="button" class="sg all">${ic("search", "sm")}${learn ? "Build a reading list" : "See results"} for “${esc(q)}”</button>`;
+    box.hidden = false;
+  }, { delay: 70, reset: hide, submit });
   input.addEventListener("keydown", e => {
+    if (e.key === "Escape") return close();
     if (box.hidden) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
@@ -696,12 +708,11 @@ function attachSuggest(input, box, submit) {
       mark();
     } else if (e.key === "Enter" && at >= 0) {
       e.preventDefault(); const x = items[at]; close(); location.hash = resultHref(x);
-    } else if (e.key === "Escape") close();
+    }
   });
-  input.addEventListener("blur", () => setTimeout(close, 160));
-  box.addEventListener("mousedown", e => { if (e.target.closest(".all")) { e.preventDefault(); close(); submit(); } });
-  box.addEventListener("click", close);
-  return close;
+  input.addEventListener("blur", () => { cancel(); blurTimer = setTimeout(hide, 160); });
+  box.addEventListener("mousedown", e => { if (e.target.closest(".all")) e.preventDefault(); });
+  box.addEventListener("click", e => { if (e.target.closest(".all")) submit(input.value.trim()); else close(); });
 }
 
 async function home(params) {
@@ -718,18 +729,9 @@ async function home(params) {
   if (st.q) return searchPage(st, lib);
   main.innerHTML = `${floatingBanner()}
     <div class="hero"><h1>What do you need to know?</h1><p class="muted">Everything here works without the internet.</p></div>
-    <form class="searchbar" id="sf"><div class="sb-field"><input type="search" id="q" placeholder="${empty ? "Search built-in references and guides…" : `Search ${lib.books.length} collections…`}" autocomplete="off" spellcheck="false"><div class="suggest-box" id="sg" hidden></div></div>
-      ${canDictate() && !empty ? `<button class="btn sb-mic tip-up" type="button" id="qmic" aria-label="Search by speaking">${ic("mic")}</button>` : ""}<button class="btn primary">Search</button></form>
+    ${searchForm({ placeholder: empty ? "Search built-in references and guides…" : `Search ${lib.books.length} collections…`, mic: canDictate() && !empty })}
     <div id="results"></div>`;
-  const submit = () => {
-    const input = $("#q");
-    if (arkSpeech.finishDictation(input)) return;
-    const v = input.value.trim();
-    if (v) goSearch(freshSearch(v));
-  };
-  $("#sf").onsubmit = e => { e.preventDefault(); submit(); };
-  attachSuggest($("#q"), $("#sg"), submit);
-  if ($("#qmic")) arkSpeech.dictateInto($("#qmic"), $("#q"), { onText: submit });
+  attachSearch($("#sf"));
   $("#q").focus();
   if (empty) {
     $("#results").innerHTML = s?.local ? `<div class="card" style="max-width:640px;margin:20px auto;text-align:center">
@@ -802,12 +804,10 @@ async function searchPage(st, lib) {
   const catTitle = c => c === "guides" ? "Guides" : catInfo(c).title;
   const run = { names: [], text: [], facets: { sources: [], types: [], langs: [] }, textOther: 0, nameTotal: 0, textTotal: 0, nameMore: false, offset: 0, textLoading: false, partial: false, notes: null, millis: 0, panel: false, options: false, filter: "", peeked: new Map() };
   main.innerHTML = `${floatingBanner()}
-    <form class="searchbar s-top" id="sf"><div class="sb-field"><input type="search" id="q" value="${esc(st.q)}" autocomplete="off" spellcheck="false" aria-label="Search"><div class="suggest-box" id="sg" hidden></div></div><button class="btn primary">Search</button></form>
+    ${searchForm({ value: st.q, top: true })}
     ${calculatorView.suggestions(st.q)}
     <div id="stools"></div><div id="spanel"></div><div id="smeta" class="s-meta"></div><div id="results"></div><div id="smore"></div>`;
-  const submit = () => { const v = $("#q").value.trim(); if (v) { st.q = v; goSearch(st); } };
-  $("#sf").onsubmit = e => { e.preventDefault(); closeSuggest(); submit(); };
-  const closeSuggest = attachSuggest($("#q"), $("#sg"), submit);
+  attachSearch($("#sf"), q => ({ ...st, q }));
   const change = fn => { fn(); goSearch(st); };
 
   const toggleIn = (list, v) => { const i = list.indexOf(v); if (i >= 0) list.splice(i, 1); else list.push(v); };
@@ -886,19 +886,23 @@ async function searchPage(st, lib) {
     }
     if (!run.panel) { box.innerHTML = ""; return; }
     const counts = Object.fromEntries(run.facets.sources.map(f => [f.id, f]));
-    const f = run.filter.toLowerCase();
-    const list = sources.filter(x => !f || x.title.toLowerCase().includes(f) || x.id.includes(f));
-    const cats = [...new Set(list.map(x => x.category))].sort((a, b) => catTitle(a).localeCompare(catTitle(b)));
     const stateOf = v => st.in.includes(v) ? "in" : st.not.includes(v) ? "out" : "";
     const row = x => { const c = counts[x.id], s = stateOf(x.id);
       return `<div class="s-row ${s}"><button class="s-pick" data-pick="${esc(x.id)}" title="Search only selected sources"><span class="box">${s === "in" ? ic("check", "xs") : ""}</span><span class="t">${esc(x.title)}</span></button>
         ${c ? `<span class="c">${c.count.toLocaleString()}${c.more ? "+" : ""}</span>` : ""}<button class="s-hide" data-hide="${esc(x.id)}" title="${s === "out" ? "Include this source again" : "Leave this source out"}">${ic(s === "out" ? "plus" : "x", "xs")}</button></div>`; };
+    function drawSources() {
+      const f = run.filter.trim().toLowerCase();
+      const list = sources.filter(x => !f || x.title.toLowerCase().includes(f) || x.id.includes(f));
+      const cats = [...new Set(list.map(x => x.category))].sort((a, b) => catTitle(a).localeCompare(catTitle(b)));
+      $(".s-groups", box).innerHTML = cats.map(c => { const s = stateOf(c); return `<div class="s-group"><div class="s-ghead ${s}"><button class="linkish" data-pick="${esc(c)}">${esc(catTitle(c))}</button><button class="s-hide" data-hide="${esc(c)}" title="${s === "out" ? "Include this category again" : "Leave this category out"}">${ic(s === "out" ? "plus" : "x", "xs")}</button></div>${list.filter(x => x.category === c).map(row).join("")}</div>`; }).join("") || '<p class="muted small">No matching sources.</p>';
+    }
     const had = document.activeElement?.id === "s-filter";
-    box.innerHTML = `<div class="card s-card"><div class="row"><input id="s-filter" placeholder="Filter sources…" value="${esc(run.filter)}"><span class="small muted nowrap">Tick to search only those. <span class="ix">${ic("x", "xs")}</span> leaves one out.</span></div>
-      <div class="rz-box s-groups-box" data-resize="bottom" data-resize-key="search-filters" data-resize-min="120" data-resize-max="80vh" data-resize-label="Drag to show more or fewer filters"><div class="s-groups">${cats.map(c => { const s = stateOf(c); return `<div class="s-group"><div class="s-ghead ${s}"><button class="linkish" data-pick="${esc(c)}">${esc(catTitle(c))}</button><button class="s-hide" data-hide="${esc(c)}" title="${s === "out" ? "Include this category again" : "Leave this category out"}">${ic(s === "out" ? "plus" : "x", "xs")}</button></div>${list.filter(x => x.category === c).map(row).join("")}</div>`; }).join("")}</div></div></div>`;
+    box.innerHTML = `<div class="card s-card"><div class="row"><input type="search" id="s-filter" autocomplete="off" aria-label="Filter sources" placeholder="Filter sources…" value="${esc(run.filter)}"><span class="small muted nowrap">Tick to search only those. <span class="ix">${ic("x", "xs")}</span> leaves one out.</span></div>
+      <div class="rz-box s-groups-box" data-resize="bottom" data-resize-key="search-filters" data-resize-min="120" data-resize-max="80vh" data-resize-label="Drag to show more or fewer filters"><div class="s-groups" aria-live="polite"></div></div></div>`;
+    drawSources();
     if (had) { const i = $("#s-filter"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
     box.onchange = null;
-    box.oninput = e => { if (e.target.id === "s-filter") { run.filter = e.target.value; drawPanel(); } };
+    box.oninput = e => { if (e.target.id === "s-filter") { run.filter = e.target.value; drawSources(); } };
     box.onclick = e => {
       const p = e.target.closest("[data-pick]"), h = e.target.closest("[data-hide]");
       if (p) change(() => { const v = p.dataset.pick; toggleIn(st.in, v); st.not = st.not.filter(x => x !== v); });
@@ -1026,10 +1030,6 @@ async function searchPage(st, lib) {
   fetchText(0);
 }
 function findLocalQuery(st) { return { in: st.in, not: st.not, types: st.type, notTypes: st.xtype, sort: st.sort, match: st.match, scope: st.scope }; }
-window.addEventListener("keydown", e => {
-  if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "")) return;
-  const q = $("#q"); if (q) { e.preventDefault(); q.focus(); q.select(); }
-});
 
 // ---------- Reader ----------
 const stableLink = l => l.replace(/^(\/kiwix\/content\/[^/?#]+?)_\d{4}-\d{2}[a-z]?(?=[/?#]|$)/, "$1");
@@ -1392,17 +1392,27 @@ async function browse(params) {
     return;
   }
   const at = params.get("at") || "", pos = params.get("pos") || "", lang = preferredLang();
-  const p = await api("/api/browse?" + new URLSearchParams({ book, at, pos, lang, limit: 60 }));
+  const load = (at, signal, pos = "") => requestJSON("/api/browse?" + new URLSearchParams({ book, at, pos, lang, limit: 60 }), undefined, signal);
+  const p = await load(at, undefined, pos);
   if (!live()) return;
   const info = lib.books.find(b => b.name === book);
   const go = o => `#/browse?` + new URLSearchParams({ book, ...o });
-  const pager = `<div class="row browse-pager">${p.prev >= 0 ? `<a class="btn small" href="${go({ pos: p.prev })}">${ic("arrow-left", "sm")}Previous</a>` : ""}<span class="spacer"></span>${p.next >= 0 ? `<a class="btn small" href="${go({ pos: p.next })}">Next${ic("arrow-right", "sm")}</a>` : ""}</div>`;
-  const wanted = at.toLowerCase();
   main.innerHTML = `<h1>${esc(info?.title || p.source || book)}</h1><p class="muted">${info?.link ? `<a href="#/read?u=${encodeURIComponent(info.link + "/")}&t=${encodeURIComponent(info.title)}">Open its home page</a> · ` : ""}${p.total ? `${p.total.toLocaleString()} entries` : ""}</p>
     <form id="bf" class="searchbar s-top"><input type="search" id="bq" placeholder="Jump to a title…" value="${esc(at)}" autocomplete="off" aria-label="Jump to a title"><button class="btn">Jump</button><button class="btn" type="button" id="brs">Search inside</button></form>
     <div class="az">${"#ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(c => `<a href="${go({ at: c === "#" ? "0" : c })}">${c}</a>`).join("")}</div>
-    ${p.items.length ? pager + `<div class="card list-card">${p.items.map(x => listRow(x, wanted && x.title.toLowerCase() === wanted)).join("")}</div>` + pager : `<div class="notice">${p.total ? "Nothing here in your chosen language." : "This collection is still being indexed, or has nothing to list."}</div>`}`;
-  $("#bf").onsubmit = e => { e.preventDefault(); location.hash = go({ at: $("#bq").value.trim() }); };
+    <div id="browse-results" aria-live="polite"></div>`;
+  const results = $("#browse-results");
+  function draw(p, at) {
+    const pager = `<div class="row browse-pager">${p.prev >= 0 ? `<a class="btn small" href="${go({ pos: p.prev })}">${ic("arrow-left", "sm")}Previous</a>` : ""}<span class="spacer"></span>${p.next >= 0 ? `<a class="btn small" href="${go({ pos: p.next })}">Next${ic("arrow-right", "sm")}</a>` : ""}</div>`;
+    const wanted = at.toLowerCase();
+    results.innerHTML = p.items.length ? pager + `<div class="card list-card">${p.items.map(x => listRow(x, wanted && x.title.toLowerCase() === wanted)).join("")}</div>` + pager : `<div class="notice">${p.total ? at ? "No entries at or after this title in your chosen language." : "Nothing here in your chosen language." : "This collection is still being indexed, or has nothing to list."}</div>`;
+  }
+  draw(p, at);
+  liveSearch($("#bq"), results, (q, signal) => load(q, signal), (page, q) => {
+    if (!live()) return;
+    draw(page, q);
+    history.replaceState(null, "", go({ at: q }));
+  }, { allowEmpty: true });
   $("#brs").onclick = () => { const v = $("#bq").value.trim(); if (v) location.hash = "#/search?" + new URLSearchParams({ q: v, in: book }); else $("#bq").focus(); };
 }
 
@@ -1458,41 +1468,34 @@ async function historyRange() {
 }
 
 async function savedHistory(box, params, place) {
-  const q = params.get("q") || "", limit = 100;
+  const live = onScreen(), limit = 100;
   const offset = Math.max(0, parseInt(params.get("offset")) || 0);
-  const href = (offset, query = q) => "#/saved?" + new URLSearchParams({ tab: "history", q: query, offset });
-  const h = await api("/api/saved/history?" + new URLSearchParams({ q, limit, offset }));
+  const load = (q, signal, offset = 0) => requestJSON("/api/saved/history?" + new URLSearchParams({ q, limit, offset }), undefined, signal);
+  let q = params.get("q") || "", h = await load(q, undefined, offset);
   if (!box.isConnected) return;
+  const href = offset => "#/saved?" + new URLSearchParams({ tab: "history", q, offset });
   if (!h.items.length && offset) { goReplace(href(0)); return; }
-  const empty = keep => q ? "No visits match this search." : keep ? "Pages you read in regular tabs will appear here." : "History is off.";
-  const row = v => {
-    const title = esc(v.title || v.link);
-    const sub = [v.book, ...place(v), whenText(v.at), v.available ? "" : "Not in this library"].filter(Boolean).join(" · ");
-    return `<div class="res"><input type="checkbox" value="${esc(v.id)}" aria-label="Select ${title}">${savedIcon(v)}
-      <div class="grow">${v.available ? `<a href="${esc(readHref(v))}"><b>${title}</b></a>` : `<b class="muted">${title}</b>`}<div class="small muted">${esc(sub)}</div></div>
-      <button class="icon-btn" data-del="${esc(v.id)}" aria-label="Remove ${title}" title="Remove">${ic("trash", "sm")}</button></div>`;
-  };
+  const empty = () => q ? "No visits match this search." : $("#hk", box).checked ? "Pages you read in regular tabs will appear here." : "History is off.";
   box.innerHTML = `<div class="row wrap history-tools">
-    <form id="hf" class="grow"><input type="search" id="hq" aria-label="Search history" placeholder="Search history" value="${esc(q)}"></form>
+    <form id="hf" class="grow"><input type="search" id="hq" autocomplete="off" aria-label="Search history" placeholder="Search history" value="${esc(q)}"></form>
     <label class="check"><input type="checkbox" id="hk" ${h.keep ? "checked" : ""}>Keep history</label>
     <button class="btn small" id="h-storage">${ic("sliders", "sm")}${esc(h.limitMB)} MB limit</button>
     <button class="btn small" id="hc">Clear history…</button></div>
     ${incognito ? '<p class="muted small">This window is incognito. Keep history applies to regular tabs.</p>' : ""}
-    ${h.items.length ? `<div class="card history-list">
-      <div class="row wrap history-actions">
-        <label class="row"><input type="checkbox" id="h-select">Select all shown</label>
-        <span class="grow small muted" id="h-status" aria-live="polite"></span>
-        <button class="btn small danger" id="h-delete" disabled>${ic("trash", "sm")}Delete selected</button>
-        ${offset ? `<a class="btn small" href="${esc(href(offset - limit))}">Newer</a>` : ""}
-        ${h.more ? `<a class="btn small" href="${esc(href(offset + limit))}">Older</a>` : ""}
-      </div>${h.items.map(row).join("")}</div>` : `<div class="card muted">${empty(h.keep)}</div>`}`;
-  $("#hf").onsubmit = e => { e.preventDefault(); location.hash = href(0, $("#hq").value); };
-  $("#hq").onsearch = e => { if (!e.target.value && q) location.hash = href(0, ""); };
+    <div id="history-results" aria-live="polite"></div>`;
+  const results = $("#history-results", box);
+  const cancel = liveSearch($("#hq", box), results, (query, signal) => load(query, signal), (page, query) => {
+    if (!live()) return;
+    h = page; q = query;
+    params.set("q", q); params.set("offset", "0");
+    history.replaceState(null, "", href(0));
+    draw(0);
+  }, { allowEmpty: true });
   const change = async (action, body) => {
     if (!body || !box.isConnected) return;
     try {
       await api("/api/saved/history/" + action, body);
-      if (box.isConnected) await savedHistory(box, params, place);
+      if (box.isConnected) { cancel(); await savedHistory(box, params, place); }
     } catch (err) { toast(err.message); }
   };
   $("#hk").onchange = async e => {
@@ -1500,41 +1503,61 @@ async function savedHistory(box, params, place) {
     input.disabled = true;
     try {
       await api("/api/saved/history/settings", { keep: input.checked });
-      if (!h.items.length) $(".card", box).textContent = empty(input.checked);
+      const message = $(".card.muted", results);
+      if (message) message.textContent = empty();
     } catch (err) { input.checked = !input.checked; toast(err.message); }
     input.disabled = false;
   };
   $("#h-storage").onclick = async () => change("settings", await historyLimit(h));
   $("#hc").onclick = async () => change("clear", await historyRange());
-  if (!h.items.length) return;
+  draw(offset);
 
-  const checks = $$(".res input", box), all = $("#h-select"), del = $("#h-delete");
-  const selected = () => checks.filter(c => c.checked);
-  let anchor = -1;
-  function update() {
-    const n = selected().length;
-    all.checked = n === checks.length;
-    all.indeterminate = n > 0 && !all.checked;
-    del.disabled = !n;
-    $("#h-status", box).textContent = n ? `${n} selected` : "Shift-click to select a range";
-  }
-  all.onclick = () => {
-    checks.forEach(c => c.checked = all.checked);
-    anchor = -1;
-    update();
-  };
-  checks.forEach((check, i) => {
-    check.onclick = e => {
-      if (e.shiftKey && anchor >= 0) {
-        for (let j = Math.min(anchor, i); j <= Math.max(anchor, i); j++) checks[j].checked = check.checked;
-      }
-      anchor = i;
+  function draw(offset) {
+    const row = v => {
+      const title = esc(v.title || v.link);
+      const sub = [v.book, ...place(v), whenText(v.at), v.available ? "" : "Not in this library"].filter(Boolean).join(" · ");
+      return `<div class="res"><input type="checkbox" value="${esc(v.id)}" aria-label="Select ${title}">${savedIcon(v)}
+        <div class="grow">${v.available ? `<a href="${esc(readHref(v))}"><b>${title}</b></a>` : `<b class="muted">${title}</b>`}<div class="small muted">${esc(sub)}</div></div>
+        <button class="icon-btn" data-del="${esc(v.id)}" aria-label="Remove ${title}" title="Remove">${ic("trash", "sm")}</button></div>`;
+    };
+    results.innerHTML = h.items.length ? `<div class="card history-list">
+        <div class="row wrap history-actions">
+          <label class="row"><input type="checkbox" id="h-select">Select all shown</label>
+          <span class="grow small muted" id="h-status" aria-live="polite"></span>
+          <button class="btn small danger" id="h-delete" disabled>${ic("trash", "sm")}Delete selected</button>
+          ${offset ? `<a class="btn small" href="${esc(href(offset - limit))}">Newer</a>` : ""}
+          ${h.more ? `<a class="btn small" href="${esc(href(offset + limit))}">Older</a>` : ""}
+        </div>${h.items.map(row).join("")}</div>` : `<div class="card muted">${empty()}</div>`;
+    if (!h.items.length) return;
+
+    const checks = $$(".res input", results), all = $("#h-select"), del = $("#h-delete");
+    const selected = () => checks.filter(c => c.checked);
+    let anchor = -1;
+    function update() {
+      const n = selected().length;
+      all.checked = n === checks.length;
+      all.indeterminate = n > 0 && !all.checked;
+      del.disabled = !n;
+      $("#h-status", results).textContent = n ? `${n} selected` : "Shift-click to select a range";
+    }
+    all.onclick = () => {
+      checks.forEach(c => c.checked = all.checked);
+      anchor = -1;
       update();
     };
-  });
-  del.onclick = () => change("remove", { ids: selected().map(c => c.value) });
-  $$(".res [data-del]", box).forEach(b => b.onclick = () => change("remove", { id: b.dataset.del }));
-  update();
+    checks.forEach((check, i) => {
+      check.onclick = e => {
+        if (e.shiftKey && anchor >= 0) {
+          for (let j = Math.min(anchor, i); j <= Math.max(anchor, i); j++) checks[j].checked = check.checked;
+        }
+        anchor = i;
+        update();
+      };
+    });
+    del.onclick = () => change("remove", { ids: selected().map(c => c.value) });
+    $$(".res [data-del]", results).forEach(b => b.onclick = () => change("remove", { id: b.dataset.del }));
+    update();
+  }
 }
 
 async function saved(params) {
@@ -1604,36 +1627,35 @@ async function library() {
   const closed = new Set(JSON.parse(profileLocal.getItem("ark.libClosed") || "[]"));
   const saveClosed = () => profileLocal.setItem("ark.libClosed", JSON.stringify([...closed]));
   const st = state.status;
-  const bookCard = b => `<div class="book-wrap" data-find="${esc(`${b.title} ${b.summary} ${b.tags || ""} ${b.name}`.toLowerCase())}"><a class="card book" href="#/read?u=${encodeURIComponent(b.link + "/")}&t=${encodeURIComponent(b.title)}">
+  const bookCard = b => `<div class="book-wrap"><a class="card book" href="#/read?u=${encodeURIComponent(b.link + "/")}&t=${encodeURIComponent(b.title)}">
       <img src="${esc(b.icon)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><h3>${esc(b.title)}</h3><p>${esc(b.summary)}</p></div></a>
       <a class="book-browse" href="#/browse?book=${encodeURIComponent(b.name)}" title="List everything in this collection">${ic("list", "xs")}Browse</a></div>`;
-  const albumCard = a => `<div class="book-wrap" data-find="${esc(`${a.title} ${a.tracks.map(t => `${t.title} ${t.artist}`).join(" ")}`.toLowerCase())}"><a class="card book" href="#/music?c=${encodeURIComponent(a.id)}">
+  const albumCard = a => `<div class="book-wrap"><a class="card book" href="#/music?c=${encodeURIComponent(a.id)}">
       <div class="bi">${ic("music")}</div><div><h3>${esc(a.title)}</h3><p>${a.tracks.length} recordings · ${fmtBytes(a.size)}</p></div></a></div>`;
   const docCards = (k, docs) => k === "music" ? musicAlbums(docs).map(albumCard) : docs.map(docCard);
-  const docCard = d => `<div class="book-wrap" data-find="${esc(`${d.title} ${d.item}`.toLowerCase())}"><a class="card book" href="#/read?u=${encodeURIComponent(d.link)}&t=${encodeURIComponent(d.title)}">
+  const docCard = d => `<div class="book-wrap"><a class="card book" href="#/read?u=${encodeURIComponent(d.link)}&t=${encodeURIComponent(d.title)}">
       <div class="bi">${ic("file")}</div><div><h3>${esc(d.title)}</h3><p>${esc(d.item)} · ${fmtBytes(d.size)}</p></div></a></div>`;
   const recordings = lib.docs.filter(d => isAudio(d.link)).length;
-  main.innerHTML = `<h1>Library</h1><p class="muted">${lib.books.length} collections and ${lib.docs.length - recordings} documents${recordings ? `, with ${recordings} recordings of music,` : ""} on <b>${esc(st?.name)}</b>.</p>
+  main.innerHTML = `<div class="row"><h1>Library</h1><span class="spacer"></span><button class="btn small" id="libtoggle"></button></div><p class="muted">${lib.books.length} collections and ${lib.docs.length - recordings} documents${recordings ? `, with ${recordings} recordings of music,` : ""} on <b>${esc(st?.name)}</b>.</p>
     ${st?.kiwix?.error ? `<div class="notice warn">${esc(st.kiwix.error)}</div>` : ""}
     ${Object.entries(st?.kiwix?.bad || {}).map(([f, m]) => `<div class="notice error"><b>${esc(f)}</b>: ${esc(m)}</div>`).join("")}
-    <div class="lib-tools"><input type="search" id="libq" placeholder="Find a collection by name or subject…" autocomplete="off" aria-label="Find in library"><button class="btn small" id="libtoggle"></button></div><p class="muted small" id="libnone" hidden>Nothing in your library matches that.</p>
+    ${searchForm({ placeholder: "Search titles, headings and keywords…", top: true })}
     ${!lib.books.length && !lib.docs.length && st?.local ? `<p><a href="#/manage">Choose content to download →</a></p>` : ""}
     ${keys.map(k => {
       const c = catInfo(k), cards = groups[k].books.map(bookCard).concat(docCards(k, groups[k].docs));
-      if (k === "practical") cards.unshift(`<div class="book-wrap" data-find="parts &amp; materials repair screws threads fasteners washers drills nuts bolts rivets plumbing pipe fittings copper hose tubing o-rings seals bearings bicycle tires tubes connectors batteries cells fuses usb wire wood metals plastics rubber fabric rope tile adhesives sealants paint tape lubricants"><a class="card book" href="#/parts">
+      if (k === "practical") cards.unshift(`<div class="book-wrap"><a class="card book" href="#/parts">
         <div class="bi">${ic("wrench")}</div><div><h3>Parts &amp; materials</h3><p>Identify parts by shape and size, compare materials and print a measurement sheet. Built in.</p></div></a></div>`);
       const n = cards.length;
-      return `<details class="lib-sec" data-cat="${esc(k)}" data-title="${esc(c.title.toLowerCase())}" ${closed.has(k) ? "" : "open"}><summary><span class="chev">${ic("chevron", "sm")}</span>${ic(c.icon)}<span class="lib-t">${esc(c.title)}</span><span class="muted small lib-n">${n}</span></summary>
+      return `<details class="lib-sec" data-cat="${esc(k)}" ${closed.has(k) ? "" : "open"}><summary><span class="chev">${ic("chevron", "sm")}</span>${ic(c.icon)}<span class="lib-t">${esc(c.title)}</span><span class="muted small">${n}</span></summary>
         <div class="grid">${cards.join("")}</div></details>`;
     }).join("")}
     ${(lib.apps || []).length ? `<h2 class="ttl">${ic("phone")}For other devices</h2><div class="grid">${lib.apps.map(a => `<a class="card book" href="${esc(a.link)}" download>
       <div class="bi">${ic("phone")}</div><div><h3>${esc(a.title)}</h3><p>${esc(a.description)}</p></div></a>`).join("")}</div>` : ""}`;
-  const q = $("#libq"); if (!q) return;
+  attachSearch($("#sf"), q => ({ ...freshSearch(q), scope: "names" }));
   const secs = $$(".lib-sec"), toggle = $("#libtoggle");
   const paintToggle = () => { toggle.textContent = secs.every(s => s.open) ? "Collapse all" : "Expand all"; };
   paintToggle();
   secs.forEach(s => s.addEventListener("toggle", () => {
-    if (q.value.trim()) return; // opened only to show matches
     s.open ? closed.delete(s.dataset.cat) : closed.add(s.dataset.cat);
     saveClosed(); paintToggle();
   }));
@@ -1641,20 +1663,6 @@ async function library() {
     const open = !secs.every(s => s.open);
     secs.forEach(s => { s.open = open; open ? closed.delete(s.dataset.cat) : closed.add(s.dataset.cat); });
     saveClosed(); paintToggle();
-  };
-  q.oninput = () => {
-    const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
-    let any = false;
-    for (const s of secs) {
-      const hit = t => words.every(w => t.includes(w));
-      const whole = words.length && hit(s.dataset.title);
-      let n = 0;
-      for (const c of $$(".book-wrap", s)) { const on = !words.length || whole || hit(c.dataset.find); c.hidden = !on; n += on; }
-      s.hidden = !n; any ||= !!n;
-      $(".lib-n", s).textContent = n;
-      s.open = words.length ? !!n : !closed.has(s.dataset.cat);
-    }
-    $("#libnone").hidden = any;
   };
 }
 
@@ -2102,8 +2110,16 @@ async function maps(params) {
     const c = fix ? { lat: fix.lat, lon: fix.lon, zoom: 14 } : view.view() || (spot ? { lat, lon, zoom } : null);
     const qs = new URLSearchParams({ q, book: book.name, ...(c ? { lat: c.lat, lon: c.lon, zoom: c.zoom } : {}), ...(live ? { live: 1 } : {}) });
     let r;
-    try { r = await fetch("/api/find/map?" + qs, { signal: ctl.signal }).then(x => x.json()); } catch { return; }
-    if (id !== run || !r.pins) return;
+    try { r = await requestJSON("/api/find/map?" + qs, undefined, ctl.signal); }
+    catch (err) {
+      if (id !== run || !input.isConnected) return;
+      reset();
+      count.textContent = "Search failed";
+      box.textContent = err.message;
+      showPanel(true);
+      return;
+    }
+    if (id !== run || !input.isConnected || !r.pins) return;
     show(r, q, live);
     if (fit && pins.length) { await view.ready; if (id === run) view.fit(); }
   }
@@ -2116,7 +2132,11 @@ async function maps(params) {
   $("#mhide").onclick = () => showBar(false);
   opener.onclick = () => showBar(true, true);
   $("#mf").onsubmit = e => { e.preventDefault(); clearTimeout(timer); search(); };
-  input.oninput = () => { clearTimeout(timer); if (!input.value.trim()) { search(); return; } timer = setTimeout(() => search({ live: true, fit: false }), 220); };
+  input.oninput = () => {
+    clearTimeout(timer); ctl?.abort(); run++;
+    if (!input.value.trim()) return search();
+    timer = setTimeout(() => { if (input.isConnected) search({ live: true, fit: false }); }, 220);
+  };
   input.onkeydown = e => { if (e.key === "Escape") { e.preventDefault(); if (input.value) { input.value = ""; search(); } else showBar(false); } };
   area.onclick = () => search({ fit: false, useMap: true });
   const onKey = e => {
@@ -2708,8 +2728,8 @@ async function manage(params, returning) {
     <div id="cats"></div>
     <h2 class="ttl">${ic("plus")}Browse the full Kiwix library</h2>
     <p class="muted small">Thousands more archives in many languages: other Wikipedias, Stack Exchange sites, TED talks, textbooks, and more.</p>
-    <input type="search" id="kq" placeholder="Search the Kiwix library (e.g. “spanish wikipedia”, “woodworking”, “ted”)">
-    <div id="kres"></div>
+    <input type="search" id="kq" aria-label="Search the Kiwix library" autocomplete="off" placeholder="Search the Kiwix library (e.g. “spanish wikipedia”, “woodworking”, “ted”)">
+    <div id="kres" aria-live="polite"></div>
     <div class="actionbar" id="actionbar"></div>`;
   if (!cat.online) $("#online").innerHTML = `<div class="notice warn">You're offline. You can add collections included with Ark now. Downloads start when the connection returns. (Sizes are from ${esc((cat.snapshotDate || "").slice(0, 10))}.)</div>`;
   drawPresets();
@@ -2726,8 +2746,9 @@ async function manage(params, returning) {
     catch (err) { toast(err.message, 5000); }
     e.target.disabled = false; e.target.textContent = "Check for updates";
   };
-  let kt;
-  $("#kq").oninput = e => { clearTimeout(kt); kt = setTimeout(() => kiwixSearch(e.target.value), 250); };
+  const results = $("#kres");
+  liveSearch($("#kq"), results, (q, signal) => requestJSON("/api/kiwix-library?" + new URLSearchParams({ q, lang: "all" }), undefined, signal),
+    r => drawKiwixResults(results, r), { delay: 200 });
   startPolling(drawJobs, 1000);
 }
 
@@ -2986,12 +3007,8 @@ async function drawJobs() {
   }
 }
 
-async function kiwixSearch(q) {
-  const box = $("#kres");
-  if (!box) return;
-  if (!q.trim()) { box.innerHTML = ""; return; }
-  const r = await api(`/api/kiwix-library?q=${encodeURIComponent(q)}&lang=all`);
-  box.innerHTML = r.entries.length ? r.entries.slice(0, 60).map(e => `<div class="item"><div class="main"><div class="row"><h3>${esc(e.title)} ${e.flavour ? `<span class="pill">${esc(e.flavour)}</span>` : ""}</h3>
+function drawKiwixResults(box, r) {
+  box.innerHTML = r.entries?.length ? r.entries.slice(0, 60).map(e => `<div class="item"><div class="main"><div class="row"><h3>${esc(e.title)} ${e.flavour ? `<span class="pill">${esc(e.flavour)}</span>` : ""}</h3>
       <span class="spacer"></span><span class="sz">${fmtBytes(e.size)}</span>
       ${e.installed ? `<span class="pill ok">${ic("check", "xs")}Installed</span>` : `<button class="btn small" data-add="${esc(e.id)}">Download</button>`}</div>
       <div class="desc">${esc(e.summary)} <span class="pill">${esc(e.lang)}</span> <span class="pill">${esc(e.date)}</span></div></div></div>`).join("")
@@ -3418,7 +3435,7 @@ async function phone() {
   const p = await api("/api/phone"), link = p.links[0], url = link?.url, local = state.status?.local;
   if (!live()) return;
   const fileRows = p.files.map(f => `<tr data-find="${esc((f.title + " " + f.file).toLowerCase())}"><td><b>${esc(f.title)}</b><div class="small muted"><code>${esc(f.file)}</code></div></td><td class="nowrap">${fmtBytes(f.size)}</td>${local ? "" : `<td><a class="btn small" href="${esc(f.link)}" download>${ic("download", "sm")}Save</a></td>`}</tr>`).join("");
-  const files = `<input type="search" id="pfq" placeholder="Find a collection…" aria-label="Find a collection"><div class="rz-box" data-resize="bottom" data-resize-key="phone-files" data-resize-min="120" data-resize-max="85vh" data-resize-label="Drag to show more or fewer rows"><div class="table-scroll"><table class="simple" id="pft">${fileRows}</table></div></div>`;
+  const files = `<input type="search" id="pfq" placeholder="Find a collection…" aria-label="Find a collection"><div class="rz-box" data-resize="bottom" data-resize-key="phone-files" data-resize-min="120" data-resize-max="85vh" data-resize-label="Drag to show more or fewer rows"><div class="table-scroll"><table class="simple" id="pft">${fileRows}</table><p class="muted small" id="pf-none" role="status" hidden>No matching collections.</p></div></div>`;
   const kiwixHelp = `<details class="phone-help"><summary>Kiwix says “The selected ZIM file could not be found”</summary>
       <p>Kiwix couldn't read the file from where you picked it. This usually happens when the file is still on a USB drive, or when Kiwix came from the Play Store.</p>
       <ol class="steps-list"><li>Copy the <code>.zim</code> file into the phone's <b>Download</b> folder and pick that copy.</li>
@@ -3452,7 +3469,11 @@ async function phone() {
     startPolling(async () => { const n = await api("/api/phone").catch(() => null); if (n && JSON.stringify(n.links) !== sig) phone(); }, 3000);
   }
   const fq = $("#pfq");
-  if (fq) fq.oninput = () => { const w = fq.value.toLowerCase().trim(); $$("#pft tr").forEach(r => { r.hidden = !!w && !r.dataset.find.includes(w); }); };
+  if (fq) fq.oninput = () => {
+    const q = fq.value.toLowerCase().trim();
+    $$("#pft tr").forEach(r => { r.hidden = !r.dataset.find.includes(q); });
+    $("#pf-none").hidden = !q || !!$("#pft tr:not([hidden])");
+  };
 }
 
 // ---------- Workshop ----------
@@ -3579,8 +3600,19 @@ async function help(params) {
   }
   main.innerHTML = `<h1>Help</h1><p class="muted">How Ark works and how to use it. You can also ask the assistant about Ark.</p>
     <input type="search" id="hq" placeholder="Search help…" aria-label="Search help" style="width:100%;margin-bottom:12px">
+    <p class="muted" id="help-none" role="status" hidden>No matching help pages.</p>
     <div class="card list-card" id="hl">${pages.map(x => `<div class="list-row" data-find="${esc(`${x.title} ${x.summary} ${x.keywords}`.toLowerCase())}">${ic("question", "sm")}<div class="grow"><a href="#/help?p=${esc(x.id)}"><b>${esc(x.title)}</b></a><div class="small muted">${esc(x.summary)}</div></div></div>`).join("")}</div>`;
-  $("#hq").oninput = e => { const w = e.target.value.toLowerCase().trim().split(/\s+/); $$("#hl .list-row").forEach(r => { r.style.display = w.every(x => r.dataset.find.includes(x)) ? "" : "none"; }); };
+  $("#hq").oninput = e => {
+    const words = e.target.value.toLowerCase().trim().split(/\s+/);
+    let found = false;
+    $$("#hl .list-row").forEach(r => {
+      const match = words.every(x => r.dataset.find.includes(x));
+      r.style.display = match ? "" : "none";
+      found ||= match;
+    });
+    $("#hl").hidden = !found;
+    $("#help-none").hidden = found;
+  };
 }
 
 async function about() {
@@ -3671,13 +3703,14 @@ async function learn(params) {
   }
   if (topic) return topicView(topic, guides);
   main.innerHTML = `<div class="hero"><h1>What do you want to learn?</h1><p class="muted">Pick a guided path, or name any subject and Ark will build a reading list from your library.</p></div>
-    <form class="searchbar" id="lf"><input type="search" id="lq" placeholder="e.g. beekeeping, radio, first aid, bread" autocomplete="off"><button class="btn primary">Start</button></form>
+    ${searchForm({ placeholder: "e.g. beekeeping, radio, first aid, bread", learn: true })}
     <a class="card tile" href="#/calculators"><span class="ttl">${ic("sliders")}<span><b>Calculator</b> · Math with units, variables and saved calculations</span></span></a>
     <h2>Guided paths</h2><div class="grid">${guides.map(g => {
       const steps = g.stages.flatMap((st, i) => st.do.map((_, j) => `${g.id}.${i}.${j}`)), done = steps.filter(checked).length;
       return `<a class="card tile" href="#/learn?g=${g.id}"><div class="t-icon">${ic(g.icon)}</div><h3>${esc(g.title)}</h3><div class="muted small">${esc(g.summary)}</div>
         <div class="meta" style="margin-top:8px"><span class="pill ${g.have === g.total ? "ok" : ""}">${g.have} of ${g.total} sources here</span>${done ? ` <span class="pill ok">${done} of ${steps.length} exercises done</span>` : ""}</div></a>`; }).join("")}</div>`;
-  $("#lf").onsubmit = e => { e.preventDefault(); const v = $("#lq").value.trim(); if (v) location.hash = "#/learn?topic=" + encodeURIComponent(v); };
+  // Building the full reading list searches every collection. Preview just the index.
+  attachSearch($("#lf"), q => ({ q, type: ["guide", "article", "pdf"], lang: preferredLang() }));
   $("#lq").focus();
 }
 function guideView(g) {

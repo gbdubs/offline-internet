@@ -9,8 +9,8 @@ async function routeAtlas(host, params, coveragePanel) {
     <span class="atlas-source small">Natural Earth · © OpenStreetMap contributors · BRouter · ODbL</span>
     ${coveragePanel ? `<div class="atlas-tools row">${zoomTools}</div>` : `
     <div class="atlas-tools small"><div class="row"><b>Overview map</b><span class="spacer"></span><a href="#/manage?tab=coverage&amp;item=maps-usa">Add street map</a></div>
-    <form class="row"><input required placeholder="City, address or lat, lon" aria-label="Find point"><button class="btn small">Find</button></form>
-    <div id="atlas-results"></div>
+    <form class="row"><input type="search" autocomplete="off" required placeholder="City, address or lat, lon" aria-label="Find point"><button class="btn small">Find</button></form>
+    <div id="atlas-results" aria-live="polite"></div>
     <div class="row">${zoomTools}<button class="btn small" id="atlas-fit">Fit trip</button></div></div>
     <div class="map-bottom"><div class="map-draw small"></div></div>`}`;
   const canvas = host.querySelector("canvas"),
@@ -244,15 +244,12 @@ async function routeAtlas(host, params, coveragePanel) {
     draw();
   }
   host.querySelector("#atlas-fit").onclick = fitTrip;
-  host.querySelector(".atlas-tools form").onsubmit = async (e) => {
-    e.preventDefault();
-    const box = host.querySelector("#atlas-results");
-    box.textContent = "Searching…";
-    const list = await localLocations(e.target.querySelector("input").value, [lat, lng], "");
+  const box = host.querySelector("#atlas-results");
+  liveSearch(host.querySelector(".atlas-tools form input"), box, (q, signal, live) => localLocations(q, [lat, lng], "", signal, live), (list, q, live) => {
     box.innerHTML =
       list
         .map((p, i) => `<div>${esc(p.title)} ${esc(p.type)} <button class="linkish" data-add="${i}">Add stop</button></div>`)
-        .join("") || "No match";
+        .join("") || (live ? "No suggestions yet. Choose Find to search installed packs." : "No match.");
     box.onclick = (ev) => {
       const p = list[ev.target.dataset.add];
       if (!p) return;
@@ -263,7 +260,7 @@ async function routeAtlas(host, params, coveragePanel) {
       add([lat, lng]);
       draw();
     };
-  };
+  });
   redraw();
   if (params.has("lat")) map.easeTo({ center: [lng, lat], zoom: 12 });
 }

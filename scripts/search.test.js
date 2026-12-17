@@ -1,0 +1,103 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const test = require("node:test");
+const vm = require("node:vm");
+
+// Run the browser helper with a manual clock so requests can finish out of order.
+function setup(options) {
+  const timers = new Set(), calls = [], box = {};
+  const ctx = vm.createContext({
+    AbortController, URLSearchParams,
+    setTimeout(fn) { timers.add(fn); return fn; },
+    clearTimeout(fn) { timers.delete(fn); },
+  });
+  for (const file of ["search", "coverage", "discovery"]) {
+    vm.runInContext(fs.readFileSync("web/" + file + ".js", "utf8"), ctx);
+  }
+  const input = { form: {}, isConnected: true, minLength: -1, addEventListener(k, fn) { this[k] = fn; } };
+  const load = (q, signal, live) => new Promise((resolve, reject) => calls.push({ q, signal, live, resolve, reject }));
+  const cancel = ctx.liveSearch(input, box, load, value => box.textContent = value, options);
+  return {
+    ctx, calls, box, input, cancel,
+    type(value) { input.value = value; input.input(); },
+    submit() { input.form.onsubmit({ preventDefault() {} }); },
+    tick() { for (const fn of timers) fn(); timers.clear(); },
+  };
+}
+const flush = () => new Promise(resolve => setImmediate(resolve));
+
+test("typing cancels immediately and only the latest response can paint", async () => {
+  const s = setup();
+  s.type("f"); s.type("fu"); s.tick();
+  assert.deepEqual(s.calls.map(c => c.q), ["fu"]);
+  s.type("fue");
+  assert.ok(s.calls[0].signal.aborted);
+  s.tick();
+  s.type(" fuel "); s.tick();
+  s.calls[2].resolve("current");
+  await flush();
+  s.calls[0].resolve("obsolete");
+  s.calls[1].reject(new Error("late failure"));
+  await flush();
+  assert.equal(s.box.textContent, "current");
+  assert.equal(s.calls[2].q, "fuel");
+  assert.ok(s.calls[2].live);
+});
+
+test("submit skips the delay, clear and close discard outstanding work", async () => {
+  const s = setup();
+  s.input.minLength = 2;
+  s.type("w"); s.tick();
+  assert.match(s.box.textContent, /2 characters/);
+  s.type("water"); s.submit(); s.tick();
+  assert.equal(s.calls.length, 1);
+  assert.equal(s.calls[0].live, false);
+  s.type("");
+  assert.ok(s.calls[0].signal.aborted);
+  s.calls[0].resolve("old");
+  await flush();
+  assert.equal(s.box.textContent, "");
+  s.type("water"); s.cancel(); s.tick();
+  assert.equal(s.calls.length, 1);
+});
+
+test("clearing an inline filter reloads its first page and ignores detached results", async () => {
+  const s = setup({ allowEmpty: true });
+  s.type("");
+  assert.equal(s.calls[0].q, "");
+  s.calls[0].resolve("first page");
+  await flush();
+  assert.equal(s.box.textContent, "first page");
+  s.type("x"); s.tick();
+  s.input.isConnected = false;
+  s.calls[1].resolve("detached");
+  await flush();
+  assert.notEqual(s.box.textContent, "detached");
+});
+
+test("location suggestions use the live index and require complete coordinates", async () => {
+  const { ctx } = setup(), calls = [];
+  ctx.api = async () => ({ cities: [["Denver", 39.74, -104.99, "US"]] });
+  ctx.requestJSON = async (url, body, signal) => {
+    calls.push({ params: new URL(url, "http://localhost").searchParams, signal });
+    return { pins: [] };
+  };
+  const { signal } = new AbortController();
+  const search = (q, live = true) => ctx.localLocations(q, [0, 0], "", signal, live);
+  assert.equal((await search("40,")).length, 0);
+  assert.equal((await search("40, -105"))[0].lon, -105);
+  assert.equal((await search("den"))[0].title, "Denver, US");
+  assert.equal(calls[1].signal, signal);
+  assert.equal(calls[1].params.get("live"), "1");
+  await search("den", false);
+  assert.equal(calls[2].params.has("live"), false);
+});
+
+test("route preview samples the selected path including both endpoints", () => {
+  const { ctx } = setup();
+  const points = Array.from({ length: 1051 }, (_, i) => [40, -105 + i / 1000]);
+  const sampled = ctx.previewPath(points);
+  assert.equal(sampled.length, 200);
+  assert.deepEqual(sampled[0], points[0]);
+  assert.deepEqual(sampled.at(-1), points.at(-1));
+});

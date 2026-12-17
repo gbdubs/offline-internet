@@ -17,6 +17,7 @@ if command -v node >/dev/null 2>&1; then step "Manual editor" node scripts/test-
 if command -v node >/dev/null 2>&1; then step "Map navigation" node scripts/navigation-test.cjs; fi
 if command -v node >/dev/null 2>&1; then step "Map modes" node scripts/map-modes-test.cjs; fi
 if command -v node >/dev/null 2>&1 && node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 18 ? 0 : 1)'; then
+  step "Live search" node --test scripts/search.test.js
   step "Calculator math" node --test scripts/calculators.test.js
   step "Parts and materials" node --test scripts/parts.test.js
 fi

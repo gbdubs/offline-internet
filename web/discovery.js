@@ -34,15 +34,25 @@ function routeSummary(r) {
     .filter(Boolean)
     .join(" · ");
 }
+// Keep the preview request small even on a long trip. Include both endpoints.
+function previewPath(points) {
+  if (points.length < 2) return points;
+  const count = Math.min(200, points.length);
+  return Array.from({ length: count }, (_, i) =>
+    points[Math.round(i * (points.length - 1) / (count - 1))].map(n => +n.toFixed(5))
+  );
+}
 function tripPanel(host, book, current, changed, draw, coverage) {
   const panel = document.createElement("section");
   panel.className = "map-mine trip-panel small";
   panel.hidden = true;
   host.append(panel);
-  let preview,
+  let preview, cancelSearch,
     run = 0;
   function render() {
     const d = current();
+    cancelSearch?.();
+    cancelSearch = null;
     run++;
     preview = null;
     if (!d || panel.hidden) {
@@ -74,64 +84,64 @@ function tripPanel(host, book, current, changed, draw, coverage) {
         trip
           ? `<div>${esc({ turns: "Turn directions", shape: "Estimated bends", overview: "Overview only", none: "Planning only" }[trip.guidance] || "Planning only")} · ${esc(trip.warnings?.join(" "))}</div>
         ${trip.maneuvers?.length ? `<details><summary>Directions</summary><ol>${trip.maneuvers.map((m) => `<li>${esc(m.instruction)}${m.lanes ? " · " + esc(m.lanes) : ""}</li>`).join("")}</ol></details>` : ""}
-        <form class="row"><input type="search" required minlength="2" aria-label="Find along route" placeholder="Fuel, water, groceries, name…"><button class="btn small">Find</button></form>
+        <form class="row"><input type="search" autocomplete="off" required minlength="2" aria-label="Find along route" placeholder="Fuel, water, groceries, name…"><button class="btn small">Find</button></form>
         <div class="muted">Along this trip · No live traffic or opening hours.</div><div id="along" aria-live="polite"></div>`
           : ""
       }
       <button class="btn small" data-act="coverage">${d.waypoints.length > 1 ? "Cover this trip" : "Offline coverage"}</button>
       <div class="muted">© OpenStreetMap contributors · ODbL</div>`;
     const form = panel.querySelector("form");
-    if (form)
-      form.onsubmit = async (e) => {
-        e.preventDefault();
-        if (preview) {
-          preview = null;
-          draw();
-        }
-        const id = ++run,
-          list = panel.querySelector("#along");
-        list.textContent = "Looking for stops…";
+    if (!form) return;
+    const list = panel.querySelector("#along");
+    function reset() {
+      run++;
+      list.onclick = null;
+      if (preview) {
+        preview = null;
+        draw();
+      }
+    }
+    function lookup(q, signal, live) {
+      if (live) return planTrip(book, d.mode, previewPath(trip.points), { along: q, live: 1 }, signal);
+      return planTrip(book, d.mode, d.waypoints, { along: q, alternative: d.choice, provider: trip.provider }, signal);
+    }
+    cancelSearch = liveSearch(form.querySelector("input"), list, lookup, (stops, q, live) => {
+      if (live) {
+        list.innerHTML = ((stops || []).map(p => `<div class="trip-stop"><b>${esc(p.name)}</b> · ${esc(p.kind)}</div>`).join("") ||
+          "No nearby matches in the preview.") + '<div class="muted">Approximate route. Choose Find to check detours.</div>';
+        return;
+      }
+      list.innerHTML =
+        (stops || [])
+          .map(
+            (
+              p,
+              i
+            ) => `<div class="trip-stop"><b>${esc(p.name)}</b> · ${esc(p.kind)}<br>${esc(fmtDistance(p.ahead / 1000))} ahead · ${p.added == null ? esc(fmtDistance(p.offset / 1000)) + " straight from route, access unverified" : "+" + Math.ceil(p.added) + " min by network"}<br><span class="muted">${esc(p.source)}</span>
+      <button class="linkish small" data-preview="${i}">Preview</button></div>`
+          )
+          .join("") || "No matching places in the installed data.";
+      list.onclick = async (ev) => {
+        const p = stops[ev.target.dataset.preview];
+        if (!p) return;
+        const at = [...d.waypoints];
+        at.splice(p.insert, 0, p.point);
+        const token = ++run;
         try {
-          const stops = await planTrip(book, d.mode, d.waypoints, {
-            along: form.querySelector("input").value,
-            alternative: d.choice,
-            provider: trip.provider,
-          });
-          if (run !== id) return;
-          list.innerHTML =
-            (stops || [])
-              .map(
-                (
-                  p,
-                  i
-                ) => `<div class="trip-stop"><b>${esc(p.name)}</b> · ${esc(p.kind)}<br>${esc(fmtDistance(p.ahead / 1000))} ahead · ${p.added == null ? esc(fmtDistance(p.offset / 1000)) + " straight from route, access unverified" : "+" + Math.ceil(p.added) + " min by network"}<br><span class="muted">${esc(p.source)}</span>
-          <button class="linkish small" data-preview="${i}">Preview</button></div>`
-              )
-              .join("") || "No matching places in the installed data.";
-          list.onclick = async (ev) => {
-            const p = stops[ev.target.dataset.preview];
-            if (!p) return;
-            const at = [...d.waypoints];
-            at.splice(p.insert, 0, p.point);
-            const token = ++run;
-            try {
-              const r = await planTrip(book, d.mode, at, { provider: trip.provider, alternatives: 0 });
-              if (token !== run) return;
-              preview = { at, r };
-              panel.querySelector(".trip-preview")?.remove();
-              ev.target.parentElement.insertAdjacentHTML(
-                "beforeend",
-                `<div class="trip-preview">${esc(routeSummary(r))}<br><button class="btn small primary" data-act="insert">Insert stop</button> <button class="linkish" data-act="back">Back</button></div>`
-              );
-              draw(tripSegments(r), at);
-            } catch (err) {
-              toast(err.message);
-            }
-          };
+          const r = await planTrip(book, d.mode, at, { provider: trip.provider, alternatives: 0 });
+          if (token !== run) return;
+          preview = { at, r };
+          panel.querySelector(".trip-preview")?.remove();
+          ev.target.parentElement.insertAdjacentHTML(
+            "beforeend",
+            `<div class="trip-preview">${esc(routeSummary(r))}<br><button class="btn small primary" data-act="insert">Insert stop</button> <button class="linkish" data-act="back">Back</button></div>`
+          );
+          draw(tripSegments(r), at);
         } catch (err) {
-          list.textContent = err.message;
+          if (token === run) toast(err.message);
         }
       };
+    }, { delay: 250, reset });
   }
   panel.onchange = (e) => {
     if (e.target.id === "network") profileLocal.setItem("ark.network", e.target.value);

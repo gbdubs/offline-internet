@@ -501,15 +501,19 @@ function mapEditor(ctx, data, { select = "" } = {}) {
       <div class="me-acts">${acts.map(([a, i, t]) => `<button class="btn small" data-e="${a}">${ic(i, "sm")}${t}</button>`).join("")}<button class="btn small danger" data-e="delete" title="Delete (Delete key)">${ic("trash", "sm")}Delete</button></div></div>`;
   }
   function listHTML() {
-    const shown = features.filter(f => !filter || (f.title || "").toLowerCase().includes(filter) || f.kind.includes(filter));
-    const groups = Object.keys(KIND_TITLE).map(k => [k, shown.filter(f => f.kind === k)]).filter(([, l]) => l.length);
-    const icon = f => f.kind === "point" ? `<span class="me-dot" style="background:${esc(f.color || MAP_COLORS[0])}">${ic(f.icon || "pin", "xs")}</span>` : `<span class="mm-sw ${f.kind === "area" ? "sq" : ""}" style="background:${esc(f.kind === "closed" ? CLOSED_COLOR : f.color || MAP_COLORS[0])}"></span>`;
     return `<div class="me-sec"><span>On this map</span><span class="muted small">${features.length}</span></div>
       ${features.length > 8 || filter ? `<input type="search" class="mm-filter" data-e="filter" placeholder="Find…" value="${esc(filter)}" aria-label="Find on this map">` : ""}
-      ${groups.map(([k, list]) => `<div class="me-kind">${esc(MAP_KIND_NAMES[k][1].replace(/^./, c => c.toUpperCase()))} <span class="muted">${list.length}</span></div>${list.map(f => `<div class="mm-item me-row ${f.id === sel ? "on" : ""}" data-f="${esc(f.id)}">
+      <div class="me-results">${rowsHTML()}</div>`;
+  }
+  function rowsHTML() {
+    const query = filter.trim().toLowerCase();
+    const shown = features.filter(f => (f.title || "").toLowerCase().includes(query) || f.kind.includes(query));
+    const groups = Object.keys(KIND_TITLE).map(k => [k, shown.filter(f => f.kind === k)]).filter(([, l]) => l.length);
+    const icon = f => f.kind === "point" ? `<span class="me-dot" style="background:${esc(f.color || MAP_COLORS[0])}">${ic(f.icon || "pin", "xs")}</span>` : `<span class="mm-sw ${f.kind === "area" ? "sq" : ""}" style="background:${esc(f.kind === "closed" ? CLOSED_COLOR : f.color || MAP_COLORS[0])}"></span>`;
+    return groups.map(([k, list]) => `<div class="me-kind">${esc(MAP_KIND_NAMES[k][1].replace(/^./, c => c.toUpperCase()))} <span class="muted">${list.length}</span></div>${list.map(f => `<div class="mm-item me-row ${f.id === sel ? "on" : ""}" data-f="${esc(f.id)}">
         <input type="checkbox" data-e="vis" ${f.hidden ? "" : "checked"} aria-label="Show on the map">${icon(f)}
         <button class="linkish grow" data-e="pick"><span>${esc(f.title || `Untitled ${f.kind === "closed" ? "closure" : f.kind}`)}</span><small class="muted">${esc(featureMeta(f))}</small></button></div>`).join("")}`).join("")
-      || `<p class="muted small">${filter ? "Nothing matches." : "Nothing here yet. Choose a tool above and click the map."}</p>`}`;
+      || `<p class="muted small">${filter ? "Nothing matches." : "Nothing here yet. Choose a tool above and click the map."}</p>`;
   }
   function renderPanel() {
     if (closed) return;
@@ -521,7 +525,6 @@ function mapEditor(ctx, data, { select = "" } = {}) {
       <div class="me-snap" title="Hold Option while clicking to place freely">${ic("magnet", "sm")}<span class="small muted">Snap to</span>${SNAP_KINDS.map(([k, t]) => `<button type="button" class="chip small ${snapTo[k] ? "active" : ""}" data-snap="${k}" aria-pressed="${!!snapTo[k]}">${esc(t)}</button>`).join("")}</div>
       <div class="map-body me-body">${f ? propsHTML(f) : ""}${listHTML()}</div>`;
     panel.querySelector(".me-body").scrollTop = keep;
-    if (filter) { const i = panel.querySelector("[data-e=filter]"); i?.focus(); i?.setSelectionRange(filter.length, filter.length); }
   }
   // A change typed or dragged in the panel applies to the map at once; the
   // panel isn't redrawn under the pointer.
@@ -539,7 +542,7 @@ function mapEditor(ctx, data, { select = "" } = {}) {
   panel.addEventListener("input", e => {
     const t = e.target, f = selF();
     if (t.dataset.e === "name") { change(() => { name = t.value; }, "name", { panelToo: false }); return; }
-    if (t.dataset.e === "filter") { filter = t.value.trim().toLowerCase(); renderPanel(); return; }
+    if (t.dataset.e === "filter") { filter = t.value; panel.querySelector(".me-results").innerHTML = rowsHTML(); return; }
     if (!f || !t.dataset.p) return;
     if (t.type === "radio") return;
     setProp(f, t.dataset.p, t.value, `${f.id}.${t.dataset.p}`);

@@ -168,10 +168,10 @@ function mapFiles(ctx, panel) {
   // --- the Maps panel ---
   const kids = id => lib.folders.filter(f => (f.parent || "") === id);
   const mapsIn = id => lib.maps.filter(m => (m.folder || "") === id);
-  const matches = m => !filter || m.name.toLowerCase().includes(filter);
-  const anyMatch = id => mapsIn(id).some(matches) || kids(id).some(f => f.name.toLowerCase().includes(filter) || anyMatch(f.id));
-  function render() {
-    if (panel.hidden) return;
+  function treeHTML() {
+    const query = filter.trim().toLowerCase();
+    const matches = m => m.name.toLowerCase().includes(query);
+    const anyMatch = id => mapsIn(id).some(matches) || kids(id).some(f => matches(f) || anyMatch(f.id));
     const shown = computeShown(), editing = ctx.editing()?.id;
     const mapRow = (m, depth) => {
       const s = shown[m.id], via = s?.via && folderOf(s.via);
@@ -184,8 +184,8 @@ function mapFiles(ctx, panel) {
         <button class="map-x" data-a="menu" title="Rename, copy, move, export or delete" aria-label="Options for ${esc(m.name)}">${ic("more", "sm")}</button></div>`;
     };
     const folderRow = (f, depth) => {
-      if (filter && !f.name.toLowerCase().includes(filter) && !anyMatch(f.id)) return "";
-      const isOpen = open.has(f.id) || !!filter, e = entry({ folder: f.id }), on = !!e && e.mode !== "off";
+      if (!matches(f) && !anyMatch(f.id)) return "";
+      const isOpen = open.has(f.id) || !!query, e = entry({ folder: f.id }), on = !!e && e.mode !== "off";
       const n = lib.maps.filter(m => m.folder && within(m.folder, f.id)).length;
       return `<div class="mm-fhead" data-folder="${esc(f.id)}" draggable="true" style="padding-left:${depth * 16}px">
           <input type="checkbox" data-a="fshow" ${on ? "checked" : ""} title="Show everything in this folder, and whatever goes in it later" aria-label="Show the folder ${esc(f.name)}">
@@ -194,16 +194,19 @@ function mapFiles(ctx, panel) {
         ${isOpen ? kids(f.id).map(k => folderRow(k, depth + 1)).join("") + mapsIn(f.id).filter(matches).map(m => mapRow(m, depth + 1)).join("") : ""}`;
     };
     const tree = kids("").map(f => folderRow(f, 0)).join("") + mapsIn("").filter(matches).map(m => mapRow(m, 0)).join("");
+    return tree || (lib.maps.length || lib.folders.length ? `<p class="muted small">No maps match.</p>` : `<p class="muted small">A map holds points, lines, tracks, areas and closed roads that you draw, record or import. Make one with New map, then check the box beside a map to show it. Maps can go in folders, and a folder can show everything in it at once.</p>`);
+  }
+  function render() {
+    if (panel.hidden) return;
     const keep = panel.querySelector(".map-body")?.scrollTop || 0;
     panel.innerHTML = `<div class="map-head"><b>Your maps</b><span class="grow"></span><span class="muted small">View: ${esc(active()?.name || "")}</span><button class="map-x" data-a="close" aria-label="Close">${ic("x", "sm")}</button></div>
       <div class="map-body mm-body">
         <div class="row wrap"><button class="btn small primary" data-a="new">${ic("plus", "sm")}New map</button><button class="btn small" data-a="folder">${ic("folder", "sm")}New folder</button><button class="btn small" data-a="import" title="GPX or GeoJSON">${ic("download", "sm")}Import</button></div>
         ${lib.maps.length > 6 || filter ? `<input type="search" class="mm-filter" data-a="filter" placeholder="Find a map…" value="${esc(filter)}" aria-label="Find a map">` : ""}
-        <div class="mm-tree" data-drop="">${tree || (lib.maps.length || lib.folders.length ? `<p class="muted small">No maps match.</p>` : `<p class="muted small">A map holds points, lines, tracks, areas and closed roads that you draw, record or import. Make one with New map, then check the box beside a map to show it. Maps can go in folders, and a folder can show everything in it at once.</p>`)}</div>
+        <div class="mm-tree" data-drop="">${treeHTML()}</div>
         <p class="muted small mm-tip">Checked maps show in the view <b>${esc(active()?.name || "")}</b>. Change how they look in ${ic("layers", "xs")}Layers. Drag a map onto a folder to move it.</p>
       </div>`;
     const body = panel.querySelector(".map-body"); if (body) body.scrollTop = keep;
-    if (filter) { const i = panel.querySelector(".mm-filter"); i?.focus(); i?.setSelectionRange(filter.length, filter.length); }
   }
 
   // Moves maps to a folder, telling the editor when it has one of them open.
@@ -295,7 +298,7 @@ function mapFiles(ctx, panel) {
     if (a === "show") setShown({ map: e.target.closest("[data-map]").dataset.map }, e.target.checked);
     if (a === "fshow") setShown({ folder: e.target.closest("[data-folder]").dataset.folder }, e.target.checked);
   });
-  panel.addEventListener("input", e => { if (e.target.dataset.a === "filter") { filter = e.target.value.trim().toLowerCase(); render(); } });
+  panel.addEventListener("input", e => { if (e.target.dataset.a === "filter") { filter = e.target.value; panel.querySelector(".mm-tree").innerHTML = treeHTML(); } });
   // Dragging a map or folder onto a folder moves it there; onto the list's
   // background, out of any folder.
   panel.addEventListener("dragstart", e => {

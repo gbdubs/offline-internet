@@ -164,6 +164,20 @@ func (s *Server) offlineRoute(r *http.Request, v url.Values) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	q := strings.TrimSpace(v.Get("along"))
+	dir := s.Lib.Path("routing")
+	if v.Get("live") == "1" {
+		if len(stops) < 2 || len(stops) > 200 || len(q) < 2 || len(q) > 256 {
+			return nil, errors.New("enter a place or category and a route with 2 to 200 points")
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 1500*time.Millisecond)
+		defer cancel()
+		active, err := routing.Installed(dir)
+		if err != nil {
+			return nil, err
+		}
+		return routing.PreviewAlong(ctx, dir, active, stops, s.routePlaces(ctx, stops), q)
+	}
 	approach, err := positions(v.Get("approach"))
 	if err != nil {
 		return nil, err
@@ -189,12 +203,10 @@ func (s *Server) offlineRoute(r *http.Request, v url.Values) (any, error) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
 	defer cancel()
-	dir := s.Lib.Path("routing")
 	active, err := routing.Installed(dir)
 	if err != nil {
 		return nil, err
 	}
-	q := strings.TrimSpace(v.Get("along"))
 	if len(q) > 0 && len(q) < 2 {
 		return nil, errors.New("enter a place or category")
 	}
@@ -213,7 +225,7 @@ func (s *Server) offlineRoute(r *http.Request, v url.Values) (any, error) {
 			if err != nil {
 				return nil, err
 			}
-			return routing.Along(ctx, graph, trip, o, append(places, s.routePlaces(trip.Points)...), q), nil
+			return routing.Along(ctx, graph, trip, o, append(places, s.routePlaces(ctx, trip.Points)...), q), nil
 		}
 		if o.Provider != "" || v.Get("book") == "" || ctx.Err() != nil || o.Mode == "bike" || !errors.Is(e, routing.ErrMissing) {
 			return nil, e
@@ -241,14 +253,17 @@ func (s *Server) offlineRoute(r *http.Request, v url.Values) (any, error) {
 			trip.Segments = append(trip.Segments, routing.Segment{Points: seg.Points})
 		}
 		places, _ := routing.Places(ctx, dir, active, q, nil, nil)
-		return routing.Along(ctx, nil, trip, o, append(places, s.routePlaces(result.Points)...), q), nil
+		return routing.Along(ctx, nil, trip, o, append(places, s.routePlaces(ctx, result.Points)...), q), nil
 	}
 	return result, nil
 }
-func (s *Server) routePlaces(path []routing.Point) []routing.Place {
+func (s *Server) routePlaces(ctx context.Context, path []routing.Point) []routing.Place {
 	var out []routing.Place
 	cells := map[[2]int]bool{}
 	for _, p := range path {
+		if ctx.Err() != nil {
+			break
+		}
 		cell := [2]int{int(math.Floor(p[0] * 20)), int(math.Floor(p[1] * 20))}
 		if cells[cell] {
 			continue
