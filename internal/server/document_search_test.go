@@ -33,12 +33,9 @@ func TestPersonalTextAndAsk(t *testing.T) {
 	if err := os.WriteFile(path, []byte("A windlass at the well next to the café"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	search := func(user string, remote bool, query string) string {
+	search := func(user, query string) string {
 		req := httptest.NewRequest("GET", "/api/find/text?scope=text&q=windlass"+query, nil)
 		req.RemoteAddr, req.Host = "127.0.0.1:1234", "localhost"
-		if remote {
-			req.RemoteAddr, req.Host = "10.0.0.2:3210", "10.0.0.1"
-		}
 		req.Header.Set("X-Ark-Profile", user)
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, req)
@@ -47,10 +44,13 @@ func TestPersonalTextAndAsk(t *testing.T) {
 		}
 		return w.Body.String()
 	}
-	if !strings.Contains(search(person.ID, false, ""), "at the well") || strings.Contains(search("", false, ""), "Drilling.md") || strings.Contains(search(person.ID, true, ""), "Drilling.md") {
+	if !strings.Contains(search(person.ID, ""), "at the well") || strings.Contains(search("", ""), "Drilling.md") {
 		t.Fatal("incorrect profile for text search")
 	}
-	if strings.Contains(search(person.ID, false, "&not=documents"), "Drilling.md") {
+	if code := do(h, "GET", "/api/find/text?q=windlass&profile="+person.ID, "10.0.0.2:3210", "localhost", false); code != 403 {
+		t.Fatalf("remote search: %d", code)
+	}
+	if strings.Contains(search(person.ID, "&not=documents"), "Drilling.md") {
 		t.Fatal("ignored source exclusion")
 	}
 	ctx := context.Background()
@@ -71,7 +71,7 @@ func TestPersonalTextAndAsk(t *testing.T) {
 	if err := os.WriteFile(path, []byte("different instructions"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(search(person.ID, false, ""), "Drilling.md") {
+	if strings.Contains(search(person.ID, ""), "Drilling.md") {
 		t.Fatal("stale result")
 	}
 	if err := os.Remove(path); err != nil {
@@ -95,7 +95,7 @@ func TestPersonalTextAndAsk(t *testing.T) {
 	if _, err := p.saved.NewDocument("", "Extra.txt", []byte("windlass")); err != nil {
 		t.Fatal(err)
 	}
-	first, second := search(person.ID, false, "&limit=1"), search(person.ID, false, "&limit=1&offset=1")
+	first, second := search(person.ID, "&limit=1"), search(person.ID, "&limit=1&offset=1")
 	if !strings.Contains(first, "Discussion.chat.json") || strings.Contains(first, "Extra.txt") || !strings.Contains(second, "Extra.txt") {
 		t.Fatal(first, second)
 	}

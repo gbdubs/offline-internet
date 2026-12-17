@@ -22,9 +22,6 @@ import (
 // answered wait their turn; and a finished answer is marked unread until its
 // conversation is seen. Pages watch a conversation through
 // /api/conversations/events rather than holding the answer themselves.
-//
-// Phones and other devices still use /api/chat directly, since conversations
-// on the Mac are private to it.
 
 type chatMessage struct {
 	Role     string          `json:"role"`

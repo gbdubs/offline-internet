@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -90,10 +91,51 @@ func TestCloneSubset(t *testing.T) {
 	if fi, _ := os.Stat(dst.Path("bin/darwin-arm64/kiwix-serve")); fi == nil || fi.Mode()&0o111 == 0 {
 		t.Error("tool should be executable")
 	}
+	start, err := os.ReadFile(filepath.Join(dest, "Start Here.txt"))
+	if err != nil || !strings.Contains(string(start), "Ark.app") || strings.Contains(strings.ToLower(string(start)), "phone") {
+		t.Errorf("unexpected drive instructions: %q, %v", start, err)
+	}
+	if _, err := os.Stat(filepath.Join(dest, "For Android")); !os.IsNotExist(err) {
+		t.Errorf("unexpected Android installer folder: %v", err)
+	}
 	// A second plan to the same destination has nothing left to copy.
 	plan2, _ := MakePlan(src, dest, []string{"wiki"})
 	if plan2.Bytes != 0 {
 		t.Errorf("re-plan should skip copied files, got %d bytes", plan2.Bytes)
+	}
+}
+
+func TestOldDriveSkipsInstallers(t *testing.T) {
+	src, err := library.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	const file = "content/apps/old.apk"
+	fakeItem(t, src, "old", "app", false, map[string]string{file: "installer"})
+	fakeItem(t, src, "wiki", catalog.KindZIM, false, map[string]string{"content/zim/wiki.zim": "book"})
+	override := `{"version":1,"items":[{"id":"old","kind":"app"},{"id":"wiki","kind":"zim"}],
+		"presets":[{"id":"all","items":["old","wiki"]}]}`
+	if err := os.WriteFile(src.Path("catalog.json"), []byte(override), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cat, err := catalog.Load(src.Path("catalog.json"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cat.Item("old") != nil || cat.Item("wiki") == nil || len(cat.Items) != 1 {
+		t.Fatal("expected only the book in the catalog")
+	}
+	if p := cat.Preset("all"); p == nil || len(p.Items) != 1 || p.Items[0] != "wiki" {
+		t.Fatalf("unexpected preset: %+v", p)
+	}
+	if items := src.List(); len(items) != 1 || items[0].ID != "wiki" {
+		t.Fatalf("unexpected inventory: %v", items)
+	}
+	if _, _, err := ops(src, t.TempDir(), []string{"old"}); err == nil {
+		t.Fatal("old installer was selectable for copying")
+	}
+	if b, err := os.ReadFile(src.Path(file)); err != nil || string(b) != "installer" {
+		t.Fatal("original installer changed")
 	}
 }
 

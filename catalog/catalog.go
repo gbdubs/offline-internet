@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -28,7 +29,6 @@ const (
 	KindTool    = "tool"    // helper binaries (kiwix-serve, llama-server)
 	KindFile    = "file"    // standalone document (PDF, EPUB...)
 	KindWeb     = "web"     // offline HTML collection, opened at index.html
-	KindApp     = "app"     // installers for other devices (Android APKs)
 	KindPlaces  = "places"  // named points shown on maps, distilled from public data
 	KindTerrain = "terrain" // ground elevation for maps: contours, shaded relief, profiles
 )
@@ -119,6 +119,11 @@ type Source struct {
 	// are left out.
 	Unpack string   `json:"unpack,omitempty"`
 	Skip   []string `json:"skip,omitempty"`
+}
+
+// IsLegacyInstaller identifies installers left in old catalogs and drive inventories.
+func (i *Item) IsLegacyInstaller() bool {
+	return i != nil && i.Kind == "app"
 }
 
 // IsAssistant reports whether the item is a language model people talk to,
@@ -286,6 +291,15 @@ func Load(overridePath string, snap *Snapshot) (*Catalog, error) {
 	if err := json.Unmarshal(data, c); err != nil {
 		return nil, fmt.Errorf("parse catalog: %w", err)
 	}
+	// An old drive can still supply its own catalog. Keep the rest of each preset.
+	retired := map[string]bool{}
+	c.Items = slices.DeleteFunc(c.Items, func(it *Item) bool {
+		if !it.IsLegacyInstaller() {
+			return false
+		}
+		retired[it.ID] = true
+		return true
+	})
 	if err := c.addGutenbergEditions(); err != nil {
 		return nil, err
 	}
@@ -298,6 +312,7 @@ func Load(overridePath string, snap *Snapshot) (*Catalog, error) {
 		c.Resolve(it, snap)
 	}
 	for _, p := range c.Presets {
+		p.Items = slices.DeleteFunc(p.Items, func(id string) bool { return retired[id] })
 		for _, id := range p.Items {
 			if c.byID[id] == nil {
 				return nil, fmt.Errorf("preset %s references unknown item %q", p.ID, id)

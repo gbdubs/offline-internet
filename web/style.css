@@ -246,7 +246,6 @@ body:not(.offline) .offline-only, .offline :is(.internet-only, #refresh, [data-u
 .mode-pill.landed { background: var(--accent-2); color: var(--accent); }
 .mode-pill.floating { background: var(--warn-bg); color: var(--warn); }
 .floating-banner { display: flex; align-items: center; gap: 14px; justify-content: space-between; flex-wrap: wrap; }
-body.remote .local-only { display: none !important; }
 
 #main { flex: 1; min-width: 0; padding: 28px 36px 120px; max-width: 1100px; width: 100%; margin: 0 auto; }
 #main.full { max-width: none; padding: 0; margin: 0; }
@@ -725,8 +724,6 @@ table.usage-t tr.hl td { background: var(--accent-2); transition: background .3s
 .item[data-tip]:hover::after { content: attr(data-tip); position: absolute; right: 12px; top: -12px; z-index: 5; background: #222; color: #fff; font-size: .78rem; padding: 4px 9px; border-radius: 6px; pointer-events: none; }
 .nav-eject { width: 100%; justify-content: center; margin: 2px 0 8px; }
 button.mode-pill { border: 0; cursor: pointer; font-family: inherit; }
-.steps-list { margin: 4px 0; padding-left: 1.3rem; }
-.steps-list li { margin: 4px 0; }
 #code { font-family: ui-monospace, Menlo, monospace; font-size: .86rem; resize: vertical; }
 .code-out { background: var(--panel-2); border-radius: 8px; padding: 10px; min-height: 42px; white-space: pre-wrap; font-size: .85rem; margin: 0; }
 .res { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--line); }
@@ -1037,17 +1034,6 @@ table.simple td, table.simple th { text-align: left; padding: 6px 8px; border-bo
   .mark .grow { grid-column: 2 / -1; }
   .mark .mv { grid-column: 2; width: 100%; align-self: center; }
 }
-
-/* phone */
-.phone-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
-.phone-steps h3 { margin: 4px 0; display: flex; gap: 6px; align-items: center; }
-.phone-help { border-top: 1px solid var(--line); padding-top: 8px; }
-.phone-help summary { cursor: pointer; font-weight: 600; }
-.phone-help .steps-list { margin-top: 8px; }
-.phone-help input { margin-top: 8px; }
-.table-scroll { max-height: 340px; overflow: auto; margin-top: 8px; }
-#pft tr[hidden] { display: none; }
-#pft code { font-size: .74rem; overflow-wrap: anywhere; }
 
 @media (max-width: 760px) {
   .marks { flex-direction: column; align-items: stretch; }

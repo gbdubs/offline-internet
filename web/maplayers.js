@@ -5,9 +5,8 @@
 // source installed, shaded relief, contour lines and 3D terrain. Each of those
 // drawn in one color can have its color changed, and those that cover areas
 // (shaded relief, contour lines, public lands) can be made more see-through.
-// On the Mac all of this belongs to the map view chosen at the top of the
-// panel, which also lists the maps people make that it shows (web/mapfiles.js);
-// phones keep it in the browser.
+// These settings belong to the map view chosen at the top of the
+// panel, which also lists the maps people make that it shows (web/mapfiles.js).
 "use strict";
 
 // Groups of the base map, by the OpenMapTiles layers and classes they draw.
@@ -89,10 +88,8 @@ function mapLayers({ map: viewer, own, panel, picker, overlays, reload, views })
   };
   let state = blank();
   try { state = clean(JSON.parse(profileLocal.getItem(KEY) || "{}")); } catch {}
-  // With views, the view keeps the state; phones keep it here.
   function save() {
-    if (views) views.save(JSON.parse(JSON.stringify(state)));
-    else profileLocal.setItem(KEY, JSON.stringify(state));
+    views.save(JSON.parse(JSON.stringify(state)));
     updateMode();
   }
   // Ark's earlier one-button toggles carry over. They go where the state was
@@ -177,7 +174,7 @@ function mapLayers({ map: viewer, own, panel, picker, overlays, reload, views })
     save(); render();
   }
   fillPicker();
-  picker.disabled = !!views;
+  picker.disabled = true;
   picker.addEventListener("change", () => {
     if (picker.selectedOptions[0]?.hasAttribute("data-save")) { updateMode(); return saveMode(); }
     chooseMode(picker.value);
@@ -434,7 +431,7 @@ function mapLayers({ map: viewer, own, panel, picker, overlays, reload, views })
         <button class="map-x" data-a="delete-mode" aria-label="Delete mode" title="Delete mode" hidden>${ic("trash", "sm")}</button>
       </div>
       <div class="map-body ml-body">
-        ${views ? views.bar() + views.section(seg, far) : ""}
+        ${views.bar()}${views.section(seg, far)}
         <div class="ml-sec">Look</div>
         <label class="ml-range"><span>Base map</span><input type="range" min="10" max="100" step="5" value="${+state.fade || 100}" data-a="fade" aria-label="How strongly the base map shows"><span class="muted small" id="ml-fade">${+state.fade || 100}%</span></label>
         <label class="check small"><input type="checkbox" data-a="labels" ${state.labels ? "checked" : ""}><span>Map labels</span></label>
@@ -451,7 +448,7 @@ function mapLayers({ map: viewer, own, panel, picker, overlays, reload, views })
     const body = panel.querySelector(".ml-body"); if (body) body.scrollTop = scroll;
   }
   panel.addEventListener("click", e => {
-    if (views?.event(e)) return;
+    if (views.event(e)) return;
     const b = e.target.closest("[data-l], [data-a], [data-k]"); if (!b) return;
     if (b.dataset.a === "close") { panel.hidden = true; panel.dispatchEvent(new Event("ark-close")); return; }
     if (b.dataset.a === "reset") return change(() => { state = blank(); }, { refetch: true });
@@ -467,7 +464,7 @@ function mapLayers({ map: viewer, own, panel, picker, overlays, reload, views })
     else if (kind === "contours") change(() => { state.contours = v; }, { refetch: true });
   });
   panel.addEventListener("input", e => {
-    if (views?.event(e)) return;
+    if (views.event(e)) return;
     const key = e.target.dataset.color;
     if (key) { state.colors[key] = e.target.value; save(); apply(); return; }
     const op = e.target.dataset.opacity;
@@ -482,7 +479,7 @@ function mapLayers({ map: viewer, own, panel, picker, overlays, reload, views })
     const n = panel.querySelector("#ml-fade"); if (n) n.textContent = `${state.fade}%`;
   });
   panel.addEventListener("change", e => {
-    if (views?.event(e)) return;
+    if (views.event(e)) return;
     const t = e.target;
     if (t.dataset.a === "mode") return chooseMode(t.value);
     if (t.dataset.a === "labels") change(() => { state.labels = t.checked; });

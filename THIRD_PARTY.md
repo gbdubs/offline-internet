@@ -9,7 +9,6 @@ keeps its own license, and you must follow those licenses when you share them.
 | Included | License | Source |
 |---|---|---|
 | kiwix-serve | GPL-3.0 | https://github.com/kiwix/kiwix-tools |
-| Kiwix for Android | GPL-3.0 | https://github.com/kiwix/kiwix-android |
 | llama.cpp server | MIT | https://github.com/ggml-org/llama.cpp |
 | sherpa-onnx speech programs, which include ONNX Runtime (MIT) and espeak-ng (GPL-3.0) | Apache-2.0, with GPL-3.0 for espeak-ng | https://github.com/k2-fsa/sherpa-onnx |
 | Pi coding agent | MIT | https://github.com/earendil-works/pi |

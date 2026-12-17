@@ -33,7 +33,7 @@ func TestPaceTracker(t *testing.T) {
 	}
 }
 
-func TestActivitiesListStepsAndHideFromPhones(t *testing.T) {
+func TestActivitiesListStepsAndRequireLoopback(t *testing.T) {
 	lib, err := library.Open(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -56,6 +56,6 @@ func TestActivitiesListStepsAndHideFromPhones(t *testing.T) {
 		t.Fatalf("local: %d", c)
 	}
 	if c := do(h, "GET", "/api/activity", "192.168.1.20:5000", "192.168.1.5:7878", true); c == 200 {
-		t.Fatal("phones on the network don't see what this Mac is doing")
+		t.Fatal("remote activity request succeeded")
 	}
 }
