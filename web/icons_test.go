@@ -2,6 +2,7 @@ package web
 
 import (
 	"encoding/json"
+	"io/fs"
 	"os"
 	"regexp"
 	"strings"
@@ -10,7 +11,7 @@ import (
 	"github.com/gbdubs/offline-internet/internal/userdata"
 )
 
-var symbolRE = regexp.MustCompile(`<symbol id="i-([a-z-]+)" viewBox="([^"]+)">(.*?)</symbol>`)
+var symbolRE = regexp.MustCompile(`(?s)<symbol id="i-([a-z-]+)" viewBox="([^"]+)">(.*?)</symbol>`)
 
 func icons(t *testing.T) map[string]bool {
 	t.Helper()
@@ -20,6 +21,9 @@ func icons(t *testing.T) map[string]bool {
 	}
 	out := map[string]bool{}
 	for _, m := range symbolRE.FindAllStringSubmatch(string(b), -1) {
+		if out[m[1]] {
+			t.Errorf("%s: duplicate symbol", m[1])
+		}
 		out[m[1]] = true
 		if m[2] != "0 0 24 24" {
 			t.Errorf("%s: viewBox %s breaks the 24-unit grid", m[1], m[2])
@@ -31,6 +35,9 @@ func icons(t *testing.T) map[string]bool {
 			t.Errorf("%s: only simple shapes are allowed", m[1])
 		}
 	}
+	if len(symbolRE.FindAll(b, -1)) != strings.Count(string(b), "<symbol ") {
+		t.Error("some symbols did not match the sprite format")
+	}
 	if len(out) < 30 {
 		t.Fatalf("only %d icons parsed", len(out))
 	}
@@ -39,38 +46,36 @@ func icons(t *testing.T) map[string]bool {
 
 func TestEveryIconExists(t *testing.T) {
 	have := icons(t)
-	js, _ := Files.ReadFile("app.js")
-	for _, f := range []string{"manuals.js", "profiles.js", "printing.js", "grid.js", "navigation.js", "maptools.js", "maplayers.js", "mapfiles.js", "mapedit.js", "find.js", "links.js", "translate.js", "calculatorview.js"} {
-		more, _ := Files.ReadFile(f)
-		js = append(js, more...)
-	}
-	html, _ := Files.ReadFile("index.html")
 	check := func(where, name string) {
 		if !have[name] {
 			t.Errorf("%s uses missing icon %q", where, name)
 		}
 	}
-	for _, m := range regexp.MustCompile(`\bic\("([a-z-]+)"`).FindAllSubmatch(js, -1) {
-		check("app.js", string(m[1]))
-	}
-	for _, m := range regexp.MustCompile(`#i-([a-z-]+)"`).FindAllSubmatch(html, -1) {
-		check("index.html", string(m[1]))
-	}
-	for _, m := range regexp.MustCompile(`tile\([^,]+, "([a-z-]+)"`).FindAllSubmatch(js, -1) {
-		check("tile", string(m[1]))
-	}
-	for _, f := range []string{"calculators.js", "calculatorview.js"} {
-		b, _ := Files.ReadFile(f)
-		for _, m := range regexp.MustCompile(`icon: "([a-z-]+)"`).FindAllSubmatch(b, -1) {
-			check(f, string(m[1]))
+	checkMatches := func(path string, patterns ...string) {
+		b, err := Files.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, pattern := range patterns {
+			for _, m := range regexp.MustCompile(pattern).FindAllSubmatch(b, -1) {
+				check(path, string(m[1]))
+			}
 		}
 	}
+	scripts, err := fs.Glob(Files, "*.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range scripts {
+		checkMatches(path, `\bic\(\s*["']([a-z-]+)["']`)
+	}
+	checkMatches("index.html", `#i-([a-z-]+)"`)
+	checkMatches("app.js", `tile\([^,]+, "([a-z-]+)"`)
+	checkMatches("calculators.js", `icon: "([a-z-]+)"`)
+	checkMatches("calculatorview.js", `icon: "([a-z-]+)"`)
 	// Menus and the editor's tools name their icons in lists: ["key", "icon", "Label"].
 	for _, f := range []string{"mapfiles.js", "mapedit.js"} {
-		b, _ := Files.ReadFile(f)
-		for _, m := range regexp.MustCompile(`\["[a-z]+", "([a-z-]+)", "[A-Z]`).FindAllSubmatch(b, -1) {
-			check(f, string(m[1]))
-		}
+		checkMatches(f, `\["[a-z-]+", "([a-z-]+)", "[A-Z]`)
 	}
 	for _, name := range userdata.PointIcons {
 		check("a map point", name)

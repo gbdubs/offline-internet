@@ -60,7 +60,7 @@ function mapTools({ view, book, host, local }) {
       <label class="map-mode">${ic("compass")}<span></span>${ic("chevron", "xs")}<select aria-label="Map mode"></select></label>
       ${local ? `<button id="tgps" title="Where am I? (USB GPS receiver)" aria-label="Where am I">${ic("locate")}</button>` : ""}
       <button id="tlay" title="Layers: choose what the map shows, highlight it, or fade the rest" aria-label="Layers">${ic("layers")}</button>
-      ${local ? `<button id="tmark" title="Add a marker" aria-label="Add a marker">${ic("pin")}</button>
+      ${local ? `<button id="tmark" title="Add a marker" aria-label="Add a marker">${ic("pin-plus")}</button>
       <button id="tpath" title="Draw a path or route" aria-label="Draw a path">${ic("route")}</button>
       <button id="tclose" title="Mark a road or area closed. Routes go around it." aria-label="Mark a road closed">${ic("block")}</button>
       <button id="tmine" title="Your maps: make, edit and choose which show" aria-label="Your maps">${ic("folder")}</button>` : ""}</div>
@@ -359,7 +359,7 @@ function mapTools({ view, book, host, local }) {
       ${p.land ? `<p class="small map-place-land">${esc(p.land)}</p>` : ""}
       ${waterInfo(p).map(s => `<div class="small map-place-land">${esc(s)}</div>`).join("")}
       ${a?.snippet ? `<p class="map-place-lead">${esc(a.snippet)}</p>` : p.looking ? `<p class="small muted map-place-lead">Looking for an article…</p>` : ""}</div>
-      <div class="map-gps-acts">${a ? `<a class="btn small" href="${esc(resultHref({ link: a.link, title: a.title }))}">${ic("book", "sm")}${a.chain ? `About ${esc(shortTitle(a.title))}` : "Read article"}</a>` : ""}${local ? `<button class="btn small" data-p="route">${ic("route", "sm")}Route here</button><button class="btn small" data-p="save">${ic("pin", "sm")}Save</button>` : ""}<button class="btn small" data-p="copy">${ic("file", "sm")}Copy</button><button class="map-x" data-p="close" aria-label="Close">${ic("x", "sm")}</button></div>`;
+      <div class="map-gps-acts">${a ? `<a class="btn small" href="${esc(resultHref({ link: a.link, title: a.title }))}">${ic("book", "sm")}${a.chain ? `About ${esc(shortTitle(a.title))}` : "Read article"}</a>` : ""}${local ? `<button class="btn small" data-p="route">${ic("route", "sm")}Route here</button><button class="btn small" data-p="save">${ic("pin-plus", "sm")}Save marker</button>` : ""}<button class="btn small" data-p="copy">${ic("copy", "sm")}Copy coordinates</button><button class="map-x" data-p="close" aria-label="Close">${ic("x", "sm")}</button></div>`;
   }
   const getJSON = u => fetch(u).then(x => x.ok ? x.json() : null).catch(() => null);
   async function describe(p, run) {
@@ -567,7 +567,7 @@ function mapTools({ view, book, host, local }) {
     placeCard.innerHTML = `<div class="grow"><b>${esc(f.title || (f.kind === "closed" ? closedLabel(f.meters) : `Untitled ${f.kind}`))}</b><div class="small muted">${esc([({ point: "Point", line: "Line", track: "Track", area: "Area", closed: "Closed" })[f.kind], meta, info ? `on ${info.name}` : ""].filter(Boolean).join(" · "))}</div>
       ${f.kind === "closed" ? `<p class="small map-place-land">Routes go around it while this map shows. Hide it or the map to route through.</p>` : ""}${f.note ? `<p class="map-place-lead">${esc(f.note)}</p>` : ""}</div>
       <div class="map-gps-acts">${local ? `<button class="btn small" data-f="edit">${ic("pencil", "sm")}Edit</button>` : ""}${f.kind === "point" && local ? `<button class="btn small" data-f="route">${ic("route", "sm")}Route here</button>` : ""}
-        ${(f.kind === "line" || f.kind === "track") && layers.terrain() ? `<button class="btn small" data-f="profile">${ic("mountain", "sm")}Elevation</button>` : ""}${f.kind === "point" ? `<button class="btn small" data-f="copy">${ic("file", "sm")}Copy</button>` : ""}
+        ${(f.kind === "line" || f.kind === "track") && layers.terrain() ? `<button class="btn small" data-f="profile">${ic("elevation", "sm")}Elevation</button>` : ""}${f.kind === "point" ? `<button class="btn small" data-f="copy">${ic("copy", "sm")}Copy coordinates</button>` : ""}
         ${f.kind === "closed" && local ? `<button class="btn small" data-f="reopen">Reopen</button>` : ""}<button class="map-x" data-f="close" aria-label="Close">${ic("x", "sm")}</button></div>`;
     placeCard.onclick = async e => {
       const a = e.target.closest("[data-f]")?.dataset.f; if (!a || run !== cardRun) return;
@@ -699,7 +699,7 @@ function mapTools({ view, book, host, local }) {
   }
   function meters() { return draft ? draft.segs.reduce((n, s) => n + s.meters, 0) : 0; }
   function minutes() { return draft ? draft.segs.reduce((n, s) => n + (s.minutes || 0), 0) : 0; }
-  function renderBar() {
+  function renderBar(preview) {
     if (!tool) { bar.hidden = true; return; }
     bar.hidden = false;
     const mode = profileLocal.getItem("ark.mapFollow") || "trail";
@@ -722,9 +722,12 @@ function mapTools({ view, book, host, local }) {
       blocked && `<span class="warn-text">closed roads block ${blocked === 1 ? "a stretch" : `${blocked} stretches`}, drawn straight</span>`,
       gaps && `<span class="warn-text">${gaps} straight where no connection was found</span>`].filter(Boolean);
     bar.innerHTML = `${select}<span class="small grow">${n < 2 ? "<b>Click the map</b> to add points." : `<b>${fmtDistance(meters() / 1000)}</b>${minutes() ? ` · about ${fmtMinutes(minutes())}` : ""}${notes.map(x => ` · ${x}`).join("")}`}${draft?.busy ? " <span class='muted'>Finding the way…</span>" : ""}</span>
-      ${mode !== "straight" && n > 1 && !draft.busy && !problem ? `<button class="btn small primary" data-d="navigate">${ic("compass", "sm")}Navigate</button>` : ""}
+      ${!preview && mode !== "straight" && n > 1 && !draft.busy && !problem ? `
+        <button class="btn small" data-d="directions">${ic("list", "sm")}${esc(directionsLabel(segs))}</button>
+        <button class="btn small primary" data-d="navigate" hidden>${ic("compass", "sm")}Navigate</button>` : ""}
       ${mode !== "straight" ? `<button class="btn small" data-d="options">Trip options</button><button class="btn small" data-d="close" title="Mark a road or area closed, and route around it">${ic("block", "sm")}Closed road</button>` : ""}
-      ${layers.terrain() && n > 1 ? `<button class="btn small" data-d="profile" title="Elevation along this path">${ic("mountain", "sm")}Elevation</button>` : ""}<button class="btn small" data-d="undo" ${n ? "" : "disabled"} title="Undo the last point">${ic("undo", "sm")}</button><button class="btn small" data-d="cancel">Cancel</button><button class="btn small primary" data-d="save" ${n > 1 ? "" : "disabled"}>Save</button>`;
+      ${layers.terrain() && n > 1 ? `<button class="btn small" data-d="profile" title="Elevation along this path">${ic("elevation", "sm")}Elevation</button>` : ""}<button class="btn small" data-d="undo" ${n ? "" : "disabled"} title="Undo the last point" aria-label="Undo the last point">${ic("undo", "sm")}</button><button class="btn small" data-d="cancel">Cancel</button><button class="btn small primary" data-d="save" ${n > 1 ? "" : "disabled"}>Save</button>`;
+    updateNavigationButton();
   }
   async function trackLegsFor(waypoints, mode) {
     const d = { waypoints };
@@ -757,7 +760,7 @@ function mapTools({ view, book, host, local }) {
   const coverage = local && offlineCoverage({ host, book, map, installed: reroute, mode: () => draft?.mode,
     trip: () => draftPoints().length ? draftPoints() : draft?.waypoints || [],
     gps: async () => { gpsOn(); return gps?.fix && [gps.fix.lat, gps.fix.lon]; } });
-  const options = tripPanel(host, book, () => draft, reroute, (preview, stops) => { drawDraft(preview, stops); renderBar(); }, corridor => coverage.open(corridor));
+  const options = tripPanel(host, book, () => draft, reroute, (preview, stops) => { drawDraft(preview, stops); renderBar(preview); }, corridor => coverage.open(corridor));
   // keep holds on to the path being drawn, while marking a closure along it.
   function setTool(t, keep = false) {
     if (tool === "path" && t !== "path" && prof && !keep) showProfile(null);
@@ -788,6 +791,7 @@ function mapTools({ view, book, host, local }) {
   bar.addEventListener("click", async e => {
     const d = e.target.closest("[data-d]")?.dataset.d; if (!d) return;
     if (d === "navigate") startNavigation();
+    if (d === "directions") showDirections(host, draft);
     if (d === "options") options.open();
     if (d === "cancel") cancelTool();
     if (d === "close") closeTool();
@@ -866,8 +870,14 @@ function mapTools({ view, book, host, local }) {
   });
   layPanel.addEventListener("ark-close", () => btn.lay.classList.remove("on"));
 
+  function updateNavigationButton() {
+    const button = bar.querySelector('[data-d="navigate"]');
+    if (!button) return;
+    button.hidden = !navReady(gps);
+    bar.querySelector('[data-d="directions"]').classList.toggle("primary", button.hidden);
+  }
   async function startNavigation() {
-    if (navigation || !local || !map() || !draft || draft.busy || navProblem(draft.segs, draft.waypoints)) return;
+    if (navigation || !navReady(gps) || !local || !map() || !draft || draft.busy || navProblem(draft.segs, draft.waypoints)) return;
     const run = routeRun, mode = profileLocal.getItem("ark.mapFollow") || "trail";
     if (mode === "straight") return;
     const overview = draft.segs.some(s => s.guidance === "overview");
@@ -876,8 +886,8 @@ function mapTools({ view, book, host, local }) {
       "Ark estimates bends from the drawn route. It cannot check turn restrictions, traffic or road access. Follow posted signs.";
     const ok = await modal({ title: "Start navigation?", body: `${esc(body)}<p>Keep Maps open and this Mac awake. A USB GPS receiver is required. Ark will try to reroute if you leave the path.</p>`, ok: "Start" });
     if (!ok || !host.isConnected || run !== routeRun || !draft || tool !== "path") return;
+    if (!navReady(gps)) return toast("Waiting for an accurate GPS position.");
     options.close();
-    const startedGPS = !gpsTimer;
     document.querySelector("#toast")?.classList.remove("show");
     map().getCanvas().style.cursor = "";
     clearTimeout(placesTimer);
@@ -892,16 +902,14 @@ function mapTools({ view, book, host, local }) {
       },
       onEnd() {
         navigation = null;
-        if (startedGPS) gpsOff();
         if (!host.isConnected) return;
         map().getCanvas().style.cursor = "crosshair";
         drawDraft(); drawGPS(); renderGPS(); renderBar();
         loadPlaces(); loadArticles(); loadLands(); layers.loadContours();
-        bar.querySelector('[data-d="navigate"]')?.focus();
+        bar.querySelector(navReady(gps) ? '[data-d="navigate"]' : '[data-d="directions"]')?.focus();
       },
     });
-    navigation.tick(gps?.fix);
-    gpsOn();
+    navigation.tick(gps.fix);
   }
 
   // --- GPS ---
@@ -933,7 +941,7 @@ function mapTools({ view, book, host, local }) {
     else body = `<b>Looking for a GPS receiver…</b><span class="small muted">${esc(s.message || "Plug a USB GPS receiver into this Mac.")} Many use a USB-A plug, so a USB-C Mac needs an adapter.</span>`;
     gpsBox.innerHTML = `<div class="grow">${body}</div><div class="map-gps-acts">${x ? `<button class="btn small" data-g="center">${ic("locate", "sm")}${follow ? "Following" : "Center"}</button>` : ""}
       ${x && local ? `<button class="btn small" data-g="rec">${recording ? `Stop recording · ${fmtDistance(recording.meters / 1000)}` : "Record track"}</button>` : ""}
-      <button class="map-x" data-g="off" title="Turn off GPS" aria-label="Turn off GPS">${ic("x", "sm")}</button></div>`;
+      <button class="map-x" data-g="off" title="Turn off GPS" aria-label="Turn off GPS">${ic("stop", "sm")}</button></div>`;
   }
   async function pollGPS() {
     if (!host.isConnected) {
@@ -942,14 +950,18 @@ function mapTools({ view, book, host, local }) {
       return;
     }
     const timer = gpsTimer;
-    if (navigation && gps?.fix && !navFresh(gps.fix)) navigation.tick(null);
+    if (gps?.fix && !navFresh(gps.fix)) {
+      if (navigation) navigation.tick(null);
+      else updateNavigationButton();
+    }
     const s = await api("/api/gps").catch(() => null);
     if (timer !== gpsTimer || !host.isConnected) return;
-    if (!s) { navigation?.tick(null); return; }
-    if (s.fix && gps?.fix && Date.parse(s.fix.got) < Date.parse(gps.fix.got)) return;
-    gps = s;
-    const x = s.fix;
-    if (navigation && (!navFresh(x) || s.state === "searching")) { navigation.tick(null); return; }
+    // A disconnected receiver can still report its last known position.
+    const x = s?.state === "fix" ? s.fix : null;
+    if (x && gps?.fix && Date.parse(x.got) < Date.parse(gps.fix.got)) return;
+    gps = s ? { ...s, fix: x } : { state: "searching", message: "Couldn’t read GPS. Retrying…" };
+    if (navigation && !navReady(gps)) { navigation.tick(null); return; }
+    if (!navigation) updateNavigationButton();
     if (x) {
       const p = [x.lat, x.lon];
       if (recording) {
@@ -969,6 +981,7 @@ function mapTools({ view, book, host, local }) {
   async function gpsOff() {
     if (recording && recording.points.length > 1 && await modal({ title: "Save the recorded track?", body: `${fmtDistance(recording.meters / 1000)} recorded.`, ok: "Save", cancel: "Discard" }) === true) await saveTrack();
     clearInterval(gpsTimer); gpsTimer = 0; gps = null; recording = null; follow = false;
+    updateNavigationButton();
     btn.gps?.classList.remove("on", "wait");
     api("/api/gps/stop", {}).catch(() => {});
     drawGPS(); renderGPS();
@@ -1040,6 +1053,7 @@ function mapTools({ view, book, host, local }) {
     async flush() { return await files.flushViews() && editing?.flush(); },
     showWater: p => showPlace({ ...p, name: p.title }),
     key: e => {
+      if (e.target.closest?.("dialog.directions")) return;
       if (navigation) { if (e.key === "Escape") navigation.end(); return e.key === "Escape" || e.key === "/"; }
       if (editing?.key(e)) return true;
       if (e.key === "Escape" && tool) { cancelTool(); return true; }
