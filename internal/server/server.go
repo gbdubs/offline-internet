@@ -374,6 +374,7 @@ func (s *Server) Handler() http.Handler {
 	api("POST /api/saved/flush", func(w http.ResponseWriter, r *http.Request) (any, error) { return true, person(r).saved.Flush() })
 	api("GET /api/saved/history", s.apiHistory)
 	api("POST /api/saved/history", s.apiVisit)
+	api("POST /api/saved/history/visited", s.apiVisitedLinks)
 	api("POST /api/saved/history/remove", s.apiVisitRemove)
 	api("POST /api/saved/history/clear", s.apiHistoryClear)
 	api("POST /api/saved/history/settings", s.apiHistorySettings)
@@ -497,22 +498,7 @@ func (s *Server) serveFile(w http.ResponseWriter, r *http.Request) {
 		// register service workers, or fetch other websites' assets.
 		w.Header().Set("Content-Security-Policy", "sandbox allow-scripts; default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'none'; form-action 'none'; base-uri 'self'")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
-		if id == "papergames" && strings.HasSuffix(rel, ".html") {
-			// The pinned collection still references the scripts excluded
-			// at install time. Its Lichess controls also require internet.
-			// Adapt the response only, leaving verified files untouched.
-			b, err := os.ReadFile(s.Lib.Path("content", rel))
-			if err != nil {
-				http.NotFound(w, r)
-				return
-			}
-			html := strings.NewReplacer(
-				`<script src="sw-register.js"></script>`, "",
-				`<script src="update-banner.js"></script>`, "",
-				`<script src="confirm-actions.js"></script>`, "",
-				"</head>", `<style>#mode-online,#login-button,#online-controls{display:none!important}</style></head>`,
-			).Replace(string(b))
-			http.ServeContent(w, r, rel, time.Time{}, strings.NewReader(html))
+		if s.serveCollectionHTML(w, r, rel, id) {
 			return
 		}
 	} else if !strings.HasPrefix(rel, "docs/") {
@@ -520,6 +506,40 @@ func (s *Server) serveFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.ServeFile(w, r, s.Lib.Path("content", rel))
+}
+
+func (s *Server) serveCollectionHTML(w http.ResponseWriter, r *http.Request, rel, id string) bool {
+	// Let ServeFile handle its usual /index.html redirect.
+	if strings.HasSuffix(r.URL.Path, "/index.html") {
+		return false
+	}
+	if strings.HasSuffix(r.URL.Path, "/") {
+		rel = filepath.Join(rel, "index.html")
+	}
+	ext := strings.ToLower(filepath.Ext(rel))
+	if ext != ".html" && ext != ".htm" {
+		return false
+	}
+	b, err := os.ReadFile(s.Lib.Path("content", rel))
+	if err != nil {
+		return false
+	}
+	html := string(b)
+	if id == "papergames" {
+		// The pinned collection references scripts omitted at install time.
+		// Its Lichess controls also require internet.
+		html = strings.NewReplacer(
+			`<script src="sw-register.js"></script>`, "",
+			`<script src="update-banner.js"></script>`, "",
+			`<script src="confirm-actions.js"></script>`, "",
+			"</head>", `<style>#mode-online,#login-button,#online-controls{display:none!important}
+				a.primary{--ark-visited-light:var(--ark-visited-dark)}</style></head>`,
+		).Replace(html)
+	}
+	// Adapt the response while preserving the installed files and their sandbox.
+	html += "\n" + `<script src="/collection-visits.js" defer></script>`
+	http.ServeContent(w, r, rel, time.Time{}, strings.NewReader(html))
+	return true
 }
 
 // Listen serves on 127.0.0.1 (port 0 = any free port) and returns the URL.

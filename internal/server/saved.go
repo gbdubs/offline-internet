@@ -112,6 +112,17 @@ func (s *Server) apiVisit(w http.ResponseWriter, r *http.Request) (any, error) {
 	return map[string]bool{"ok": true}, person(r).saved.Visit(req.Link, req.Title, req.Book)
 }
 
+func (s *Server) apiVisitedLinks(w http.ResponseWriter, r *http.Request) (any, error) {
+	var req struct{ Links []string }
+	if err := decode(r, &req); err != nil {
+		return nil, err
+	}
+	if len(req.Links) > 1000 {
+		return nil, errors.New("too many links")
+	}
+	return person(r).saved.VisitedLinks(req.Links), nil
+}
+
 func (s *Server) apiSetPlace(w http.ResponseWriter, r *http.Request) (any, error) {
 	var req struct {
 		Link     string

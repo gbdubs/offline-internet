@@ -212,6 +212,30 @@ func (s *Store) History(q string, limit int) []Visit {
 	return s.HistoryPage(q, 0, limit)
 }
 
+// VisitedLinks returns the requested library links with a saved visit. An
+// archive release or a section within a page does not change its history.
+func (s *Store) VisitedLinks(links []string) []string {
+	pending := make(map[string][]string, len(links))
+	for _, link := range links {
+		page, _, _ := strings.Cut(link, "#")
+		if validLink(page) {
+			key := StableLink(page)
+			pending[key] = append(pending[key], link)
+		}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	visited := []string{}
+	for i := len(s.history.Visits) - 1; i >= 0 && len(pending) != 0; i-- {
+		page, _, _ := strings.Cut(s.history.Visits[i].Link, "#")
+		if matches, ok := pending[page]; ok {
+			visited = append(visited, matches...)
+			delete(pending, page)
+		}
+	}
+	return visited
+}
+
 // HistoryPage lists visits newest first, optionally filtered by title or book.
 func (s *Store) HistoryPage(q string, offset, limit int) []Visit {
 	q = strings.ToLower(strings.TrimSpace(q))

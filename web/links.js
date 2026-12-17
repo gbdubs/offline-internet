@@ -27,6 +27,112 @@ const arkLinks = (() => {
   const arkHref = t => t.map ? `#/maps?${new URLSearchParams({ lat: t.map.lat, lon: t.map.lon, ...(t.map.zoom ? { zoom: t.map.zoom } : {}) })}`
     : `#/read?u=${encodeURIComponent(t.link)}&t=${encodeURIComponent(t.title || "")}`;
 
+  // The browser does not record every hash navigation or reader-frame load as
+  // a visited URL. Use saved reading history for library pages and remember
+  // other destinations opened in this tab for as long as it is open.
+  const opened = new Set();
+  const visitPainters = new WeakMap();
+  const collectionVisits = new Map();
+  // Sandboxed collections have opaque origins. Share only this tab's visits
+  // within the active collection, never the profile's saved reading history.
+  window.addEventListener("message", e => {
+    const frame = document.querySelector("#frame[sandbox]");
+    const reply = e.ports[0];
+    if (incognito || !frame || e.source !== frame.contentWindow || e.origin !== "null" ||
+        e.data?.type !== "ark-collection-visit" || typeof e.data.path !== "string" || !reply) return;
+    const collection = new URL(frame.src).pathname.match(/^\/files\/web\/[^/]+/)?.[0];
+    let page;
+    try { page = new URL(e.data.path, location.origin); } catch { return; }
+    if (!collection || page.origin !== location.origin || !page.pathname.startsWith(collection + "/")) return;
+    if (!collectionVisits.has(collection)) collectionVisits.set(collection, new Set());
+    const visited = collectionVisits.get(collection);
+    visited.add(page.pathname + page.search);
+    const theme = getComputedStyle(document.documentElement);
+    reply.postMessage({
+      visited: [...visited],
+      light: theme.getPropertyValue("--visited-light"),
+      dark: theme.getPropertyValue("--visited-dark")
+    });
+  });
+  const libraryPath = path => /^\/(kiwix\/content|files)\//.test(path);
+  function visitKey(href) {
+    if (!href) return "";
+    if (/^ark:/i.test(href)) href = arkAddress.hash(href);
+    if (!href) return "";
+    const target = known.get(href);
+    if (target) href = arkHref(target);
+    try {
+      let url = new URL(href, location.href);
+      if (url.origin !== location.origin) return isWeb(url.href) ? url.href : "";
+      if (url.pathname === "/" && (!url.hash || url.hash.startsWith("#/"))) {
+        const [path, query] = (url.hash || "#/").split(/\?(.*)/s);
+        const params = new URLSearchParams(query);
+        if (path !== "#/read") {
+          params.sort();
+          return path + (params.size ? "?" + params : "");
+        }
+        if (!params.has("u")) return "";
+        url = new URL(params.get("u"), location.origin);
+      }
+      if (url.origin === location.origin && libraryPath(url.pathname)) return stableLink(url.pathname + url.search);
+    } catch {}
+    return "";
+  }
+  const visitSelector = "a[href]:not([download])";
+  const anchorKey = a => {
+    const href = a.getAttribute("href");
+    return href?.startsWith("#") && !href.startsWith("#/") ? "" : visitKey(hrefOf(a));
+  };
+  function watchVisits(doc) {
+    if (incognito) return;
+    let pending = false, run = 0;
+    const paint = () => {
+      run++;
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(async () => {
+        pending = false;
+        const current = run;
+        const pages = new Map();
+        for (const a of doc.querySelectorAll(visitSelector)) {
+          const key = anchorKey(a);
+          if (libraryPath(key)) {
+            if (!pages.has(key)) pages.set(key, []);
+            pages.get(key).push(a);
+          } else a.toggleAttribute("data-ark-visited", opened.has(key));
+        }
+        const links = [...pages.keys()];
+        for (let i = 0; i < links.length && current === run; i += 1000) {
+          const part = links.slice(i, i + 1000);
+          const matches = await requestJSON("/api/saved/history/visited", { links: part }).catch(() => null);
+          if (current !== run || !matches) return;
+          const visited = new Set(matches);
+          for (const link of part) for (const a of pages.get(link)) {
+            if (a.isConnected && anchorKey(a) === link) a.toggleAttribute("data-ark-visited", visited.has(link));
+          }
+        }
+      });
+    };
+    visitPainters.set(doc, paint);
+    const hasLink = node => node.matches?.(visitSelector) || node.querySelector?.(visitSelector);
+    new MutationObserver(records => {
+      if (records.some(r => r.type === "attributes" ? r.target.localName === "a" : [...r.addedNodes].some(hasLink))) paint();
+    }).observe(doc, { subtree: true, childList: true, attributes: true, attributeFilter: ["href", "download"] });
+    paint();
+  }
+  function refreshVisited() {
+    visitPainters.get(document)?.();
+    for (const frame of document.querySelectorAll("#frame, #mapf")) {
+      if (frame.contentDocument) visitPainters.get(frame.contentDocument)?.();
+    }
+  }
+  function recordOpened(href = location.href) {
+    if (incognito) return;
+    const key = visitKey(href);
+    if (key && !libraryPath(key)) opened.add(key);
+    refreshVisited();
+  }
+
   // --- marking a page's links ---
   const ARROW = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17L17 7M9 7h8v8'/%3E%3C/svg%3E\")";
   function styleFor(doc) {
@@ -35,6 +141,10 @@ const arkLinks = (() => {
     s.id = "ark-link-style";
     s.textContent = `a[data-ark="out"]::after{content:"";display:inline-block;width:.68em;height:.68em;margin-left:.18em;vertical-align:.02em;background:currentColor;opacity:.65;-webkit-mask:${ARROW} no-repeat center/contain;mask:${ARROW} no-repeat center/contain}
       a[data-ark].external,a[data-ark][class*="extiw"]{background-image:none!important;padding-right:0!important}`;
+    if (doc !== document) {
+      const purple = getComputedStyle(document.documentElement).getPropertyValue("--visited-light");
+      s.textContent += `a[href][data-ark-visited]:not([download]){color:var(--ark-visited,${purple})!important}`;
+    }
     (doc.head || doc.documentElement).append(s);
   }
   async function mark(doc) {
@@ -46,6 +156,7 @@ const arkLinks = (() => {
       const href = hrefOf(a);
       if (known.has(href)) a.dataset.ark = known.get(href) ? "in" : "out";
     }
+    visitPainters.get(doc.ownerDocument || doc)?.();
   }
 
   // --- the status line ---
@@ -133,6 +244,7 @@ const arkLinks = (() => {
   async function openOutside(url) {
     if (await internetBlocked()) return toast("Internet links are blocked.");
     window.open(url, "_blank", "noopener");
+    recordOpened(url);
   }
 
   // The response policy already prevented the request. Explain the gap
@@ -162,6 +274,7 @@ const arkLinks = (() => {
   function watch(doc) {
     if (!doc || doc._arkLinks) return;
     doc._arkLinks = true;
+    watchVisits(doc);
     doc.addEventListener("mouseover", e => { const a = e.target.closest?.("a[href],area[href]"); if (a) hover(a); }, true);
     doc.addEventListener("mouseout", e => { const a = e.target.closest?.("a[href],area[href]"); if (a && !a.contains(e.relatedTarget)) unhover(); }, true);
     for (const type of ["contextmenu", "dragstart"]) doc.addEventListener(type, e => {
@@ -204,8 +317,8 @@ const arkLinks = (() => {
     }
     doc.addEventListener("click", click, true);
     doc.addEventListener("auxclick", click, true);
-    if (doc !== document) mark(doc);
+    if (doc !== document) { styleFor(doc); mark(doc); }
   }
-  return { watch, mark, resolve, leave, known, labelMissingMedia, internetBlocked };
+  return { watch, mark, resolve, leave, known, labelMissingMedia, internetBlocked, recordOpened, refreshVisited };
 })();
 window.arkLinks = arkLinks;
