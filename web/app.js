@@ -666,7 +666,7 @@ async function home(params) {
            <div class="row" style="justify-content:center"><a class="btn primary big" href="#/land">Land this Ark</a><a class="btn big" href="#/manage">Download to this drive</a></div>`
         : `<a class="btn primary big" href="#/manage">Choose content</a>`}</div>`
       : `<div class="notice">No downloads yet. <a href="#/parts">Browse Parts &amp; materials</a> or search the built-in guides.</div>`;
-    $("#results").insertAdjacentHTML("beforeend", '<p style="text-align:center"><a href="#/calculators">Open offline calculators</a></p>');
+    $("#results").insertAdjacentHTML("beforeend", '<p style="text-align:center"><a href="#/calculators">Open the calculator</a></p>');
     return;
   }
   const hasMaps = lib.books.some(b => b.category === "maps");
@@ -677,7 +677,7 @@ async function home(params) {
     ${tile("#/ask", "message", "Ask a question", s?.llm?.models?.length ? "Your AI assistant reads the library for you" : "Add an AI model to enable")}
     ${hasMaps ? tile("#/maps", "map", "Maps", "Offline street maps") : ""}
     ${lib.books.some(b => b.category === "medical") ? tile("#/learn?g=first-aid", "medical", "First aid", "What to do in the first minutes") : ""}
-    ${tile("#/calculators", "sliders", "Calculators", "Pantry, power, water, health and units")}
+    ${tile("#/calculators", "sliders", "Calculator", "Math with units, variables and saved calculations")}
     ${tile("#/learn", "compass", "Learn something", "Guided paths for any subject")}
     ${s?.local ? tile("#/saved", "bookmark", "Saved", "Bookmarks, history and conversations") : ""}
     ${tile("#/library", "library", "Browse the library", `${lib.books.length} collections, ${lib.docs.length} documents`)}
@@ -1965,7 +1965,8 @@ const plainQuestion = t => (t || "").replace(/^\(I'm reading[^\n]*\n+/, "");
 function messageText(m) {
   if (m.role === "user") return plainQuestion(m.text) + (m.files?.length ? `\n\n(Attached: ${m.files.map(f => f.name).join(", ")})` : "");
   const cited = (m.sources || []).filter(s => m.text?.includes(`[${s.n}]`));
-  return (m.text || "") + (cited.length ? "\n\nSources:\n" + cited.map(s => `[${s.n}] ${s.title}${s.book ? ` (${s.book})` : ""}`).join("\n") : "");
+  const sheet = m.sheet ? `\n\nCalculator “${m.sheet.title}”:\n\n\`\`\`\n${m.sheet.text.trimEnd()}\n\`\`\`` : "";
+  return (m.text || "") + sheet + (cited.length ? "\n\nSources:\n" + cited.map(s => `[${s.n}] ${s.title}${s.book ? ` (${s.book})` : ""}`).join("\n") : "");
 }
 const conversationText = chat => chat.filter(m => m.text).map(m => `**${m.role === "user" ? "You" : "Ark"}**\n\n${messageText(m)}`).join("\n\n---\n\n");
 
@@ -1977,7 +1978,8 @@ function msgHTML(m, i) {
   const acts = copy || retry ? `<div class="msg-actions">${copy}${listen}${retry}</div>` : "";
   if (m.role === "user") {
     const wait = m.queued ? `<div class="msg-queued small muted">${ic("clock", "xs")}Waiting to be answered<button class="msg-copy" data-unqueue="${i}">${ic("x", "xs")}Remove</button></div>` : "";
-    return `<div class="msg user${m.queued ? " queued" : ""}"><div class="bubble">${esc(m.text)}${(m.images || []).map(i => `<img src="${i}">`).join("")}${(m.files || []).map(fileChip).join("")}</div>${wait || acts}</div>`;
+    const calc = m.calc ? `<span class="file-chip" title="Sent from the calculator">${ic("sliders", "xs")}<span>${esc(m.calc.title || "Calculator")}</span></span>` : "";
+    return `<div class="msg user${m.queued ? " queued" : ""}"><div class="bubble">${esc(m.text)}${(m.images || []).map(i => `<img src="${i}">`).join("")}${(m.files || []).map(fileChip).join("")}${calc}</div>${wait || acts}</div>`;
   }
   const steps = (m.steps || []).map(s => `<div>${esc(s)}</div>`).join("");
   const think = m.thinking ? `<details class="think" ${m.pending && !m.text ? "open" : ""}><summary>Reasoning</summary><div class="thinking">${esc(m.thinking)}</div></details>` : "";
@@ -1987,10 +1989,19 @@ function msgHTML(m, i) {
   if (consulted) srcs = (m.sources || []).slice(0, 5);
   return `<div class="msg assistant">${steps ? `<div class="steps">${steps}</div>` : ""}${think}
     <div class="bubble">${m.text ? renderMarkdown(m.text, m.sources) : (m.pending ? `<span class="muted">…</span>` : "")}</div>
+    ${m.sheet ? calculatorView.draftCard(m.sheet, i, m.pending) : ""}
     ${(m.notices || []).map(n => `<div class="notice warn small">${ic("info", "xs")} ${esc(n)}</div>`).join("")}
     ${m.error ? `<div class="notice error">${esc(m.error)}</div>` : ""}${acts}
     ${srcs.length ? `<div class="sources">${consulted ? `<span class="muted small">Consulted:</span>` : ""}${srcs.map(s => s.link ? `<a href="${esc(resultHref(s))}" title="${esc(s.book)}">[${s.n}] ${esc(s.title)}</a>` : `<span title="${esc(s.book)}">[${s.n}] ${esc(s.title)}</span>`).join("")}</div>` : ""}</div>`;
 }
+
+// A calculator the assistant wrote opens as a draft in the calculator, linked
+// to its conversation so later changes can be asked for there too.
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-open-sheet]");
+  const sheet = b && state.chat?.[+b.dataset.openSheet]?.sheet;
+  if (sheet) calculatorView.openDraft(sheet, state.status?.local ? state.convId : "");
+});
 
 // The note about the AI's mistakes can be hidden for a few days at a time.
 const AI_NOTE_DAYS = 3;
@@ -2362,7 +2373,8 @@ async function answerHere(full, images, files, model) {
   chatAbort = new AbortController();
   const redraw = (from = state.chat.length - 1) => { if (currentRoute === "ask") chatRedraw?.(from); };
   redraw(0);
-  const history_ = state.chat.slice(0, -1).map(m => ({ role: m.role, text: m.text, images: m.images, files: m.files }));
+  // A calculator the assistant wrote stays in view, so a later question can change it.
+  const history_ = state.chat.slice(0, -1).map(m => ({ role: m.role, text: m.text + (m.sheet ? `\n\n(The calculator sheet I wrote, “${m.sheet.title}”:)\n\`\`\`\n${m.sheet.text.trimEnd()}\n\`\`\`` : ""), images: m.images, files: m.files }));
   // Only the newest message keeps its photos. Files stay, so later questions can read them again.
   history_.forEach((m, i) => { if (i < history_.length - 1) delete m.images; });
   try {
@@ -2373,6 +2385,7 @@ async function answerHere(full, images, files, model) {
       else if (ev.type === "delta") reply.text += ev.text;
       else if (ev.type === "sources" || ev.type === "done") { if (ev.sources) reply.sources = ev.sources; }
       else if (ev.type === "notice") (reply.notices ||= []).push(ev.text); // something didn't fit in the model's memory
+      else if (ev.type === "sheet") reply.sheet = ev.sheet;
       else if (ev.type === "error") reply.error = ev.text;
       if (Date.now() - last > 80) { last = Date.now(); redraw(); }
     }
@@ -3341,7 +3354,7 @@ async function drawSpeechSettings() {
   };
 }
 
-// ---------- Calculators ----------
+// ---------- Calculator ----------
 function calculators(params) {
   calculatorView.open(params);
 }
@@ -3364,7 +3377,7 @@ async function learn(params) {
   if (topic) return topicView(topic, guides);
   main.innerHTML = `<div class="hero"><h1>What do you want to learn?</h1><p class="muted">Pick a guided path, or name any subject and Ark will build a reading list from your library.</p></div>
     <form class="searchbar" id="lf"><input type="search" id="lq" placeholder="e.g. beekeeping, radio, first aid, bread" autocomplete="off"><button class="btn primary">Start</button></form>
-    <a class="card tile" href="#/calculators"><span class="ttl">${ic("sliders")}<span><b>Calculators</b> · Pantry, power, water, health and units</span></span></a>
+    <a class="card tile" href="#/calculators"><span class="ttl">${ic("sliders")}<span><b>Calculator</b> · Math with units, variables and saved calculations</span></span></a>
     <h2>Guided paths</h2><div class="grid">${guides.map(g => {
       const steps = g.stages.flatMap((st, i) => st.do.map((_, j) => `${g.id}.${i}.${j}`)), done = steps.filter(checked).length;
       return `<a class="card tile" href="#/learn?g=${g.id}"><div class="t-icon">${ic(g.icon)}</div><h3>${esc(g.title)}</h3><div class="muted small">${esc(g.summary)}</div>
@@ -3374,11 +3387,11 @@ async function learn(params) {
 }
 function guideView(g) {
   const planning = g.planner;
-  const relatedTools = arkCalculators.tools.filter(t => t.guide === g.id);
+  const relatedTools = arkCalculators.starters.filter(t => t.guide === g.id);
   const hasAI = (state.status.llm?.models || []).length && !state.status.llm?.unsupported;
   main.innerHTML = `<a class="backlink" href="#/learn">${ic("arrow-left", "sm")}All paths</a><h1 class="ttl" style="margin-top:8px">${ic(g.icon, "lg")}${esc(g.title)}</h1><p class="muted">${esc(g.summary)} ${esc(g.time)}</p>
     <div class="notice warn"><b>Safety first</b><ul style="margin:6px 0 0;padding-left:1.2rem">${g.safety.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
-    ${relatedTools.length ? `<div class="row wrap notice"><a href="#/calculators"><b>Calculators</b></a>${relatedTools.map(t => `<a href="#/calculators?tool=${esc(t.id)}">${esc(t.title)}</a>`).join("")}</div>` : ""}
+    ${relatedTools.length ? `<div class="row wrap notice"><a href="#/calculators"><b>Calculator</b></a>${relatedTools.map(t => `<a href="#/calculators?starter=${esc(t.id)}">${esc(t.title)}</a>`).join("")}</div>` : ""}
     ${g.id === "shelter" ? `<p><a class="btn" href="#/parts">${ic("wrench", "sm")}Identify parts &amp; compare repair materials</a></p>` : ""}
     ${planning ? `<div id="planner"></div>` : ""}${g.scratchpad ? scratchpadHTML() : ""}
     ${g.stages.map((st, i) => `<div class="card stage"><h2 style="margin:0"><span class="stage-num">${i + 1}</span>${esc(st.title)}</h2><p class="muted" style="margin-top:6px">${esc(st.goal)}</p>

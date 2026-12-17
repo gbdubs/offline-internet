@@ -255,3 +255,37 @@ func TestChatsKeepAttachedFiles(t *testing.T) {
 	f.release <- struct{}{}
 	waitIdle(t, r, "chat-b")
 }
+
+func TestChatsKeepDraftedSheets(t *testing.T) {
+	store := userdata.Open(t.TempDir())
+	asked := make(chan []llm.UIMessage, 4)
+	r := newChatRunner(store, func(ctx context.Context, model string, h []llm.UIMessage, emit func(llm.Event)) error {
+		asked <- h
+		emit(llm.Event{Type: "sheet", Sheet: &llm.SheetDraft{Title: "Water", Text: "stock = 36 L\n", Checked: true}})
+		emit(llm.Event{Type: "delta", Text: "It lasts 3 days."})
+		emit(llm.Event{Type: "done"})
+		return nil
+	}, func(string) func() { return func() {} })
+	open := &llm.SheetDraft{Title: "Water", Text: "stock = 30 L\n"}
+	if err := r.SendFrom("chat-a", "", "", "Make it 36 L", nil, nil, open); err != nil {
+		t.Fatal(err)
+	}
+	if h := <-asked; h[0].Calc == nil || h[0].Calc.Text != open.Text {
+		t.Fatalf("the open sheet should reach the assistant: %+v", h)
+	}
+	v := waitIdle(t, r, "chat-a")
+	if len(v.Chat) != 2 || v.Chat[0].Calc == nil || v.Chat[1].Sheet == nil || v.Chat[1].Sheet.Text != "stock = 36 L\n" {
+		t.Fatalf("%+v", v.Chat)
+	}
+	// Saved, and read back by a fresh runner.
+	v, err := newChatRunner(store, nil, nil).View("chat-a")
+	if err != nil || v.Chat[1].Sheet == nil || v.Chat[0].Calc == nil {
+		t.Fatalf("%v %+v", err, v.Chat)
+	}
+	// A follow-up sees the sheet the assistant wrote, so it can change it.
+	r.Send("chat-a", "", "", "Now in weeks", nil, nil)
+	if h := <-asked; len(h) != 3 || !strings.Contains(h[1].Text, "stock = 36 L") {
+		t.Fatalf("%+v", h)
+	}
+	waitIdle(t, r, "chat-a")
+}

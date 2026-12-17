@@ -2,28 +2,17 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { evaluate, convert, units } = require("../web/units.js");
-const { tools, calculate, initial } = require("../web/calculators.js");
+const { evaluate, evaluateSheet, equivalents, display, convert, units, highlight } = require("../web/units.js");
+const { starters, guide } = require("../web/calculators.js");
 
-function solve(id, values) {
-  const tool = tools.find(t => t.id === id);
-  const data = Object.assign(initial(tool), values);
-  return calculate(tool, data).results.map(r => r.value);
-}
+const now = "2026-12-16T10:00:00";
 function near(actual, expected) {
-  assert.ok(Math.abs(actual - expected) < 1e-10 * Math.max(1, Math.abs(expected)), `${actual} ≠ ${expected}`);
+  assert.ok(Math.abs(actual - expected) < 1e-9 * Math.max(1, Math.abs(expected)), `${actual} ≠ ${expected}`);
 }
-
-test("all worked examples have steps and can be edited without changing the defaults", () => {
-  for (const tool of tools) {
-    const example = initial(tool, true), before = structuredClone(example);
-    const output = calculate(tool, example);
-    assert.ok(output.results.length && output.steps.length, tool.id);
-    assert.deepEqual(example, before);
-    if (example.rows) example.rows[0] = {};
-    assert.deepEqual(initial(tool, true), before);
-  }
-});
+// Every line's first result as text, with errors prefixed by "!".
+function sheet(text) {
+  return evaluateSheet(text, { now }).lines.map(l => l.kind === "error" ? "! " + l.error : l.values ? display(l.values[0]) : "");
+}
 
 test("battery energy, runtime, mixed prefixes and conversions", () => {
   for (const [input, value, unit] of [
@@ -37,19 +26,24 @@ test("battery energy, runtime, mixed prefixes and conversions", () => {
     ["1 MW + 1 mW to W", 1000000.001, "W"],
     ["1 h 30 min / 3 to min", 30, "min"],
     ["-5 ft 6 in -> cm", -167.64, "cm"],
-    ["1 L / 2 h to mL/min", 1000/120, "mL/min"],
+    ["1 L / 2 h to mL/min", 1000 / 120, "mL/min"],
     ["(2 + 3) * 2 m * 2 m to m²", 20, "m²"],
     ["1 ft - 12 inches", 0, "ft"],
     ["1 / 3 * 3", 1, ""],
+    ["5 kg * 2 m / s^2", 10, "N"],
+    ["60 mph to km/h", 96.56064, "km/h"],
+    ["2 kPa to Pa", 2000, "Pa"],
+    ["3 GiB to MiB", 3072, "MiB"],
+    ["1 kwh to Wh", 1000, "Wh"],
+    ["30 mpg to L/100 km", 7.840486111, "L/100 km"],
   ]) {
-    const out = evaluate(input);
-    assert.equal(out.unit, unit);
+    const out = evaluate(input, { now });
+    assert.equal(out.unit, unit, input);
     near(out.value, value);
   }
-  assert.deepEqual(solve("convert", { amount: 32, from: "°F", to: "°C" }), [0]);
 });
 
-test("each glossary group has equivalents and unambiguous aliases", () => {
+test("each glossary unit converts both ways and every alias is unique", () => {
   const names = new Set();
   for (const u of units) {
     const other = units.find(v => v.group === u.group && v !== u);
@@ -57,9 +51,9 @@ test("each glossary group has equivalents and unambiguous aliases", () => {
     for (const name of [u.symbol, ...u.aliases]) {
       assert.ok(!names.has(name), name);
       names.add(name);
-      const value = evaluate("1 " + name + " to " + other.symbol).value;
-      near(convert(value, other.symbol, u.symbol), 1);
     }
+    const n = u.kind ? 300 : 1;
+    near(convert(convert(n, u.symbol, other.symbol), other.symbol, u.symbol), n);
   }
 });
 
@@ -80,76 +74,132 @@ test("incompatible dimensions explain the missing quantity", () => {
   assert.throws(() => evaluate("100 Ah to Wh"), /voltage/);
   assert.throws(() => evaluate("2 cups to g"), /density/);
   assert.throws(() => evaluate("1 gal to L"), /US gal or imp gal/);
-  assert.throws(() => evaluate("1 kwh"), /case/);
-  assert.throws(() => evaluate("1 kg to h"), /dimensions/);
+  assert.throws(() => evaluate("2 mw"), /mW or MW/);
+  assert.throws(() => evaluate("1 kg to h"), /mass and time/);
 });
 
 test("parser rejects zero divisors, malformed, nonfinite and unbounded input", () => {
   assert.throws(() => evaluate("1 / (1 ft - 12 in)"), /zero/);
-  for (const s of ["1 / 0", "1e309", "1e308 * 10", "alert(1)", "1 +", "1 to", "(2", "2)", "1 2", "2 m to m /"]) {
-    assert.throws(() => evaluate(s), Error, s);
+  for (const s of ["1 / 0", "1e309", "1e308 * 10", "alert(1)", "1 +", "1 to", "(2", "2)", "1 2", "2 m to m /", "2027-02-30"]) {
+    assert.throws(() => evaluate(s, { strict: true }), Error, s);
   }
   assert.throws(() => evaluate("(".repeat(17) + "1" + ")".repeat(17)), /16 levels/);
-  assert.throws(() => evaluate("1+".repeat(64) + "1"), /128/);
-  assert.throws(() => evaluate("1".repeat(513)), /512/);
+  assert.throws(() => evaluate("1+".repeat(200) + "1"), /256/);
+  assert.throws(() => evaluate("1".repeat(1001)), /1,000/);
 });
 
-test("pantry compares stock in the stated form and only totals supplied kcal", () => {
-  const rows = [
-    { name: "Oats", basis: "Dry", amount: 2, unit: "lb", portion: 2, per: "oz", daily: 1, kcal: 210 },
-    { name: "Soup", basis: "Prepared", amount: 1.5, unit: "L", portion: 250, per: "mL", daily: 1 },
-  ];
-  const pantry = () => solve("pantry", { people: 2, days: 5, rows });
-  assert.deepEqual(pantry(), ["Soup (prepared)", 3, 16, 8, 0, 6, 3, 1]);
-  rows[1].kcal = 100;
-  assert.equal(pantry().at(-1), 3960);
-  rows[1].per = "g";
-  assert.throws(pantry, /density/);
-  rows[0].portion = 0;
-  assert.throws(pantry, /greater than zero/);
+test("variables carry down a sheet and errors name the line that failed", () => {
+  assert.deepEqual(sheet("stock = 36 L\nuse = 13 L/day\nstock / use to days\nx = 1 +\nx * 2\nstok"), [
+    "36 L", "13 L/day", "2.76923 days", "! The line ends early. Finish the expression.",
+    "! “x” has a problem on line 4.", "! Unknown name “stok”. Define it first, like stok = 5 kg.",
+  ]);
+  assert.deepEqual(sheet("Runtime: 1200 Wh / 60 W\n# Notes\nh = 2 m\nh * 3\n10 h"), ["20 h", "", "2 m", "6 m", "10 h"]);
 });
 
-test("matching depletion times and exact stock avoid phantom shortfalls", () => {
-  const row = { name: "Flour", basis: "Dry", amount: 0.3, unit: "kg", portion: 100, per: "g", daily: 1 };
-  const results = solve("pantry", { days: 3, rows: [row, { ...row, name: "Oats", amount: 300, unit: "g" }] });
-  assert.equal(results[0], "Flour (dry), Oats (dry)");
-  assert.equal(results[4], 0);
+test("counted things become their own units and cancel, but never convert", () => {
+  assert.deepEqual(sheet("eggs = 3 dozen eggs\nuse = 2 eggs/day\neggs / use\n1 egg\nuse to g/day"), [
+    "36 eggs", "2 eggs/day", "18 days", "1 egg", "! “eggs” is counted on one side only (eggs/day and g/day). Leave it out, or divide by it.",
+  ]);
+  assert.deepEqual(sheet("people = 3 people\ndrink = 2 L/person/day\npeople * drink\nstock = 36 L\nstock / people"), [
+    "3 people", "2 L/person/day", "6 L/day", "36 L", "12 L/person",
+  ]);
+  const r = evaluateSheet("3 tablets", { strict: true }).lines[0];
+  assert.equal(r.kind, "error", "search must not invent units");
 });
 
-test("power accounts for duty, reserve, efficiency and daily production", () => {
-  const row = { name: "Fan", watts: 40, duty: 25 };
-  const power = rows => solve("power", { volts: 24, ah: 50, reserve: 20, eff: 75, panel: 300, sun: 3, solarEff: 80, rows });
-  assert.deepEqual(power([row, { name: "Lamp", watts: 10, duty: 100 }]), [36,1200,720,20,480,720,240]);
-  for (const duty of [-1, 0, 101]) assert.throws(() => power([{ ...row, duty }]), /duty cycle/i);
+test("defined units have a size, and names can't shadow built-ins", () => {
+  assert.deepEqual(sheet("unit cup_rice = 185 g\n2 cup_rice to kg\n1 kg to cup_rice\nunit serving\n3 servings + 1 serving\nunit kg = 2 g\npi = 3"), [
+    "1 cup_rice", "0.37 kg", "5.40541 cup_rice", "1 serving", "4 servings",
+    "! “kg” is already a unit. Choose another name.", "! “pi” is a built-in name. Choose another variable name.",
+  ]);
 });
 
-test("water keeps household pet use separate and adds reserve to storage", () => {
-  const water = { people: 4, days: 5, drink: 0.5, cook: 0.25, wash: 0.5, pets: 1, reserve: 10, unit: "US gal", stock: 18 };
-  assert.deepEqual(solve("water", water), [3, 6, 3, 33, 15]);
-  assert.throws(() => solve("water", { stock: 10, drink: 0 }), /daily water use/);
-  assert.throws(() => solve("water", { ...water, people: 1.5 }), /whole number/);
-  assert.throws(() => solve("water", { ...water, stock: -1 }), /at least/);
+test("percentages, dates, lists, functions and totals", () => {
+  assert.deepEqual(sheet([
+    "25% of 80 kg", "80 kg + 15%", "80 kg - 25%", "3 / 4 as %", "30 cm as % of 1 m",
+    "today + 90 days", "2027-03-01 - today", "2027-01-31 + 1 month", "2028-02-29 + 1 year",
+    "x = [128, 132, 125] mmHg", "mean(x)", "median(x)", "range(x)", "count(x)", "x + 2 mmHg",
+    "sqrt(9 m^2)", "round(2.6 days)", "round(1.234 kg, 0.05 kg)", "sin(30°)", "asin(0.5)", "max(2 m, 150 cm)",
+    "", "4.50 USD", "3 USD", "total", "ans * 2", "1/2 cup + 1 ½ cups to mL", "170 cm to ft in",
+  ].join("\n")), [
+    "20 kg", "92 kg", "60 kg", "75%", "30%",
+    "Tue, Mar 16, 2027", "75 days", "Sun, Feb 28, 2027", "Wed, Feb 28, 2029",
+    "[128, 132, 125] mmHg", "128.333 mmHg", "128 mmHg", "7 mmHg", "3", "[130, 134, 127] mmHg",
+    "3 m", "3 days", "1.25 kg", "0.5", "30°", "2 m",
+    "", "4.5 USD", "3 USD", "7.5 USD", "15 USD", "473.176 mL", "5 ft 6.92913 in",
+  ]);
 });
 
-test("temperature display and elapsed minutes across dates", () => {
-  assert.deepEqual(solve("temperature", { reading: 37.1, unit: "°C" }), ["98.8"]);
-  const start = "2024-02-28T23:55";
-  assert.deepEqual(solve("elapsed", { start, end: "2024-03-01T00:10" }), ["24 h 15 min"]);
-  assert.throws(() => solve("elapsed", { start, end: "2024-02-28T01:00" }), /after/);
-  assert.throws(() => solve("elapsed", { start, end: "2024-02-30T00:10" }), /valid dates/);
+test("results show in the units people wrote and offer convertible alternatives", () => {
+  assert.equal(evaluate("60 W * 24 h/day").text, "1,440 Wh/day");
+  assert.equal(evaluate("5 h/day * 8 W").text, "40 Wh/day", "a rate written with a unit word stays a rate");
+  assert.equal(evaluate("12 h/day to %").text, "50%");
+  assert.equal(evaluate("2 weeks / 3 days").text, "4.66667", "dividing by an amount cancels");
+  assert.match(evaluateSheet("light = 4 lights * 8 W\nlight + 1 W").lines[1].error, /“lights” is counted on one side only/);
+  assert.equal(evaluate("2 L/person/day * 3 people").text, "6 L/day");
+  assert.ok(equivalents(evaluate("1000 BTU / 100 W").quantity).some(e => e.text === "2.93071 h"));
+  for (const [input, text] of [["1650 kcal/lb", "1,650 kcal/lb"], ["2 mg/L", "2 mg/L"], ["25 lb * 1650 kcal/lb", "41,250 kcal"],
+    ["41250 kcal / (5 people * 2000 kcal/person/day)", "4.125 days"], ["150 Wh/km", "150 Wh/km"]]) assert.equal(evaluate(input).text, text, input);
+  assert.equal(evaluate("340 mi / 28 mpg * 3.8 USD/US gal").text, "46.1429 USD");
+  assert.equal(evaluate("3.80 USD/US gal").text, "3.8 USD/US gal");
+  const eq = equivalents(evaluate("2.76923 days").quantity).map(e => e.text);
+  assert.ok(eq.includes("66.4615 h") && eq.some(t => /^2 days 18 h/.test(t)), eq.join(", "));
+  const temps = equivalents(evaluate("100 °C").quantity).map(e => e.text);
+  assert.deepEqual(temps, ["212 °F", "373.15 K"]);
+  for (const e of equivalents(evaluate("13 L/day").quantity)) assert.match(e.text, /\/(day|h|min|week|month|year|s)$/, e.text);
+  assert.ok(!equivalents(evaluate("2 per day").quantity).some(e => /Hz|rpm/.test(e.text)), "a rate per day isn't a frequency");
+  assert.deepEqual(equivalents(evaluate("50 Hz").quantity).map(e => e.text), ["3,000 rpm"]);
+  const doses = evaluateSheet("dose = 5 mL\nn = 2 per day\nlasts = 100 mL / (dose * n)\ntoday + lasts\ntoday + 10\ntoday + lasts to days");
+  assert.equal(display(doses.lines[2].values[0]), "10 days");
+  assert.match(doses.lines[4].error, /plain number to a date/);
+  assert.match(doses.lines[5].error, /Leave out the “to …” part/);
 });
 
-test("fixed prescription counts only complete doses and complete days", () => {
-  const supply = (stock, amount, times) => solve("supply", { unit: "mL", stock, amount, times });
-  assert.deepEqual(supply(19, 2, 2), [4, 1]);
-  assert.deepEqual(supply(0.3, 0.1, 3), [1, 0]);
-  assert.throws(() => supply(12, 0, 1), /greater than zero/);
-  assert.throws(() => supply(12, 1, 0), /greater than zero/);
-  assert.throws(() => supply(12, 0.0005, 1), /decimal places/);
+test("highlighting reads each word the way the line is worked out", () => {
+  const text = [
+    "# Food", "eggs = 3 dozen eggs # a note", "m = 3 kg", "Lasts: eggs / (2 eggs/day) to weeks", "2 m + m", "170 cm to ft in",
+    "5 ft 6 in in cm", "unit cup_rice = 185 g", "sqrt(9 m^2) + 30 min", "today + 2 US gal / (1 L/day)",
+  ].join("\n");
+  const lines = highlight(text, evaluateSheet(text));
+  const kinds = lines.map(l => l.filter(([k]) => k).map(([k, t]) => `${t.trim()}:${k}`).join(" "));
+  assert.deepEqual(kinds, [
+    "# Food:head",
+    "eggs:var =:op 3:num dozen:unit eggs:own # a note:note",
+    "m:var =:op 3:num kg:unit",
+    "Lasts::label eggs:var /:op (:op 2:num eggs:own /:op day:unit ):op to:kw weeks:unit",
+    "2:num m:unit +:op m:var",
+    "170:num cm:unit to:kw ft:unit in:unit",
+    "5:num ft:unit 6:num in:unit in:kw cm:unit",
+    "unit:kw cup_rice:own =:op 185:num g:unit",
+    "sqrt:fn (:op 9:num m:unit ^:op 2:num ):op +:op 30:num min:unit",
+    "today:const +:op 2:num US gal:unit /:op (:op 1:num L:unit /:op day:unit ):op",
+  ]);
+  lines.forEach((l, n) => assert.equal(l.map(([, t]) => t).join(""), text.split("\n")[n], "pieces rebuild the line exactly"));
+  assert.deepEqual(highlight("1 + @", null)[0].map(([, t]) => t).join(""), "1 + @", "unreadable text still shows");
 });
 
-test("blood pressure log summarizes each column independently", () => {
-  const rows = [{ top: 111, bottom: 80 }, { top: 120, bottom: 73 }, { top: 121, bottom: 72 }];
-  assert.deepEqual(solve("pressure", { rows }), [117, "111–121", 75, "72–80"]);
-  assert.throws(() => solve("pressure", { rows: [] }), /Add/);
+test("every guide example works, and fails only where it means to", () => {
+  assert.equal(new Set(guide.map(g => g.id)).size, guide.length);
+  for (const g of guide) {
+    assert.ok(g.title && g.intro && g.example, g.id);
+    evaluateSheet(g.example).lines.forEach((l, n) => {
+      assert.equal(l.kind === "error", (g.errors || []).includes(n), `${g.id} line ${n + 1}: ${l.error || "works but should fail"}`);
+    });
+    for (const t of [g.intro, ...(g.notes || [])]) assert.equal((t.match(/`/g) || []).length % 2, 0, `${g.id}: unpaired backtick`);
+  }
+});
+
+test("every starter sheet works out without errors", () => {
+  const ids = new Set();
+  for (const s of starters) {
+    assert.ok(!ids.has(s.id) && s.title && s.purpose && s.icon, s.id);
+    ids.add(s.id);
+    const lines = evaluateSheet(s.text, { now }).lines;
+    lines.forEach((l, n) => assert.notEqual(l.kind, "error", `${s.id} line ${n + 1}: ${l.error}`));
+    assert.ok(lines.filter(l => l.values).length >= 5, s.id);
+  }
+  const water = sheet(starters.find(s => s.id === "water").text).filter(Boolean);
+  assert.ok(water.includes("2.76923 days") && water.includes("29 L") && water.includes("17.1712 US gal"), water.join(" | "));
+  const power = evaluateSheet(starters.find(s => s.id === "power").text, { now }).lines.find(l => l.label === "Runtime");
+  assert.deepEqual(power.values.map(v => display(v)), ["13.6 h", "0.566667 days"]);
 });
