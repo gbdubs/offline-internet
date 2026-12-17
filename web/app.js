@@ -263,6 +263,7 @@ async function render() {
   const { route, params } = parseHash();
   const fn = routes[route] || home;
   currentRoute = route;
+  $("#ask-side").hidden = route === "ask";
   const here = route === "search" || !route ? "home" : route === "weather-radio" ? "radio" : route === "manuals" ? "documents" : route;
   $$(".nav-links a, .more-links a").forEach(a => a.classList.toggle("active", a.dataset.route === here));
   const nav = $(".nav-links a.active, .more-links a.active");
@@ -285,6 +286,7 @@ async function render() {
   unwatchChat();
   try { await fn(params, returning); } catch (e) { if (seq === navSeq) main.innerHTML = `<div class="notice error">${esc(e.message)}</div>`; }
   if (seq !== navSeq) return; // another screen has taken over
+  updatePageContext();
   if (main.className !== "full") main.insertAdjacentHTML("afterbegin", noticesHTML());
   if (returning) { const s = savedScroll(); document.scrollingElement.scrollTop = s.y || 0; main.scrollTop = s.m || 0; }
   else if (!returning) { document.scrollingElement.scrollTop = 0; main.scrollTop = 0; }
@@ -296,7 +298,7 @@ window.addEventListener("hashchange", render);
 
 // ---------- Header ----------
 // pageBar puts a page's own controls in the header. Pages are cleared on navigation.
-function pageBar(html) { $("#tb-page").innerHTML = html; }
+function pageBar(html) { $("#tb-page").innerHTML = html; toolbar.layout(); }
 function showMore(open) {
   const m = $("#more-menu"), b = $("#more-btn");
   m.hidden = !open;
@@ -316,6 +318,8 @@ document.addEventListener("keydown", e => {
     if (q) { e.preventDefault(); q.focus(); q.select(); }
   }
 });
+if (window.arkWindowControls) document.documentElement.classList.add("window-controls");
+const toolbar = setupToolbar();
 attachSearch($("#tb-search"));
 
 // ---------- Background work ----------
@@ -419,7 +423,8 @@ async function loadStatus() {
     document.body.classList.toggle("remote", !state.status.local);
     const s = state.status;
     $("#drive-lost").hidden = !s.driveMissing;
-    $("#nav-music").hidden = !s.music;
+    const music = $("#nav-music");
+    if (music.hidden !== !s.music) { music.hidden = !s.music; toolbar.layout(); }
     const care = (s.problems || 0) + (s.updates || 0), badge = $("#care-badge");
     badge.hidden = !care; badge.textContent = care;
     $("#more-dot").hidden = !care && $("#jobs-badge").hidden;
@@ -688,13 +693,14 @@ function resultHref(r, anchor) {
 
 function searchForm({ placeholder = "Search Ark", value = "", mic = false, top = false, learn = false } = {}) {
   return `<form class="searchbar${top ? " s-top" : ""}" id="${learn ? "lf" : "sf"}" role="search"><div class="sb-field"><input type="search" id="${learn ? "lq" : "q"}" placeholder="${esc(placeholder)}" value="${esc(value)}" autocomplete="off" spellcheck="false" aria-label="${learn ? "Learning topic" : "Search Ark"}"><div class="suggest-box" id="sg" aria-live="polite" hidden></div></div>
-    ${mic ? `<button class="btn sb-mic tip-up" type="button" id="qmic" aria-label="Search by speaking">${ic("mic")}</button>` : ""}<button class="btn primary">${learn ? "Start" : "Search"}</button></form>`;
+    ${mic ? `<button class="btn sb-mic tip-up" type="button" id="qmic" aria-label="Search by speaking">${ic("mic")}</button>` : ""}${learn ? '<button class="btn primary">Start</button>' : '<div class="search-split"><button class="btn primary search-action">Search</button><button class="btn primary search-options" type="button" aria-label="Search options" aria-haspopup="menu"></button></div>'}</form>`;
 }
 
 // The toolbar and page forms share indexed suggestions and submission.
 function attachSearch(form, queryFor = freshSearch) {
   const input = $("input", form), box = $(".suggest-box", form), mic = $("#qmic", form);
-  const learn = form.id === "lf";
+  const learn = form.id === "lf", ai = () => !learn && toolbar.useAI();
+  if (!learn) toolbar.refreshSearch();
   let blurTimer, items = [], at = -1;
   const hide = () => {
     clearTimeout(blurTimer);
@@ -705,6 +711,12 @@ function attachSearch(form, queryFor = freshSearch) {
     close();
     if (mic && arkSpeech.finishDictation(input)) return;
     if (!q) return;
+    if (ai()) {
+      if (currentRoute === "ask") location.hash = "#/ask?q=" + encodeURIComponent(q);
+      else openSidebar(q);
+      if (form.id === "tb-search" && state.status?.llm?.models?.length) input.value = "";
+      return;
+    }
     if (form.id === "tb-search") { input.blur(); input.value = ""; }
     if (learn) location.hash = "#/learn?topic=" + encodeURIComponent(q);
     else goSearch(queryFor(q));
@@ -721,7 +733,7 @@ function attachSearch(form, queryFor = freshSearch) {
       '<div class="muted small sg-empty">No indexed matches.</div>') +
       `<button type="button" class="sg all">${ic("search", "sm")}${learn ? "Build a reading list" : "See results"} for “${esc(q)}”</button>`;
     box.hidden = false;
-  }, { delay: 70, reset: hide, submit });
+  }, { delay: 70, reset: hide, submit, enabled: () => !ai() });
   input.addEventListener("keydown", e => {
     if (e.key === "Escape") return close();
     if (box.hidden) return;
@@ -948,7 +960,8 @@ async function searchPage(st, lib) {
     if (n.partial && !run.text.length && !run.textLoading) bits.push(`<div class="s-note">No name has all of those words. These match most of them.</div>`);
     const ready = index && index.archives ? (index.ready < index.archives ? ` · name index ${index.ready} of ${index.archives} collections` : "") : "";
     $("#smeta").innerHTML = bits.join("") + `<div class="row"><p class="muted small">${total ? `${total.toLocaleString()}${run.nameMore ? "+" : ""} matches` : ""}${run.millis ? ` · names in ${run.millis < 1000 ? run.millis + " ms" : (run.millis / 1000).toFixed(1) + " s"}` : ""}${run.textLoading ? ` · <span class="s-busy">searching full text…</span>` : ""}${ready}</p><span class="spacer"></span>
-      ${state.status?.llm?.models?.length ? `<a class="btn small" href="#/ask?q=${encodeURIComponent(st.q)}">${ic("message", "sm")}Ask the assistant instead</a>` : ""}</div>`;
+      ${state.status?.llm?.models?.length ? `<button class="btn small" id="ask-results">${ic("message", "sm")}Ask AI</button>` : ""}</div>`;
+    if ($("#ask-results")) $("#ask-results").onclick = () => openSidebar(st.q);
     const sl = $("#s-showlang"); if (sl) sl.onclick = e => { e.preventDefault(); setLang("all"); };
   }
 
@@ -1224,6 +1237,7 @@ async function read(params, returning) {
     }
     if (doc?.title) { cur.title = doc.title; pageTitle(cur.title); $("#rt").textContent = doc.title; }
     $("#newtab").href = shellLink(cur.link, cur.title);
+    updatePageContext();
     if (!isDoc) {
       $("#rel").href = `#/related?u=${encodeURIComponent(cur.link)}&t=${encodeURIComponent(cur.title)}`;
       const m = /^\/kiwix\/content\/([^/]+)/.exec(cur.link);
@@ -1247,7 +1261,7 @@ async function read(params, returning) {
       if (first && (at > 0 || backTo > 0)) setTimeout(() => moveTo(at || backTo), 60);
       else if (trackReading) {
         const p = await api("/api/saved/place?link=" + encodeURIComponent(cur.link)).catch(() => null), r = $("#resume");
-        if (p?.found && p.place.fraction > 0.03 && p.place.fraction < 0.97 && r) { r.hidden = false; r.onclick = () => { moveTo(p.place.fraction); r.hidden = true; }; }
+        if (p?.found && p.place.fraction > 0.03 && p.place.fraction < 0.97 && r) { r.hidden = false; toolbar.layout(); r.onclick = () => { moveTo(p.place.fraction); r.hidden = true; toolbar.layout(); }; }
       }
       if (trackReading) doc.addEventListener("scroll", () => {
         if (Date.now() - lastSent < 2500) return;
@@ -1317,7 +1331,7 @@ async function read(params, returning) {
     };
   }
   const ab = $("#askthis");
-  if (ab) ab.onclick = () => { location.hash = `#/ask?ctx=${encodeURIComponent(cur.link)}&ctxt=${encodeURIComponent(cur.title)}`; };
+  if (ab) ab.onclick = () => openSidebar();
 }
 
 // ---------- Related articles and browsing ----------
@@ -2197,17 +2211,18 @@ async function maps(params) {
 // sent meanwhile wait their turn. Phones answer in the page instead.
 let chatAbort = null; // a phone's answer being written
 let chatRedraw = null; // the Ask screen's drawing, while it's showing
-let chatEvents = null;
+let chatEvents = null, sidebarEvents = null;
 function newConversationId() { return `c-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`; }
-function watchChat(id, on) {
-  chatEvents?.close();
-  chatEvents = new EventSource("/api/conversations/events?" + new URLSearchParams({ profile: profileID, c: id || "" }));
-  chatEvents.onmessage = e => on(JSON.parse(e.data));
+function watchChat(id, on, sidebar = false) {
+  const stream = new EventSource("/api/conversations/events?" + new URLSearchParams({ profile: profileID, c: id || "" }));
+  stream.onmessage = e => on(JSON.parse(e.data));
+  if (sidebar) { sidebarEvents?.close(); sidebarEvents = stream; }
+  else { unwatchChat(); chatEvents = stream; }
 }
 function unwatchChat() { chatEvents?.close(); chatEvents = null; }
 let chatMarking = false;
 function markChatRead() {
-  if (!state.chatUnread || !state.convId || document.hidden || currentRoute !== "ask" || chatMarking) return;
+  if (!state.chatUnread || !state.convId || document.hidden || (currentRoute !== "ask" && askPanel.hidden) || chatMarking) return;
   chatMarking = true;
   api(`/api/conversations/${state.convId}/read`, {}).catch(() => {}).finally(() => { chatMarking = false; });
 }
@@ -2257,7 +2272,10 @@ function msgHTML(m, i) {
   if (m.role === "user") {
     const wait = m.queued ? `<div class="msg-queued small muted">${ic("clock", "xs")}Waiting to be answered<button class="msg-copy" data-unqueue="${i}">${ic("x", "xs")}Remove</button></div>` : "";
     const calc = m.calc ? `<span class="file-chip" title="Sent from the calculator">${ic("calculator", "xs")}<span>${esc(m.calc.title || "Calculator")}</span></span>` : "";
-    return `<div class="msg user${m.queued ? " queued" : ""}"><div class="bubble">${esc(m.text)}${(m.images || []).filter(i => /^data:image\/(png|jpeg|webp|gif);base64,/i.test(i)).map(i => `<img src="${esc(i)}">`).join("")}${(m.files || []).map(fileChip).join("")}${calc}</div>${wait || acts}</div>`;
+    const question = plainQuestion(m.text);
+    const note = m.text?.slice(0, m.text.length - question.length).trim();
+    const context = note ? `<div class="small muted msg-context" title="${esc(note)}">${ic("book", "xs")} ${esc(note.match(/“(.*?)”(?: at library path| in Ark)/)?.[1] || "Page context")}</div>` : "";
+    return `<div class="msg user${m.queued ? " queued" : ""}"><div class="bubble">${context}${esc(question)}${(m.images || []).filter(i => /^data:image\/(png|jpeg|webp|gif);base64,/i.test(i)).map(i => `<img src="${esc(i)}">`).join("")}${(m.files || []).map(fileChip).join("")}${calc}</div>${wait || acts}</div>`;
   }
   const steps = (m.steps || []).map(s => `<div>${esc(s)}</div>`).join("");
   const think = m.thinking ? `<details class="think" ${m.pending && !m.text ? "open" : ""}><summary>Reasoning</summary><div class="thinking">${esc(m.thinking)}</div></details>` : "";
@@ -2294,7 +2312,7 @@ function popMenu(anchor, items) {
   $(".pop-menu")?.remove();
   const m = document.createElement("div");
   m.className = "ctx-menu pop-menu"; m.setAttribute("role", "menu");
-  m.innerHTML = items.map(([label], i) => `<button type="button" role="menuitem" data-i="${i}">${esc(label)}</button>`).join("");
+  m.innerHTML = items.map(([label, , checked], i) => `<button type="button" ${checked == null ? 'role="menuitem"' : `role="menuitemradio" aria-checked="${!!checked}"`} data-i="${i}">${checked ? ic("check", "xs") : ""}${esc(label)}</button>`).join("");
   document.body.append(m);
   const a = anchor.getBoundingClientRect(), r = m.getBoundingClientRect();
   m.style.left = `${Math.max(6, Math.min(a.left, innerWidth - r.width - 6))}px`;
@@ -2329,23 +2347,109 @@ function chatFolderPath(folders, id) { const f = folders.find(x => x.id === id);
 
 function chatStateText(st) { return st === "answering" ? "Answering…" : st === "queued" ? "Waiting its turn" : ""; }
 
-async function ask(params) {
-  const live = onScreen(); // see render()
+// The sidebar and full Ask share one conversation view per tab. Keep the
+// sidebar mounted while following sources, without changing the page URL.
+let sidebarView = null;
+const askPanel = $("#ask-panel"), sideChat = $("#side-chat");
+new ResizeObserver(() => {
+  $("#app").style.setProperty("--ask-width", askPanel.offsetWidth + "px");
+}).observe(askPanel);
+$("#ask-side").onclick = () => askPanel.hidden ? openSidebar() : closeSidebar();
+$("#side-close").onclick = () => closeSidebar();
+// On a phone the sidebar covers the source the reader just opened.
+sideChat.addEventListener("click", e => {
+  if (innerWidth <= 760 && !e.metaKey && !e.ctrlKey && e.target.closest('a[href^="#/"], [data-open-sheet]')) closeSidebar();
+});
+
+function closeSidebar(discard = false) {
+  askPanel.hidden = true;
+  $("#ask-side").setAttribute("aria-expanded", "false");
+  sidebarEvents?.close();
+  sidebarEvents = null;
+  if (discard) {
+    sidebarView = null;
+    $("#side-new").onclick = null;
+    sideChat.replaceChildren();
+  } else $("#ask-side").focus();
+}
+
+async function openSidebar(question = "") {
+  askPanel.hidden = false;
+  $("#ask-side").setAttribute("aria-expanded", "true");
+  if (!question && $("#ci", askPanel)) {
+    updatePageContext();
+    if (!sidebarEvents) sidebarView?.subscribe();
+    markChatRead();
+    $("#ci", askPanel).focus();
+    return;
+  }
+  sidebarEvents?.close();
+  sidebarView = null;
+  const view = document.createElement("div");
+  view.textContent = "Opening Ask…";
+  sideChat.replaceChildren(view);
+  $("#side-new").hidden = true;
+  try {
+    await ask(new URLSearchParams(question ? { q: question } : {}), false, view);
+  } catch (e) {
+    view.textContent = e.message;
+  }
+}
+
+// Give the model a reference it can open through read_article. Never scrape
+// the whole app, which can contain private edits and other conversations.
+function pageContext() {
+  const { route, params } = parseHash();
+  if (!route || route === "ask") return null;
+  if (route === "read") {
+    const link = $("#newtab")?.hash;
+    const page = link ? new URLSearchParams(link.split("?")[1]) : params;
+    return { title: page.get("t") || page.get("u"), path: page.get("u") };
+  }
+  if (route === "help" && params.get("p")) return { title: $("h1", main)?.textContent || "Help", path: "#/help?p=" + encodeURIComponent(params.get("p")) };
+  if (route === "documents" && params.get("file")) return { title: $(".editor-actions h1", main)?.textContent || $("h1", main)?.textContent || "Current document", path: fileURL(params.get("file")) };
+  if (route === "search") return { title: "Search results for “" + params.get("q") + "”" };
+  return { title: $("h1", main)?.textContent || document.title };
+}
+function updatePageContext() {
+  const label = $(".side-context", askPanel);
+  if (!label) return;
+  const context = pageContext();
+  label.hidden = !context?.title;
+  $("span", label).textContent = context?.title || "";
+  label.title = context?.path ? "Include this title and library path with your question" : "Include this page title with your question";
+  const check = $("input", label);
+  check.checked = profileSession.getItem("ark.usePage") !== "0";
+  check.onchange = () => profileSession.setItem("ark.usePage", check.checked ? "1" : "0");
+}
+function withPageContext(text) {
+  const context = pageContext();
+  if (!context?.title || !$(".side-context input", askPanel)?.checked) return text;
+  const path = context.path ? " at library path " + context.path + " — read it with read_article using that path" : " in Ark";
+  const note = `(I'm reading “${context.title}”${path}.)`.replace(/[\r\n]+/g, " ");
+  return note + "\n\n" + text;
+}
+
+async function ask(params, returning, side = null) {
+  const target = side || main, live = side ? () => side.isConnected : onScreen();
+  const draft = !side && !params.toString() ? sidebarView?.draft() : null;
+  if (!side) closeSidebar(true);
   await currentStatus();
   if (!live()) return;
   const llm = await api("/api/llm");
   if (!live()) return;
-  main.className = "full";
+  target.className = "full";
   const models = llm.models || [];
+  if (side) $("#side-new").hidden = !models.length || !!llm.unsupported;
   if (llm.unsupported) {
-    main.className = "";
-    main.innerHTML = `<h1>Ask</h1><div class="notice warn">${esc(llm.unsupported)}</div>
+    target.className = "";
+    target.innerHTML = `<h1>Ask</h1><div class="notice warn">${esc(llm.unsupported)}</div>
       <a class="btn" href="#/">Search the library</a>`;
     return;
   }
   if (!models.length) {
-    main.className = "";
-    main.innerHTML = `<h1>Ask</h1><div class="card" style="max-width:640px"><h2 style="margin-top:0">No AI model installed</h2>
+    target.className = "";
+    target.innerHTML = `<h1>Ask</h1><div class="card" style="max-width:640px"><h2 style="margin-top:0">No AI model installed</h2>
       <p class="muted">The assistant runs entirely on this Mac. It searches your library, reads the relevant articles and answers with citations.</p>
       <p class="muted">Your Mac has <b>${llm.ramGB} GB</b> of memory. ${llm.ramGB >= 32 ? "A Large model will run well." : llm.ramGB >= 16 ? "A Medium model is a good fit." : "Choose the Small model."}</p>
       ${state.status?.local ? `<a class="btn primary" href="#/manage?cat=ai">Choose a model</a>` : ""}</div>`;
@@ -2361,10 +2465,15 @@ async function ask(params) {
       if (c) { state.chat = c.chat || []; state.convId = c.id; state.chatState = c.state; }
     }
     profileSession.setItem("ark.convId", state.convId);
-  } else state.chatState = chatAbort ? "answering" : "";
-  main.innerHTML = `<div class="chat-wrap${local ? " has-list" : ""}">${local ? `<aside class="convs" data-resize="right" data-resize-key="chat-list" data-resize-min="160" data-resize-max="40%" data-resize-label="Drag to change the width of the conversation list"><div class="convs-top"><button class="btn small" id="newchat2">${ic("plus", "sm")}New conversation</button><button class="icon-btn" id="newfold" title="New folder" aria-label="New folder">${ic("folder-plus")}</button></div><div id="convlist"></div>${aiNoteHTML("in-list")}</aside>` : ""}<div class="chat">
+  } else {
+    if (params.has("q")) { chatAbort?.abort(); chatAbort = null; state.chat = []; }
+    state.chatState = chatAbort ? "answering" : "";
+  }
+  const list = local && !side;
+  target.innerHTML = `<div class="chat-wrap${list ? " has-list" : ""}">${list ? `<aside class="convs" data-resize="right" data-resize-key="chat-list" data-resize-min="160" data-resize-max="40%" data-resize-label="Drag to change the width of the conversation list"><div class="convs-top"><button class="btn small" id="newchat2">${ic("plus", "sm")}New conversation</button><button class="icon-btn" id="newfold" title="New folder" aria-label="New folder">${ic("folder-plus")}</button></div><div id="convlist"></div>${aiNoteHTML("in-list")}</aside>` : ""}<div class="chat">
     <div class="msgs" id="msgs"></div>
     <div class="composer">
+      ${side ? `<label class="side-context" hidden><input type="checkbox" checked>Use page <span></span></label>` : ""}
       <form class="cbox" id="cf" data-resize="top" data-resize-key="chat-input" data-resize-min="76" data-resize-max="65vh" data-resize-label="Drag to change the height of the message box">
         <div class="attach-preview" id="ap"></div>
         <textarea id="ci" rows="1" aria-label="Message" placeholder="Ask anything — e.g. “How do I purify water from a stream?”"></textarea>
@@ -2379,7 +2488,7 @@ async function ask(params) {
           <button class="cbox-send tip-up" id="send" data-tip="Send" aria-label="Send">${ic("send")}</button>
         </div>
       </form>
-      ${aiNoteHTML(local ? "in-composer has-list" : "in-composer")}
+      ${aiNoteHTML(list ? "in-composer has-list" : "in-composer")}
     </div></div></div>`;
   // The conversation list: folders, which open and close, then conversations.
   let convData = { items: [], folders: [] };
@@ -2470,7 +2579,8 @@ async function ask(params) {
     };
     $("#newfold").onclick = () => newFolder();
   }
-  const msgs = $("#msgs"), ci = $("#ci");
+  const msgs = $("#msgs", target), ci = $("#ci", target);
+  if (side) { ci.placeholder = "Ask a question…"; updatePageContext(); }
   let images = [], files = [], reading = 0, drawn = -1; // drawn: how many messages are showing, -1 for the welcome
   // answered runs when an answer finishes (set up below, for reading aloud).
   let answered = null, wasBusy = !!state.chatState;
@@ -2488,7 +2598,7 @@ async function ask(params) {
     if (!state.chat.length) {
       drawn = -1;
       const inFolder = state.newFolder && chatFolderPath(convData.folders, state.newFolder).join(" / ");
-      msgs.innerHTML = `<div class="msg"><h2 style="text-align:center">What would you like to know?</h2>${inFolder ? `<p class="muted small" style="text-align:center">${ic("folder", "xs")} This conversation will be kept in ${esc(inFolder)}</p>` : ""}
+      msgs.innerHTML = side ? `<div class="side-welcome"><h2>Ask about this page</h2><p>Ask a question or search your offline library. Open a source to read it alongside the answer.</p></div>` : `<div class="msg"><h2 style="text-align:center">What would you like to know?</h2>${inFolder ? `<p class="muted small" style="text-align:center">${ic("folder", "xs")} This conversation will be kept in ${esc(inFolder)}</p>` : ""}
       <div class="suggest">${["How do I treat a deep cut without a hospital?", "How can I make stream water safe to drink?", "What vegetables grow fastest from seed?", "How do I size a small solar battery system?"]
         .map(q => `<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div></div>`;
       showState();
@@ -2509,14 +2619,25 @@ async function ask(params) {
   chatRedraw = draw;
   draw();
   const onEvent = ev => {
+    if (!msgs.isConnected) return;
     if (ev.type === "list") { drawConvs(); return; }
-    if (ev.type !== "chat" || ev.id !== state.convId || !msgs.isConnected) return;
+    if (ev.type !== "chat" || ev.id !== state.convId) return;
     state.chat = state.chat.slice(0, ev.from).concat(ev.chat || []);
     state.chatState = ev.state; state.chatUnread = ev.unread;
     draw(ev.from);
     markChatRead();
   };
-  if (local) watchChat(state.convId, onEvent);
+  const subscribe = () => {
+    if (!local) return;
+    if (side && (!state.convId || askPanel.hidden)) {
+      sidebarEvents?.close();
+      sidebarEvents = null;
+      return;
+    }
+    watchChat(state.convId, onEvent, !!side);
+  };
+  if (side) sidebarView = { subscribe, draft: () => ({ text: ci.value, images, files }) };
+  subscribe();
   msgs.onclick = async e => {
     const q = e.target.dataset?.q; if (q) { arkSpeech.cancelDictation(); ci.value = q; send(); return; }
     const say = e.target.closest("[data-say-msg]");
@@ -2544,12 +2665,13 @@ async function ask(params) {
   // A new conversation leaves any answer being written to finish on its own.
   const startNew = (folder = "") => {
     arkSpeech.cancelDictation();
-    if (!local) { chatAbort?.abort(); profileSession.removeItem("ark.chat"); }
+    if (!local) { chatAbort?.abort(); chatAbort = null; profileSession.removeItem("ark.chat"); }
     state.chat = []; state.convId = ""; state.chatState = ""; state.chatUnread = false; state.newFolder = folder;
-    profileSession.setItem("ark.convId", ""); history.replaceState(null, "", "#/ask");
-    if (local) watchChat("", onEvent);
+    profileSession.setItem("ark.convId", ""); if (!side) history.replaceState(null, "", "#/ask");
+    subscribe();
     draw(); renderConvs(); ci.focus();
   };
+  if (side) $("#side-new").onclick = () => startNew();
   if ($("#newchat2")) $("#newchat2").onclick = () => startNew();
   // Reads an answer aloud, marking each paragraph; its Listen button becomes Stop.
   function readAnswer(i, btn) {
@@ -2571,10 +2693,11 @@ async function ask(params) {
   paintAutosay();
   answered = () => {
     const i = state.chat.length - 1, m = state.chat[i];
-    if (speakAnswers() && canSpeak() && m?.role === "assistant" && m.text && !m.error && !m.pending && msgs.isConnected) readAnswer(i);
+    if ((!side || !askPanel.hidden) && speakAnswers() && canSpeak() && m?.role === "assistant" && m.text && !m.error && !m.pending && msgs.isConnected) readAnswer(i);
   };
   if ($("#dictate")) arkSpeech.dictateInto($("#dictate"), ci);
   const drawAttached = () => {
+    if (!ci.isConnected) return;
     $("#ap").innerHTML = images.map(i => `<img src="${i}">`).join("") + files.map(fileChip).join("")
       + (reading ? `<span class="muted small">Reading ${reading === 1 ? "the file" : reading + " files"}…</span>` : "")
       + (images.length || files.length ? ` <button type="button" class="icon-btn" id="clrimg" aria-label="Remove attachments">${ic("x", "sm")}</button>` : "");
@@ -2604,6 +2727,11 @@ async function ask(params) {
   cbox.addEventListener("click", e => { if (!e.target.closest("button, label, textarea, img")) ci.focus(); });
   ci.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } };
   $("#cf").onsubmit = e => { e.preventDefault(); send(); };
+  if (draft) {
+    ci.value = draft.text;
+    images = draft.images; files = draft.files;
+    drawAttached(); ci.oninput();
+  }
 
   async function send() {
     if (arkSpeech.finishDictation(ci, send)) return;
@@ -2612,9 +2740,10 @@ async function ask(params) {
     if (!text && !images.length && !files.length) return;
     if (!local && chatAbort) return;
     let full = text || (files.length ? `Summarize ${files.length > 1 ? "these files" : "this file"}.` : "What is in this photo?");
+    if (side) full = withPageContext(full);
     if (params.get("ctx")) {
       full = `(I'm reading “${params.get("ctxt")}” at library path ${params.get("ctx")} — read it with read_article using that path.)\n\n` + full;
-      history.replaceState(null, "", "#/ask");
+      if (!side) history.replaceState(null, "", "#/ask");
       params.delete("ctx");
     }
     const sent = images, sentFiles = files;
@@ -2623,15 +2752,15 @@ async function ask(params) {
     if (!state.convId) {
       state.convId = newConversationId();
       profileSession.setItem("ark.convId", state.convId);
-      history.replaceState(null, "", `#/ask?c=${state.convId}`);
-      watchChat(state.convId, onEvent);
+      if (!side) history.replaceState(null, "", `#/ask?c=${state.convId}`);
+      subscribe();
     }
     try { await api(`/api/conversations/${state.convId}/send`, { model: $("#model").value, text: full, images: sent, files: sentFiles, folder: state.newFolder || "" }); state.newFolder = ""; }
     catch (e) { toast(e.message); if (!ci.value) ci.value = text; }
   }
-  if (params.get("q")) { ci.value = params.get("q"); history.replaceState(null, "", "#/ask"); send(); }
+  if (params.get("q")) { ci.value = params.get("q"); if (!side) history.replaceState(null, "", "#/ask"); send(); }
   else if (params.get("ctx")) { ci.placeholder = `Ask about “${params.get("ctxt")}”…`; ci.focus(); }
-  else ci.focus();
+  else if (!side || !askPanel.hidden) ci.focus();
 }
 
 // Ask and Translate stream JSON events over a cancellable POST.
@@ -2660,8 +2789,8 @@ async function answerHere(full, images, files, model) {
   const reply = { role: "assistant", text: "", steps: [], sources: [], thinking: "", pending: true };
   state.chat.push(reply);
   state.chatState = "answering";
-  chatAbort = new AbortController();
-  const redraw = (from = state.chat.length - 1) => { if (currentRoute === "ask") chatRedraw?.(from); };
+  const controller = chatAbort = new AbortController();
+  const redraw = (from = state.chat.length - 1) => { chatRedraw?.(from); };
   redraw(0);
   // A calculator the assistant wrote stays in view, so a later question can change it.
   const history_ = state.chat.slice(0, -1).map(m => ({ role: m.role, text: m.text + (m.sheet ? `\n\n(The calculator sheet I wrote, “${m.sheet.title}”:)\n\`\`\`\n${m.sheet.text.trimEnd()}\n\`\`\`` : ""), images: m.images, files: m.files }));
@@ -2669,7 +2798,7 @@ async function answerHere(full, images, files, model) {
   history_.forEach((m, i) => { if (i < history_.length - 1) delete m.images; });
   try {
     let last = 0;
-    for await (const ev of modelEvents("/api/chat", { model, messages: history_ }, chatAbort.signal)) {
+    for await (const ev of modelEvents("/api/chat", { model, messages: history_ }, controller.signal)) {
       if (ev.type === "status" || ev.type === "tool") reply.steps.push(ev.text);
       else if (ev.type === "thinking") reply.thinking += ev.text;
       else if (ev.type === "delta") reply.text += ev.text;
@@ -2682,6 +2811,7 @@ async function answerHere(full, images, files, model) {
   } catch (e) {
     if (e.name !== "AbortError") reply.error = e.message;
   }
+  if (chatAbort !== controller) return;
   reply.pending = false;
   chatAbort = null;
   state.chatState = "";

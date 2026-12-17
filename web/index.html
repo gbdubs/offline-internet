@@ -15,7 +15,7 @@
   <header id="top">
     <a class="brand" href="#/" data-tip="Home" aria-label="Ark home"><img src="/icon.svg" alt=""><span>Ark</span></a>
     <div class="hist"><button id="h-back" data-tip="Back" aria-label="Back"><svg class="icon sm" aria-hidden="true"><use href="/icons.svg#i-arrow-left"/></svg></button><button id="h-fwd" data-tip="Forward" aria-label="Forward"><svg class="icon sm" aria-hidden="true"><use href="/icons.svg#i-arrow-right"/></svg></button></div>
-    <form class="tb-search" id="tb-search" role="search"><svg class="icon sm" aria-hidden="true"><use href="/icons.svg#i-search"/></svg><input type="search" id="tq" placeholder="Search Ark" autocomplete="off" spellcheck="false" aria-label="Search Ark"><div class="suggest-box" id="tq-sg" aria-live="polite" hidden></div></form>
+    <form class="tb-search" id="tb-search" role="search"><button type="button" class="search-action"></button><input type="search" id="tq" placeholder="Search Ark" autocomplete="off" spellcheck="false" aria-label="Search Ark"><button type="button" class="search-options" aria-label="Search options" aria-haspopup="menu"></button><div class="suggest-box" id="tq-sg" aria-live="polite" hidden></div></form>
     <div class="tb-page" id="tb-page"></div>
     <button class="btn small local-only" id="profile" hidden aria-haspopup="dialog"></button>
     <nav class="nav-links" id="nav" aria-label="Main">
@@ -28,6 +28,7 @@
       <a href="#/maps" data-route="maps" data-tip="Maps" aria-label="Maps"><span class="ni"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-map"/></svg></span><span class="nl">Maps</span></a>
       <a href="#/music" data-route="music" data-tip="Music" aria-label="Music" id="nav-music" hidden><span class="ni"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-music"/></svg></span><span class="nl">Music</span></a>
     </nav>
+    <button id="ask-side" class="tb-icon" aria-label="Ask in sidebar" data-tip="Ask in sidebar" aria-expanded="false" aria-controls="ask-panel"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-sidebar"/></svg></button>
     <div class="tb-act local-only" id="tb-act" hidden><button id="act-btn" data-tip="Working…" aria-label="Background work" aria-haspopup="dialog" aria-expanded="false"><svg class="icon act-spin" aria-hidden="true"><use href="/icons.svg#i-refresh"/></svg><span class="act-n" id="act-n"></span></button>
       <div class="act-panel" id="act-panel" role="dialog" aria-label="Background work" hidden></div></div>
     <div class="tb-more"><button id="more-btn" data-tip="More" aria-label="More" aria-haspopup="true" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-more"/></svg><span class="dot" id="more-dot" hidden></span></button>
@@ -47,12 +48,21 @@
           <a href="#/help" data-route="help"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-help"/></svg><span>Help</span></a>
           <a href="#/about" data-route="about"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-info"/></svg><span>About</span></a>
         </div>
+        <button class="btn small" id="customize"><svg class="icon sm" aria-hidden="true"><use href="/icons.svg#i-sliders"/></svg>Customize toolbar…</button>
         <div class="theme-sw"></div>
         <div class="nav-foot" id="nav-foot"></div>
       </div>
     </div>
   </header>
   <main id="main"></main>
+  <aside id="ask-panel" aria-label="Ask Ark" hidden data-resize="left" data-resize-key="ask-panel" data-resize-min="320" data-resize-max="55vw">
+    <div class="ask-head"><strong>Ask Ark</strong><span class="spacer"></span>
+      <button class="tb-icon" id="side-new" aria-label="New conversation" title="New conversation"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-plus"/></svg></button>
+      <a class="tb-icon" id="side-expand" href="#/ask" aria-label="Open in Ask" title="Open in Ask"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-expand"/></svg></a>
+      <button class="tb-icon" id="side-close" aria-label="Close sidebar" title="Close sidebar"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-x"/></svg></button>
+    </div>
+    <div id="side-chat"></div>
+  </aside>
   <div id="player" role="region" aria-label="Music player" hidden></div>
   <div id="drive-lost" hidden>The drive holding this Ark was disconnected. Plug it back in and Ark will continue.</div>
 </div>
@@ -89,6 +99,7 @@
 <script src="/radio.js"></script>
 <script src="/parts.js"></script>
 <script src="/readerzoom.js"></script>
+<script src="/toolbar.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

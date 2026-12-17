@@ -4,7 +4,12 @@ import AppKit
 final class TabGroup {
     var name: String
     var collapsed = false
-    let color: NSColor
+    static let palette: [(String, NSColor)] = [
+        ("Teal", .systemTeal), ("Indigo", .systemIndigo), ("Orange", .systemOrange), ("Pink", .systemPink),
+        ("Green", .systemGreen), ("Blue", .systemBlue), ("Purple", .systemPurple), ("Red", .systemRed),
+        ("Yellow", .systemYellow), ("Gray", .systemGray)
+    ]
+    var color: NSColor
     init(_ name: String, color: NSColor) {
         self.name = name
         self.color = color
@@ -143,6 +148,22 @@ final class ArkWindow: NSWindow {
         insert(other.tabs, at: tabs.count, activating: nil)
     }
 
+    func duplicate(_ tab: ArkWebView, wholeGroup: Bool = false) {
+        guard let index = tabs.firstIndex(of: tab) else { return }
+        if wholeGroup, let group = tab.group {
+            let copy = TabGroup(group.name + " copy", color: group.color)
+            let start = end(of: group)
+            let members = tabs.filter { $0.group === group }
+            let active = members.first { $0 === selected } ?? tab
+            for (offset, page) in members.enumerated() {
+                owner.addTab(in: self, from: page, url: page.url ?? owner.serverURL, group: copy,
+                             foreground: page === active, at: start + offset)
+            }
+        } else {
+            owner.addTab(in: self, from: tab, url: tab.url ?? owner.serverURL, group: tab.group, at: index + 1)
+        }
+    }
+
     func ungroup(_ group: TabGroup) {
         for tab in tabs where tab.group === group { tab.group = nil }
         strip.refresh(reveal: selected)
@@ -150,23 +171,40 @@ final class ArkWindow: NSWindow {
 
     func nameGroup(for tab: ArkWebView, editing group: TabGroup? = nil) {
         let alert = NSAlert()
-        alert.messageText = group == nil ? "New Tab Group" : "Rename Tab Group"
-        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
+        alert.messageText = group == nil ? "New Tab Group" : "Edit Tab Group"
+        let field = NSTextField(frame: NSRect(x: 0, y: 36, width: 260, height: 24))
         field.placeholderString = "Group name"
         field.stringValue = group?.name ?? ""
-        alert.accessoryView = field
-        alert.addButton(withTitle: group == nil ? "Create" : "Rename")
+        let accessory = NSView(frame: NSRect(x: 0, y: 0, width: 260, height: 60))
+        let picker = NSPopUpButton(frame: NSRect(x: -3, y: 0, width: 266, height: 28))
+        picker.setAccessibilityLabel("Group color")
+        for (name, color) in TabGroup.palette {
+            picker.addItem(withTitle: name)
+            picker.lastItem?.image = NSImage(size: NSSize(width: 14, height: 14), flipped: false) { rect in
+                color.setFill()
+                NSBezierPath(ovalIn: rect.insetBy(dx: 1, dy: 1)).fill()
+                return true
+            }
+        }
+        let used = groups.map(\.color)
+        picker.selectItem(at: TabGroup.palette.firstIndex { _, color in
+            group.map { $0.color == color } ?? !used.contains(color)
+        } ?? 0)
+        accessory.addSubview(field)
+        accessory.addSubview(picker)
+        alert.accessoryView = accessory
+        alert.addButton(withTitle: group == nil ? "Create" : "Save")
         alert.addButton(withTitle: "Cancel")
         alert.window.initialFirstResponder = field
         alert.beginSheetModal(for: self) { response in
             let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
             guard response == .alertFirstButtonReturn, !name.isEmpty, tab.window === self else { return }
+            let color = TabGroup.palette[picker.indexOfSelectedItem].1
             if let group {
+                group.color = color
                 group.name = name
                 self.strip.refresh()
             } else {
-                let colors: [NSColor] = [.systemTeal, .systemIndigo, .systemOrange, .systemPink, .systemGreen]
-                let color = colors.first { !self.groups.map(\.color).contains($0) } ?? colors[0]
                 let gap = tab.group == nil ? self.tabs.firstIndex(of: tab)! : self.end(of: tab.group)
                 self.insert(tab, at: gap, group: TabGroup(name, color: color))
             }
@@ -366,12 +404,18 @@ private final class TabButton: HoverButton {
         let w = host, page = tab
         if header, let group {
             menu.addItem(TabCommand("New Tab in Group") { w.owner.addTab(in: w, from: page, group: group) })
-            menu.addItem(TabCommand("Rename Group…") { w.nameGroup(for: page, editing: group) })
+            menu.addItem(TabCommand("Edit Group Name and Color…") { w.nameGroup(for: page, editing: group) })
+            menu.addItem(TabCommand("Duplicate Group") { w.duplicate(page, wholeGroup: true) })
             if w.tabs.contains(where: { $0.group !== group }) {
                 menu.addItem(TabCommand("Move Group to New Window") { w.moveToWindow(page, wholeGroup: true) })
             }
             menu.addItem(TabCommand("Ungroup") { w.ungroup(group) })
         } else {
+            menu.addItem(TabCommand("Duplicate Tab") { w.duplicate(page) })
+            if group != nil {
+                menu.addItem(TabCommand("Duplicate Group") { w.duplicate(page, wholeGroup: true) })
+            }
+            menu.addItem(.separator())
             menu.addItem(TabCommand("New Tab Group…") { w.nameGroup(for: page) })
             for g in w.groups where g !== group {
                 menu.addItem(TabCommand("Move to “\(g.name)”") { w.insert(page, at: w.end(of: g), group: g) })
@@ -552,6 +596,19 @@ final class TabStrip: NSView {
     private let marker = NSBox()
     private var host: ArkWindow { window as! ArkWindow }
     private lazy var plus = iconButton("plus", "New Tab (⌘T)", self, #selector(createTab))
+    private lazy var home: NSButton = {
+        let button = HoverButton(image: NSApp.applicationIconImage, target: self, action: #selector(goHome))
+        button.isBordered = false
+        button.imageScaling = .scaleProportionallyDown
+        return button
+    }()
+    private lazy var profile: NSButton = {
+        let button = HoverButton(title: "", target: self, action: #selector(switchProfile))
+        button.isBordered = false
+        button.filled = true
+        button.font = .systemFont(ofSize: 13, weight: .semibold)
+        return button
+    }()
     private var popover: NSPopover?
     private lazy var list = iconButton("magnifyingglass", "Search Tabs (⇧⌘A)", self, #selector(showTabs), filled: true)
 
@@ -566,6 +623,8 @@ final class TabStrip: NSView {
         addSubview(forward)
         addSubview(plus)
         addSubview(list)
+        addSubview(home)
+        addSubview(profile)
         marker.boxType = .custom
         marker.borderWidth = 0
         marker.fillColor = .controlAccentColor
@@ -578,6 +637,21 @@ final class TabStrip: NSView {
         let distance = scroll.bounds.width * (sender === back ? -0.75 : 0.75)
         row.scroll(NSPoint(x: scroll.contentView.bounds.minX + distance, y: 0))
     }
+    @objc private func goHome() { host.selected?.evaluateJavaScript("document.querySelector('.brand')?.click()") }
+    @objc private func switchProfile() { host.selected?.evaluateJavaScript("document.getElementById('profile')?.click()") }
+
+    func updateControls() {
+        let name = host.selected?.profileName ?? ""
+        profile.isHidden = name.isEmpty
+        profile.title = String(name.prefix(1)).uppercased()
+        profile.toolTip = "Switch profile · " + name
+        profile.setAccessibilityLabel(profile.toolTip)
+        let incognito = host.selected?.configuration.websiteDataStore.isPersistent == false
+        home.image = incognito ? NSImage(systemSymbolName: "shield", accessibilityDescription: "Incognito") : NSApp.applicationIconImage
+        home.toolTip = incognito ? "Home · Incognito" : "Ark Home"
+        home.setAccessibilityLabel(home.toolTip)
+    }
+
     @objc private func createTab() { host.owner.addTab(in: host, from: host.selected) }
     @objc func showTabs() {
         if let popover, popover.isShown { popover.performClose(nil); return }
@@ -601,6 +675,7 @@ final class TabStrip: NSView {
     }
 
     func refresh(reveal: ArkWebView? = nil) {
+        updateControls()
         buttons.forEach { $0.removeFromSuperview() }
         row.buttons.removeAll()
         var previous: TabGroup?
@@ -636,11 +711,13 @@ final class TabStrip: NSView {
     override func layout() {
         super.layout()
         let start: CGFloat = window?.styleMask.contains(.fullScreen) == true ? 8 : 92
-        list.frame = NSRect(x: start, y: 6, width: 28, height: 28)
+        home.frame = NSRect(x: start, y: 5, width: 30, height: 30)
+        profile.frame = NSRect(x: bounds.width - 38, y: 6, width: 28, height: 28)
+        list.frame = NSRect(x: home.frame.maxX + 4, y: 6, width: 28, height: 28)
         // Each tab owns half of the 6pt gap on either side. Leave space at
         // the trailing edge for the plus button and a window drag target.
         let left = list.frame.maxX + 3
-        let available = max(0, bounds.width - left - 85)
+        let available = max(0, profile.frame.minX - left - 85)
         let fixed = buttons.filter(\.header).reduce(CGFloat(0)) { $0 + $1.headerWidth }
         var widths = TabWidths(space: available - fixed, count: buttons.filter { !$0.header }.count,
                                hasActive: buttons.contains { !$0.header && $0.active })
