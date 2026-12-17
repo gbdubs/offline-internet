@@ -118,7 +118,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     drag,
     info = "",
     picked = [];
-  let plans = [], planFile = null;
+  let plans = [], planFile = null, catalogTiles;
   async function selectPlan(id) {
     const file = await loadPlan(id);
     const d = file.data;
@@ -130,6 +130,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
         !Object.entries(d.plan.scopes).every(([k,v]) => Object.hasOwn(coverageLayer,k) && ["","world","na","usa","large","small","custom"].includes(v)))) throw Error("Invalid coverage settings.");
     if (d.packs && (!Array.isArray(d.packs) || !d.packs.every(id => typeof id === "string"))) throw Error("Invalid map collections.");
     if (d.plan && !grid) return goReplace("#/manage?tab=coverage&coverage=" + encodeURIComponent(id));
+    catalogTiles = undefined;
     undo.length = 0;
     planFile = {id:file.id, revision:file.revision, name:file.name};
     ({ zones, budget, preset, example = false } = d);
@@ -446,7 +447,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
       { bytes, current, after, pending, free, fits } = estimate;
     const needsInternet = !canDownload() && pending.some(t => t.layer === "rd5");
     if (grid) {
-      state.geographicDraft = JSON.stringify({ ...snapshot(), planFile });
+      saveCoverageDraft({ ...snapshot(), planFile, catalogTiles: catalogTiles && picked.map(t => t.id) });
       grid.hidden = false;
       drawGrid(estimate);
     }
@@ -624,7 +625,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     panel.textContent = "Reading offline coverage…";
     plans = await planFiles(".coverage.json").catch(() => []);
     const draft = grid && !planID && state.geographicDraft;
-    if (draft) ({ zones, selected, example, plan, planFile, budget, preset } = JSON.parse(draft));
+    if (draft) ({ zones, selected, example, plan, planFile, budget, preset, catalogTiles } = JSON.parse(draft));
     await load();
     if (!data) {
       if (inlinePanel) {

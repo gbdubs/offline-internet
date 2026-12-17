@@ -69,3 +69,10 @@ before distributing derivative databases.
 
 The overview in `web/atlas.json` uses simplified [Natural Earth](https://www.naturalearthdata.com/)
 land and administrative lines (1:110m) and populated places (1:50m), public domain.
+
+The offline ZIP and town lookup in `web/us-zips.json` uses the
+[GeoNames US postal code file](https://download.geonames.org/export/zip/US.zip)
+from [GeoNames](https://www.geonames.org/), licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Rows for US states
+and DC retain the ZIP, town, state abbreviation and approximate coordinates,
+sorted by ZIP. Military mail and Marshall Islands entries are omitted.

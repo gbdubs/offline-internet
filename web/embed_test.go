@@ -10,6 +10,9 @@ func TestPageScripts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if _, err := Files.ReadFile("us-zips.json"); err != nil {
+		t.Fatal(err)
+	}
 	order := map[string]int{}
 	for i, m := range regexp.MustCompile(`<script src="/([^"]+)"`).FindAllSubmatch(html, -1) {
 		name := string(m[1])
@@ -19,7 +22,7 @@ func TestPageScripts(t *testing.T) {
 		order[name] = i + 1
 	}
 	previous := 0
-	for _, name := range []string{"profiles.js", "ideas.js", "grid.js", "discovery.js", "inspect.js", "annotations.js", "units.js", "calculators.js", "calculatorview.js", "app.js"} {
+	for _, name := range []string{"profiles.js", "ideas.js", "grid.js", "coverage.js", "presets.js", "discovery.js", "inspect.js", "annotations.js", "units.js", "calculators.js", "calculatorview.js", "app.js"} {
 		if order[name] <= previous {
 			t.Fatalf("%s missing or loaded before its dependencies", name)
 		}
