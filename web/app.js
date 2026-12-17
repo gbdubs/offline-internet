@@ -894,7 +894,7 @@ async function searchPage(st, lib) {
       return `<div class="s-row ${s}"><button class="s-pick" data-pick="${esc(x.id)}" title="Search only selected sources"><span class="box">${s === "in" ? ic("check", "xs") : ""}</span><span class="t">${esc(x.title)}</span></button>
         ${c ? `<span class="c">${c.count.toLocaleString()}${c.more ? "+" : ""}</span>` : ""}<button class="s-hide" data-hide="${esc(x.id)}" title="${s === "out" ? "Include this source again" : "Leave this source out"}">${ic(s === "out" ? "plus" : "x", "xs")}</button></div>`; };
     const had = document.activeElement?.id === "s-filter";
-    box.innerHTML = `<div class="card s-card"><div class="row"><input id="s-filter" placeholder="Filter sources…" value="${esc(run.filter)}"><span class="small muted nowrap">Tick to search only those. <span class="ix">${ic("x", "xs")}</span> leaves one out.</span></div>
+    box.innerHTML = `<div class="card s-card"><div class="row wrap"><input id="s-filter" placeholder="Filter sources…" value="${esc(run.filter)}"><span class="small muted">Tick to search only those. <span class="ix">${ic("x", "xs")}</span> leaves one out.</span></div>
       <div class="rz-box s-groups-box" data-resize="bottom" data-resize-key="search-filters" data-resize-min="120" data-resize-max="80vh" data-resize-label="Drag to show more or fewer filters"><div class="s-groups">${cats.map(c => { const s = stateOf(c); return `<div class="s-group"><div class="s-ghead ${s}"><button class="linkish" data-pick="${esc(c)}">${esc(catTitle(c))}</button><button class="s-hide" data-hide="${esc(c)}" title="${s === "out" ? "Include this category again" : "Leave this category out"}">${ic(s === "out" ? "plus" : "x", "xs")}</button></div>${list.filter(x => x.category === c).map(row).join("")}</div>`; }).join("")}</div></div></div>`;
     if (had) { const i = $("#s-filter"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
     box.onchange = null;
@@ -1315,7 +1315,7 @@ async function related(params) {
   const u = params.get("u") || "", t = params.get("t") || "", lang = preferredLang();
   const q = new URLSearchParams({ link: u, title: t, lang });
   main.innerHTML = `<a class="backlink" href="#/read?u=${encodeURIComponent(u)}&t=${encodeURIComponent(t)}">${ic("arrow-left", "sm")}Back to the article</a><h1 style="margin-top:8px">${esc(t || "Related")}</h1><div id="relsrc" class="muted"></div>
-    <div class="lib-tools rel-tools" hidden><input type="search" id="relq" placeholder="Filter by keyword…" autocomplete="off" aria-label="Filter related pages"><select id="relfrom" aria-label="Source"></select><select id="relsort" aria-label="Sort">${REL_SORTS.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</select><button class="btn small" id="reltoggle"></button></div>
+    <div class="lib-tools rel-tools" hidden><input type="search" id="relq" placeholder="Filter by keyword…" autocomplete="off" aria-label="Filter related pages"><select id="relfrom" aria-label="Source"></select><select id="relsort" aria-label="Sort">${REL_SORTS.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</select><button class="btn" id="reltoggle"></button></div>
     <p class="muted small" id="relnone" hidden>Nothing here matches that.</p><div id="rel"><p class="muted">Looking for connections…</p></div><div id="relm"></div>`;
   const [r, lib] = await Promise.all([api("/api/related?" + q), api("/api/library").catch(() => ({ books: [] })), loadCatalog().catch(() => {})]);
   const l = r.links, box = $("#rel");
@@ -1475,8 +1475,8 @@ async function savedHistory(box, params, place) {
   box.innerHTML = `<div class="row wrap history-tools">
     <form id="hf" class="grow"><input type="search" id="hq" aria-label="Search history" placeholder="Search history" value="${esc(q)}"></form>
     <label class="check"><input type="checkbox" id="hk" ${h.keep ? "checked" : ""}>Keep history</label>
-    <button class="btn small" id="h-storage">${ic("sliders", "sm")}${esc(h.limitMB)} MB limit</button>
-    <button class="btn small" id="hc">Clear history…</button></div>
+    <button class="btn" id="h-storage">${ic("sliders", "sm")}${esc(h.limitMB)} MB limit</button>
+    <button class="btn" id="hc">Clear history…</button></div>
     ${incognito ? '<p class="muted small">This window is incognito. Keep history applies to regular tabs.</p>' : ""}
     ${h.items.length ? `<div class="card history-list">
       <div class="row wrap history-actions">
@@ -1616,7 +1616,7 @@ async function library() {
   main.innerHTML = `<h1>Library</h1><p class="muted">${lib.books.length} collections and ${lib.docs.length - recordings} documents${recordings ? `, with ${recordings} recordings of music,` : ""} on <b>${esc(st?.name)}</b>.</p>
     ${st?.kiwix?.error ? `<div class="notice warn">${esc(st.kiwix.error)}</div>` : ""}
     ${Object.entries(st?.kiwix?.bad || {}).map(([f, m]) => `<div class="notice error"><b>${esc(f)}</b>: ${esc(m)}</div>`).join("")}
-    <div class="lib-tools"><input type="search" id="libq" placeholder="Find a collection by name or subject…" autocomplete="off" aria-label="Find in library"><button class="btn small" id="libtoggle"></button></div><p class="muted small" id="libnone" hidden>Nothing in your library matches that.</p>
+    <div class="lib-tools"><input type="search" id="libq" placeholder="Find a collection by name or subject…" autocomplete="off" aria-label="Find in library"><button class="btn" id="libtoggle"></button></div><p class="muted small" id="libnone" hidden>Nothing in your library matches that.</p>
     ${!lib.books.length && !lib.docs.length && st?.local ? `<p><a href="#/manage">Choose content to download →</a></p>` : ""}
     ${keys.map(k => {
       const c = catInfo(k), cards = groups[k].books.map(bookCard).concat(docCards(k, groups[k].docs));
@@ -2702,7 +2702,7 @@ async function manage(params, returning) {
     <div class="card" id="storage"></div>
     <h2>Start from a preset</h2><div class="presets" id="presets"></div>
     <div id="jobs"></div>
-    <div class="row" style="margin-top:22px"><h2 style="margin:0">Choose individually</h2><span class="spacer"></span>
+    <div class="row wrap" style="margin-top:22px"><h2 style="margin:0">Choose individually</h2><span class="spacer"></span>
       <button class="btn small" id="expand">Expand all</button>
       <button class="btn small" id="refresh">Check for updates</button></div>
     <div id="cats"></div>
