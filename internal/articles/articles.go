@@ -58,6 +58,17 @@ var Construction = Collection{
 	Printable:   true,
 }
 
+// PetCare is the collection in catalog/pet-care.
+var PetCare = Collection{
+	Name:        "ark_en_pet-care",
+	Title:       "Pet care for dogs and cats",
+	Description: "Emergency first aid, poisoning, safe foods and feeding for dogs and cats",
+	Intro:       "Start with the warning signs below if your pet is sick or injured. These guides were drafted with AI assistance and have not been reviewed by a veterinarian. Seek veterinary care for emergencies. The guides work offline. Source links may need internet.",
+	Sections:    []string{"First aid", "Signs of illness", "Poisoning", "Food and water", "Emergency planning"},
+	Start:       "emergency",
+	Printable:   true,
+}
+
 // Load reads every .md file in dir.
 func Load(dir string) ([]Article, error) {
 	files, err := filepath.Glob(filepath.Join(dir, "*.md"))

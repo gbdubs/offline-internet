@@ -825,6 +825,21 @@
    "license": "CC BY-NC-SA"
   },
   {
+   "id": "howto-pet-care",
+   "title": "Pet care for dogs and cats",
+   "category": "medical",
+   "description": "Printable guides to emergency first aid, when to get veterinary help, poisoning, safe and toxic foods, daily feeding and evacuation. These guides come with Ark and were drafted with AI assistance. They have not been reviewed by a veterinarian.",
+   "kind": "zim",
+   "license": "Original Ark text (0BSD). Each article cites its sources.",
+   "sources": [
+    {
+     "bundled": "articles/ark_en_pet-care.zim",
+     "name": "ark_en_pet-care.zim",
+     "size": 19578
+    }
+   ]
+  },
+  {
    "id": "post-disaster",
    "title": "Post-disaster resource library",
    "category": "survival",

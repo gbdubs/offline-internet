@@ -375,10 +375,29 @@ func writeZim(t *testing.T, path string) {
 }
 
 func TestConstructionSymptomsFindFAQs(t *testing.T) {
+	checkArticleSearch(t, articles.Construction, "construction", "practical", map[string]string{
+		"crooked frame":   "crooked-frame",
+		"board splitting": "board-splitting",
+		"wood outdoors":   "outdoors",
+	})
+}
+
+func TestPetCareSearch(t *testing.T) {
+	checkArticleSearch(t, articles.PetCare, "pet-care", "medical", map[string]string{
+		"dog ate chocolate": "chocolate",
+		"cat won't eat":     "appetite",
+		"cat can't pee":     "urinary-blockage",
+		"dog bloat":         "bloat",
+		"what can dogs eat": "dog-food",
+		"what can cats eat": "cat-food",
+	})
+}
+
+func checkArticleSearch(t *testing.T, c articles.Collection, folder, category string, queries map[string]string) {
+	t.Helper()
 	dir := t.TempDir()
-	c := articles.Construction
 	archive := filepath.Join(dir, c.Name+".zim")
-	arts, err := articles.Load("../../catalog/construction")
+	arts, err := articles.Load(filepath.Join("../../catalog", folder))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -387,7 +406,7 @@ func TestConstructionSymptomsFindFAQs(t *testing.T) {
 	}
 	m := NewManager(filepath.Join(dir, "index"), Hooks{
 		Archives: func() []ArchiveInfo {
-			return []ArchiveInfo{{Path: archive, Book: c.Name, ItemID: "howto-construction", Item: c.Title, Category: "practical"}}
+			return []ArchiveInfo{{Path: archive, Book: c.Name, ItemID: "howto-" + folder, Item: c.Title, Category: category}}
 		},
 		Deep: func() bool { return false },
 	})
@@ -400,11 +419,7 @@ func TestConstructionSymptomsFindFAQs(t *testing.T) {
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
-	for q, slug := range map[string]string{
-		"crooked frame":   "crooked-frame",
-		"board splitting": "board-splitting",
-		"wood outdoors":   "outdoors",
-	} {
+	for q, slug := range queries {
 		r := m.Search(context.Background(), ParseQuery(q), Options{Limit: 5})
 		if len(r.Results) == 0 || r.Results[0].Link != "/kiwix/content/"+c.Name+"/"+slug {
 			t.Errorf("%q: %+v", q, r.Results)
