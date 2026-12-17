@@ -495,6 +495,13 @@ private final class TabScrollView: NSScrollView {
 
 final class TabStrip: NSView {
     static let height: CGFloat = 40
+    private static let incognitoIcon: NSImage? = {
+        guard let url = Bundle.main.url(forResource: "Incognito", withExtension: "svg"),
+              let icon = NSImage(contentsOf: url) else { return nil }
+        icon.size = NSSize(width: 20, height: 20)
+        icon.isTemplate = true
+        return icon
+    }()
     private let scroll = TabScrollView()
     private let row = TabRow()
     private var buttons: [TabButton] { row.buttons }
@@ -504,9 +511,14 @@ final class TabStrip: NSView {
     private var host: ArkWindow { window as! ArkWindow }
     private lazy var plus = iconButton("plus", "New Tab (⌘T)", self, #selector(createTab))
     private lazy var home: NSButton = {
-        let button = HoverButton(image: NSApp.applicationIconImage, target: self, action: #selector(goHome))
+        let button = HoverButton(title: "", target: self, action: #selector(goHome))
         button.isBordered = false
+        button.image = Self.incognitoIcon
+        button.imagePosition = .imageOnly
         button.imageScaling = .scaleProportionallyDown
+        button.toolTip = "Home · Incognito"
+        button.setAccessibilityLabel(button.toolTip)
+        button.isHidden = true
         return button
     }()
     private lazy var profile: NSButton = {
@@ -550,10 +562,7 @@ final class TabStrip: NSView {
         profile.title = String(name.prefix(1)).uppercased()
         profile.toolTip = "Switch profile · " + name
         profile.setAccessibilityLabel(profile.toolTip)
-        let incognito = host.selected?.configuration.websiteDataStore.isPersistent == false
-        home.image = incognito ? NSImage(systemSymbolName: "shield", accessibilityDescription: "Incognito") : NSApp.applicationIconImage
-        home.toolTip = incognito ? "Home · Incognito" : "Ark Home"
-        home.setAccessibilityLabel(home.toolTip)
+        home.isHidden = host.selected?.configuration.websiteDataStore.isPersistent != false
     }
 
     @objc private func createTab() { host.owner.addTab(in: host, from: host.selected) }
@@ -607,7 +616,7 @@ final class TabStrip: NSView {
         profile.frame = NSRect(x: bounds.width - 38, y: 6, width: 28, height: 28)
         // Each tab owns half of the 6pt gap on either side. Leave space at
         // the trailing edge for the plus button and a window drag target.
-        let left = home.frame.maxX + 3
+        let left = home.isHidden ? start : home.frame.maxX + 3
         let available = max(0, profile.frame.minX - left - 85)
         let fixed = buttons.filter(\.header).reduce(CGFloat(0)) { $0 + $1.headerWidth }
         var widths = TabWidths(space: available - fixed, count: buttons.filter { !$0.header }.count,

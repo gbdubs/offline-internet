@@ -328,6 +328,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
                 failures.append("the title bar intercepted a click at \(x)")
             }
         }
+        if frame.hitTest(NSPoint(x: 107, y: h - 20)) !== frame.hitTest(NSPoint(x: 180, y: h - 20)) {
+            failures.append("the first regular tab didn't fill the former Home button space")
+        }
         webView.loadHTMLString("<title>Original</title><input>", baseURL: URL(string: "http://127.0.0.1:9/"))
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
             webView.evaluateJavaScript("""
@@ -419,8 +422,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             failures.append("moving the last tab or closing background tabs failed")
         }
         let privatePage = addTab(in: w, from: original, url: URL(string: "http://127.0.0.1:9/?incognito=1#/"))
+        let indicator = w.strip.subviews.compactMap { $0 as? NSButton }.first { $0.toolTip == "Home · Incognito" }
+        if indicator?.isHidden != false { failures.append("the incognito icon was hidden on a private tab") }
         let linked = addTab(in: w, from: privatePage, url: URL(string: "http://127.0.0.1:9/#/saved"))
         let regular = addTab(in: w, from: privatePage)
+        if indicator?.isHidden != true { failures.append("the incognito icon was visible on a regular tab") }
         if privatePage.configuration.websiteDataStore.isPersistent || linked.configuration.websiteDataStore.isPersistent
             || !regular.configuration.websiteDataStore.isPersistent {
             failures.append("incognito mode didn't follow the opened links")
