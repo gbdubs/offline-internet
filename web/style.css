@@ -1385,6 +1385,25 @@ mark.misheard { background: var(--warn-bg); color: var(--warn); border-radius: 3
 .print-group { break-inside: avoid; }
 .print-group + .print-group { break-before: page; }
 
+.directions { width: min(560px, 94vw); max-height: 85vh; padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--text); }
+.directions[open] { display: flex; flex-direction: column; }
+@media screen { .directions::backdrop { background: rgba(0,0,0,.35); } }
+.directions > div { overflow: auto; padding: 20px; }
+.directions h2 { margin-top: 0; }
+.directions footer { padding: 12px 20px; border-top: 1px solid var(--line); }
+.directions-save { position: relative; }
+.directions-save .xs { transform: rotate(90deg); margin: 0; }
+#directions-formats { position: absolute; bottom: calc(100% + 6px); right: 0; z-index: 1; min-width: 155px; padding: 5px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); }
+#directions-formats button { display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 6px; padding: 7px 10px; cursor: pointer; }
+#directions-formats button:hover, #directions-formats button:focus-visible { background: var(--panel-2); }
+.route-steps { width: 100%; border-collapse: collapse; margin: 1em 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.route-steps th:first-child { width: 3em; }
+.route-steps th:nth-child(2) { width: 6em; }
+.directions :is(td, th) { text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); padding: 9px 4px; }
+.directions th, .directions td:first-child { font-size: .85rem; color: var(--muted); }
+.directions td:nth-child(2) { color: var(--accent); font-weight: 600; }
+.directions th { position: sticky; top: -20px; background: var(--panel); }
+
 /* Navigation takes over the map without changing the saved layer view. */
 .mapview.navigating > :not(.map-stage, .map-nav) { display: none !important; }
 .mapview.nav-static .map-stage { visibility: hidden; }
