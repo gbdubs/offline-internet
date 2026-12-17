@@ -1,6 +1,6 @@
 "use strict";
 function manualActions() {
-  return `<button id="print-article" class="btn small">Print</button>
+  return `<button id="print-article" class="btn small">${ic("printer","sm")}Print</button>
     <button id="clip-article" class="btn small">${ic("plus","xs")}Add to manual</button>`;
 }
 
@@ -133,15 +133,20 @@ function wirePrintControls(el, d, r) {
     $(".paper", el).outerHTML = documentHTML(r,d.print);
   });
 }
-function documentHTML(r, raw) {
-  const p = printSettings(raw);
+function paperHTML(content, p) {
   const [w,h] = p.paper === "Letter" ? [215.9,279.4] : [210,297];
   const width = p.landscape ? h : w, height = p.landscape ? w : h;
   const style = `--sheet:${width}mm;--edge:${p.margin}mm;--page-height:${height - 2*p.margin}mm;font:${p.size}pt/1.45 ${p.font},serif`;
+  return `<article class="paper ${p.ink ? "low-ink" : ""}" style="${esc(style)}">${content}</article>`;
+}
+function documentHTML(r, raw) {
+  return paperHTML(manualContent(r), printSettings(raw));
+}
+function manualContent(r) {
   const details = [r.model && `Model · ${r.model}`,r.spares && `Spare parts · ${r.spares}`].filter(Boolean).join("\n");
   const first = r.blocks.find(b => b.kind !== "break");
   const firstPDF = first?.kind === "pdf" && !details;
-  return `<article class="paper ${p.ink ? "low-ink" : ""}" style="${esc(style)}">
+  return `
     ${firstPDF ? "" : `<h1>${esc(r.name)}</h1>`}${details ? `<div class="plain">${esc(details)}</div>` : ""}
     ${r.blocks.map(b => {
       if (b.kind === "break") return `<hr class="page-break">`;
@@ -152,13 +157,16 @@ function documentHTML(r, raw) {
         ${firstPDF && b === first ? `<strong>${esc(r.name)}</strong>` : ""}
         ${manualCredit(b)}${image ? `<img src="${esc(assetURL(b,b.page))}" alt="${esc(b.title)}">` : ""}
         <div class="plain">${esc(b.text)}</div></section>`;
-    }).join("")}</article>`;
+    }).join("")}`;
 }
 async function printManual(record, raw) {
+  return printDocument(manualContent(record), raw);
+}
+async function printDocument(content, raw) {
   const p = printSettings(raw);
   const root = document.createElement("div");
   root.id = "print-copy";
-  root.innerHTML = documentHTML(record,p);
+  root.innerHTML = paperHTML(content, p);
   if (!root.querySelector("img,table") && !root.textContent.trim()) throw Error("Nothing to print.");
   if ($("#print-copy")) throw Error("Finish the current print job first.");
   const style = document.createElement("style");

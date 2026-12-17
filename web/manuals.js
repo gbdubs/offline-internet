@@ -161,7 +161,7 @@ async function manuals(params) {
   const getFolder = id => d.folders.find(f => f.id === id);
   if (!getFolder(folder)) folder = "";
   main.className = "manuals";
-  main.innerHTML = `<div class="row"><a href="#/manuals" class="ttl">${ic("book")}Manuals</a>
+  main.innerHTML = `<div class="row"><a href="#/manuals" class="ttl">${ic("manual")}Manuals</a>
     <span class="spacer"></span><span role="status" class="small muted" id="manual-status"></span></div>
     <div id="manual-body"></div>`;
   const body = $("#manual-body");
@@ -178,7 +178,7 @@ async function manuals(params) {
     <h1>${esc(f?.name || "Personal records")}</h1></div><input type="search" id="manual-search" placeholder="Search all records" aria-label="Search all records"></div>
     <div class="row"><button class="btn primary" data-new="manual">${ic("plus","sm")}New manual</button>
     <button class="btn" data-new="note">Note</button><button class="btn" data-new="equipment">Equipment</button>
-    <button class="btn" data-new="pdf">Import PDF</button><button class="btn" data-new="folder">${ic("folder","sm")}New folder</button></div>
+    <button class="btn" data-new="pdf">${ic("import","sm")}Import PDF</button><button class="btn" data-new="folder">${ic("folder-plus","sm")}New folder</button></div>
     <div class="card" id="manual-list"></div>`;
   function list() {
     const q = $("#manual-search").value.trim().toLowerCase();
@@ -186,7 +186,7 @@ async function manuals(params) {
       [r.name, r.model, r.spares, ...(r.blocks || []).flatMap(b => [b.title, b.section, b.text, b.cells?.flat().join(" ")])].join(" ").toLowerCase().includes(q)
       : (r.folder || r.parent || "") === folder);
     $("#manual-list").innerHTML = items.map(r => `<div class="row manual-item" data-id="${esc(r.id)}">
-      ${ic(r.kind ? "file" : "folder")}<div class="spacer"><a href="${esc(r.kind ? manualURL(r.id) : manualURL("", r.id))}"><b>${esc(r.name)}</b></a>
+      ${ic(r.kind === "manual" ? "manual" : r.kind ? "file" : "folder")}<div class="spacer"><a href="${esc(r.kind ? manualURL(r.id) : manualURL("", r.id))}"><b>${esc(r.name)}</b></a>
       <div class="small muted">${esc([recordKinds[r.kind] || "Folder", r.model, ...(q ? chatFolderPath(d.folders,r.folder || r.parent) : [])].filter(Boolean).join(" · "))}</div></div>${actions}</div>`).join("") ||
       `<div class="muted">${q ? "No matching records." : "Create a manual here, or choose Add to manual while reading a page or guide."}</div>`;
   }
@@ -260,7 +260,7 @@ function editRecord(body, d, r) {
   function draw(focus = -1) {
     body.innerHTML = `<div class="row"><a class="backlink" href="${esc(manualURL("",r.folder))}">${ic("arrow-left","sm")}${esc(chatFolderPath(d.folders,r.folder).at(-1) || "All records")}</a>
       <span class="spacer"></span>${r.kind !== "manual" ? '<button class="btn small" data-send>Add to manual</button>' : ""}
-      <button class="btn" data-preview>${preview ? "Edit" : "Preview"}</button><button class="btn primary" data-print>Print / Save PDF</button></div>
+      <button class="btn" data-preview>${ic(preview ? "pencil" : "eye","sm")}${preview ? "Edit" : "Preview"}</button><button class="btn primary" data-print>${ic("printer","sm")}Print / Save PDF</button></div>
       <div class="small muted">${esc(recordKinds[r.kind])}</div>
       <div class="row"><h1 class="spacer">${esc(r.name)}</h1><button class="btn small" data-rename>Rename</button></div>
       ${preview ? printControls(d.print) + documentHTML(r, d.print) : `

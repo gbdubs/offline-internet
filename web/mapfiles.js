@@ -201,7 +201,7 @@ function mapFiles(ctx, panel) {
     const keep = panel.querySelector(".map-body")?.scrollTop || 0;
     panel.innerHTML = `<div class="map-head"><b>Your maps</b><span class="grow"></span><span class="muted small">View: ${esc(active()?.name || "")}</span><button class="map-x" data-a="close" aria-label="Close">${ic("x", "sm")}</button></div>
       <div class="map-body mm-body">
-        <div class="row wrap"><button class="btn small primary" data-a="new">${ic("plus", "sm")}New map</button><button class="btn small" data-a="folder">${ic("folder", "sm")}New folder</button><button class="btn small" data-a="import" title="GPX or GeoJSON">${ic("download", "sm")}Import</button></div>
+        <div class="row wrap"><button class="btn small primary" data-a="new">${ic("plus", "sm")}New map</button><button class="btn small" data-a="folder">${ic("folder-plus", "sm")}New folder</button><button class="btn small" data-a="import" title="GPX or GeoJSON">${ic("import", "sm")}Import</button></div>
         ${lib.maps.length > 6 || filter ? `<input type="search" class="mm-filter" data-a="filter" placeholder="Find a map…" value="${esc(filter)}" aria-label="Find a map">` : ""}
         <div class="mm-tree" data-drop="">${treeHTML()}</div>
         <p class="muted small mm-tip">Checked maps show in the view <b>${esc(active()?.name || "")}</b>. Change how they look in ${ic("layers", "xs")}Layers. Drag a map onto a folder to move it.</p>
@@ -243,9 +243,9 @@ function mapFiles(ctx, panel) {
     const r = await api("/api/maps/export", { ...what, name, format }).catch(e => (toast(e.message, 5000), null));
     if (r?.path) toast(`Saved ${r.path.split("/").pop()}`);
   }
-  const exportItems = [["gpx", "file", "Export as GPX"], ["geojson", "file", "Export as GeoJSON"]];
+  const exportItems = [["gpx", "export", "Export as GPX"], ["geojson", "export", "Export as GeoJSON"]];
   async function mapMenu(m) {
-    const a = await menu(m.name, [["edit", "pencil", "Edit"], ["rename", "pencil", "Rename"], ["copy", "copy", "Make a copy"], ["move", "folder", "Move to a folder"], ["import", "download", "Import into this map"], ...exportItems, ["delete", "trash", "Delete", true]],
+    const a = await menu(m.name, [["edit", "pencil", "Edit"], ["rename", "pencil", "Rename"], ["copy", "copy", "Make a copy"], ["move", "folder", "Move to a folder"], ["import", "import", "Import into this map"], ...exportItems, ["delete", "trash", "Delete", true]],
       `<p class="small">${esc(mapCountText(m.count))}${m.note ? `<br>${esc(m.note)}` : ""}</p>`);
     if (a === "edit") ctx.edit(m.id);
     if (a === "rename") {
@@ -264,7 +264,7 @@ function mapFiles(ctx, panel) {
     }
   }
   async function folderMenu(f) {
-    const a = await menu(`Folder “${f.name}”`, [["map", "plus", "New map here"], ["folder", "folder", "New folder inside"], ["rename", "pencil", "Rename"], ["copy", "copy", "Make a copy"], ["move", "folder", "Move to a folder"], ...exportItems, ["delete", "trash", "Delete folder", true]]);
+    const a = await menu(`Folder “${f.name}”`, [["map", "plus", "New map here"], ["folder", "folder-plus", "New folder inside"], ["rename", "pencil", "Rename"], ["copy", "copy", "Make a copy"], ["move", "folder", "Move to a folder"], ...exportItems, ["delete", "trash", "Delete folder", true]]);
     if (a === "map") newMap(f.id);
     if (a === "folder") newFolder(f.id);
     if (a === "rename") { const name = await askName("Rename folder", f.name); if (name) { await api("/api/maps/folder", { ...f, name }).catch(e => toast(e.message)); ctx.load(); } }

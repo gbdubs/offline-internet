@@ -5,7 +5,7 @@
 // saves itself as it changes. Opened by mapTools (web/maptools.js).
 "use strict";
 
-const EDIT_TOOLS = [["select", "cursor", "Select and change", "v"], ["point", "pin", "Point", "p"], ["line", "polyline", "Line", "l"],
+const EDIT_TOOLS = [["select", "cursor", "Select and change", "v"], ["point", "pin-plus", "Add a point", "p"], ["line", "polyline", "Line", "l"],
   ["track", "route", "Track along trails or roads", "t"], ["area", "polygon", "Area", "a"], ["closed", "block", "Closed road or area", "c"]];
 const KIND_TITLE = { point: "Point", line: "Line", track: "Track", area: "Area", closed: "Closure" };
 const DEFAULT_WIDTH = { line: 3, track: 4, area: 2 };
@@ -448,7 +448,7 @@ function mapEditor(ctx, data, { select = "" } = {}) {
         acts += `<select data-b="mode" aria-label="How the track follows the map">${FOLLOW_MODES.map(([id, t]) => `<option value="${id}" ${id === drawing.mode ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
         if (drawing.busy) parts.push(`<span class="muted">Finding the way…</span>`);
       }
-      acts += `<button class="btn small" data-b="back" ${n ? "" : "disabled"} title="Remove the last point (Delete)">${ic("undo", "sm")}</button><button class="btn small" data-b="cancel">Cancel</button><button class="btn small primary" data-b="finish" ${n >= need ? "" : "disabled"}>Finish</button>`;
+      acts += `<button class="btn small" data-b="back" ${n ? "" : "disabled"} title="Remove the last point (Delete)" aria-label="Remove the last point">${ic("undo", "sm")}</button><button class="btn small" data-b="cancel">Cancel</button><button class="btn small primary" data-b="finish" ${n >= need ? "" : "disabled"}>Finish</button>`;
     } else if (tool === "point") parts.push("<b>Click</b> to place a point. Hold Shift to place several.");
     else if (tool === "closed") { parts.push("<b>Click a road</b> to mark it closed, or the middle of an area. Routes go around it."); acts += `<select data-b="closed" aria-label="How much is closed">${closedSizes().map(([v, t]) => `<option value="${v}" ${v === closedSize() ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>`; }
     else if (tool !== "select") parts.push(`<b>Click</b> to start ${tool === "area" ? "an area" : `a ${tool}`}.${tool === "track" ? " It follows trails or roads between the points you click." : ""}`);
@@ -492,7 +492,7 @@ function mapEditor(ctx, data, { select = "" } = {}) {
     const follow = f.kind === "track" && f.mode !== "gps" && (f.waypoints || []).length > 1 ? `<label class="fld">Follows<select data-p="mode">${FOLLOW_MODES.map(([id, t]) => `<option value="${id}" ${id === f.mode ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>` : "";
     const sizes = f.kind === "closed" ? (closedSizes().some(x => x[0] === f.meters) ? closedSizes() : [[f.meters, `${fmtDistance(f.meters / 1000)} around`], ...closedSizes()]) : [];
     const size = f.kind === "closed" ? `<label class="fld">Closed<select data-p="meters">${sizes.map(([v, t]) => `<option value="${v}" ${v === f.meters ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>` : "";
-    const acts = [["zoom", "search", "Zoom to"], ...(f.kind === "line" || f.kind === "track" ? [["profile", "mountain", "Elevation"], ["reverse", "refresh", "Reverse"]] : []), ...(f.kind === "line" && f.points.length >= 3 ? [["toarea", "polygon", "Make an area"]] : []),
+    const acts = [["zoom", "fit", "Zoom to"], ...(f.kind === "line" || f.kind === "track" ? [["profile", "elevation", "Elevation"], ["reverse", "swap", "Reverse"]] : []), ...(f.kind === "line" && f.points.length >= 3 ? [["toarea", "polygon", "Make an area"]] : []),
       ...(f.kind === "area" || f.kind === "track" ? [["toline", "polyline", "Make a line"]] : []), ["dup", "copy", "Duplicate"], ["move", "folder", "Move to map"]];
     return `<div class="me-props"><div class="me-ph"><b>${esc(KIND_TITLE[f.kind])}</b><span class="muted small grow">${esc(featureMeta(f))}</span><button class="map-x" data-e="deselect" title="Done with this (Escape)" aria-label="Deselect">${ic("x", "sm")}</button></div>
       <label class="fld">Name<input data-p="title" value="${esc(f.title || "")}" maxlength="200" placeholder="${esc(f.kind === "closed" ? "Bridge out, fire…" : `Name this ${f.kind}`)}"></label>
