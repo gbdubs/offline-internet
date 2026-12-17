@@ -274,6 +274,10 @@ input:focus, textarea:focus, select:focus { border-color: var(--accent); box-sha
 .cat-body { display: none; }
 .cat.open .cat-body { display: block; }
 .item { display: flex; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); margin-bottom: 8px; align-items: flex-start; }
+.item.edition { flex-wrap: wrap; }
+.item.edition .main { flex-basis: 260px; }
+.item.edition .pill { white-space: normal; }
+.item.edition select { width: min(19rem, 100%); padding: 7px 10px; font-size: .9rem; }
 .item.selected { border-color: var(--accent); background: var(--accent-2); }
 .item.installed { opacity: .95; }
 .item input[type=checkbox] { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--accent); flex: none; }

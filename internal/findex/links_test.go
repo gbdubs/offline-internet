@@ -26,6 +26,7 @@ func TestResolveLinks(t *testing.T) {
 	books := []ArchiveInfo{
 		{Path: write("wikipedia_en_test_2026-01", page("Photosynthesis", "Photosynthesis"), page("Pride_and_Prejudice", "Pride and Prejudice")), Book: "wikipedia_en_test_2026-01", Item: "Wikipedia", Category: "reference"},
 		{Path: write("wiktionary_en-simple_test_2026-01", page("happy", "happy")), Book: "wiktionary_en-simple_test_2026-01", Item: "Simple Wiktionary", Category: "reference"},
+		{Path: write("ark_en_gutenberg-pr-small", page("11/pg11-images.html", "Alice")), Book: "ark_en_gutenberg-pr-small", Item: "English Literature", Category: "books"},
 		{Path: write("gutenberg_en_test_2026-01", page("Pride and Prejudice_cover.1342.html", "Pride and Prejudice"), page("Pride and Prejudice.1342.html", "Pride and Prejudice")), Book: "gutenberg_en_test_2026-01", Item: "Project Gutenberg", Category: "books"},
 		{Path: write("diy.stackexchange.com_en_all_2026-01", page("questions/123/how-to-fix-a-door", "How to fix a door?")), Book: "diy.stackexchange.com_en_all_2026-01", Item: "DIY Stack Exchange", Category: "qa"},
 		{Path: write("ready.gov_en_all_2026-01", page("www.ready.gov/plan", "Make a plan")), Book: "ready.gov_en_all_2026-01", Item: "Ready.gov", Category: "survival"},
@@ -42,6 +43,7 @@ func TestResolveLinks(t *testing.T) {
 		"https://en.wikipedia.org/wiki/Photosynthesis#Light_reactions":   "/kiwix/content/wikipedia_en_test_2026-01/Photosynthesis#Light_reactions",
 		"https://en.m.wikipedia.org/wiki/photosynthesis":                 "/kiwix/content/wikipedia_en_test_2026-01/Photosynthesis",
 		"https://en.wikipedia.org/w/index.php?title=Pride_and_Prejudice": "/kiwix/content/wikipedia_en_test_2026-01/Pride_and_Prejudice",
+		"https://www.gutenberg.org/ebooks/11":                            "/kiwix/content/ark_en_gutenberg-pr-small/11/pg11-images.html",
 		"https://www.gutenberg.org/ebooks/1342":                          "/kiwix/content/gutenberg_en_test_2026-01/Pride%20and%20Prejudice.1342.html",
 		"https://www.gutenberg.org/files/1342/1342-h/1342-h.htm":         "/kiwix/content/gutenberg_en_test_2026-01/Pride%20and%20Prejudice.1342.html",
 		"https://diy.stackexchange.com/questions/123/how-to-fix-a-door":  "/kiwix/content/diy.stackexchange.com_en_all_2026-01/questions/123/how-to-fix-a-door",
