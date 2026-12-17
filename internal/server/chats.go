@@ -51,6 +51,7 @@ const (
 )
 
 type liveChat struct {
+	model   string
 	info    userdata.ConversationInfo
 	msgs    []chatMessage
 	ver     int
@@ -124,11 +125,19 @@ func (r *chatRunner) readDisk(id string) (*liveChat, error) {
 	if err != nil {
 		return nil, err
 	}
-	lc := &liveChat{info: c.ConversationInfo}
+	lc := &liveChat{info: c.ConversationInfo, model: c.Model}
 	for _, raw := range c.Chat {
 		var m chatMessage
 		if json.Unmarshal(raw, &m) != nil {
-			continue
+			return nil, errors.New("invalid message in conversation")
+		}
+		m.Images = slices.DeleteFunc(m.Images, func(src string) bool { return !inlinePhoto.MatchString(src) })
+		for i, src := range m.Sources {
+			if id, ok := strings.CutPrefix(src.Link, documentLink); ok {
+				if current := c.References[id]; current != "" {
+					m.Sources[i].Link = documentLink + current
+				}
+			}
 		}
 		switch {
 		case m.Pending:
@@ -145,7 +154,7 @@ func (r *chatRunner) readDisk(id string) (*liveChat, error) {
 
 // getLocked finds a conversation in memory, or reads it into memory to change it.
 func (r *chatRunner) getLocked(id string) (*liveChat, error) {
-	if c := r.live[id]; c != nil {
+	if c := r.live[id]; c != nil && r.stateLocked(id, c.msgs) != "" {
 		return c, nil
 	}
 	c, err := r.readDisk(id)
@@ -173,11 +182,13 @@ func (r *chatRunner) evictLocked() {
 	}
 }
 
+var inlinePhoto = regexp.MustCompile(`(?i)^data:image/(png|jpeg|webp|gif);base64,`)
+
 func (r *chatRunner) saveLocked(c *liveChat) error {
 	if c.deleted {
 		return nil
 	}
-	conv := userdata.Conversation{ConversationInfo: c.info}
+	conv := userdata.Conversation{ConversationInfo: c.info, Model: c.model, References: map[string]string{}}
 	photos := 0
 	for _, m := range c.msgs {
 		for _, img := range m.Images {
@@ -186,10 +197,18 @@ func (r *chatRunner) saveLocked(c *liveChat) error {
 		if photos > maxSavedPhotos {
 			m.Images = nil
 		}
+		for _, src := range m.Sources {
+			if id, ok := strings.CutPrefix(src.Link, documentLink); ok {
+				conv.References[id] = id
+			}
+		}
 		b, _ := json.Marshal(m)
 		conv.Chat = append(conv.Chat, b)
 	}
-	err := r.store.SaveConversation(conv)
+	info, err := r.store.WriteConversation(conv)
+	if err == nil {
+		c.info = info
+	}
 	c.info.Messages = len(c.msgs)
 	return err
 }
@@ -224,12 +243,23 @@ func (r *chatRunner) SendFrom(id, folder, model, text string, images []string, f
 		}
 		r.live[id] = c
 	}
+	before := *c
+	c.model = model
 	c.msgs = append(c.msgs, chatMessage{Role: "user", Text: text, Images: images, Files: files, Calc: calc, Queued: true})
 	c.info.Updated = time.Now()
-	r.queue = append(r.queue, chatTurn{id, model})
+	return r.enqueueLocked(c, before, model)
+}
+
+// Never start a turn if its question could not be written.
+func (r *chatRunner) enqueueLocked(c *liveChat, before liveChat, model string) error {
+	if err := r.saveLocked(c); err != nil {
+		*c = before
+		return err
+	}
+	r.queue = append(r.queue, chatTurn{c.info.ID, model})
 	r.changedLocked(c, true)
 	r.startLocked()
-	return r.saveLocked(c)
+	return nil
 }
 
 func validChatID(id string) bool { return chatID.MatchString(id) }
@@ -248,13 +278,13 @@ func (r *chatRunner) Retry(id, model string) error {
 	if r.stateLocked(id, c.msgs) != "" || n < 2 || c.msgs[n-1].Role != "assistant" || c.msgs[n-2].Role != "user" {
 		return errors.New("there's nothing to ask again")
 	}
+	before := *c
+	before.msgs = slices.Clone(c.msgs)
+	c.model = model
 	c.msgs = c.msgs[:n-1]
 	c.msgs[n-2].Queued = true
 	c.info.Updated = time.Now()
-	r.queue = append(r.queue, chatTurn{id, model})
-	r.changedLocked(c, true)
-	r.startLocked()
-	return r.saveLocked(c)
+	return r.enqueueLocked(c, before, model)
 }
 
 // Unqueue takes back a question that hasn't been answered yet.
@@ -312,13 +342,14 @@ func (r *chatRunner) RemoveFolder(id string) error {
 	if err != nil {
 		return err
 	}
-	for _, c := range r.store.Conversations() {
-		if c.Folder == id {
-			r.Move(c.ID, parent) // one that can't be read is left out of folders
-
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, c := range r.live {
+		if c.info.Folder == id {
+			c.info.Folder = parent
 		}
 	}
-	r.listChanged()
+	r.changedLocked(nil, true)
 	return nil
 }
 
@@ -415,7 +446,7 @@ func (r *chatRunner) work() {
 		r.mu.Unlock()
 
 		done := r.track("#/ask?c=" + t.conv)
-		err := r.answer(ctx, t.model, history, func(e llm.Event) {
+		err := r.answer(context.WithValue(ctx, answeringChat{}, t.conv), t.model, history, func(e llm.Event) {
 			r.mu.Lock()
 			defer r.mu.Unlock()
 			m := &c.msgs[at]
@@ -462,8 +493,20 @@ func (r *chatRunner) work() {
 		}
 		r.current, r.stop = "", nil
 		cancel()
+		if err := r.saveLocked(c); err != nil {
+			// An external editor may have changed the file mid-answer.
+			// Keep both versions and tell the open window where the answer went.
+			copyChat := *c
+			copyChat.info.ID = fmt.Sprintf("recovered-%x", time.Now().UnixNano())
+			copyChat.info.Title += " (recovered)"
+			copyChat.info.Folder, copyChat.info.Revision = "", ""
+			if saveErr := r.saveLocked(&copyChat); saveErr != nil {
+				m.Error = "Answer could not be saved. Copy it before leaving. " + saveErr.Error()
+			} else {
+				m.Error = "The original changed. Saved this answer in Documents as " + copyChat.info.Title + ".chat.json"
+			}
+		}
 		r.changedLocked(c, true)
-		r.saveLocked(c)
 		r.evictLocked()
 		r.mu.Unlock()
 	}
@@ -518,7 +561,7 @@ func (r *chatRunner) View(id string) (chatView, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	c := r.live[id]
-	if c == nil {
+	if c == nil || r.stateLocked(id, c.msgs) == "" {
 		var err error
 		if c, err = r.readDisk(id); err != nil {
 			return chatView{}, err
@@ -540,7 +583,7 @@ func (r *chatRunner) List() []chatRow {
 	out := make([]chatRow, 0, len(list))
 	for _, info := range list {
 		row := chatRow{ConversationInfo: info}
-		if c := r.live[info.ID]; c != nil {
+		if c := r.live[info.ID]; c != nil && r.stateLocked(info.ID, c.msgs) != "" {
 			row.ConversationInfo, row.State = c.info, r.stateLocked(info.ID, c.msgs)
 		}
 		out = append(out, row)
@@ -580,7 +623,7 @@ func (r *chatRunner) watch(id string, seen *chatSeen) (list bool, view *chatView
 		return
 	}
 	c := r.live[id]
-	if c == nil {
+	if c == nil || seen.ver < 0 && r.stateLocked(id, c.msgs) == "" {
 		if seen.ver >= 0 {
 			return
 		}

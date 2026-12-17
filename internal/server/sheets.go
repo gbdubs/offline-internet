@@ -8,8 +8,8 @@ import (
 
 // Saved calculator sheets. Results are not stored: the browser works them out.
 func (s *Server) apiSheets(w http.ResponseWriter, r *http.Request) (any, error) {
-	saved := person(r).saved
-	return map[string]any{"sheets": saved.Sheets(), "folders": saved.SheetFolders()}, nil
+	sheets, folders, err := person(r).saved.Calculations()
+	return map[string]any{"sheets": sheets, "folders": folders}, err
 }
 
 func (s *Server) apiSheetSave(w http.ResponseWriter, r *http.Request) (any, error) {

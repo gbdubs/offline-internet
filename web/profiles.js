@@ -47,13 +47,14 @@ async function refreshProfiles() {
       }
       if (id === profileID) return;
       $("#app").inert = true;
-      await manualDesk.flush();
-      if (await activeMapTools?.flush() === false) throw Error("Save the map before switching.");
+      await calculatorView.flush();
+      await fileEditor.flush();
+      if (await liveTools()?.flush() === false) throw Error("Save the map before switching.");
       while (pendingWrites.size) await Promise.all([...pendingWrites]);
-      await manualDesk.flush();
+      await fileEditor.flush();
       await api("/api/saved/flush", {});
       sessionStorage.setItem("ark.profile", id);
-      nativeReplace(null, "", "#/manuals");
+      nativeReplace(null, "", "#/documents");
       location.reload();
     } catch (e) { $("#app").inert = false; toast(e.message, 6000); }
   };
@@ -62,7 +63,7 @@ async function refreshProfiles() {
 // Browser Back may restore a frozen document from before the switch.
 window.addEventListener("pageshow", e => {
   if (e.persisted && (sessionStorage.getItem("ark.profile") || "default") !== profileID) {
-    nativeReplace(null, "", "#/manuals");
+    nativeReplace(null, "", "#/documents");
     location.reload();
   }
 });

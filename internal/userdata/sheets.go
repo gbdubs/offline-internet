@@ -1,6 +1,7 @@
 package userdata
 
 import (
+	"bytes"
 	"errors"
 	"path/filepath"
 	"slices"
@@ -12,12 +13,13 @@ import (
 // Sheet is a saved calculation: lines of text the calculator reads, with
 // their variables and units. Results are worked out again when it opens.
 type Sheet struct {
-	ID      string    `json:"id"`
-	Title   string    `json:"title"`
-	Text    string    `json:"text"`
-	Chat    string    `json:"chat,omitempty"`   // the conversation that drafts and revises it
-	Folder  string    `json:"folder,omitempty"` // the folder it is kept in, or "" for none
-	Updated time.Time `json:"updated"`
+	Revision string    `json:"revision,omitempty"`
+	ID       string    `json:"id"`
+	Title    string    `json:"title"`
+	Text     string    `json:"text"`
+	Chat     string    `json:"chat,omitempty"`   // the conversation that drafts and revises it
+	Folder   string    `json:"folder,omitempty"` // the folder it is kept in, or "" for none
+	Updated  time.Time `json:"updated"`
 }
 
 const (
@@ -26,31 +28,43 @@ const (
 	maxSheetTitle = 200
 )
 
-func (s *Store) sheetPath() string       { return filepath.Join(s.dir, "sheets.json") }
-func (s *Store) sheetFolderPath() string { return filepath.Join(s.dir, "sheet-folders.json") }
-
-func (s *Store) loadSheetFoldersLocked() folderSet {
-	var fs folderSet
-	readJSON(s.sheetFolderPath(), &fs)
-	return fs
+func (d *documents) sheet(f Document) (Sheet, error) {
+	if f.Kind != sheetExt {
+		return Sheet{}, errors.New("calculation no longer exists")
+	}
+	data, err := d.read(f, maxSheetText)
+	if err != nil {
+		return Sheet{}, err
+	}
+	if !utf8.Valid(data) || bytes.IndexByte(data, 0) >= 0 {
+		return Sheet{}, errors.New("calculation must be UTF-8 text")
+	}
+	return Sheet{ID: f.ID, Title: d.title(f), Text: strings.TrimPrefix(string(data), "\ufeff"), Chat: d.index.Tags[f.Path].Chat, Updated: f.Modified, Folder: f.Folder, Revision: revision(f.Path, data)}, nil
 }
 
-func (s *Store) loadSheetsLocked() []Sheet {
-	var list []Sheet
-	readJSON(s.sheetPath(), &list)
+func (s *Store) Sheets() []Sheet {
+	list, _, _ := s.Calculations()
 	return list
 }
 
-// Sheets lists saved calculations, most recently changed first.
-func (s *Store) Sheets() []Sheet {
+func (s *Store) Calculations() ([]Sheet, []Folder, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	list := s.loadSheetsLocked()
-	slices.SortStableFunc(list, func(a, b Sheet) int { return b.Updated.Compare(a.Updated) })
-	if list == nil {
-		list = []Sheet{}
+	d, err := s.documentsLocked()
+	if err != nil {
+		return nil, nil, err
 	}
-	return list
+	defer d.Close()
+	list := []Sheet{}
+	for _, f := range d.files {
+		if f.Kind == sheetExt {
+			if sh, err := d.sheet(f); err == nil {
+				list = append(list, sh)
+			}
+		}
+	}
+	slices.SortStableFunc(list, func(a, b Sheet) int { return b.Updated.Compare(a.Updated) })
+	return list, d.folders(), nil
 }
 
 // SaveSheet adds a sheet when it has no ID, or replaces the one with its ID.
@@ -67,7 +81,7 @@ func (s *Store) SaveSheet(sh Sheet) (Sheet, error) {
 	if len(sh.Chat) > 64 {
 		return Sheet{}, errors.New("bad conversation id")
 	}
-	if !utf8.ValidString(sh.Title) || !utf8.ValidString(sh.Text) {
+	if !utf8.ValidString(sh.Title) || !utf8.ValidString(sh.Text) || strings.ContainsRune(sh.Text, 0) {
 		return Sheet{}, errors.New("sheet is not valid text")
 	}
 	if sh.Title == "" {
@@ -75,136 +89,144 @@ func (s *Store) SaveSheet(sh Sheet) (Sheet, error) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	list := s.loadSheetsLocked()
-	sh.Updated = time.Now().UTC()
-	if sh.ID == "" {
-		if len(list) >= maxSheets {
-			return Sheet{}, errors.New("too many saved sheets; delete some first")
-		}
-		if sh.Folder != "" && s.loadSheetFoldersLocked().find(sh.Folder) == nil {
-			sh.Folder = ""
-		}
-		sh.ID = s.newID("sheet-")
-		list = append(list, sh)
-	} else {
-		i := slices.IndexFunc(list, func(x Sheet) bool { return x.ID == sh.ID })
-		if i < 0 {
-			return Sheet{}, errors.New("sheet not found; it may have been deleted in another window")
-		}
-		sh.Folder = list[i].Folder
-		list[i] = sh
+
+	d, err := s.documentsLocked()
+	if err != nil {
+		return sh, err
 	}
-	return sh, writeJSON(s.sheetPath(), list)
+	defer d.Close()
+	return s.saveSheetLocked(d, sh)
+}
+
+func (s *Store) saveSheetLocked(d *documents, sh Sheet) (Sheet, error) {
+	var err error
+	old := d.files[sh.ID]
+	tag := d.index.Tags[old.Path]
+	if sh.ID == "" {
+		count := 0
+		for _, f := range d.files {
+			if f.Kind == sheetExt {
+				count++
+			}
+		}
+		if count >= maxSheets {
+			return sh, errors.New("too many saved calculations")
+		}
+		tag.ID = s.newID("sheet-")
+	} else {
+		if old.Kind != sheetExt {
+			return sh, errors.New("calculation no longer exists")
+		}
+		sh.Folder = old.Folder
+	}
+	path := old.Path
+	if path == "" || sh.Title != d.title(old) {
+		path, err = d.unique(sh.Folder, sh.Title, sheetExt, path)
+		if err != nil {
+			return sh, err
+		}
+		tag.Title = ""
+		if fileStem(sh.Title) != sh.Title {
+			tag.Title = sh.Title
+		}
+	}
+	tag.Chat = sh.Chat
+	if err = d.put(path, tag, []byte(sh.Text), sh.Revision); err != nil {
+		return sh, err
+	}
+	return d.sheet(d.files[tag.ID])
 }
 
 func (s *Store) RemoveSheet(id string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	list := s.loadSheetsLocked()
-	i := slices.IndexFunc(list, func(x Sheet) bool { return x.ID == id })
-	if i < 0 {
-		return errors.New("sheet not found")
+	d, err := s.documentsLocked()
+	if err != nil {
+		return err
 	}
-	return writeJSON(s.sheetPath(), slices.Delete(list, i, i+1))
+	defer d.Close()
+	return d.remove(id, sheetExt)
 }
 
-// changeSheet applies change to one saved sheet without touching when it was
-// last edited, so renaming or moving doesn't reorder the list.
-func (s *Store) changeSheet(id string, change func(*Sheet, folderSet) error) (Sheet, error) {
+func (s *Store) changeSheet(id string, title, folder *string) (Sheet, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	list := s.loadSheetsLocked()
-	i := slices.IndexFunc(list, func(x Sheet) bool { return x.ID == id })
-	if i < 0 {
-		return Sheet{}, errors.New("sheet not found")
-	}
-	if err := change(&list[i], s.loadSheetFoldersLocked()); err != nil {
+	d, err := s.documentsLocked()
+	if err != nil {
 		return Sheet{}, err
 	}
-	return list[i], writeJSON(s.sheetPath(), list)
+	defer d.Close()
+	f := d.files[id]
+	if f.Kind != sheetExt {
+		return Sheet{}, errors.New("calculation not found")
+	}
+	name, to := filepath.Base(f.Path), f.Folder
+	if title != nil {
+		name = fileStem(*title) + sheetExt
+	}
+	if folder != nil {
+		to = *folder
+	}
+	p, err := d.target(to, name)
+	if err != nil {
+		return Sheet{}, err
+	}
+	if err = d.move(f, p); err != nil {
+		return Sheet{}, err
+	}
+	return d.sheet(d.files[id])
 }
 
-// RenameSheet gives a saved sheet a new title.
 func (s *Store) RenameSheet(id, title string) (Sheet, error) {
 	title = strings.TrimSpace(title)
 	if title == "" || utf8.RuneCountInString(title) > maxSheetTitle || !utf8.ValidString(title) {
 		return Sheet{}, errors.New("give the calculation a name of up to 200 characters")
 	}
-	return s.changeSheet(id, func(sh *Sheet, _ folderSet) error { sh.Title = title; return nil })
+	return s.changeSheet(id, &title, nil)
 }
 
-// MoveSheet files a sheet in a folder, or in none with "".
-func (s *Store) MoveSheet(id, folder string) (Sheet, error) {
-	return s.changeSheet(id, func(sh *Sheet, fs folderSet) error {
-		if folder != "" && fs.find(folder) == nil {
-			return errors.New("that folder no longer exists")
-		}
-		sh.Folder = folder
-		return nil
+func (s *Store) MoveSheet(id, folder string) (Sheet, error) { return s.changeSheet(id, nil, &folder) }
+
+// CalculationFromText makes a separate calculation alongside plain text
+// without treating every text document as a calculation.
+func (s *Store) CalculationFromText(id string) (Sheet, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	d, err := s.documentsLocked()
+	if err != nil {
+		return Sheet{}, err
+	}
+	defer d.Close()
+	f := d.files[id]
+	if f.Kind != "file" || !strings.EqualFold(filepath.Ext(f.Path), ".txt") {
+		return Sheet{}, errors.New("choose a plain text file")
+	}
+	data, err := d.read(f, maxSheetText)
+	if err != nil || !utf8.Valid(data) || bytes.IndexByte(data, 0) >= 0 {
+		return Sheet{}, errors.New("choose UTF-8 text up to 200,000 bytes")
+	}
+	title := strings.TrimSuffix(filepath.Base(f.Path), filepath.Ext(f.Path))
+	return s.saveSheetLocked(d, Sheet{
+		Title: cut(title, maxSheetTitle), Folder: f.Folder,
+		Text: strings.TrimPrefix(string(data), "\ufeff"),
 	})
 }
 
-// CopySheet saves a copy of a sheet beside it, named as a copy. The copy
-// starts its own conversation when the assistant is asked to change it.
 func (s *Store) CopySheet(id string) (Sheet, error) {
-	s.mu.Lock()
-	list := s.loadSheetsLocked()
-	i := slices.IndexFunc(list, func(x Sheet) bool { return x.ID == id })
-	s.mu.Unlock()
-	if i < 0 {
-		return Sheet{}, errors.New("sheet not found")
-	}
-	src := list[i]
-	title := src.Title + " copy"
-	if utf8.RuneCountInString(title) > maxSheetTitle {
-		title = src.Title
-	}
-	return s.SaveSheet(Sheet{Title: title, Text: src.Text, Folder: src.Folder})
-}
-
-// SheetFolders lists the folders sheets are kept in, by name.
-func (s *Store) SheetFolders() []Folder {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.loadSheetFoldersLocked().sorted()
-}
-
-// SaveSheetFolder creates a folder for sheets, or renames or moves one.
-func (s *Store) SaveSheetFolder(f Folder) (Folder, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	fs := s.loadSheetFoldersLocked()
-	if f.ID == "" && len(fs) >= maxSheets {
-		return f, errors.New("too many folders")
-	}
-	if utf8.RuneCountInString(f.Name) > maxSheetTitle {
-		return f, errors.New("folder name is too long")
-	}
-	f, err := fs.save(f, func() string { return s.newID("sf-") })
+	list, _, err := s.Calculations()
 	if err != nil {
-		return f, err
+		return Sheet{}, err
 	}
-	return f, writeJSON(s.sheetFolderPath(), fs)
-}
-
-// RemoveSheetFolder deletes a folder. The sheets and folders in it move up
-// one level; no sheet is deleted.
-func (s *Store) RemoveSheetFolder(id string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	fs := s.loadSheetFoldersLocked()
-	parent, ok := fs.remove(id)
-	if !ok {
-		return nil
-	}
-	list := s.loadSheetsLocked()
-	for i := range list {
-		if list[i].Folder == id {
-			list[i].Folder = parent
+	for _, sh := range list {
+		if sh.ID == id {
+			return s.SaveSheet(Sheet{Title: cut(sh.Title, 190) + " copy", Text: sh.Text, Folder: sh.Folder})
 		}
 	}
-	if err := writeJSON(s.sheetPath(), list); err != nil {
-		return err
-	}
-	return writeJSON(s.sheetFolderPath(), fs)
+	return Sheet{}, errors.New("calculation not found")
 }
+
+func (s *Store) SheetFolders() []Folder { return s.Folders() }
+
+func (s *Store) SaveSheetFolder(f Folder) (Folder, error) { return s.SaveFolder(f) }
+
+func (s *Store) RemoveSheetFolder(id string) error { return s.RemoveFolder(id) }

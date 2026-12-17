@@ -1,7 +1,7 @@
 "use strict";
-function manualActions() {
+function readerActions(pdf = false) {
   return `<button id="print-article" class="btn small">${ic("printer","sm")}Print</button>
-    <button id="clip-article" class="btn small">${ic("plus","xs")}Add to manual</button>`;
+    <button id="save-article" class="btn small">${pdf ? "Save pages as PDF…" : "Save as…"}</button>`;
 }
 
 async function sourceLicense(link) {
@@ -15,7 +15,7 @@ async function sourceLicense(link) {
 
 // Read visible text only. No nodes, markup, scripts or external resources
 // from the reader are inserted into the workspace or the print document.
-function readerManualActions(frame, cur, page, stale) {
+function wireReaderActions(frame, cur, page, stale) {
   async function capture(print) {
     let doc;
     try { doc = frame.contentDocument; } catch {}
@@ -32,23 +32,18 @@ function readerManualActions(frame, cur, page, stale) {
     const license = doc?.querySelector('meta[name="license"]')?.content || doc?.querySelector('a[rel~="license"]')?.innerText || doc?.querySelector('link[rel~="license"],a[rel~="license"]')?.href;
     source.license = license || await sourceLicense(link).catch(() => "");
     if (print && text) return printArticle(source, text);
+    if (pdf && print) { frame.contentWindow.print(); return; }
     if (pdf) {
-      try {
-        const url = new URL(link, location.origin);
-        if (url.origin !== location.origin || !/^\/(kiwix|files)\//.test(url.pathname)) throw Error("Open a local PDF.");
-        const response = await fetch(url, { redirect:"error" });
-        if (!response.ok) throw Error("Could not open this PDF.");
-        const src = await uploadManual(await response.blob());
-        if (!src.pages) throw Error("The viewer did not provide PDF pages.");
-        const pages = await choosePages({ ...src, ...source }, page || 1);
-        if (!pages.length) return;
-        if (print) return printManual({name:source.title,blocks:pages}, (await manualDesk.load()).print);
-        return addToManual(pages);
-      } catch (e) { return pasteExcerpt(source, print, e.message); }
+      const url = new URL(link, location.origin);
+      if (url.origin !== location.origin || !/^\/(kiwix|files)\//.test(url.pathname)) throw Error("Open a local PDF.");
+      const response = await fetch(url, { redirect:"error" });
+      if (!response.ok) throw Error("Could not open this PDF.");
+      const blob = await response.blob();
+      return savePDFPages(source,blob,page || 1);
     }
-    if (!text) return pasteExcerpt(source, print, "Ark can’t read this viewer. Paste text here or import a local PDF in Manuals.");
+    if (!text) return pasteExcerpt(source, print, "Ark can’t read this viewer. Paste the text here.");
     let choice;
-    const ok = await modal({ title:"Add to manual", ok:"Continue",
+    const ok = await modal({ title:"Save text", ok:"Continue",
       body:`<label class="fld">Excerpt<select id="clip-choice">
         ${selection ? '<option value="selected">Selected text</option>' : ""}
         <option value="whole">Whole article</option>
@@ -56,7 +51,7 @@ function readerManualActions(frame, cur, page, stale) {
         <option value="paste">Paste text…</option></select></label>`,
       onOk: () => { choice = $("#clip-choice").value; } });
     if (!ok) return;
-    if (choice === "paste") return pasteExcerpt(source, false);
+    if (choice === "paste") return pasteExcerpt(source, false, "");
     let body = text;
     if (choice === "selected") { source.section = context ? "Selection · " + context : "Selection"; body = selection; }
     else if (choice !== "whole") {
@@ -75,35 +70,35 @@ function readerManualActions(frame, cur, page, stale) {
       sel.removeAllRanges(); if (prior) sel.addRange(prior);
     }
     if (!body) return pasteExcerpt(source, false, "This section has no readable text.");
-    await addToManual([{ ...source, kind:"excerpt", text:body }]);
+    return saveExcerpt(source,body);
   }
-  $("#clip-article").onclick = () => capture(false).catch(e => toast(e.message,6000));
+  $("#save-article").onclick = () => capture(false).catch(documentError);
   $("#print-article").onclick = () => capture(true).catch(e => toast(e.message,6000));
 }
 async function pasteExcerpt(source, print, reason = "") {
   let text;
-  if (!await modal({ title:print ? "Print text" : "Add to manual", ok:print ? "Print" : "Continue",
+  if (!await modal({ title:print ? "Print text" : "Save text", ok:print ? "Print" : "Continue",
     body:`${esc(reason)}<label class="fld">Paste text<textarea id="paste-excerpt" rows="7"></textarea></label>`,
     onOk: () => { text = $("#paste-excerpt").value.trim(); } })) return;
   if (!text) throw Error("Paste some text first.");
   if (print) return printArticle(source,text);
-  return addToManual([{ ...source, section:"Pasted text", kind:"excerpt", text }]);
+  return saveExcerpt({ ...source, section:"Pasted text" },text);
 }
-function guideManualActions(g) {
-  pageBar(`<span class="grow"></span>${manualActions()}`);
+function guidePrintActions(g) {
+  pageBar(`<span class="grow"></span>${readerActions()}`);
   const source = { title:g.title, link:`#/learn?g=${encodeURIComponent(g.id)}`, license:g.license };
   const text = [g.summary, "Safety first", ...g.safety, ...g.stages.flatMap((st,i) => [
     `\n${i+1}. ${st.title}`,st.goal,"Understand",...st.learn,"Read",...st.read.map(x => `${x.title} — ${x.why}`),"Try it",...st.do,st.ready,
   ])].join("\n");
   $("#print-article").onclick = () => printArticle(source,text).catch(e => toast(e.message));
-  $("#clip-article").onclick = () => addToManual([{ ...source, kind:"excerpt", text }]).catch(e => toast(e.message));
+  $("#save-article").onclick = () => saveExcerpt(source,text).catch(documentError);
 }
 async function printArticle(source, text) {
-  const prefs = await manualDesk.load(true).then(d => d.print).catch(() => ({}));
-  return printManual({name:source.title, blocks:[{ ...source, kind:"excerpt", text }]}, prefs);
+  const prefs = {};
+  return printDocument({name:source.title, blocks:[{ ...source, kind:"excerpt", text }]}, prefs);
 }
 
-function manualCredit(b) {
+function sourceCredit(b) {
   const credit = [b.title,b.section,b.link,b.license].filter(Boolean).join(" · ");
   return credit ? `<div class="credit">${esc(credit)}</div>` : "";
 }
@@ -129,7 +124,7 @@ function wirePrintControls(el, d, r) {
   $$("[data-pref]", el).forEach(input => input.onchange = () => {
     const key = input.dataset.pref;
     d.print[key] = key === "ink" ? input.checked : key === "landscape" ? input.selectedIndex === 1 : ["margin","size"].includes(key) ? +input.value : input.value;
-    manualDesk.change();
+    fileEditor.change();
     $(".paper", el).outerHTML = documentHTML(r,d.print);
   });
 }
@@ -140,29 +135,29 @@ function paperHTML(content, p) {
   return `<article class="paper ${p.ink ? "low-ink" : ""}" style="${esc(style)}">${content}</article>`;
 }
 function documentHTML(r, raw) {
-  return paperHTML(manualContent(r), printSettings(raw));
+  return paperHTML(documentContent(r), printSettings(raw));
 }
-function manualContent(r) {
+function documentContent(r) {
   const details = [r.model && `Model · ${r.model}`,r.spares && `Spare parts · ${r.spares}`].filter(Boolean).join("\n");
   const first = r.blocks.find(b => b.kind !== "break");
   const firstPDF = first?.kind === "pdf" && !details;
+  const plainText = r.kind === "note" && /\.txt$/i.test(r.name);
+  const heading = r.kind === "note" && !plainText && /^\s*# /.test(first?.text);
   return `
-    ${firstPDF ? "" : `<h1>${esc(r.name)}</h1>`}${details ? `<div class="plain">${esc(details)}</div>` : ""}
+    ${firstPDF || heading ? "" : `<h1>${esc(r.name)}</h1>`}${details ? `<div class="plain">${esc(details)}</div>` : ""}
     ${r.blocks.map(b => {
       if (b.kind === "break") return `<hr class="page-break">`;
       if (b.kind === "grid") return gridTable(b);
-      if (b.kind === "text") return renderMarkdown(b.text || "");
+      if (b.kind === "text") return plainText ? `<div class="plain">${esc(b.text)}</div>` : renderMarkdown(b.text || "");
       const image = b.kind === "image" || b.kind === "pdf";
       return `<section class="${b.kind === "pdf" ? "pdf-page" : image ? "photo" : ""}">
         ${firstPDF && b === first ? `<strong>${esc(r.name)}</strong>` : ""}
-        ${manualCredit(b)}${image ? `<img src="${esc(assetURL(b,b.page))}" alt="${esc(b.title)}">` : ""}
+        ${sourceCredit(b)}${image ? `<img src="${esc(assetURL(b,b.page))}" alt="${esc(b.title)}">` : ""}
         <div class="plain">${esc(b.text)}</div></section>`;
     }).join("")}`;
 }
-async function printManual(record, raw) {
-  return printDocument(manualContent(record), raw);
-}
-async function printDocument(content, raw) {
+async function printDocument(record, raw) {
+  const content = typeof record === "string" ? record : documentContent(record);
   const p = printSettings(raw);
   const root = document.createElement("div");
   root.id = "print-copy";

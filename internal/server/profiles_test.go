@@ -50,26 +50,31 @@ func TestProfilesAcrossUpgradeAndRestart(t *testing.T) {
 		return w.Body.String()
 	}
 	const profiles = "/api/saved/profiles"
-	const manuals = "/api/saved/manuals"
+	const editor = "/api/saved/documents/edit"
 	var p profile
 	if err := json.Unmarshal([]byte(call("", profiles, `{"name":"Sam"}`, 200)), &p); err != nil || p.ID == "" {
 		t.Fatal(p, err)
 	}
 	call(p.ID, profiles, `{"name":"Sammy","rename":true}`, 200)
 	call("", profiles, `{"name":"sammy"}`, 400)
-	call("missing", manuals, "", 400)
+	call("missing", editor, "", 400)
 	call(p.ID, "/api/saved/history/settings", `{"keep":false}`, 200)
 	call("default", "/api/saved/history", `{"link":"/files/docs/book.pdf","title":"Legacy"}`, 200)
 	call(p.ID, "/api/saved/history", `{"link":"/files/docs/book.pdf","title":"Hidden"}`, 200)
-	call(p.ID, manuals, `{"version":0,"folders":[],"records":[{"name":"Field book","id":"a","kind":"manual","blocks":[]}],"print":{"paper":"A4"}}`, 200)
-	call(p.ID, manuals, `{"version":0,"records":[]}`, 400)
+	var book struct{ ID string }
+	if err := json.Unmarshal([]byte(call(p.ID, editor, `{"kind":"document","name":"Field book","blocks":[],"print":{"paper":"A4"}}`, 200)), &book); err != nil || book.ID == "" {
+		t.Fatal(book, err)
+	}
+	call(p.ID, editor, `{"name":"Invalid"}`, 400)
+	readBook := editor + "?id=" + book.ID
+	call("", readBook, "", 400)
 	var file struct{ Asset string }
 	if err := json.Unmarshal([]byte(call(p.ID, "/api/saved/assets", "my spare parts", 200)), &file); err != nil {
 		t.Fatal(err)
 	}
 	asset := "/api/saved/assets/" + file.Asset
 	call("", asset, "", 404)
-	for _, path := range []string{profiles, manuals, asset + "?profile=" + p.ID, "/api/conversations/events", "/api/maps"} {
+	for _, path := range []string{profiles, editor, asset + "?profile=" + p.ID, "/api/conversations/events", "/api/maps"} {
 		if code := do(handler, "GET", path, "192.168.1.2:3333", "192.168.1.1", false); code != 403 {
 			t.Errorf("phone got %d for %s", code, path)
 		}
@@ -91,7 +96,7 @@ func TestProfilesAcrossUpgradeAndRestart(t *testing.T) {
 	if !strings.Contains(call("", profiles, "", 200), "Sammy") {
 		t.Fatal("lost profile name")
 	}
-	if got := call(p.ID, manuals, "", 200); !strings.Contains(got, "Field book") || !strings.Contains(got, "A4") || strings.Contains(call("", manuals, "", 200), "Field book") {
+	if got := call(p.ID, readBook, "", 200); !strings.Contains(got, "Field book") || !strings.Contains(got, "A4") {
 		t.Error(got)
 	}
 	if got := call("", asset+"?profile="+p.ID, "", 200); got != "my spare parts" {

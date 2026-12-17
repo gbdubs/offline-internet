@@ -511,11 +511,12 @@ function mapTools({ view, book, host, local }) {
   async function saveFeature(f) {
     let out = null;
     const isPoint = f.kind === "point", closedF = f.kind === "closed";
-    const target = lib.maps.find(m => m.id === profileLocal.getItem("ark.mapTarget")) || lib.maps.find(m => lib.shown[m.id]) || null;
+    const editable = lib.maps.filter(m => !m.source);
+    const target = editable.find(m => m.id === profileLocal.getItem("ark.mapTarget")) || editable.find(m => lib.shown[m.id]) || null;
     const asked = modal({ title: isPoint ? "Save point" : "Save track", ok: "Save",
       body: `<label class="fld">Name<input id="mi-t" value="${esc(f.title || "")}" maxlength="200"></label>
         <label class="fld">Note<textarea id="mi-n" rows="2" maxlength="4000">${esc(f.note || "")}</textarea></label>
-        <label class="fld">Map<select id="mi-m">${lib.maps.map(m => `<option value="${esc(m.id)}" ${m === target ? "selected" : ""}>${esc(m.name)}</option>`).join("")}<option value="+" ${target ? "" : "selected"}>New map…</option></select></label>
+        <label class="fld">Map<select id="mi-m">${editable.map(m => `<option value="${esc(m.id)}" ${m === target ? "selected" : ""}>${esc(m.name)}</option>`).join("")}<option value="+" ${target ? "" : "selected"}>New map…</option></select></label>
         <input id="mi-nm" placeholder="Name of the new map" value="${target ? "" : "My map"}" ${target ? "hidden" : ""}>
         ${closedF ? "" : `<div class="map-swatches">${MAP_COLORS.map(c => `<label><input type="radio" name="mi-c" value="${c}" ${c === (f.color || MAP_COLORS[0]) ? "checked" : ""}><span style="background:${c}"></span></label>`).join("")}</div>`}`,
       onOk: r => { out = { title: $("#mi-t", r).value, note: $("#mi-n", r).value, map: $("#mi-m", r).value, newMap: $("#mi-nm", r).value.trim(), color: $("input[name=mi-c]:checked", r)?.value }; } });
@@ -566,9 +567,9 @@ function mapTools({ view, book, host, local }) {
     const meta = typeof featureMeta === "function" ? featureMeta(f) : "";
     placeCard.innerHTML = `<div class="grow"><b>${esc(f.title || (f.kind === "closed" ? closedLabel(f.meters) : `Untitled ${f.kind}`))}</b><div class="small muted">${esc([({ point: "Point", line: "Line", track: "Track", area: "Area", closed: "Closed" })[f.kind], meta, info ? `on ${info.name}` : ""].filter(Boolean).join(" · "))}</div>
       ${f.kind === "closed" ? `<p class="small map-place-land">Routes go around it while this map shows. Hide it or the map to route through.</p>` : ""}${f.note ? `<p class="map-place-lead">${esc(f.note)}</p>` : ""}</div>
-      <div class="map-gps-acts">${local ? `<button class="btn small" data-f="edit">${ic("pencil", "sm")}Edit</button>` : ""}${f.kind === "point" && local ? `<button class="btn small" data-f="route">${ic("route", "sm")}Route here</button>` : ""}
+      <div class="map-gps-acts">${local && !info?.source ? `<button class="btn small" data-f="edit">${ic("pencil", "sm")}Edit</button>` : ""}${f.kind === "point" && local ? `<button class="btn small" data-f="route">${ic("route", "sm")}Route here</button>` : ""}
         ${(f.kind === "line" || f.kind === "track") && layers.terrain() ? `<button class="btn small" data-f="profile">${ic("elevation", "sm")}Elevation</button>` : ""}${f.kind === "point" ? `<button class="btn small" data-f="copy">${ic("copy", "sm")}Copy coordinates</button>` : ""}
-        ${f.kind === "closed" && local ? `<button class="btn small" data-f="reopen">Reopen</button>` : ""}<button class="map-x" data-f="close" aria-label="Close">${ic("x", "sm")}</button></div>`;
+        ${f.kind === "closed" && local && !info?.source ? `<button class="btn small" data-f="reopen">Reopen</button>` : ""}<button class="map-x" data-f="close" aria-label="Close">${ic("x", "sm")}</button></div>`;
     placeCard.onclick = async e => {
       const a = e.target.closest("[data-f]")?.dataset.f; if (!a || run !== cardRun) return;
       placeCard.onclick = null;
@@ -593,7 +594,8 @@ function mapTools({ view, book, host, local }) {
       const s = await fetch(`/api/map/snap?${new URLSearchParams({ book, mode: "drive", lat: p[0], lon: p[1] })}`).then(x => x.json()).catch(() => null);
       if (s?.found && s.meters < 100) at = [s.lat, s.lon];
     }
-    const target = lib.maps.find(m => m.id === profileLocal.getItem("ark.mapTarget") && lib.shown[m.id]) || lib.maps.find(m => lib.shown[m.id]);
+    const shown = lib.maps.filter(m => !m.source && lib.shown[m.id]);
+    const target = shown.find(m => m.id === profileLocal.getItem("ark.mapTarget")) || shown[0];
     const saved = await addToMap({ kind: "closed", title: "", points: [at], meters }, target?.id || null, "Closures");
     if (!saved) return;
     toast(`Marked closed on “${saved.name}”. Routes go around it. Click its red dot to change or reopen it.`, 5000);
@@ -613,6 +615,7 @@ function mapTools({ view, book, host, local }) {
     if (editing) return; // still editing, after a failed save
     const data = await fetchMap(id);
     if (!data) return;
+    if (data.source) return toast("Use Make an editable copy in Your maps to edit this file.");
     await view.ready;
     setTool(null); showPlace(null);
     panel.hidden = true; btn.mine?.classList.remove("on");
@@ -1043,13 +1046,35 @@ function mapTools({ view, book, host, local }) {
   const files = mapFiles(ctx, panel);
 
   view.onStyle(() => { addLayers(); const m = map(); if (m && !m._arkClick) { m._arkClick = true; m.on("click", mapClick); if (coverage) m.on("move", coverage.paint); } });
-  load();
-  // Leaving the map screen saves the map being edited.
-  const flush = () => { navigation?.end(); if (editing && !host.isConnected) editing.flush(); };
-  window.addEventListener("hashchange", flush);
-  window.addEventListener("pagehide", () => editing?.flush());
+  const loaded = load();
+  window.addEventListener("hashchange", () => navigation?.end());
+  window.addEventListener("pagehide", () => { if (host.isConnected) { files.flushViews(); editing?.flush(); } });
   activeMapTools = {
     host, routeTo, modalClick, hasFix: () => !!gps?.fix, location: () => gps?.fix, edit: openEditor,
+    async coverage(id) { await view.ready; if (host.isConnected) coverage.open(false,id); },
+    async showView(id) {
+      await Promise.all([loaded,view.ready]);
+      if (!host.isConnected) return;
+      if (!lib.views.views.some(v => v.id === id)) return toast("Ark couldn’t read this view.");
+      await files.switchView(id);
+    },
+    async showMap(id) {
+      await Promise.all([loaded, view.ready]);
+      if (!host.isConnected) return;
+      const info = lib.maps.find(m => m.id === id);
+      if (!info) return toast("Ark couldn’t read this map. Check the original in Finder.", 5000);
+      files.ensureShown(id);
+      fitBox(info.bounds);
+    },
+    async canLeave() {
+      if (!await files.flushViews() && !await modal({title:"Leave without saving this view?",body:"The saved view will stay as it is on disk.",cancel:"Stay",ok:"Discard changes",danger:true})) {
+        history.replaceState(null, "", "#/maps");
+        return false;
+      }
+      if (!editing || await editing.canLeave()) return true;
+      history.replaceState(null, "", "#/maps?edit=" + encodeURIComponent(editing.id));
+      return false;
+    },
     async flush() { return await files.flushViews() && editing?.flush(); },
     showWater: p => showPlace({ ...p, name: p.title }),
     key: e => {
