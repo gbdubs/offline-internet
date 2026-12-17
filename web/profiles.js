@@ -1,5 +1,5 @@
 "use strict";
-// A window keeps its original identity through pagehide, even on switch.
+// A tab keeps its original identity through pagehide, even on switch.
 const profileID = sessionStorage.getItem("ark.profile") || "default";
 function profileStorage(storage) {
   const key = k => profileID === "default" ? k : `ark.${profileID}.${k}`;
@@ -30,7 +30,7 @@ async function refreshProfiles() {
       let id;
       const choice = modal({ title: "Profiles on this Ark", ok: "Switch", extra: "New profile", extraStyle: "",
         body: `<p>Everyone shares the library. Profiles organize personal files without passwords. Anyone on this Mac can switch.</p>
-          <label class="fld">This window<select id="person">${rows.map(p => `<option value="${esc(p.id)}" ${p.id === profileID ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>
+          <label class="fld">This tab<select id="person">${rows.map(p => `<option value="${esc(p.id)}" ${p.id === profileID ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>
           <button class="btn small" id="rename-person">Rename ${esc(current.name)}</button>`,
         onOk: () => { id = $("#person").value; } });
       $("#rename-person").onclick = async () => {

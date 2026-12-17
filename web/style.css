@@ -13,6 +13,9 @@
   --danger-bg: #fbe9e7;
   --radius: 12px;
   --shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 16px rgba(0,0,0,.04);
+  --tab-panel: var(--panel);
+  --tab-icon: #fff;
+  --tab-colors: #276851, #3272c5, #9753b5, #b45329, #3a7292, #b33e63, #6357bd;
   --top-h: 52px;
   --player-h: 0px;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif;
@@ -22,6 +25,7 @@
   background: var(--bg);
 }
 :root[data-theme="dark"] {
+    --tab-panel: #3c3c3c;
     --bg: #161715; --panel: #1f201d; --panel-2: #282925; --text: #ecebe6; --muted: #a29f95;
     --line: #34352f; --accent: #6fbf95; --accent-2: #20352a; --warn: #f0b252; --warn-bg: #3a2d14;
     --danger: #ff8a80; --danger-bg: #3b1d1a; --shadow: none;
@@ -50,11 +54,12 @@ p { margin: .3rem 0 .8rem; }
 
 #app { display: flex; flex-direction: column; min-height: 100vh; }
 
-/* The header: one bar for the window buttons, navigation, search and the page's own controls. */
+/* The header meets the selected tab in the Mac app. */
 #top { position: sticky; top: 0; z-index: 40; height: var(--top-h); flex: none; display: flex; align-items: center; gap: 6px;
   padding: 0 10px 0 14px; background: var(--panel); border-bottom: 1px solid var(--line); -webkit-user-select: none; user-select: none; }
-.native #top { padding-left: 84px; }  /* room for the red, yellow and green window buttons */
-.native.fullscreen #top { padding-left: 14px; }
+.tabbed #top { background: var(--tab-panel); }
+.native:not(.tabbed) #top { padding-left: 84px; }  /* room for the red, yellow and green window buttons */
+.native:not(.tabbed).fullscreen #top { padding-left: 14px; }
 .brand { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 1.05rem; color: var(--text); padding: 4px 6px; border-radius: 8px; flex: none; }
 .brand img { width: 24px; height: 24px; }
 .brand:hover { text-decoration: none; background: var(--panel-2); }
@@ -654,7 +659,7 @@ table.simple td, table.simple th { text-align: left; padding: 6px 8px; border-bo
 
 @media (max-width: 760px) {
   #top { gap: 2px; padding: 0 6px; }
-  .native #top { padding-left: 80px; }
+  .native:not(.tabbed) #top { padding-left: 80px; }
   .brand span { display: none; }
   .tb-search { margin: 0 2px; }
   .tb-page .tb-title { display: none; }
