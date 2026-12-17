@@ -57,7 +57,7 @@ function modal({ title, body, ok = "OK", cancel = "Cancel", danger = false, extr
   return new Promise(resolve => {
     const root = $("#modal-root");
     root.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><h3 id="modal-title">${esc(title)}</h3><div class="muted">${body}</div>
-      <div class="row">${extra ? `<button class="btn ${extraStyle}" data-a="2">${esc(extra)}</button><span class="spacer"></span>` : ""}${cancel ? `<button class="btn" data-a="0">${esc(cancel)}</button>` : ""}
+      <div class="row wrap">${extra ? `<button class="btn ${extraStyle}" data-a="2">${esc(extra)}</button><span class="spacer"></span>` : ""}${cancel ? `<button class="btn" data-a="0">${esc(cancel)}</button>` : ""}
       <button class="btn ${danger ? "danger" : "primary"}" data-a="1">${esc(ok)}</button></div></div></div>`;
     root.onkeydown = e => {
       if (e.key === "Escape" && cancel) { e.stopPropagation(); $('[data-a="0"]', root).click(); }
@@ -542,7 +542,7 @@ function drawLand() {
   const dahlia = state.status.tools?.dahlia;
   $("#lclean").innerHTML = clean.length || short > 0 ? `<h2>Make room</h2><div class="card stack">
     ${short > 0 ? `<div class="${t.fits ? "muted" : ""}">${t.fits ? `This leaves only ${fmtBytes(t.after)} free. Freeing ${fmtBytes(short)} would keep ${fmtBytes(p.reserve)} spare.` : `<b>You need ${fmtBytes(short)} more space</b> for this selection. Bring less, delete something below, or clear other files.`}</div>` : ""}
-    ${clean.map(c => `<div class="row"><div><b>${esc(c.title)}</b> <span class="pill">${fmtBytes(c.size)}</span><div class="small muted">${esc(c.reason)}</div></div><span class="spacer"></span>
+    ${clean.map(c => `<div class="row split"><div><b>${esc(c.title)}</b> <span class="pill">${fmtBytes(c.size)}</span><div class="small muted">${esc(c.reason)}</div></div>
       <button class="btn small danger" data-clean="${esc(c.id)}" data-kind="${esc(c.kind)}">Delete…</button></div>`).join("")}
     ${short > 0 ? (dahlia ? `<button class="btn" data-dahlia>Find large files with Dahlia</button>` : `<div class="small muted">To find large files, open System Settings → General → Storage.</div>`) : ""}</div>` : "";
   const groups = {};
@@ -608,7 +608,7 @@ async function drawLandJobs() {
   if (!jobs.length) { box.innerHTML = ""; return; }
   const left = jobs.filter(live).reduce((a, j) => a + Math.max(0, (j.total || 0) - (j.done || 0)), 0);
   const speed = jobs.filter(j => j.state === "running").reduce((a, j) => a + (j.speed || 0), 0);
-  box.innerHTML = `<h2>Landing</h2><div class="card"><div class="row"><span>${active ? `${jobs.filter(live).length} to go${speed > 0 ? ` · ${fmtBytes(speed)}/s · about ${fmtDuration(left / speed)}` : ""}` : "Nothing in progress."}</span><span class="spacer"></span><button class="btn small" data-jobclear>Clear finished</button></div>
+  box.innerHTML = `<h2>Landing</h2><div class="card"><div class="row split"><span>${active ? `${jobs.filter(live).length} to go${speed > 0 ? ` · ${fmtBytes(speed)}/s · about ${fmtDuration(left / speed)}` : ""}` : "Nothing in progress."}</span><button class="btn small" data-jobclear>Clear finished</button></div>
     ${jobs.map(j => { const pct = j.total ? 100 * j.done / j.total : 0;
       return `<div class="job"><div class="row"><b>${esc(j.title)}</b><span class="pill ${j.state === "done" ? "ok" : j.state === "failed" ? "warn" : ""}">${{ queued: "Waiting", running: "Landing", done: ic("anchor", "xs") + "Landed", failed: "Failed", canceled: "Paused" }[j.state]}</span><span class="spacer"></span>
         <span class="small muted">${j.total ? `${fmtBytes(j.done)} of ${fmtBytes(j.total)}` : ""}</span>
@@ -833,11 +833,10 @@ async function searchPage(st, lib) {
     $("#stools").innerHTML = `<div class="s-tools">
       <div class="s-types"><button class="chip ${all ? "active" : ""}" data-type="">All</button>${TYPE_CHIPS.map(([k, t]) =>
         `<button class="chip ${st.type.includes(k) ? "active" : ""}" data-type="${k}" title="Click to show only these. Alt-click to leave them out.">${ic(KIND_INFO[k][1], "sm")}${t}${tc[k] ? `<span class="c">${tc[k].toLocaleString()}</span>` : ""}</button>`).join("")}</div>
-      <span class="spacer"></span>
-      <button class="btn small ${run.panel || scoped ? "on" : ""}" id="s-src">${ic("library", "sm")}Sources${scoped ? ` · ${scoped}` : ""}</button>
+      <div class="row wrap"><button class="btn small ${run.panel || scoped ? "on" : ""}" id="s-src">${ic("library", "sm")}Sources${scoped ? ` · ${scoped}` : ""}</button>
       <select class="s-lang" id="s-lang" aria-label="Language">${langOptions()}</select>
       <label class="s-sort">${ic("sort", "sm")}<select id="s-sort" aria-label="Sort by">${SORTS.map(([k, t]) => `<option value="${k}" ${(st.sort || "best") === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>
-      <button class="btn small ${run.options ? "on" : ""}" id="s-opt" aria-label="Search options" aria-expanded="${!!run.options}">${ic("filter", "sm")}Options</button></div>
+      <button class="btn small ${run.options ? "on" : ""}" id="s-opt" aria-label="Search options" aria-expanded="${!!run.options}">${ic("filter", "sm")}Options</button></div></div>
       ${active.length ? `<div class="s-active">${active.map(([k, v, t, x]) => `<button class="f-chip ${x ? "out" : ""}" data-del="${k}" data-v="${esc(v)}" title="Remove this filter">${x ? "Not " : ""}${esc(t)}${ic("x", "xs")}</button>`).join("")}<button class="linkish" id="s-clear">Clear all</button></div>` : ""}`;
     $("#s-src").onclick = () => { run.panel = !run.panel; run.options = false; drawTools(); drawPanel(); };
     $("#s-opt").onclick = () => { run.options = !run.options; run.panel = false; drawTools(); drawPanel(); };
@@ -1305,7 +1304,7 @@ function sourceIcon(r, icons) {
 }
 function listRow(r, current, icons) {
   const [kind, icon] = kindInfo(r);
-  return `<div class="list-row ${current ? "on" : ""}">${icons ? sourceIcon(r, icons) : ic(icon, "sm")}<div class="grow"><a href="${esc(resultHref(r))}">${esc(r.title)}</a>${r.snippet ? `<div class="small muted clip">${esc(r.snippet)}</div>` : ""}</div>${r.source && r.showSource ? `<span class="small muted nowrap">${esc(r.source)}</span>` : ""}${r.link.startsWith("/kiwix/") && !r.lat ? `<a class="list-rel" href="#/related?u=${encodeURIComponent(r.link)}&t=${encodeURIComponent(r.title)}" title="See what's connected to this">${ic("graph", "xs")}</a>` : ""}</div>`;
+  return `<div class="list-row ${current ? "on" : ""}">${icons ? sourceIcon(r, icons) : ic(icon, "sm")}<div class="grow"><a href="${esc(resultHref(r))}">${esc(r.title)}</a>${r.snippet ? `<div class="small muted clip">${esc(r.snippet)}</div>` : ""}${r.source && r.showSource ? `<div class="small muted">${esc(r.source)}</div>` : ""}</div>${r.link.startsWith("/kiwix/") && !r.lat ? `<a class="list-rel" href="#/related?u=${encodeURIComponent(r.link)}&t=${encodeURIComponent(r.title)}" title="See what's connected to this">${ic("graph", "xs")}</a>` : ""}</div>`;
 }
 const REL_SORTS = [["", "Most connected first"], ["az", "Title A to Z"], ["za", "Title Z to A"], ["source", "Source"]];
 async function related(params) {
@@ -1583,7 +1582,7 @@ async function saved(params) {
     const shown = cur === "all" ? items : cur === "none" ? items.filter(b => !b.folder) : items.filter(b => new Set(under(cur)).has(b.folder || ""));
     const pathOf = id => { const f = folders.find(x => x.id === id); return f ? [...(f.parent ? pathOf(f.parent) : []), f.name] : []; };
     box.innerHTML = `<div class="marks"><aside class="folds" data-resize="right" data-resize-key="saved-folders" data-resize-min="150" data-resize-max="45%" data-resize-label="Drag to change the width of the folder list">${link("all", "All bookmarks", items.length, 0, "bookmark")}${link("none", "Not in a folder", items.filter(b => !b.folder).length, 0, "file")}${tree("", 0)}<button class="btn small" id="newf">${ic("folder-plus", "sm")}New folder</button></aside>
-      <div class="grow marks-main">${open ? `<div class="row"><h2 class="ttl" style="margin:0">${ic("folder")}${esc(pathOf(open.id).join(" / "))}</h2><span class="spacer"></span><button class="btn small" id="subf">New folder inside</button><button class="btn small" id="renf">Rename</button><button class="btn small" id="delf">Delete</button></div>` : ""}
+      <div class="grow marks-main">${open ? `<div class="row split"><h2 class="ttl" style="margin:0">${ic("folder")}${esc(pathOf(open.id).join(" / "))}</h2><div class="row wrap"><button class="btn small" id="subf">New folder inside</button><button class="btn small" id="renf">Rename</button><button class="btn small" id="delf">Delete</button></div></div>` : ""}
       ${shown.length ? `<div class="card">${shown.map(b => `<div class="res mark" draggable="true" data-id="${esc(b.id)}">${savedIcon(b)}<div class="grow">${b.available ? `<a href="${esc(readHref(b))}"><b>${esc(b.title)}</b></a>` : `<b class="muted">${esc(b.title)}</b>`}<div class="small muted">${esc([b.book, ...place(b), whenText(b.at), b.note, b.available ? "" : "Not in this library"].filter(Boolean).join(" · "))}</div></div>
         <select class="mv" aria-label="Move to folder"><option value="">${folders.length ? "No folder" : "No folders yet"}</option>${opts(b.folder || "")}</select><button class="icon-btn" data-del="${esc(b.id)}" title="Remove bookmark" aria-label="Remove bookmark">${ic("trash", "sm")}</button></div>`).join("")}</div>` : `<div class="card muted">${items.length ? "Nothing in this folder yet. Drag a bookmark here, or use the menu beside it." : "Open any article and press Bookmark to save your place."}</div>`}</div></div>`;
     const ask = askName;
@@ -2722,9 +2721,9 @@ async function manage(params, returning) {
     <div class="card" id="storage"></div>
     <h2>Start from a preset</h2><div class="presets" id="presets"></div>
     <div id="jobs"></div>
-    <div class="row wrap" style="margin-top:22px"><h2 style="margin:0">Choose individually</h2><span class="spacer"></span>
-      <button class="btn small" id="expand">Expand all</button>
-      <button class="btn small" id="refresh">Check for updates</button></div>
+    <div class="row split" style="margin-top:22px"><h2 style="margin:0">Choose individually</h2>
+      <div class="row wrap"><button class="btn small" id="expand">Expand all</button>
+      <button class="btn small" id="refresh">Check for updates</button></div></div>
     <div id="cats"></div>
     <h2 class="ttl">${ic("library")}Browse the full Kiwix library</h2>
     <p class="muted small">Thousands more archives in many languages: other Wikipedias, Stack Exchange sites, TED talks, textbooks, and more.</p>
@@ -2997,7 +2996,7 @@ async function drawJobs() {
   const remain = active.reduce((a, j) => a + Math.max(0, (j.total || 0) - (j.done || 0)), 0);
   const speed = visible.filter(j => j.state === "running").reduce((a, j) => a + (j.speed || 0), 0);
   const failed = visible.filter(j => j.state === "failed").length;
-  box.innerHTML = `<div class="card" style="margin-top:14px"><div class="row"><b>${active.length ? `${active.length} download${active.length > 1 ? "s" : ""} in the queue` : "No downloads running"}</b>
+  box.innerHTML = `<div class="card" style="margin-top:14px"><div class="row wrap"><b>${active.length ? `${active.length} download${active.length > 1 ? "s" : ""} in the queue` : "No downloads running"}</b>
     <span class="muted small">${active.length ? `${fmtBytes(remain)} left${speed > 0 ? ` · about ${fmtDuration(remain / speed)}` : ""}` : ""}${failed ? ` · ${failed} need attention` : ""}</span><span class="spacer"></span><a class="btn small" href="#/downloads">Open Download Manager</a></div></div>`;
   // Refresh installed state when downloads finish.
   const doneIds = visible.filter(j => j.state === "done").map(j => j.key).join(",");
@@ -3064,12 +3063,12 @@ async function drawDownloads() {
     </div>
     <div class="bar" style="margin:12px 0"><div style="width:${pct.toFixed(1)}%"></div></div>
     ${d.active ? `<p class="row small muted">${ic("info", "sm")}${why}</p>` : ""}
-    <div class="card viz"><div class="row"><h3>Speed, last 10 minutes</h3><span class="spacer"></span>
+    <div class="card viz"><div class="row split"><h3>Speed, last 10 minutes</h3>
       <span class="legend" style="margin:0"><span><i class="key net"></i>Network</span><span><i class="key drive"></i>Drive writes</span></span></div>
       <div id="dmchart"></div>
       <details class="small"><summary class="muted">Show as a table</summary><div id="dmtable"></div></details></div>
-    <div class="row" style="margin-top:20px"><h2 style="margin:0">Queue</h2><span class="spacer"></span>
-      ${d.active ? `<button class="btn small" data-all="pause">Pause all</button>` : ""}${paused ? `<button class="btn small" data-all="resume">Resume all</button>` : ""}<button class="btn small" data-clear>Clear finished</button></div>
+    <div class="row split" style="margin-top:20px"><h2 style="margin:0">Queue</h2>
+      <div class="row wrap">${d.active ? `<button class="btn small" data-all="pause">Pause all</button>` : ""}${paused ? `<button class="btn small" data-all="resume">Resume all</button>` : ""}<button class="btn small" data-clear>Clear finished</button></div></div>
     <div class="card" style="margin-top:8px">${d.queue.map((q, i) => queueRow(q, i, p)).join("")}</div>`;
   drawRateChart(d.history);
   box.onclick = async e => {
@@ -3160,14 +3159,14 @@ async function storage(params) {
   const total = data.items.reduce((a, u) => a + u.size, 0), dup = data.items.filter(usageSafe).reduce((a, u) => a + u.size, 0);
   const tile = (label, value, sub) => `<div class="card stat"><div class="small muted">${label}</div><div class="stat-v">${value}</div><div class="small muted">${sub}</div></div>`;
   const ix = data.index || {};
-  main.innerHTML = `<div class="usage"><h1>Storage</h1>
+  main.innerHTML = `<div class="usage"><div class="row split"><h1>Storage</h1><a class="btn small" href="#/manage">Get Content</a></div>
     <p class="muted">What each source takes on <b>${esc(state.status.name)}</b> and adds to search, so you can see what to remove.</p>
     <div class="stats">${tile("Ark content", fmtBytes(total), `${data.items.length} source${data.items.length === 1 ? "" : "s"}`)}
       ${tile("Search index", fmtBytes(ix.bytes), `${(ix.docs || 0).toLocaleString()} names · ${ix.ready || 0} of ${ix.archives || 0} collections ready`)}
       ${tile("Free on this drive", fmtBytes(state.status.disk?.free), `of ${fmtBytes(state.status.disk?.total)}`)}
       ${dup ? tile("Already inside other sources", fmtBytes(dup), `<button class="btn small" id="u-dup">Show what's safe to remove</button>`) : ""}</div>
-    <div class="row u-filters"><div class="tabs" id="u-measure" role="group" aria-label="Measure">${USAGE_MEASURES.map(([k, t]) => `<button class="chip" data-m="${k}">${t}</button>`).join("")}</div>
-      <span class="spacer"></span><span id="u-filter"></span><a class="btn small" href="#/manage">Get Content</a></div>
+    <div class="row wrap u-filters"><div class="tabs" id="u-measure" role="group" aria-label="Measure">${USAGE_MEASURES.map(([k, t]) => `<button class="chip" data-m="${k}">${t}</button>`).join("")}</div>
+      <span id="u-filter"></span></div>
     <div class="u-charts"><div class="card"><h3>By category</h3><div class="u-chart" id="u-cat"></div></div>
       <div class="card"><h3>By source</h3><div class="u-chart" id="u-src"></div></div></div>
     <div class="card" style="margin-top:12px"><div id="u-table"></div></div></div>`;
@@ -3332,7 +3331,7 @@ async function copyStep1() {
         ${d.maxFileSize ? `<div class="small" style="color:var(--warn)">FAT32: can't hold files over 4 GB</div>` : ""}
         ${d.name.startsWith("This Mac") ? `<div class="small muted">Copies into ${esc(v.target)}</div>` : ""}</div>`;
     }).join("")}</div>
-    <div class="row" style="margin-top:16px"><button class="btn" id="rescan">${ic("refresh", "sm")}Refresh</button><span class="muted small">Plug in a drive, then refresh. New USB sticks often come formatted as FAT32 — reformat them as <b>exFAT</b> in Disk Utility first.</span></div>`;
+    <div class="row split" style="margin-top:16px"><span class="muted small">Plug in a drive, then refresh. New USB sticks often come formatted as FAT32 — reformat them as <b>exFAT</b> in Disk Utility first.</span><button class="btn" id="rescan">${ic("refresh", "sm")}Refresh</button></div>`;
   box.onclick = e => {
     const v = e.target.closest(".vol");
     if (v && !v.classList.contains("disabled") && volumes[+v.dataset.i].disk.name.startsWith("This Mac") && state.status.mode?.state === "floating") { location.hash = "#/land"; return; }
@@ -3352,7 +3351,7 @@ async function copyStep2() {
     const plan = await api("/api/clone/plan", { dest: copyState.dest, items: [...copyState.items] });
     copyState.plan = plan;
     const pctUsed = Math.min(100, 100 * plan.bytes / Math.max(1, plan.free));
-    box.innerHTML = `<div class="card"><div class="row"><b>${esc(disk.name)}</b><span class="spacer"></span>
+    box.innerHTML = `<div class="card"><div class="row split"><b>${esc(disk.name)}</b>
         <span>${fmtBytes(plan.bytes)} of ${fmtBytes(plan.free)} free</span></div>
       <div class="meter" style="margin-top:8px"><div class="${plan.fits ? "ark" : "over"}" style="width:${pctUsed}%"></div></div>
       ${plan.blockers.map(b => `<div class="notice error">${esc(b)}</div>`).join("")}
@@ -3400,7 +3399,7 @@ async function copyStep3() {
   box.innerHTML = `<div class="card stack"><div><b>${copyState.items.size} items</b> and the Ark app · ${fmtBytes(plan.bytes)} to copy to <code>${esc(plan.target)}</code></div>
     <label>Name for the new library<input type="text" id="cname" value="${esc(state.status.name)}"></label>
     <label class="row"><input type="checkbox" id="verify"> <span>Verify every file after copying (slower; recommended for cheap USB sticks)</span></label>
-    <div class="row"><button class="btn" id="back2">${ic("arrow-left", "sm")}Back</button><span class="spacer"></span><button class="btn primary big" id="go">Start copying</button></div></div>
+    <div class="row wrap"><button class="btn" id="back2">${ic("arrow-left", "sm")}Back</button><span class="spacer"></span><button class="btn primary big" id="go">Start copying</button></div></div>
     <div id="cprog"></div>`;
   $("#back2").onclick = () => { copyState.step = 2; drawCopy(); };
   $("#go").onclick = async () => {
@@ -3412,7 +3411,7 @@ async function copyStep3() {
         const j = (await api("/api/jobs")).jobs.find(x => x.id === job);
         if (!j) return;
         const pct = j.total ? 100 * j.done / j.total : 0;
-        $("#cprog").innerHTML = `<div class="card" style="margin-top:12px"><div class="row"><b>${{ queued: "Waiting…", running: "Copying…", done: ic("check", "sm") + "Copy complete", failed: "Copy failed", canceled: "Stopped" }[j.state]}</b>
+        $("#cprog").innerHTML = `<div class="card" style="margin-top:12px"><div class="row wrap"><b>${{ queued: "Waiting…", running: "Copying…", done: ic("check", "sm") + "Copy complete", failed: "Copy failed", canceled: "Stopped" }[j.state]}</b>
           <span class="spacer"></span><span class="muted small">${fmtBytes(j.done)} of ${fmtBytes(j.total)}${j.speed > 0 ? ` · ${fmtBytes(j.speed)}/s · about ${fmtDuration((j.total - j.done) / j.speed)} left` : ""}</span>
           ${j.state === "running" ? `<button class="btn small" id="stopc">Stop</button>` : ""}${j.state === "failed" || j.state === "canceled" ? `<button class="btn small" id="retryc">Try again</button>` : ""}</div>
           <div class="bar"><div style="width:${pct.toFixed(1)}%"></div></div><div class="small muted">${esc(j.message || "")}</div>
@@ -3724,7 +3723,7 @@ function guideView(g) {
     ${planning ? `<div id="planner"></div>` : ""}${g.scratchpad ? scratchpadHTML() : ""}
     ${g.stages.map((st, i) => `<div class="card stage"><h2 style="margin:0"><span class="stage-num">${i + 1}</span>${esc(st.title)}</h2><p class="muted" style="margin-top:6px">${esc(st.goal)}</p>
       <h4>Understand</h4><ul>${st.learn.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
-      <h4>Read</h4>${st.read.map(r => `<div class="res"><div>${r.available ? `<a href="${esc(r.link)}"><b>${esc(r.title)}</b></a>` : `<b class="muted">${esc(r.title)}</b>`}<div class="small muted">${esc(r.why)}</div></div>
+      <h4>Read</h4>${st.read.map(r => `<div class="res split"><div>${r.available ? `<a href="${esc(r.link)}"><b>${esc(r.title)}</b></a>` : `<b class="muted">${esc(r.title)}</b>`}<div class="small muted">${esc(r.why)}</div></div>
         ${r.available ? "" : r.item && state.status.local ? `<button class="btn small" data-get="${esc(r.item)}" title="${esc(r.itemTitle || "")}">Get · ${fmtBytes(r.size)}</button>` : `<span class="pill">Not in this library</span>`}</div>`).join("")}
       <h4>Try it</h4>${st.do.map((x, j) => { const k = `${g.id}.${i}.${j}`; return `<label class="check"><input type="checkbox" data-step="${k}" ${checked(k) ? "checked" : ""}><span>${esc(x)}</span></label>`; }).join("")}
       <div class="ready"><b>You're ready to move on when:</b> ${esc(st.ready)}</div>
@@ -3853,8 +3852,8 @@ async function drawSearchIndex() {
   const { index: x, deep } = await api("/api/find/status").catch(() => ({ index: null }));
   if (!x || !$("#cindex")) return;
   const line = x.building ? `${x.stage === "Streets" ? "Adding street names" : x.stage === "Headings" ? "Adding section headings" : "Indexing names"} in ${esc(x.building)} (${Math.round(x.progress * 100)}%)` : x.paused ? esc(x.paused) : x.ready >= x.archives ? "Up to date" : "Waiting to continue";
-  const html = `<div class="card stack"><div class="row"><div><b>${x.ready} of ${x.archives} collections ready</b>
-    <div class="small muted">${x.docs.toLocaleString()} names in ${fmtBytes(x.bytes)} · ${x.deep} with headings or streets · ${line}</div>${(x.failed || []).length ? `<div class="small" style="color:var(--danger)">Couldn't index: ${x.failed.map(esc).join(", ")}</div>` : ""}</div><span class="spacer"></span><a class="btn small" href="#/storage?m=index">Size by source</a><button class="btn small" id="ix-rebuild">Rebuild</button></div>
+  const html = `<div class="card stack"><div class="row split"><div><b>${x.ready} of ${x.archives} collections ready</b>
+    <div class="small muted">${x.docs.toLocaleString()} names in ${fmtBytes(x.bytes)} · ${x.deep} with headings or streets · ${line}</div>${(x.failed || []).length ? `<div class="small" style="color:var(--danger)">Couldn't index: ${x.failed.map(esc).join(", ")}</div>` : ""}</div><div class="row wrap"><a class="btn small" href="#/storage?m=index">Size by source</a><button class="btn small" id="ix-rebuild">Rebuild</button></div></div>
     <label class="check"><input type="checkbox" id="ix-deep" ${deep ? "checked" : ""}><span>Include section headings and street names. This reads whole archives once, when no downloads are running, and adds a little to the index.</span></label></div>`;
   if (box.dataset.h === html) return;
   box.dataset.h = html; box.innerHTML = html;
@@ -3871,8 +3870,8 @@ async function drawPassageIndex() {
   const x = p.status, items = p.items || [];
   let html;
   if (!p.models) {
-    html = `<div class="card stack"><div class="row"><div><b>Passage index</b>
-      <div class="small muted">Add the Passage finder and the assistant is given the paragraphs that answer a question, found by meaning as well as by words, including inside PDF manuals and whole books.</div></div><span class="spacer"></span><a class="btn small" href="#/manage?cat=ai">Add it</a></div></div>`;
+    html = `<div class="card stack"><div class="row split"><div><b>Passage index</b>
+      <div class="small muted">Add the Passage finder and the assistant is given the paragraphs that answer a question, found by meaning as well as by words, including inside PDF manuals and whole books.</div></div><a class="btn small" href="#/manage?cat=ai">Add it</a></div></div>`;
   } else {
     const speed = x.rate || x.speed, perPassage = 112;
     const time = n => speed && n > 0 ? "about " + fmtDuration(n / speed) : "";
@@ -3900,12 +3899,12 @@ async function drawPassageIndex() {
     const pace = speed ? `This Mac reads about ${Math.round(speed).toLocaleString()} passages a second.` : "Measuring how fast this Mac reads…";
     const room = `${fmtBytes(p.free)} free for indexes.`;
     const plan = !chosen ? "Tick the collections to index." : !left ? `${chosen} chosen and nearly finished.` : `${chosen} chosen and not finished: ${unknown ? "at least " : ""}about ${left.toLocaleString()} passages to go${time(left) ? `, ${time(left)}` : ""}, ${fmtBytes(left * perPassage)}.`;
-    html = `<div class="card stack"><div class="row"><div><b>Passage index: ${ready} of ${items.length} collections ready</b>
+    html = `<div class="card stack"><div class="row split"><div><b>Passage index: ${ready} of ${items.length} collections ready</b>
       <div class="small muted">${x.passages.toLocaleString()} passages in ${fmtBytes(x.bytes)}. ${pace} ${plan} ${room}</div>
       <div class="small muted">Ark reads each chosen collection once and remembers what every paragraph is about, so the assistant can find passages by meaning. It uses the Mac's graphics processor, pauses during downloads, and can be stopped and continued at any time. Collections not chosen are still searched by keyword.</div>
       ${p.floating ? `<div class="notice small" style="margin-top:8px">This Ark is running from a drive it was plugged in with. Building a passage index reads every chosen collection from that drive and writes to it for hours, which is slow on most drives and wears flash drives. It is better to <a href="#/land">copy Ark to this Mac</a> first and build the index there.</div>` : ""}
       ${x.error ? `<div class="small" style="color:var(--danger)">${esc(x.error)}</div>` : ""}${p.documents ? "" : `<div class="small muted">This copy of Ark can't read inside PDF documents.</div>`}</div>
-      <span class="spacer"></span><button class="btn small" id="px-pause">${p.paused ? "Resume" : "Pause"}</button></div>
+      <button class="btn small" id="px-pause">${p.paused ? "Resume" : "Pause"}</button></div>
       <div class="table-wide"><table class="simple usage-t"><thead><tr>${head("title", "Collection")}${head("area", "Area")}${head("size", "On drive", "num")}${head("passages", "Passages", "num")}${head("time", "Time on this Mac", "num")}${head("index", "Index size", "num")}${head("status", "Status")}<th></th></tr></thead>
       <tbody>${rows || `<tr><td colspan="8" class="muted">Nothing in the library can be indexed yet.</td></tr>`}</tbody></table></div></div>`;
   }
@@ -3926,12 +3925,12 @@ function drawUpdates() {
   const u = careState.updates, a = u.app, size = u.items.filter(i => careState.picked.has(i.id)).reduce((n, i) => n + i.size, 0);
   const when = u.checkedAt && !u.checkedAt.startsWith("0001") ? new Date(u.checkedAt).toLocaleString() : "not yet this session";
   $("#cupd").innerHTML = `<div class="card stack">
-    <div class="row"><span>Last checked: ${esc(when)}</span><span class="spacer"></span><button class="btn" id="chk">Check now</button></div>
+    <div class="row split"><span>Last checked: ${esc(when)}</span><button class="btn" id="chk">Check now</button></div>
     ${careState.warning ? `<div class="notice warn">${esc(careState.warning)}</div>` : ""}
-    <div class="row"><div><b>Ark ${esc(a.current)}</b><div class="small muted">${a.restartNeeded ? "A new version is installed." : a.available ? `Version ${esc(a.latest)} is available. ${esc(a.notes || "")}` : a.configured ? (a.latest ? "This is the latest version." : a.error ? "Couldn't check for a new version." : "Check to look for a new version.") : "This build updates through new copies of Ark, from a drive or a download."}</div></div><span class="spacer"></span>
+    <div class="row split"><div><b>Ark ${esc(a.current)}</b><div class="small muted">${a.restartNeeded ? "A new version is installed." : a.available ? `Version ${esc(a.latest)} is available. ${esc(a.notes || "")}` : a.configured ? (a.latest ? "This is the latest version." : a.error ? "Couldn't check for a new version." : "Check to look for a new version.") : "This build updates through new copies of Ark, from a drive or a download."}</div></div>
       ${a.restartNeeded ? `<button class="btn primary" id="restart">Restart Ark</button>` : a.available && a.canInstall ? `<button class="btn primary" id="appup">Update · ${fmtBytes(a.size)}</button>` : ""}</div>
     ${u.items.length ? u.items.map(i => `<label class="item ${careState.picked.has(i.id) ? "selected" : ""}"><input type="checkbox" data-up="${esc(i.id)}" ${careState.picked.has(i.id) ? "checked" : ""}><div class="main"><div class="row"><h3>${esc(i.title)}</h3><span class="spacer"></span><span class="sz">${fmtBytes(i.size)}</span></div>
-      <div class="desc">${esc(i.from.startsWith("sha-") ? "Revised version" : i.from + " → " + i.to)} · ${i.source === "internet" ? "from the internet" : "from " + esc(i.source)}</div></div></label>`).join("") + `<div class="row"><span class="muted small">The current version stays usable until its replacement is complete and verified. ${size + 2e9 > u.free ? "<b>There may not be enough free space for all of these at once.</b>" : ""}</span><span class="spacer"></span><button class="btn primary" id="apply" ${size ? "" : "disabled"}>Update ${careState.picked.size} · ${fmtBytes(size)}</button></div>` : `<p class="muted">No content updates found. Newer content on any connected Ark drive appears here too, with no internet needed.</p>`}
+      <div class="desc">${esc(i.from.startsWith("sha-") ? "Revised version" : i.from + " → " + i.to)} · ${i.source === "internet" ? "from the internet" : "from " + esc(i.source)}</div></div></label>`).join("") + `<div class="row split"><span class="muted small">The current version stays usable until its replacement is complete and verified. ${size + 2e9 > u.free ? "<b>There may not be enough free space for all of these at once.</b>" : ""}</span><button class="btn primary" id="apply" ${size ? "" : "disabled"}>Update ${careState.picked.size} · ${fmtBytes(size)}</button></div>` : `<p class="muted">No content updates found. Newer content on any connected Ark drive appears here too, with no internet needed.</p>`}
     <label class="check"><input type="checkbox" id="autoc" ${u.autoCheck ? "checked" : ""}><span>Look for updates automatically when online</span></label>
     <label class="check"><input type="checkbox" id="autou" ${u.autoUpdate ? "checked" : ""} ${u.autoCheck ? "" : "disabled"}><span>Also download content updates automatically, keeping 20 GB free</span></label></div>`;
   $("#chk").onclick = async e => { e.target.disabled = true; e.target.textContent = "Checking…"; try { const r = await api("/api/updates/check", {}); careState.updates = r; careState.warning = r.warning || ""; careState.picked = new Set(r.items.map(i => i.id)); } catch (err) { toast(err.message, 5000); } drawUpdates(); loadStatus(); };
@@ -3947,12 +3946,12 @@ function drawUpdates() {
 function drawHealth() {
   const r = careState.health.report, problems = r?.problems || [];
   const labels = { missing: "Missing", "wrong-size": "Incomplete", damaged: "Damaged", unreadable: "Unreadable" };
-  $("#chealth").innerHTML = `<div class="card stack"><div class="row"><div><b>${problems.length ? `${problems.length} problem${problems.length > 1 ? "s" : ""} found` : "No problems found"}</b>
-      <div class="small muted">${r ? `${r.full ? "Full check" : "Quick check"} of ${r.items} items, ${fmtBytes(r.bytes)} · ${new Date(r.checkedAt).toLocaleString()}` : "Not checked yet"}</div></div><span class="spacer"></span>
+  $("#chealth").innerHTML = `<div class="card stack"><div class="row split"><div><b>${problems.length ? `${problems.length} problem${problems.length > 1 ? "s" : ""} found` : "No problems found"}</b>
+      <div class="small muted">${r ? `${r.full ? "Full check" : "Quick check"} of ${r.items} items, ${fmtBytes(r.bytes)} · ${new Date(r.checkedAt).toLocaleString()}` : "Not checked yet"}</div></div>
       <button class="btn" id="fullchk">Check every file</button></div>
     <div class="small muted">A quick check runs at every start. A full check reads everything to catch silent damage, and can be paused and resumed.</div>
-    ${problems.map(p => `<div class="row"><span class="pill warn">${labels[p.kind] || p.kind}</span><span>${esc(p.title)}</span><span class="spacer"></span><span class="small muted">${esc(p.path.split("/").pop())}</span></div>`).join("")}
-    ${problems.length ? `<div class="row"><span class="small muted">Ark repairs from another connected Ark first, then the internet.</span><span class="spacer"></span><button class="btn primary" id="repair">Repair</button></div>` : ""}</div>`;
+    ${problems.map(p => `<div class="row wrap"><span class="pill warn">${labels[p.kind] || p.kind}</span><span>${esc(p.title)}</span><span class="spacer"></span><span class="small muted">${esc(p.path.split("/").pop())}</span></div>`).join("")}
+    ${problems.length ? `<div class="row split"><span class="small muted">Ark repairs from another connected Ark first, then the internet.</span><button class="btn primary" id="repair">Repair</button></div>` : ""}</div>`;
   $("#fullchk").onclick = async () => { await api("/api/health/check", {}); drawCareJobs(); };
   const b = $("#repair"); if (b) b.onclick = async () => {
     const x = await api("/api/health/repair", {});
