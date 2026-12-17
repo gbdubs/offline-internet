@@ -208,10 +208,7 @@ func (s *Server) offlineRoute(r *http.Request, v url.Values) (any, error) {
 			return nil, err
 		}
 	}
-	var closed []findex.RouteClosure
-	if isLoopback(r) {
-		closed = mapClosures(person(r).saved)
-	}
+	closed := mapClosures(person(r).saved)
 	for _, c := range closed {
 		o.Closed = append(o.Closed, routing.Closure{Center: routing.Point{c.Lat, c.Lon}, Radius: c.Meters})
 	}

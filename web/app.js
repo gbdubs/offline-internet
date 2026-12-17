@@ -9,7 +9,7 @@ const state = {
   catalog: null,
   selection: new Set(JSON.parse(profileLocal.getItem("ark.selection") || "[]")),
   openCats: new Set(JSON.parse(profileLocal.getItem("ark.openCats") || '["reference","maps","medical","survival"]')),
-  chat: JSON.parse(profileSession.getItem("ark.chat") || "[]"),
+  chat: [],
   jobs: [],
 };
 
@@ -72,7 +72,7 @@ function modal({ title, body, ok = "OK", cancel = "Cancel", danger = false, extr
   });
 }
 // Reading aloud works whenever there is a voice; dictation needs a model and a
-// microphone the page may use (browsers allow it only on the Mac itself).
+// microphone the page may use.
 const canSpeak = () => !!state.status?.speech?.voices?.length;
 const canDictate = () => !!state.status?.speech?.recognizers?.length && arkSpeech.canRecord();
 function paintSpeechButton(btn, on, waiting, label, size = "", { iconOnly = false, sample = false } = {}) {
@@ -101,13 +101,13 @@ if (incognito) {
 function pageTitle(title) { document.title = incognito ? "Incognito · " + title : title; }
 
 // ---------- router ----------
-const routes = { "": home, ask, translate: arkTranslate.screen, learn, calculators, library, parts, music, maps, manage, storage, downloads, copy, land, care, phone, saved, documents, manuals: () => goReplace("#/documents"), about, help, read, related, browse, workshop, radio, "weather-radio": weatherRadio, search: home };
+const routes = { "": home, ask, translate: arkTranslate.screen, learn, calculators, library, parts, music, maps, manage, storage, downloads, copy, land, care, saved, documents, manuals: () => goReplace("#/documents"), about, help, read, related, browse, workshop, radio, "weather-radio": weatherRadio, search: home };
 // Home shortcuts and their tabs share a name and icon.
 const sections = {
   home: ["search", "Search"], library: ["library", "Library"], ask: ["message", "Ask"],
   learn: ["cap", "Learn"], documents: ["file", "Documents"], saved: ["bookmark", "Saved"],
   maps: ["map", "Maps"], calculators: ["calculator", "Calculator"], translate: ["translate", "Translate"],
-  radio: ["radio", "Radio"], music: ["music", "Music"], phone: ["phone", "Phone"]
+  radio: ["radio", "Radio"], music: ["music", "Music"]
 };
 let currentRoute = null;
 function parseHash() {
@@ -305,7 +305,7 @@ async function render() {
   else if (!returning) { document.scrollingElement.scrollTop = 0; main.scrollTop = 0; }
 }
 function noticesHTML() {
-  return (state.status?.notices || []).filter(n => !state.status.driveMissing).map(n => `<div class="notice notice-row ${n.level === "error" ? "error" : "warn"}"><span>${esc(n.text)}</span>${n.link && state.status.local ? `<a class="btn small" href="${esc(n.link)}">${esc(n.label)}</a>` : ""}</div>`).join("");
+  return (state.status?.notices || []).filter(n => !state.status.driveMissing).map(n => `<div class="notice notice-row ${n.level === "error" ? "error" : "warn"}"><span>${esc(n.text)}</span>${n.link ? `<a class="btn small" href="${esc(n.link)}">${esc(n.label)}</a>` : ""}</div>`).join("");
 }
 window.addEventListener("hashchange", render);
 
@@ -381,7 +381,6 @@ function drawActivity() {
 }
 async function pollActivity() {
   clearTimeout(activity.timer);
-  if (state.status && !state.status.local) return;
   try {
     const r = await api("/api/activity");
     if (activity.items.length && !r.items.length) activity.doneAt = Date.now();
@@ -462,27 +461,26 @@ async function loadStatus() {
     const change = offlineChange;
     const status = await api("/api/status");
     // Ignore polls that overlapped a local change.
-    if (change !== offlineChange || state.status?.local && offlineMode.disabled) return;
+    if (change !== offlineChange || state.status && offlineMode.disabled) return;
     const changed = status.offline !== state.status?.offline;
-    offlineMode.disabled = !status.local;
+    offlineMode.disabled = false;
     state.status = status;
     if (changed) {
       offlineMode.checked = status.offline;
       updateInternetControls();
     }
     statusAt = Date.now();
-    document.body.classList.toggle("remote", !state.status.local);
     const s = state.status;
     $("#drive-lost").hidden = !s.driveMissing;
-    const music = $('.tiles a[href="#/music"]');
+    const music = $("#home-music");
     if (music) music.hidden = !s.music;
     const care = (s.problems || 0) + (s.offline ? 0 : s.updates || 0), badge = $("#care-badge");
     badge.hidden = !care; badge.textContent = care;
     $("#more-dot").hidden = !care && $("#jobs-badge").hidden;
     const floating = s.mode?.state === "floating";
     $("#more-status").innerHTML = `<div class="more-library"><b>${esc(s.name)}</b>
-      <button class="more-mode local-only${floating ? " floating" : ""}" data-mode title="What does this mean?">${ic(floating ? "sailboat" : "anchor", "sm")}${floating ? "Floating" : "Landed"}</button>
-      ${floating ? `<button class="btn small local-only" data-eject>${ic("eject", "sm")}Eject drive</button>` : ""}</div>
+      <button class="more-mode${floating ? " floating" : ""}" data-mode title="What does this mean?">${ic(floating ? "sailboat" : "anchor", "sm")}${floating ? "Floating" : "Landed"}</button>
+      ${floating ? `<button class="btn small" data-eject>${ic("eject", "sm")}Eject drive</button>` : ""}</div>
       <div>${fmtBytes(s.installedBytes)} of content · ${fmtBytes(s.disk?.free)} free</div>`;
   } catch (e) { /* server restarting */ }
 }
@@ -492,7 +490,7 @@ async function loadCatalog(force) {
 }
 setInterval(loadStatus, 5000);
 setInterval(async () => {
-  if (!state.status?.local) return;
+  if (!state.status) return;
   try {
     const { jobs } = await api("/api/jobs");
     state.jobs = jobs;
@@ -507,11 +505,11 @@ setInterval(async () => {
 // ---------- Landed / Floating ----------
 function floatingBanner() {
   const s = state.status;
-  if (!s?.local || s.mode?.state !== "floating" || profileSession.getItem("ark.floatingDismissed")) return "";
+  if (s?.mode?.state !== "floating" || profileSession.getItem("ark.floatingDismissed")) return "";
   const m = s.mode;
   const body = m.landedExists
     ? `<b>This Ark is floating, and a landed copy is already on this computer.</b> The landed copy runs much faster.`
-    : `<b>This Ark is floating</b> on ${esc(m.volume)}. USB drives are slow, so land it on this computer for much faster search and AI. You'll also keep your own backup.`;
+    : `<b>This Ark is floating</b> on ${esc(m.volume)}. USB drives are slow, so land it on this computer to speed up search and shorten the wait for answers in Ask. You'll also keep your own backup.`;
   const actions = m.landedExists
     ? `${m.canOpenLanded ? `<button class="btn primary small" data-open-landed>Open landed Ark</button>` : ""}<a class="btn small" href="#/land">Update it from this drive</a>`
     : `<a class="btn primary small" href="#/land">Land this Ark</a>`;
@@ -521,7 +519,7 @@ async function explainMode() {
   const m = state.status.mode, floating = m.state === "floating";
   const go = await modal(floating ? {
     title: "This Ark is floating",
-    body: `<p>It's running directly from <b>${esc(m.volume)}</b>, an external drive. Everything works, but USB drives are slow, so search and the AI assistant will lag, and unplugging the drive stops Ark.</p>
+    body: `<p>It's running directly from <b>${esc(m.volume)}</b>, an external drive. USB drives slow down search and model loading. Unplugging the drive stops Ark.</p>
       <p><b>Landing</b> copies Ark onto this computer. It then runs at full speed without the drive, and you keep your own backup. The drive isn't changed, so you can still pass it on.</p>`,
     ok: m.landedExists ? "Update landed Ark" : "Land this Ark", cancel: "Not now" } : {
     title: "This Ark is landed",
@@ -559,7 +557,7 @@ async function land() {
   const s = state.status, m = s.mode;
   if (m.state === "landed") {
     main.innerHTML = `<h1 class="ttl">${ic("anchor", "lg")}This Ark is landed</h1>
-      <p class="muted">It lives on this computer's own disk at <code>${esc(s.root)}</code>, so search and the AI assistant run at full speed, and it doesn't need any external drive.</p>
+      <p class="muted">It lives on this computer's own disk at <code>${esc(s.root)}</code>, so searches run and models load at full speed, and it doesn't need any external drive.</p>
       <h2>Launch a floating copy</h2><p class="muted">A floating Ark is one on a USB stick or external drive. It's how you back up your Ark or pass it to someone else, who can land it on their own computer.</p>
       <a class="btn primary" href="#/copy">Copy to a drive</a>`;
     return;
@@ -743,8 +741,15 @@ function resultHref(r, anchor) {
 }
 
 function searchForm({ placeholder = "Search Ark", value = "", mic = false, top = false, learn = false } = {}) {
-  return `<form class="searchbar${top ? " s-top" : ""}" id="${learn ? "lf" : "sf"}" role="search"><div class="sb-field"><input type="search" id="${learn ? "lq" : "q"}" placeholder="${esc(placeholder)}" value="${esc(value)}" autocomplete="off" spellcheck="false" aria-label="${learn ? "Learning topic" : "Search Ark"}"><div class="suggest-box" id="sg" aria-live="polite" hidden></div></div>
-    ${mic ? `<button class="btn sb-mic tip-up" type="button" id="qmic" aria-label="Search by speaking">${ic("mic")}</button>` : ""}${learn ? '<button class="btn primary">Start</button>' : '<div class="search-split"><button class="btn primary search-action">Search</button><button class="btn primary search-options" type="button" aria-label="Search options" aria-haspopup="menu"></button></div>'}</form>`;
+  return `<form class="searchbar${top ? " s-top" : ""}" id="${learn ? "lf" : "sf"}" role="search">
+    <div class="sb-field${learn ? "" : " search-field"}">
+      ${learn ? "" : '<button type="button" class="search-options" aria-label="Search options" aria-haspopup="menu"></button>'}
+      <input type="search" id="${learn ? "lq" : "q"}" placeholder="${esc(placeholder)}" value="${esc(value)}" autocomplete="off" spellcheck="false" aria-label="${learn ? "Learning topic" : "Search Ark"}">
+      ${mic ? `<button class="cbox-btn tip-up" type="button" id="qmic" aria-label="Search by speaking">${ic("mic")}</button>` : ""}
+      ${learn ? "" : `<button class="cbox-send search-action" aria-label="Search Ark" disabled>${ic("send")}</button>`}
+      <div class="suggest-box" id="sg" aria-live="polite" hidden></div>
+    </div>
+    ${learn ? '<button class="btn primary">Start</button>' : ""}</form>`;
 }
 
 // The toolbar and page forms share indexed suggestions and submission.
@@ -767,7 +772,7 @@ function attachSearch(form, queryFor = freshSearch) {
     if (mode() === "ask") {
       if (currentRoute === "ask") location.hash = "#/ask?q=" + encodeURIComponent(q);
       else openSidebar(q);
-      if (bar && state.status?.llm?.models?.length) input.value = "";
+      if (bar && state.status?.llm?.models?.length) { input.value = ""; toolbar.refreshSearchMode(form); }
       return;
     }
     const calculate = mode() === "calculate";
@@ -791,7 +796,7 @@ function attachSearch(form, queryFor = freshSearch) {
     box.hidden = false;
   }, { delay: 70, reset: hide, submit, enabled: () => mode() === "search" });
   if (!learn) input.addEventListener("input", () => {
-    if (!calculation || document.activeElement !== input) return;
+    if (!calculation || input.readOnly || document.activeElement !== input) return;
     box.innerHTML = `<button type="button" class="sg all">${ic("calculator", "sm")}<span class="sg-t">${esc(calculation.text)}</span><span class="sg-s">Open in Calculator</span></button>`;
     box.hidden = false;
   });
@@ -826,40 +831,38 @@ async function home(params) {
   if (st.q) return searchPage(st, lib);
   main.innerHTML = `${floatingBanner()}
     <div class="hero"><h1>What do you need to know?</h1><p class="muted">Everything here works without the internet.</p></div>
-    ${searchForm({ placeholder: empty ? "Search built-in references and guides…" : `Search ${lib.books.length} collections…`, mic: canDictate() && !empty })}
+    ${searchForm({ placeholder: empty ? "Search built-in references and guides…" : `Search ${lib.books.length} collections…`, mic: canDictate() })}
     <div id="results"></div>`;
   attachSearch($("#sf"));
   $("#q").focus();
   if (empty) {
-    $("#results").innerHTML = s?.local ? `<div class="card" style="max-width:640px;margin:20px auto;text-align:center">
+    $("#results").innerHTML = `<div class="card" style="max-width:640px;margin:20px auto;text-align:center">
       <h2 style="margin-top:0">No downloads yet</h2>
       <p><a href="#/parts">Browse Parts &amp; materials</a> or search the built-in guides.</p>
       <p class="muted">Choose what to download — a Pocket set fits a 64 GB USB stick, a Complete set fits 1 TB. You can add included collections offline. Some links and media may be missing from archives.</p>
-      ${s.mode?.state === "floating" && !s.mode.landedExists
+      ${s?.mode?.state === "floating" && !s.mode.landedExists
         ? `<p class="muted">Land this Ark first, so the downloads go to this computer's faster disk instead of this drive.</p>
            <div class="row" style="justify-content:center"><a class="btn primary big" href="#/land">Land this Ark</a><a class="btn big" href="#/manage">Download to this drive</a></div>`
-        : `<a class="btn primary big" href="#/manage">Choose content</a>`}</div>`
-      : `<div class="notice">No downloads yet. <a href="#/parts">Browse Parts &amp; materials</a> or search the built-in guides.</div>`;
+        : `<a class="btn primary big" href="#/manage">Choose content</a>`}</div>`;
   }
-  const recent = !empty && s?.local && !incognito ? (await api("/api/saved/history?limit=25").catch(() => ({ items: [] }))).items.find(v => v.available && v.fraction > 0.03 && v.fraction < 0.97) : null;
+  const recent = !empty && !incognito ? (await api("/api/saved/history?limit=25").catch(() => ({ items: [] }))).items.find(v => v.available && v.fraction > 0.03 && v.fraction < 0.97) : null;
   if (!live()) return;
   if (recent) $("#results").insertAdjacentHTML("beforeend", `<a class="card continue" href="${readHref(recent)}">${ic("book")}<div><div class="small muted">Continue reading</div><b>${esc(recent.title)}</b><div class="small muted">${esc(recent.section || recent.book || "")} · ${Math.round(recent.fraction * 100)}% through</div></div></a>`);
   const tile = (route, sub, [icon, title] = sections[route]) =>
-    `<a class="card tile" href="#/${esc(route)}"${route === "music" && !s?.music ? " hidden" : ""}><div class="t-icon">${ic(icon)}</div><h3>${esc(title)}</h3><div class="muted small">${esc(sub)}</div></a>`;
+    `<a class="card tile" href="#/${esc(route)}"><div class="t-icon">${ic(icon)}</div><h3>${esc(title)}</h3><div class="muted small">${esc(sub)}</div></a>`;
   $("#results").insertAdjacentHTML("beforeend", `<nav class="tiles" aria-label="Main">
-    ${tile("library", `${lib.books.length} collections, ${lib.docs.length} documents`)}
-    ${tile("ask", s?.llm?.models?.length ? "Ask the AI assistant about your library" : "Add an AI model to enable")}
-    ${tile("learn", "Follow guided study paths")}
-    ${s?.local ? tile("documents", "Notes, files, calculations and maps") : ""}
-    ${s?.local ? tile("saved", "Bookmarks, history and conversations") : ""}
+    ${tile("ask", s?.llm?.models?.length ? "Get answers with sources from your library" : "Add a model to get started")}
     ${tile("maps", "Explore offline maps and plan routes")}
     ${tile("calculators", "Math with units and variables")}
+    ${tile("documents", "Notes, files, calculations and maps")}
     ${tile("translate", "Translate typed or pasted text")}
+    ${tile("library", `${lib.books.length} collections, ${lib.docs.length} documents`)}
+    ${tile("learn?g=first-aid", "What to do in the first minutes", ["medical", "First Aid"])}
     ${tile("radio", "Find stations and frequencies")}
-    ${tile("phone", s?.local ? "Connect a phone by cable" : "Save collections to this phone")}
-    ${tile("music", "Play recordings from your library")}
-    ${lib.books.some(b => b.category === "medical") ? tile("learn?g=first-aid", "What to do in the first minutes", ["medical", "First aid"]) : ""}
-  </nav>`);
+    ${tile("learn", "Follow guided study paths")}
+    ${tile("saved", "Bookmarks, history and conversations")}
+  </nav>
+  <a href="#/music" id="home-music"${s?.music ? "" : " hidden"}>${ic("music", "sm")} Music</a>`);
 }
 
 let searchRun = 0;
@@ -867,7 +870,7 @@ function librarySources(lib) {
   const m = new Map();
   for (const b of lib.books) if (b.itemId && !m.has(b.itemId)) m.set(b.itemId, { id: b.itemId, title: (state.catalog?.items || []).find(i => i.id === b.itemId)?.title || b.title, category: b.category || "extra" });
   for (const d of lib.docs) if (!m.has(d.itemId)) m.set(d.itemId, { id: d.itemId, title: d.item, category: d.category || "extra" });
-  if (state.status?.local) m.set("documents",{ id:"documents",title:"Ark Documents",category:"documents" });
+  m.set("documents",{ id:"documents",title:"Ark Documents",category:"documents" });
   m.set("guides", { id: "guides", title: "Learning guides", category: "guides" });
   return [...m.values()];
 }
@@ -1024,7 +1027,7 @@ async function searchPage(st, lib) {
     if (n.partial && !run.text.length && !run.textLoading) bits.push(`<div class="s-note">No name has all of those words. These match most of them.</div>`);
     const ready = index && index.archives ? (index.ready < index.archives ? ` · name index ${index.ready} of ${index.archives} collections` : "") : "";
     $("#smeta").innerHTML = bits.join("") + `<div class="row"><p class="muted small">${total ? `${total.toLocaleString()}${run.nameMore ? "+" : ""} matches` : ""}${run.millis ? ` · names in ${run.millis < 1000 ? run.millis + " ms" : (run.millis / 1000).toFixed(1) + " s"}` : ""}${run.textLoading ? ` · <span class="s-busy">searching full text…</span>` : ""}${ready}</p><span class="spacer"></span>
-      ${state.status?.llm?.models?.length ? `<button class="btn small" id="ask-results">${ic("message", "sm")}Ask AI</button>` : ""}</div>`;
+      ${state.status?.llm?.models?.length ? `<button class="btn small" id="ask-results">${ic("message", "sm")}Ask</button>` : ""}</div>`;
     if ($("#ask-results")) $("#ask-results").onclick = () => openSidebar(st.q);
     const sl = $("#s-showlang"); if (sl) sl.onclick = e => { e.preventDefault(); setLang("all"); };
   }
@@ -1119,6 +1122,7 @@ async function searchPage(st, lib) {
     Object.assign(st, { q: text, in: [...new Set(qi.in || [])], not: [...new Set(qi.not || [])], type: [...new Set(qi.types || [])], xtype: [...new Set(qi.notTypes || [])], sort: qi.sort === "best" ? "" : qi.sort || st.sort, match: qi.match === "smart" ? "" : qi.match || st.match, scope: qi.scope === "all" ? "" : qi.scope || st.scope, lang: qi.lang === "en" ? "" : qi.lang || st.lang });
     history.replaceState(null, "", "#/search?" + searchQS(st));
     $("#q").value = st.q;
+    toolbar.refreshSearchMode($("#sf"));
     if (!st.q) { drawTools(); $("#results").innerHTML = `<p class="muted">Filters set. Type something to search.</p>`; return; }
   }
   OPERATOR_RE.lastIndex = 0;
@@ -1226,19 +1230,19 @@ async function read(params, returning) {
   const live = onScreen(); // see render()
   const u = params.get("u");
   if (!u || !(u.startsWith("/kiwix/") || u.startsWith("/files/"))) { location.hash = "#/"; return; }
-  const at = parseFloat(params.get("at") || ""), page = +params.get("page") || 0, isDoc = u.startsWith("/files/"), local = state.status?.local;
-  const trackReading = local && !incognito;
+  const at = parseFloat(params.get("at") || ""), page = +params.get("page") || 0, isDoc = u.startsWith("/files/");
+  const trackReading = !incognito;
   const isWeb = u.startsWith("/files/web/");
   const spot = mapSpotFromLink(u);
   if (spot) { goReplace("#/maps?" + new URLSearchParams({ ...spot, label: params.get("t") || "" })); return; }
   main.className = "full";
   const shellLink = (link, title) => `#/read?${new URLSearchParams({ u: link, t: title || "" })}`;
   pageBar(`<button class="btn small tb-pill" id="resume" hidden>Continue where you left off</button>
-    ${local ? readerActions(/\.pdf(?:[?#]|$)/i.test(u)) : ""}
+    ${readerActions(/\.pdf(?:[?#]|$)/i.test(u))}
     ${isDoc ? "" : `<a class="tb-icon" id="rel" data-tip="Related pages" aria-label="Related pages">${ic("graph")}</a><a class="tb-icon" id="srcb" data-tip="Browse this source" aria-label="Browse this source">${ic("list")}</a>`}
     ${!isWeb && (!isDoc || /\.pdf(?:[?#]|$)/i.test(u)) ? `<button class="tb-icon" id="translate-page" data-tip="Translate" aria-label="Translate" aria-expanded="false">${ic("translate")}</button>` : ""}
     ${canSpeak() && !isDoc ? `<button class="tb-icon" id="speak"></button>` : ""}
-    ${local ? `<button class="tb-icon" id="mark" data-tip="Bookmark" aria-label="Bookmark">${ic("bookmark")}</button>` : ""}
+    <button class="tb-icon" id="mark" data-tip="Bookmark" aria-label="Bookmark">${ic("bookmark")}</button>
     ${state.status?.llm?.models?.length && !isDoc ? `<button class="tb-icon" id="askthis" data-tip="Ask about this page" aria-label="Ask about this page">${ic("message")}</button>` : ""}
     <a class="tb-icon" id="newtab" href="${esc(shellLink(u, params.get("t")))}" target="_blank" data-tip="Open in new window" aria-label="Open in new window">${ic("window")}</a>`);
   // Moving from one page of an archive to the next keeps the same frame and
@@ -1275,7 +1279,7 @@ async function read(params, returning) {
   arkReaderZoom.open(frame, stale, /\.pdf(?:[?#]|$)/i.test(u));
   const backTo = returning ? savedScroll().frac || 0 : 0;
   const cur = { link: u, title: params.get("t") || "" };
-  let marks = local ? (await api("/api/saved/bookmarks").catch(() => ({ items: [] }))).items : [];
+  let marks = (await api("/api/saved/bookmarks").catch(() => ({ items: [] }))).items;
   if (!live()) return;
   const markFor = () => marks.find(m => stableLink(m.link) === stableLink(cur.link));
   const paintMark = () => { const b = $("#mark"); if (!b) return; const on = !!markFor(); b.classList.toggle("on", on); b.dataset.tip = on ? "Edit bookmark" : "Bookmark"; b.setAttribute("aria-label", b.dataset.tip); };
@@ -1381,7 +1385,7 @@ async function read(params, returning) {
     frame.onload = () => { prepare(); onFrame(); };
     if (!stale && frame.contentDocument?.readyState === "complete" && frame.contentWindow.location.href !== "about:blank") frame.onload();
   }
-  if (local) wireReaderActions(frame, cur, page, () => stale);
+  wireReaderActions(frame, cur, page, () => stale);
   const mb = $("#mark");
   if (mb) mb.onclick = () => editBookmark().catch(documentError);
   async function editBookmark() {
@@ -1784,7 +1788,7 @@ async function library() {
     ${st?.kiwix?.error ? `<div class="notice warn">${esc(st.kiwix.error)}</div>` : ""}
     ${Object.entries(st?.kiwix?.bad || {}).map(([f, m]) => `<div class="notice error"><b>${esc(f)}</b>: ${esc(m)}</div>`).join("")}
     ${searchForm({ placeholder: "Search titles, headings and keywords…", top: true })}
-    ${!lib.books.length && !lib.docs.length && st?.local ? `<p><a href="#/manage">Choose content to download ${ic("arrow-right", "xs")}</a></p>` : ""}
+    ${!lib.books.length && !lib.docs.length ? `<p><a href="#/manage">Choose content to download ${ic("arrow-right", "xs")}</a></p>` : ""}
     ${keys.map(k => {
       const c = catInfo(k), cards = groups[k].books.map(bookCard).concat(docCards(k, groups[k].docs));
       if (k === "practical") cards.unshift(`<div class="book-wrap"><a class="card book" href="#/parts">
@@ -1792,9 +1796,7 @@ async function library() {
       const n = cards.length;
       return `<details class="lib-sec" data-cat="${esc(k)}" ${closed.has(k) ? "" : "open"}><summary><span class="chev">${ic("chevron", "sm")}</span>${ic(c.icon)}<span class="lib-t">${esc(c.title)}</span><span class="muted small">${n}</span></summary>
         <div class="grid">${cards.join("")}</div></details>`;
-    }).join("")}
-    ${(lib.apps || []).length ? `<h2 class="ttl">${ic("phone")}For other devices</h2><div class="grid">${lib.apps.map(a => `<a class="card book" href="${esc(a.link)}" download>
-      <div class="bi">${ic("phone")}</div><div><h3>${esc(a.title)}</h3><p>${esc(a.description)}</p></div></a>`).join("")}</div>` : ""}`;
+    }).join("")}`;
   attachSearch($("#sf"), q => ({ ...freshSearch(q), scope: "names" }));
   const secs = $$(".lib-sec"), toggle = $("#libtoggle");
   const paintToggle = () => { toggle.textContent = secs.every(s => s.open) ? "Collapse all" : "Expand all"; };
@@ -1962,7 +1964,7 @@ async function music(params) {
   if (!alive()) return;
   const albums = musicAlbums(lib.docs), n = albums.reduce((s, a) => s + a.tracks.length, 0);
   if (!albums.length) {
-    main.innerHTML = `<h1>Music</h1><div class="notice">No music yet. ${state.status?.local ? `<a href="#/manage?cat=music">Choose recordings to download ${ic("arrow-right", "xs")}</a>` : ""}</div>`;
+    main.innerHTML = `<h1>Music</h1><div class="notice">No music yet. <a href="#/manage?cat=music">Choose recordings to download ${ic("arrow-right", "xs")}</a></div>`;
     return;
   }
   main.innerHTML = `<h1>Music</h1><p class="muted">${n.toLocaleString()} recordings in ${albums.length} ${albums.length === 1 ? "collection" : "collections"}. Music keeps playing while you use the rest of Ark.</p>
@@ -2128,17 +2130,11 @@ async function maps(params) {
   const lib = await api("/api/library");
   if (!live()) return;
   const books = lib.books.filter(b => /^maps_/.test(b.name));
-  if (!books.length && state.status?.local) {
+  if (!books.length) {
     if (params.has("edit") || params.has("show") || params.has("view")) toast("Install a street map to view this file in Ark. You can still use it in Finder.", 6000);
     main.className = "full";
     main.innerHTML = '<div class="mapview atlas"></div>';
     return routeAtlas($(".mapview"), params);
-  }
-  if (!books.length) {
-    const g = params.has("lat") ? `<div class="notice">Location: <b>${esc(fmtCoords({ lat: params.get("lat"), lon: params.get("lon") }))}</b>${params.get("label") ? ` (${esc(params.get("label"))})` : ""}</div>` : "";
-    main.innerHTML = `<h1>Maps</h1>${g}<div class="notice">No maps installed. ${state.status?.local ? `<a href="#/manage?tab=coverage&amp;item=maps-usa">Add a map ${ic("arrow-right", "xs")}</a>` : ""}</div>
-      <p class="muted small">Tip: for turn-by-turn directions on your phone, also install a free offline navigation app (Organic Maps or CoMaps) and download your region while you have internet.</p>`;
-    return;
   }
   await Promise.all(books.map(async b => { b.box = (await fetch(`${b.link}/content/config.json`).then(r => r.json()).catch(() => ({}))).boundingBox; }));
   if (!live()) return;
@@ -2163,7 +2159,7 @@ async function maps(params) {
   const input = $("#mq"), box = $("#mres"), note = $("#mnote"), area = $("#marea"), float = $("#mfloat"), panel = $("#mpanel"), body = $("#mbody"), more = $("#mmore"), opener = $("#mopen"), count = $("#mcount"), fold = $("#mfold");
   let pins = [], run = 0, timer, ctl, folded = false;
   const libraryLink = q => `#/search?${new URLSearchParams({ q })}`;
-  const actions = p => `<div class="map-acts">${state.status?.local ? `<button class="btn small" data-act="route">${ic("route", "sm")}${tools.hasFix() ? "Route from my location" : "Route here"}</button>` : ""}${p.article ? `<a class="btn small" href="${esc(resultHref({ link: p.article, title: p.title }))}">${ic("book", "sm")}Read article</a>` : ""}<button class="btn small" data-act="copy">${ic("copy", "sm")}Copy coordinates</button>${state.status?.local ? `<button class="btn small" data-act="save">${ic("bookmark", "sm")}Bookmark</button>` : ""}</div>`;
+  const actions = p => `<div class="map-acts"><button class="btn small" data-act="route">${ic("route", "sm")}${tools.hasFix() ? "Route from my location" : "Route here"}</button>${p.article ? `<a class="btn small" href="${esc(resultHref({ link: p.article, title: p.title }))}">${ic("book", "sm")}Read article</a>` : ""}<button class="btn small" data-act="copy">${ic("copy", "sm")}Copy coordinates</button><button class="btn small" data-act="save">${ic("bookmark", "sm")}Bookmark</button></div>`;
   const doAct = async (act, p, btn) => {
     if (act === "copy") { if (await copyText(fmtCoords(p))) flashCopied(btn); }
     else if (act === "route") tools.routeTo(p);
@@ -2171,7 +2167,7 @@ async function maps(params) {
   };
   $("#mapf").addEventListener("load", e => arkLinks.watch(e.target.contentDocument));
   const view = mapPins($("#mapf"), (i, fly) => pick(i, fly), () => { if (input.value.trim() && !panel.hidden) area.hidden = false; });
-  const tools = mapTools({ view, book: book.name, host: $(".mapview"), local: state.status?.local });
+  const tools = mapTools({ view, book: book.name, host: $(".mapview") });
   // The search bar floats over the map. Results open beneath it only once there is something to show.
   function layout() {
     body.hidden = folded;
@@ -2186,13 +2182,13 @@ async function maps(params) {
     layout();
     if (on && focus) input.focus();
   }
-  if (hasSpot && !covered) { note.innerHTML = `<div class="notice warn">${esc(params.get("label") || "This location")} (${esc(fmtCoords({ lat, lon }))}) is outside your installed maps.${state.status?.local ? ` <a href="#/manage?tab=coverage&amp;item=maps-usa">Add a larger map</a>` : ""}</div>`; count.textContent = "Location"; showPanel(true); }
+  if (hasSpot && !covered) { note.innerHTML = `<div class="notice warn">${esc(params.get("label") || "This location")} (${esc(fmtCoords({ lat, lon }))}) is outside your installed maps. <a href="#/manage?tab=coverage&amp;item=maps-usa">Add a larger map</a></div>`; count.textContent = "Location"; showPanel(true); }
   if (spot) {
     view.setSpot(spot);
     $("#mspot").innerHTML = `<div class="map-card"><b>${esc(spot.title)}</b><div class="small muted">${esc(fmtCoords(spot))}</div>${actions(spot)}</div>`;
     $("#mspot").onclick = e => { const b = e.target.closest("[data-act]"); if (b) doAct(b.dataset.act, spot, b); };
     count.textContent = "Location"; showPanel(true);
-    if (state.status?.local && !incognito) api("/api/saved/history", { link: spot.link, title: spot.title }).catch(() => {});
+    if (!incognito) api("/api/saved/history", { link: spot.link, title: spot.title }).catch(() => {});
   }
   function pick(i, fly) {
     if (folded) { folded = false; layout(); }
@@ -2204,20 +2200,18 @@ async function maps(params) {
     });
     if (water) tools.showWater(pin);
     view.pick(i, fly);
-    if (fly && innerWidth <= 760) { folded = true; layout(); } // on a phone the list would cover the spot
+    if (fly && innerWidth <= 760) { folded = true; layout(); } // in a narrow window the list would cover the spot
   }
   const kindText = p => p.type || (({ place: "Place", landmark: p.source.split(" (")[0], intersection: "Intersection", street: "Street", trail: "Trail", coordinates: "" })[p.kind] ?? p.source);
   function nothingFound(r, q, live) {
-    if (r.drinkingWater === "install") return state.status?.local
-      ? `<p class="map-tip">Add <a href="#/manage?tab=coverage&amp;item=places-drinking-water">US drinking water</a> to search for taps and fountains offline.</p>`
-      : `<p class="map-tip">Add US drinking water on the Mac running Ark to search for taps and fountains offline.</p>`;
+    if (r.drinkingWater === "install") return `<p class="map-tip">Add <a href="#/manage?tab=coverage&amp;item=places-drinking-water">US drinking water</a> to search for taps and fountains offline.</p>`;
     if (r.drinkingWater === "indexing") return `<p class="map-tip">Ark is preparing the US drinking water collection. Search again when indexing finishes.</p>`;
     if (r.drinkingWater === "location") return `<p class="map-tip">Zoom into an area on your map or include a nearby town in your search.</p>`;
     if (r.drinkingWater === "empty") return `<p class="map-tip">The US collection has no matching points within ${esc(fmtDistance(40))}. OpenStreetMap coverage varies by area.</p>`;
     if (live) return `<p class="muted map-tip">Nothing yet. Press Return to look further.</p>`;
     const e = r.elsewhere || {}, out = r.outside || [], maps = e.maps || [], lib = e.library || [];
     return `<p class="map-tip"><b>Nothing on this map for “${esc(q)}”.</b></p>
-      ${out.length ? `<h4 class="map-h">Outside this map</h4>${out.map(p => `<a class="map-link" href="${esc(resultHref({ link: p.article, title: p.title }))}">${ic("book", "sm")}<span>${esc(p.title)}<small class="muted">${esc(p.source)}</small></span></a>`).join("")}${state.status?.local ? `<a class="small" href="#/manage?tab=coverage&amp;item=maps-usa">Add a larger map</a>` : ""}` : ""}
+      ${out.length ? `<h4 class="map-h">Outside this map</h4>${out.map(p => `<a class="map-link" href="${esc(resultHref({ link: p.article, title: p.title }))}">${ic("book", "sm")}<span>${esc(p.title)}<small class="muted">${esc(p.source)}</small></span></a>`).join("")}<a class="small" href="#/manage?tab=coverage&amp;item=maps-usa">Add a larger map</a>` : ""}
       ${maps.length ? `<h4 class="map-h">On your other maps</h4>${maps.map(m => `<a class="map-link" href="#/maps?${esc(new URLSearchParams({ q, book: m.book }).toString())}">${ic("map", "sm")}<span>${esc(m.title)}<small class="muted">${m.count.toLocaleString()} found, such as ${esc(m.first)}</small></span></a>`).join("")}` : ""}
       ${lib.length ? `<h4 class="map-h">In your library</h4>${lib.map(x => `<a class="map-link" href="${esc(resultHref(x))}">${ic(kindInfo(x)[1], "sm")}<span>${esc(x.title)}<small class="muted">${esc(x.source)}</small></span></a>`).join("")}` : ""}
       <a class="btn small map-all" href="${esc(libraryLink(q))}">${ic("search", "sm")}Search the whole library${e.libraryTotal > lib.length ? ` (${e.libraryTotal.toLocaleString()})` : ""}</a>`;
@@ -2294,19 +2288,17 @@ async function maps(params) {
   const wanted = input.value.trim();
   showBar(!!wanted || !!spot || profileLocal.getItem("ark.mapBar") !== "hidden", !wanted && !hasSpot);
   if (wanted) { count.textContent = "Searching…"; showPanel(true); await view.ready; if ($("#mq") === input) search(); }
-  if (params.has("coverage") && state.status?.local) tools.coverage(params.get("coverage"));
-  else if (params.has("view") && state.status?.local) tools.showView(params.get("view"));
-  else if (params.get("edit") && state.status?.local) tools.edit(params.get("edit"));
-  else if (params.get("show") && state.status?.local) tools.showMap(params.get("show"));
+  if (params.has("coverage")) tools.coverage(params.get("coverage"));
+  else if (params.has("view")) tools.showView(params.get("view"));
+  else if (params.get("edit")) tools.edit(params.get("edit"));
+  else if (params.get("show")) tools.showMap(params.get("show"));
 }
 
 // ---------- Ask ----------
-// On this Mac, the server answers in the background, one question at a time
+// The server answers in the background, one question at a time
 // across all conversations (internal/server/chats.go): the screen only watches
 // a conversation, so answers carry on when the person leaves, and questions
-// sent meanwhile wait their turn. Phones answer in the page instead.
-let chatAbort = null; // a phone's answer being written
-let chatRedraw = null; // the Ask screen's drawing, while it's showing
+// sent meanwhile wait their turn.
 let chatEvents = null, sidebarEvents = null;
 function newConversationId() { return `c-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`; }
 function watchChat(id, on, sidebar = false) {
@@ -2323,15 +2315,10 @@ function markChatRead() {
   api(`/api/conversations/${state.convId}/read`, {}).catch(() => {}).finally(() => { chatMarking = false; });
 }
 document.addEventListener("visibilitychange", markChatRead);
-function persistChat() { // phones keep their conversation in the page
-  const recent = state.chat.slice(-30).map(m => { const c = { ...m }; delete c.pending; return c; });
-  try { profileSession.setItem("ark.chat", JSON.stringify(recent)); }
-  catch { profileSession.setItem("ark.chat", JSON.stringify(recent.map(m => m.files ? { ...m, files: m.files.map(f => ({ name: f.name, text: "" })) } : m))); } // too big to keep: names only
-}
 
 async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch {}
-  const t = document.createElement("textarea"); // for phones on plain http, and older web views
+  const t = document.createElement("textarea"); // for older web views
   t.value = text; t.style.cssText = "position:fixed;opacity:0"; document.body.append(t); t.select();
   let ok = false; try { ok = document.execCommand("copy"); } catch {}
   t.remove();
@@ -2360,8 +2347,8 @@ async function saveConversation(id, title, chat) {
 }
 
 function msgHTML(m, i) {
-  const local = state.status?.local, last = i === state.chat.length - 1;
-  const retry = local && last && m.role === "assistant" && !m.pending && !state.chatState && (m.error || !m.text) ? `<button class="msg-copy" data-retry>${ic("refresh", "xs")}Ask again</button>` : "";
+  const last = i === state.chat.length - 1;
+  const retry = last && m.role === "assistant" && !m.pending && !state.chatState && (m.error || !m.text) ? `<button class="msg-copy" data-retry>${ic("refresh", "xs")}Ask again</button>` : "";
   const copy = i === undefined || !m.text || m.pending ? "" : `<button class="msg-copy" data-copy-msg="${i}">${ic("copy", "xs")}Copy</button>`;
   const listen = copy && m.role === "assistant" && canSpeak() ? `<button class="msg-copy" data-say-msg="${i}">${ic("volume", "xs")}Listen</button>` : "";
   const acts = copy || retry ? `<div class="msg-actions">${copy}${listen}${retry}</div>` : "";
@@ -2392,14 +2379,14 @@ function msgHTML(m, i) {
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-open-sheet]");
   const sheet = b && state.chat?.[+b.dataset.openSheet]?.sheet;
-  if (sheet) calculatorView.openDraft(sheet, state.status?.local ? state.convId : "");
+  if (sheet) calculatorView.openDraft(sheet, state.convId);
 });
 
-// The note about the AI's mistakes can be hidden for a few days at a time.
+// The note about generated answers can be hidden for a few days at a time.
 const AI_NOTE_DAYS = 3;
 function aiNoteHTML(where) {
   if (Date.now() - (+profileLocal.getItem("ark.aiNoteHidden") || 0) < AI_NOTE_DAYS * 864e5) return "";
-  return `<div class="disclaimer ${where}">Answers come from a local AI and your offline library. The AI can make mistakes; check the cited sources, especially for medical decisions.<button type="button" class="icon-btn" data-ainote-x aria-label="Hide this note for ${AI_NOTE_DAYS} days" title="Hide for ${AI_NOTE_DAYS} days">${ic("x", "xs")}</button></div>`;
+  return `<div class="disclaimer ${where}">A local AI model generates answers and can make mistakes. Check the cited sources, especially for medical decisions.<button type="button" class="icon-btn" data-ainote-x aria-label="Hide this note for ${AI_NOTE_DAYS} days" title="Hide for ${AI_NOTE_DAYS} days">${ic("x", "xs")}</button></div>`;
 }
 document.addEventListener("click", e => { if (e.target.closest("[data-ainote-x]")) { profileLocal.setItem("ark.aiNoteHidden", Date.now()); $$(".disclaimer").forEach(d => d.remove()); } });
 
@@ -2452,7 +2439,7 @@ new ResizeObserver(() => {
 }).observe(askPanel);
 $("#ask-side").onclick = () => askPanel.hidden ? openSidebar() : closeSidebar();
 $("#side-close").onclick = () => closeSidebar();
-// On a phone the sidebar covers the source the reader just opened.
+// In a narrow window the sidebar covers the source the reader just opened.
 sideChat.addEventListener("click", e => {
   if (innerWidth <= 760 && !e.metaKey && !e.ctrlKey && e.target.closest('a[href^="#/"], [data-open-sheet]')) closeSidebar();
 });
@@ -2545,27 +2532,22 @@ async function ask(params, returning, side = null) {
   }
   if (!models.length) {
     target.className = "";
-    target.innerHTML = `<h1>Ask</h1><div class="card" style="max-width:640px"><h2 style="margin-top:0">No AI model installed</h2>
-      <p class="muted">The assistant runs entirely on this Mac. It searches your library, reads the relevant articles and answers with citations.</p>
+    target.innerHTML = `<h1>Ask</h1><div class="card" style="max-width:640px"><h2 style="margin-top:0">Add a model to use Ask</h2>
+      <p class="muted">Ask uses an AI model that runs on this Mac. It searches your library and cites the articles it uses.</p>
       <p class="muted">Your Mac has <b>${llm.ramGB} GB</b> of memory. ${llm.ramGB >= 32 ? "A Large model will run well." : llm.ramGB >= 16 ? "A Medium model is a good fit." : "Choose the Small model."}</p>
-      ${state.status?.local ? `<a class="btn primary" href="#/manage?cat=ai">Choose a model</a>` : ""}</div>`;
+      <a class="btn primary" href="#/manage?cat=ai">Choose a model</a></div>`;
     return;
   }
   const chosen = profileLocal.getItem("ark.model") || llm.default;
-  const local = state.status?.local, wanted = params.get("c") || (params.get("q") || params.get("ctx") ? "" : profileSession.getItem("ark.convId") || "");
-  if (local) {
-    state.chat = []; state.convId = ""; state.chatState = ""; state.chatUnread = false; state.newFolder = "";
-    if (wanted) {
-      const c = await api(`/api/conversations/${encodeURIComponent(wanted)}`).catch(() => null);
-      if (!live()) return;
-      if (c) { state.chat = c.chat || []; state.convId = c.id; state.chatState = c.state; }
-    }
-    profileSession.setItem("ark.convId", state.convId);
-  } else {
-    if (params.has("q")) { chatAbort?.abort(); chatAbort = null; state.chat = []; }
-    state.chatState = chatAbort ? "answering" : "";
+  const wanted = params.get("c") || (params.get("q") || params.get("ctx") ? "" : profileSession.getItem("ark.convId") || "");
+  state.chat = []; state.convId = ""; state.chatState = ""; state.chatUnread = false; state.newFolder = "";
+  if (wanted) {
+    const c = await api(`/api/conversations/${encodeURIComponent(wanted)}`).catch(() => null);
+    if (!live()) return;
+    if (c) { state.chat = c.chat || []; state.convId = c.id; state.chatState = c.state; }
   }
-  const list = local && !side;
+  profileSession.setItem("ark.convId", state.convId);
+  const list = !side;
   target.innerHTML = `<div class="chat-wrap${list ? " has-list" : ""}">${list ? `<aside class="convs" data-resize="right" data-resize-key="chat-list" data-resize-min="160" data-resize-max="40%" data-resize-label="Drag to change the width of the conversation list"><div class="convs-top"><button class="btn small" id="newchat2">${ic("plus", "sm")}New conversation</button><button class="icon-btn" id="newfold" title="New folder" aria-label="New folder">${ic("folder-plus")}</button></div><div id="convlist"></div>${aiNoteHTML("in-list")}</aside>` : ""}<div class="chat">
     <div class="msgs" id="msgs"></div>
     <div class="composer">
@@ -2577,7 +2559,7 @@ async function ask(params, returning, side = null) {
           <label class="cbox-btn tip-up" data-tip="Attach a photo or file" aria-label="Attach a photo, such as a plant, a rash or a part, or a file, such as a PDF, Word document or spreadsheet">${ic("paperclip")}<input type="file" id="img" multiple hidden></label>
           ${canDictate() ? `<button class="cbox-btn tip-up" type="button" id="dictate" aria-label="Dictate: speak instead of typing">${ic("mic")}</button>` : ""}
           ${canSpeak() ? `<button class="cbox-btn tip-up" type="button" id="autosay" aria-pressed="false">${ic("volume")}</button>` : ""}
-          <select id="model" class="cbox-model" aria-label="AI model" title="AI model">${models.map(m => `<option value="${esc(m.id)}" ${m.id === chosen ? "selected" : ""}>${esc(m.title)}${m.fits ? "" : " — needs " + m.minRamGB + " GB"}</option>`).join("")}</select>
+          <select id="model" class="cbox-model" aria-label="Answer model" title="Answer model">${models.map(m => `<option value="${esc(m.id)}" ${m.id === chosen ? "selected" : ""}>${esc(m.title)}${m.fits ? "" : " — needs " + m.minRamGB + " GB"}</option>`).join("")}</select>
           <span class="cbox-hint" id="chint"></span>
           <button type="button" class="cbox-btn tip-up cbox-more" id="chatmore" data-tip="More" aria-label="More: new conversation, copy conversation">${ic("more")}</button>
           <button type="button" class="cbox-btn tip-up" id="stop" data-tip="Stop this answer" aria-label="Stop this answer" hidden>${ic("stop")}</button>
@@ -2687,8 +2669,7 @@ async function ask(params, returning, side = null) {
     if (wasBusy && !st) setTimeout(() => answered?.()); // after the finished answer is drawn
     wasBusy = !!st;
     $("#stop").hidden = st !== "answering";
-    $("#send").disabled = !local && !!st;
-    $("#chint").textContent = st && local ? `${chatStateText(st)} · Enter queues a follow-up` : st ? chatStateText(st) : "Enter to send · Shift-Enter for a new line";
+    $("#chint").textContent = st ? `${chatStateText(st)} · Enter queues a follow-up` : "Enter to send · Shift-Enter for a new line";
   };
   // Redraws from message `from` on, since earlier ones haven't changed.
   const draw = (from = 0) => {
@@ -2715,7 +2696,6 @@ async function ask(params, returning, side = null) {
     arkLinks.mark(msgs);
     showState();
   };
-  chatRedraw = draw;
   draw();
   const onEvent = ev => {
     if (!msgs.isConnected) return;
@@ -2727,7 +2707,6 @@ async function ask(params, returning, side = null) {
     markChatRead();
   };
   const subscribe = () => {
-    if (!local) return;
     if (side && (!state.convId || askPanel.hidden)) {
       sidebarEvents?.close();
       sidebarEvents = null;
@@ -2756,16 +2735,15 @@ async function ask(params, returning, side = null) {
     if (!text) return toast("The conversation is empty.");
     if (await copyText(text)) toast("Copied the conversation");
   };
-  // Without the conversation list (on a phone or in a narrow window), these are here.
+  // Without the conversation list (in a narrow window), these are here.
   $("#chatmore").onclick = e => popMenu(e.currentTarget, [["New conversation", () => startNew()], ["Copy conversation", () => copyChat()],
-    ...(local ? [...chatFileActions(findConv(state.convId)), ["Save as Markdown…", () => saveChat(state.convId)]] : [])]);
+    ...chatFileActions(findConv(state.convId)), ["Save as Markdown…", () => saveChat(state.convId)]]);
   $("#model").onchange = e => { profileLocal.setItem("ark.model", e.target.value); };
-  $("#stop").onclick = () => { if (local) api(`/api/conversations/${state.convId}/stop`, {}).catch(() => {}); else chatAbort?.abort(); };
+  $("#stop").onclick = () => api(`/api/conversations/${state.convId}/stop`, {}).catch(() => {});
   // A new conversation leaves any answer being written to finish on its own.
   const startNew = (folder = "") => {
     arkSpeech.cancelDictation();
     if (answerSpeech) arkSpeech.stop();
-    if (!local) { chatAbort?.abort(); chatAbort = null; profileSession.removeItem("ark.chat"); }
     state.chat = []; state.convId = ""; state.chatState = ""; state.chatUnread = false; state.newFolder = folder;
     profileSession.setItem("ark.convId", ""); if (!side) history.replaceState(null, "", "#/ask");
     subscribe();
@@ -2841,7 +2819,6 @@ async function ask(params, returning, side = null) {
     const text = ci.value.trim();
     if (reading) return toast("Still reading the attached file…");
     if (!text && !images.length && !files.length) return;
-    if (!local && chatAbort) return;
     let full = text || (files.length ? `Summarize ${files.length > 1 ? "these files" : "this file"}.` : "What is in this photo?");
     if (side) full = withPageContext(full);
     if (params.get("ctx")) {
@@ -2851,7 +2828,6 @@ async function ask(params, returning, side = null) {
     }
     const sent = images, sentFiles = files;
     ci.value = ""; images = []; files = []; drawAttached(); ci.oninput();
-    if (!local) return answerHere(full, sent, sentFiles, $("#model").value);
     if (!state.convId) {
       state.convId = newConversationId();
       profileSession.setItem("ark.convId", state.convId);
@@ -2866,7 +2842,7 @@ async function ask(params, returning, side = null) {
   else if (!side || !askPanel.hidden) ci.focus();
 }
 
-// Ask and Translate stream JSON events over a cancellable POST.
+// Translate streams JSON events over a cancellable POST.
 async function* modelEvents(path, body, signal) {
   const r = await fetch(path, { method: "POST", signal, headers: { "Content-Type": "application/json", "X-Ark": "1" },
     body: JSON.stringify(body) });
@@ -2883,43 +2859,6 @@ async function* modelEvents(path, body, signal) {
       if (line.startsWith("data:")) yield JSON.parse(line.slice(5));
     }
   }
-}
-
-// answerHere streams a phone's answer into the page. It carries on while the
-// phone visits other screens, and shows again on returning to Ask.
-async function answerHere(full, images, files, model) {
-  state.chat.push({ role: "user", text: full, images, ...(files.length ? { files } : {}) });
-  const reply = { role: "assistant", text: "", steps: [], sources: [], thinking: "", pending: true };
-  state.chat.push(reply);
-  state.chatState = "answering";
-  const controller = chatAbort = new AbortController();
-  const redraw = (from = state.chat.length - 1) => { chatRedraw?.(from); };
-  redraw(0);
-  // A calculator the assistant wrote stays in view, so a later question can change it.
-  const history_ = state.chat.slice(0, -1).map(m => ({ role: m.role, text: m.text + (m.sheet ? `\n\n(The calculator sheet I wrote, “${m.sheet.title}”:)\n\`\`\`\n${m.sheet.text.trimEnd()}\n\`\`\`` : ""), images: m.images, files: m.files }));
-  // Only the newest message keeps its photos. Files stay, so later questions can read them again.
-  history_.forEach((m, i) => { if (i < history_.length - 1) delete m.images; });
-  try {
-    let last = 0;
-    for await (const ev of modelEvents("/api/chat", { model, messages: history_ }, controller.signal)) {
-      if (ev.type === "status" || ev.type === "tool") reply.steps.push(ev.text);
-      else if (ev.type === "thinking") reply.thinking += ev.text;
-      else if (ev.type === "delta") reply.text += ev.text;
-      else if (ev.type === "sources" || ev.type === "done") { if (ev.sources) reply.sources = ev.sources; }
-      else if (ev.type === "notice") (reply.notices ||= []).push(ev.text); // something didn't fit in the model's memory
-      else if (ev.type === "sheet") reply.sheet = ev.sheet;
-      else if (ev.type === "error") reply.error = ev.text;
-      if (Date.now() - last > 80) { last = Date.now(); redraw(); }
-    }
-  } catch (e) {
-    if (e.name !== "AbortError") reply.error = e.message;
-  }
-  if (chatAbort !== controller) return;
-  reply.pending = false;
-  chatAbort = null;
-  state.chatState = "";
-  persistChat();
-  redraw();
 }
 
 const fileChip = f => `<span class="file-chip" title="${esc(f.name)}">${ic("file", "xs")}<span>${esc(f.name)}</span></span>`;
@@ -2977,10 +2916,10 @@ async function manage(params, returning) {
   const live = onScreen(); // see render()
   await currentStatus();
   if (!live()) return;
-  const coverage = state.status.local && params.get("tab") === "coverage";
-  const heading = `<h1>Get Content</h1>${state.status.local ? `<nav class="tabs" aria-label="Get Content">
+  const coverage = params.get("tab") === "coverage";
+  const heading = `<h1>Get Content</h1><nav class="tabs" aria-label="Get Content">
     <a class="chip ${coverage ? "" : "active"}" href="#/manage">${ic("library", "sm")}Catalog</a>
-    <a class="chip ${coverage ? "active" : ""}" href="#/manage?tab=coverage">${ic("map", "sm")}Offline map coverage</a></nav>` : ""}`;
+    <a class="chip ${coverage ? "active" : ""}" href="#/manage?tab=coverage">${ic("map", "sm")}Offline map coverage</a></nav>`;
   await loadCatalog(true);
   if (!live()) return;
   const cat = state.catalog;
@@ -3157,7 +3096,7 @@ function drawCats() {
         <span class="muted small">${esc(c.description)}</span><span class="spacer"></span>
         ${selN ? `<span class="pill ok">${selN} · ${fmtBytes(selSize)}</span>` : ""}</div>
       <div class="cat-body">
-        ${c.id === "maps" && state.status.local ? `<a class="item" href="#/manage?tab=coverage">${ic("map")}
+        ${c.id === "maps" ? `<a class="item" href="#/manage?tab=coverage">${ic("map")}
           <div class="main"><b>Offline map coverage</b><div class="desc">Plan street maps, terrain, routing and places together.</div></div>${ic("chevron", "sm")}</a>` : ""}
         ${items.some(i => i.edition) ? `<p class="muted small">Every size has a “minus illustrations” option. XSmall through Large keep the same books either way, with popular titles from a mix of authors. Full uses the Kiwix archive. Full minus illustrations uses Gutenberg’s text catalog.</p>` : ""}
         ${items.map(i => {
@@ -3718,55 +3657,6 @@ async function copyStep3() {
   };
 }
 
-// ---------- Phone ----------
-async function phone() {
-  const live = onScreen(); // see render()
-  await currentStatus();
-  if (!live()) return;
-  const p = await api("/api/phone"), link = p.links[0], url = link?.url, local = state.status?.local;
-  if (!live()) return;
-  const fileRows = p.files.map(f => `<tr data-find="${esc((f.title + " " + f.file).toLowerCase())}"><td><b>${esc(f.title)}</b><div class="small muted"><code>${esc(f.file)}</code></div></td><td class="nowrap">${fmtBytes(f.size)}</td>${local ? "" : `<td><a class="btn small" href="${esc(f.link)}" download>${ic("download", "sm")}Save</a></td>`}</tr>`).join("");
-  const files = `<input type="search" id="pfq" placeholder="Find a collection…" aria-label="Find a collection"><div class="rz-box" data-resize="bottom" data-resize-key="phone-files" data-resize-min="120" data-resize-max="85vh" data-resize-label="Drag to show more or fewer rows"><div class="table-scroll"><table class="simple" id="pft">${fileRows}</table><p class="muted small" id="pf-none" role="status" hidden>No matching collections.</p></div></div>`;
-  const kiwixHelp = `<details class="phone-help"><summary>Kiwix says “The selected ZIM file could not be found”</summary>
-      <p>Kiwix couldn't read the file from where you picked it. This usually happens when the file is still on a USB drive, or when Kiwix came from the Play Store.</p>
-      <ol class="steps-list"><li>Copy the <code>.zim</code> file into the phone's <b>Download</b> folder and pick that copy.</li>
-      <li>Never pick a file whose name starts with <code>._</code>. Those are small leftovers from macOS, not collections.</li>
-      <li>If you installed Kiwix from the Play Store, Google limits which folders it can read. When Kiwix offers to copy or move the file into its own folder, accept. Or install <b>Kiwix-Android.apk</b> from this Ark, which can open files from any folder once you allow access to all files.</li></ol></details>`;
-  if (!local) {
-    main.innerHTML = `<h1>Save to this phone</h1><p class="muted">Save collections here to read them in Kiwix when you aren't connected to the Mac. Keep this page open until each download finishes.</p>
-      <h2>1. Install Kiwix</h2><div class="card stack"><p>Kiwix is the free app that opens these collections.</p>
-      ${p.apkSize ? `<a class="btn" href="/android/Kiwix-Android.apk" download>${ic("download", "sm")}Download Kiwix for Android · ${fmtBytes(p.apkSize)}</a><p class="small muted">When it finishes, tap the download to install it. Android may ask you to allow installs from your browser.</p>` : `<p class="muted">The installer isn't included with this Ark. Install Kiwix from your app store.</p>`}</div>
-      <h2>2. Save collections</h2><div class="card stack"><p class="small muted">Files go to your phone's Download folder. Check that you have room first.</p>${files}</div>
-      <h2>3. Open them in Kiwix</h2><div class="card stack"><ol class="steps-list"><li>Open Kiwix and allow access to files if it asks.</li><li>Go to its <b>Library</b> and choose the option to select a file.</li><li>Open the <b>Download</b> folder and tap the collection.</li></ol>${kiwixHelp}</div>`;
-  } else {
-    const steps = p.enabled && !link ? `<div class="phone-steps"><div><h3>${ic("phone", "sm")}iPhone or iPad</h3><ol class="steps-list"><li>Connect it to this Mac with its charging cable. If it asks, tap <b>Trust</b> and enter your passcode.</li>
-          <li>On the iPhone, open the <b>Settings</b> app, tap <b>Personal Hotspot</b>, and turn on <b>Allow Others to Join</b>.</li><li>Stay on that screen until an address appears here.</li></ol><p class="small muted">If Personal Hotspot isn't listed, your mobile plan doesn't include it, and this method won't work on that phone.</p></div>
-        <div><h3>${ic("phone", "sm")}Android</h3><ol class="steps-list"><li>Connect it to this Mac with a USB cable that carries data. Some cables only charge.</li>
-          <li>On the phone, open the <b>Settings</b> app and search for <b>USB tethering</b>. It's usually under Network &amp; internet, then Hotspot &amp; tethering.</li><li>Turn it on and wait for an address to appear here.</li></ol></div></div>
-        <p class="small muted">While connected, this Mac may use the phone's mobile data. Turn tethering off when you finish.</p>` : "";
-    main.innerHTML = `<h1>Use Ark on a Phone</h1><p class="muted">There are two ways. Reading from this Mac needs nothing installed. Keeping collections on an Android phone works anywhere.</p>
-      <h2>Read this library from the Mac</h2><div class="card stack"><p>The phone uses its web browser to read this Ark over a cable. The Mac must stay on and connected. Ark doesn't use Wi-Fi for this.</p>
-        <label class="row"><input type="checkbox" id="tether" ${p.enabled ? "checked" : ""}><b>Allow a phone connected by cable</b></label>
-        ${!p.enabled ? `<p class="small muted">Turn this on to see the steps.</p>` : link ? `<div><b>${esc(link.name)} is connected</b><ol class="steps-list"><li>Open the phone's web browser.</li><li>Type this address exactly, then go to it:</li></ol><code style="display:inline-block;font-size:20px;padding:8px 12px;user-select:all">${esc(url)}</code></div>` : `<div class="notice">Waiting for a phone. This page updates by itself.</div>${steps}`}
-        <p class="small muted">A connected phone can search, read, use maps and ask the assistant. Only this Mac can download, delete or copy content.</p></div>
-      <h2>Keep collections on an Android phone</h2><div class="card stack"><p>Copies stay on the phone and work without this Mac, using the free Kiwix app. Maps and the assistant aren't included.</p>
-        <ol class="steps-list"><li><b>Connect the phone by cable</b> using the steps above and open Ark in its browser.</li><li>In Ark on the phone, open <b>Phone</b>. Install Kiwix from there, then tap <b>Save</b> beside the collections you want.</li><li>Open Kiwix, go to its <b>Library</b>, choose the option to select a file, and pick the collection from the <b>Download</b> folder.</li></ol>
-        <details class="phone-help"><summary>Using a USB drive instead of the Mac</summary><ol class="steps-list"><li>Connect the drive to the phone and open it in the phone's <b>Files</b> app.</li><li>Open <b>For Android</b> and tap <b>Kiwix-Android.apk</b> to install it.</li><li>Open <code>ark/content/zim</code> and <b>copy</b> the files you want into the phone's <b>Download</b> folder. The list below shows which file is which.</li><li>Open them in Kiwix from the Download folder.</li></ol></details>
-        ${kiwixHelp}
-        <details class="phone-help"><summary>Which file is which (${p.files.length})</summary>${files}</details>
-        ${p.apkSize ? `<a class="btn small" style="align-self:flex-start" href="/android/Kiwix-Android.apk" download>${ic("download", "sm")}Save the Kiwix installer to this Mac · ${fmtBytes(p.apkSize)}</a>` : ""}</div>`;
-    $("#tether").onchange = async e => { await api("/api/phone", { enabled: e.target.checked }); phone(); };
-    const sig = JSON.stringify(p.links);
-    startPolling(async () => { const n = await api("/api/phone").catch(() => null); if (n && JSON.stringify(n.links) !== sig) phone(); }, 3000);
-  }
-  const fq = $("#pfq");
-  if (fq) fq.oninput = () => {
-    const q = fq.value.toLowerCase().trim();
-    $$("#pft tr").forEach(r => { r.hidden = !r.dataset.find.includes(q); });
-    $("#pf-none").hidden = !q || !!$("#pft tr:not([hidden])");
-  };
-}
-
 // ---------- Workshop ----------
 async function workshop(params) {
   const live = onScreen(); // see render()
@@ -3782,9 +3672,9 @@ async function workshopHome() {
   main.innerHTML = `<h1>Workshop</h1><p class="muted">Change a private copy of Ark, or work on any project, with no internet. The Ark you're using stays as it is.</p>
     ${w.available ? "" : `<div class="notice warn">${esc(w.reason)}</div>`}
     <div class="row wrap" style="margin:12px 0">${w.available ? `<button class="btn primary" id="wnew">${ic("copy", "sm")}Make a copy of Ark</button><button class="btn" id="wfold">${ic("folder", "sm")}Open another folder</button>` : ""}
-      <a class="btn" href="#/learn?g=change-ark">${ic("compass", "sm")}How to change Ark</a><a class="btn" href="#/learn?g=local-coding">${ic("terminal", "sm")}Coding with a local AI</a></div>
+      <a class="btn" href="#/learn?g=change-ark">${ic("compass", "sm")}How to change Ark</a><a class="btn" href="#/learn?g=local-coding">${ic("terminal", "sm")}Coding with Pi</a></div>
     ${w.projects.length ? `<div class="card list-card">${w.projects.map(x => `<div class="list-row">${ic(x.project.kind === "ark" ? "sailboat" : "folder", "sm")}<div class="grow"><a href="#/workshop?p=${esc(x.project.id)}"><b>${esc(x.project.name)}</b></a><div class="small muted clip">${x.project.missing ? "Not available · " : ""}${x.project.kind === "ark" ? "Copy of Ark" : esc(x.project.path)}</div></div></div>`).join("")}</div>`
-      : `<div class="card"><h3 style="margin-top:0">What's included</h3><ul><li><b>Ark's complete source code</b>, free to change and share with no conditions.</li><li><b>Vim</b>, the code editor that comes with macOS, with syntax highlighting.</li><li><b>Pi</b>, a coding agent that runs in Terminal and can use your local AI models.</li><li><b>Go</b>, so changes to Ark's server can be built offline.</li></ul></div>`}`;
+      : `<div class="card"><h3 style="margin-top:0">What's included</h3><ul><li><b>Ark's complete source code</b>, free to change and share with no conditions.</li><li><b>Vim</b>, the code editor that comes with macOS, with syntax highlighting.</li><li><b>Pi</b>, a coding agent that runs in Terminal and can use the models installed on this Mac.</li><li><b>Go</b>, so changes to Ark's server can be built offline.</li></ul></div>`}`;
   if (!w.available) return;
   $("#wnew").onclick = async () => {
     let name = "My Ark";
@@ -3813,9 +3703,9 @@ async function workshopProject(id) {
   main.innerHTML = `<a class="backlink" href="#/workshop">${ic("arrow-left", "sm")}Workshop</a><h1 style="margin-top:8px">${esc(p.name)}</h1><p class="muted small clip">${esc(p.path)}</p>
     <div class="card stack"><div class="row wrap"><button class="btn" id="wed">${ic("pencil", "sm")}Open in editor</button>${isArk ? `<button class="btn" id="wprev">${ic("eye", "sm")}Preview interface</button><button class="btn" id="wchk">${ic("check", "sm")}Run checks</button><button class="btn" id="wbuild">${ic("wrench", "sm")}Build and run</button>` : ""}<button class="btn" id="wsave">${ic("bookmark", "sm")}Save checkpoint</button><button class="btn" id="wstop" hidden>${ic("stop", "sm")}Stop</button></div>
       <p class="small muted">The editor is Vim, in Terminal. Pick a file and press Return. Press <b>i</b> to type, <b>Esc</b> to stop typing, then <b>:w</b> to save and <b>:q</b> to quit, each followed by Return.</p>
-      <div class="ws-pi"><b>${ic("terminal", "sm")}Pi coding agent</b><select id="wmodel" aria-label="AI model">${w.models.map(m => `<option value="${esc(m.id)}" ${m.id === best ? "selected" : ""} ${m.fits ? "" : "disabled"}>${esc(m.title)}${m.fits ? "" : " (needs more memory)"}</option>`).join("") || `<option value="">No AI model installed</option>`}</select>
+      <div class="ws-pi"><b>${ic("terminal", "sm")}Pi coding agent</b><select id="wmodel" aria-label="Coding model">${w.models.map(m => `<option value="${esc(m.id)}" ${m.id === best ? "selected" : ""} ${m.fits ? "" : "disabled"}>${esc(m.title)}${m.fits ? "" : " (needs more memory)"}</option>`).join("") || `<option value="">No local model installed</option>`}</select>
         <label class="check"><input type="checkbox" id="wnet" ${state.status.offline ? "disabled" : ""}><span>Allow internet</span></label><button class="btn primary" id="wpi" ${!usable.length && state.status.offline ? "disabled" : ""}>Open Pi</button></div>
-      <p class="small muted">Pi opens in Terminal and can change files only in this project. It can't reach the internet unless you allow it.${isArk ? " Ark saves a checkpoint first." : ""}${usable.length ? "" : ` <a href="#/manage?cat=ai">Get an AI model</a>`}</p></div>
+      <p class="small muted">Pi opens in Terminal and can change files only in this project. It can't reach the internet unless you allow it.${isArk ? " Ark saves a checkpoint first." : ""}${usable.length ? "" : ` <a href="#/manage?cat=ai">Get a model</a>`}</p></div>
     <div id="wtask"></div><div id="wframe"></div>
     <h2>Changes</h2><div class="row"><label class="small muted">Compared with</label><select id="wbase" class="s-lang"></select></div><div id="wchg"></div><div id="wdiff"></div>
     <h2>Checkpoints</h2><div id="wcp"></div>
@@ -3879,17 +3769,16 @@ async function help(params) {
   const live = onScreen(); // see render()
   await currentStatus();
   if (!live()) return;
-  const { pages } = await api("/api/help"), id = params.get("p"), p = pages.find(x => x.id === id), local = state.status?.local;
+  const { pages } = await api("/api/help"), id = params.get("p"), p = pages.find(x => x.id === id);
   if (!live()) return;
-  const macOnly = href => href === "#/workshop" || href.startsWith("#/manage") || href.startsWith("#/copy") || href.startsWith("#/land") || href.startsWith("#/care");
-  const action = (href, label, primary) => href && (local || !macOnly(href)) ? `<a class="btn ${primary ? "primary" : ""}" href="${esc(href)}">${esc(label)}</a>` : "";
+  const action = (href, label, primary) => href ? `<a class="btn ${primary ? "primary" : ""}" href="${esc(href)}">${esc(label)}</a>` : "";
   if (p) {
     main.innerHTML = `<a class="backlink" href="#/help">${ic("arrow-left", "sm")}Help</a><h1 style="margin-top:8px">${esc(p.title)}</h1><p class="muted">${esc(p.summary)}</p>
       <div class="card stack">${p.text.map(t => `<p>${esc(t)}</p>`).join("")}<div class="row wrap">${action(p.link, p.linkLabel, true)}${action(p.guide, p.guideLabel)}</div></div>
-      <p class="small muted"><a href="#/ask?q=${encodeURIComponent(`Tell me more about this part of Ark: ${p.title}`)}">Ask the assistant about this</a></p>`;
+      <p class="small muted"><a href="#/ask?q=${encodeURIComponent(`Tell me more about this part of Ark: ${p.title}`)}">Ask about this</a></p>`;
     return;
   }
-  main.innerHTML = `<h1>Help</h1><p class="muted">How Ark works and how to use it. You can also ask the assistant about Ark.</p>
+  main.innerHTML = `<h1>Help</h1><p class="muted">How Ark works and how to use it.</p>
     <input type="search" id="hq" placeholder="Search help…" aria-label="Search help" style="width:100%;margin-bottom:12px">
     <p class="muted" id="help-none" role="status" hidden>No matching help pages.</p>
     <div class="card list-card" id="hl">${pages.map(x => `<div class="list-row" data-find="${esc(`${x.title} ${x.summary} ${x.keywords}`.toLowerCase())}">${ic("help", "sm")}<div class="grow"><a href="#/help?p=${esc(x.id)}"><b>${esc(x.title)}</b></a><div class="small muted">${esc(x.summary)}</div></div></div>`).join("")}</div>`;
@@ -3916,7 +3805,7 @@ async function about() {
   const inst = (state.catalog?.items || []).filter(i => i.installed);
   main.innerHTML = `<h1>About Ark</h1>
     <p>Ark is an offline library: a copy of the most useful parts of the internet that runs from a drive with no connection.</p>
-    <p>Ark's own code is free to use, change, sell and share with no conditions, under the BSD Zero Clause License. Its source is included${s.local ? `, and you can <a href="#/workshop">change it in the Workshop</a>` : ""}.</p>
+    <p>Ark's own code is free to use, change, sell and share with no conditions, under the BSD Zero Clause License. Its source is included, and you can <a href="#/workshop">change it in the Workshop</a>.</p>
     <h2>Appearance</h2><div class="theme-sw">${themeSwitch()}</div>
     <h2 id="speech">Reading aloud and dictation</h2><div class="card" id="speechset"><span class="muted">Loading…</span></div><h2>This Ark</h2>
     <div class="card"><table class="simple">
@@ -3926,25 +3815,23 @@ async function about() {
       <tr><th>This computer</th><td>${esc(s.platform)} · ${s.ramGB} GB memory</td></tr>
       <tr><th>Content</th><td>${s.installedCount} items · ${fmtBytes(s.installedBytes)}</td></tr>
       <tr><th>Search engine</th><td>${s.kiwix.running ? `Running (${s.kiwix.books} archives)` : "Not running"}</td></tr>
-      <tr><th>AI assistant</th><td>${s.llm.running ? "Running " + esc(s.llm.model) : ((s.llm.models || []).length ? "Starts when you ask a question" : "No model installed")}</td></tr>
+      <tr><th>Answer model</th><td>${s.llm.running ? "Running " + esc(s.llm.model) : ((s.llm.models || []).length ? "Starts when you ask a question" : "No model installed")}</td></tr>
       <tr><th>Voices and dictation</th><td>${(s.speech?.voices || []).filter(v => v.model !== "system").length ? "Ark's voices" : "This Mac's voices"}${(s.speech?.recognizers || []).length ? " · dictation" : " · no dictation model"}</td></tr>
     </table></div>
     <h2>Sources & licenses</h2><p class="muted small">All content is public domain or freely licensed. Wikipedia and Stack Exchange are CC BY-SA; map data © OpenStreetMap contributors (ODbL).</p>
     <div class="card"><table class="simple"><tr><th>Item</th><th>License</th><th>Version</th></tr>
       ${inst.map(i => `<tr><td>${esc(i.title)}</td><td>${esc(i.license || "")}</td><td>${esc(i.installedVersion || "")}</td></tr>`).join("") || `<tr><td colspan=3 class="muted">Nothing installed yet.</td></tr>`}</table></div>
-    <h2>Built on</h2><p class="muted small"><a href="https://kiwix.org" target="_blank">Kiwix</a> (archives and search), <a href="https://github.com/ggml-org/llama.cpp" target="_blank">llama.cpp</a> (local AI), <a href="https://github.com/k2-fsa/sherpa-onnx" target="_blank">sherpa-onnx</a> (voices and dictation),
+    <h2>Built on</h2><p class="muted small"><a href="https://kiwix.org" target="_blank">Kiwix</a> (archives and search), <a href="https://github.com/ggml-org/llama.cpp" target="_blank">llama.cpp</a> (local model runtime), <a href="https://github.com/k2-fsa/sherpa-onnx" target="_blank">sherpa-onnx</a> (voices and dictation),
       Project Gutenberg, Wikipedia, OpenStreetMap, Stack Exchange, and many public-domain government publications.</p>`;
   drawSpeechSettings();
 }
 
-// Chooses the voice, its speed and the dictation model. Settings belong to
-// the library, so phones reading from this Mac hear the same voice.
+// Chooses the voice, its speed and the dictation model for this library.
 async function drawSpeechSettings() {
   const box = $("#speechset");
   if (!box) return;
   const sp = await api("/api/speech").catch(() => null);
   if (!sp || !$("#speechset")) return;
-  const local = state.status?.local;
   const langName = tag => { try { return new Intl.DisplayNames([navigator.language || "en"], { type: "language" }).of(tag); } catch { return tag; } };
   const groups = [];
   for (const v of sp.voices) { let g = groups.find(x => x.name === v.group); if (!g) groups.push(g = { name: v.group, voices: [] }); g.voices.push(v); }
@@ -3952,12 +3839,12 @@ async function drawSpeechSettings() {
   const opt = v => `<option value="${esc(v.id)}" ${v.id === sp.voice ? "selected" : ""}>${esc(v.name)}${v.lang ? " — " + esc(langName(v.lang)) : ""}</option>`;
   const hasArkVoices = sp.voices.some(v => v.model !== "system");
   box.innerHTML = `${!sp.runtime ? `<div class="notice warn">This copy of Ark doesn't include its speech programs, so only this Mac's own voices can read aloud, and dictation is unavailable.</div>` : ""}
-    <label class="fld">Voice for reading aloud<select id="sp-voice" ${local ? "" : "disabled"}>${groups.map(g => `<optgroup label="${esc(g.name)}">${g.voices.map(opt).join("")}</optgroup>`).join("")}</select></label>
-    <label class="fld"><span>Speed: <b id="sp-rate-v">${sp.rate.toFixed(2).replace(/0$/, "")}×</b></span><input type="range" id="sp-rate" min="0.5" max="2" step="0.05" value="${sp.rate}" ${local ? "" : "disabled"}></label>
+    <label class="fld">Voice for reading aloud<select id="sp-voice">${groups.map(g => `<optgroup label="${esc(g.name)}">${g.voices.map(opt).join("")}</optgroup>`).join("")}</select></label>
+    <label class="fld"><span>Speed: <b id="sp-rate-v">${sp.rate.toFixed(2).replace(/0$/, "")}×</b></span><input type="range" id="sp-rate" min="0.5" max="2" step="0.05" value="${sp.rate}"></label>
     <div class="row"><button class="btn small" id="sp-try">${ic("volume", "sm")}Listen to this voice</button></div>
-    <label class="fld">Dictation${sp.recognizers.length ? `<select id="sp-stt" ${local ? "" : "disabled"}>${sp.recognizers.map(r => `<option value="${esc(r.id)}" ${r.id === sp.dictation ? "selected" : ""}>${esc(r.title)}</option>`).join("")}</select>` : `<span class="muted small">No dictation model is installed.</span>`}</label>
-    ${sp.recognizers.length && !arkSpeech.canRecord() ? `<p class="muted small">Dictation works in the Ark app and in a browser on this Mac. Browsers don't allow a microphone on pages from another device's address.</p>` : ""}
-    ${local && (!hasArkVoices || !sp.recognizers.length) && sp.runtime ? `<p class="muted small"><a href="#/manage?cat=speech">Add ${!hasArkVoices ? "natural voices" : ""}${!hasArkVoices && !sp.recognizers.length ? " and " : ""}${!sp.recognizers.length ? "a dictation model" : ""}</a> — they run entirely on this Mac.</p>` : ""}
+    <label class="fld">Dictation${sp.recognizers.length ? `<select id="sp-stt">${sp.recognizers.map(r => `<option value="${esc(r.id)}" ${r.id === sp.dictation ? "selected" : ""}>${esc(r.title)}</option>`).join("")}</select>` : `<span class="muted small">No dictation model is installed.</span>`}</label>
+    ${sp.recognizers.length && !arkSpeech.canRecord() ? `<p class="muted small">Dictation needs microphone access. Try opening Ark in the Mac app.</p>` : ""}
+    ${(!hasArkVoices || !sp.recognizers.length) && sp.runtime ? `<p class="muted small"><a href="#/manage?cat=speech">Add ${!hasArkVoices ? "natural voices" : ""}${!hasArkVoices && !sp.recognizers.length ? " and " : ""}${!sp.recognizers.length ? "a dictation model" : ""}</a> — they run entirely on this Mac.</p>` : ""}
     <p class="muted small">Look for ${ic("volume", "xs")} on articles and answers to hear them, and ${ic("mic", "xs")} in the question box to speak instead of typing. While reading, Space pauses and Escape stops.</p>`;
   const save = async body => { try { await api("/api/speech/settings", body); statusAt = 0; } catch (e) { toast(e.message, 5000); } };
   $("#sp-voice").onchange = e => { arkSpeech.stop(); save({ voice: e.target.value }); };
@@ -4016,11 +3903,11 @@ function guideView(g) {
     ${g.stages.map((st, i) => `<div class="card stage"><h2 style="margin:0"><span class="stage-num">${i + 1}</span>${esc(st.title)}</h2><p class="muted" style="margin-top:6px">${esc(st.goal)}</p>
       <h4>Understand</h4><ul>${st.learn.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
       <h4>Read</h4>${st.read.map(r => `<div class="res split"><div>${r.available ? `<a href="${esc(r.link)}"><b>${esc(r.title)}</b></a>` : `<b class="muted">${esc(r.title)}</b>`}<div class="small muted">${esc(r.why)}</div></div>
-        ${r.available ? "" : r.item && state.status.local ? `<span class="pill offline-only">Not in this library</span><button class="btn small" data-get="${esc(r.item)}" title="${esc(r.itemTitle || "")}">Get · ${fmtBytes(r.size)}</button>` : `<span class="pill">Not in this library</span>`}</div>`).join("")}
+        ${r.available ? "" : r.item ? `<span class="pill offline-only">Not in this library</span><button class="btn small" data-get="${esc(r.item)}" title="${esc(r.itemTitle || "")}">Get · ${fmtBytes(r.size)}</button>` : `<span class="pill">Not in this library</span>`}</div>`).join("")}
       <h4>Try it</h4>${st.do.map((x, j) => { const k = `${g.id}.${i}.${j}`; return `<label class="check"><input type="checkbox" data-step="${k}" ${checked(k) ? "checked" : ""}><span>${esc(x)}</span></label>`; }).join("")}
       <div class="ready"><b>You're ready to move on when:</b> ${esc(st.ready)}</div>
-      ${hasAI ? `<a class="btn small" style="margin-top:10px" href="#/ask?q=${encodeURIComponent(`Teach me "${st.title}" from the subject ${g.title}. Use my offline library, start from the basics, and quiz me at the end.`)}">${ic("message", "sm")}Ask the assistant to teach this</a>` : ""}</div>`).join("")}`;
-  if (state.status.local) guidePrintActions(g);
+      ${hasAI ? `<a class="btn small" style="margin-top:10px" href="#/ask?q=${encodeURIComponent(`Teach me "${st.title}" from the subject ${g.title}. Use my offline library, start from the basics, and quiz me at the end.`)}">${ic("message", "sm")}Ask for a lesson</a>` : ""}</div>`).join("")}`;
+  guidePrintActions(g);
   if (planning) plannerView().catch(documentError);
   if (g.scratchpad) scratchpadInit();
   main.onchange = e => { const k = e.target.dataset.step; if (k) profileLocal.setItem("ark.learn." + k, e.target.checked ? "1" : "0"); };
@@ -4052,10 +3939,9 @@ const shortDate = iso => new Date(iso + "T12:00:00").toLocaleDateString(undefine
 const localToday = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 async function plannerView() {
   const box = $("#planner"), data = await api("/api/planner");
-  const local = state.status?.local;
-  const plans = local ? await planFiles(".planting.json") : [];
+  const plans = await planFiles(".planting.json");
   const wanted = parseHash().params.get("plan");
-  let plan = wanted && local ? await loadPlan(wanted) : null;
+  let plan = wanted ? await loadPlan(wanted) : null;
   const p = { ...planDefaults, ...plan?.data, today: localToday() };
   if (!Array.isArray(p.have)) throw Error("Invalid seed list in planting plan.");
   const save = async copy => {
@@ -4071,8 +3957,8 @@ async function plannerView() {
   const form = () => {
     box.innerHTML = `<div class="card stage"><h2 class="ttl" style="margin:0">${ic("calendar")}Plan for your place and season</h2>
       <p class="muted" style="margin-top:6px">Tell Ark where you are and what you have. Everything stays on this computer.</p>
-      ${local ? `<div class="row wrap"><select id="garden-plan" aria-label="Planting plan"><option value="">New planting plan</option>${plans.map(f => `<option value="${esc(f.id)}" ${plan?.id === f.id ? "selected" : ""}>${esc(f.path)}</option>`).join("")}</select>
-        <button class="btn small" id="save-garden">Save plan</button>${plan ? '<button class="btn small" id="copy-garden">Save a copy…</button>' : ""}</div>` : ""}
+      <div class="row wrap"><select id="garden-plan" aria-label="Planting plan"><option value="">New planting plan</option>${plans.map(f => `<option value="${esc(f.id)}" ${plan?.id === f.id ? "selected" : ""}>${esc(f.path)}</option>`).join("")}</select>
+        <button class="btn small" id="save-garden">Save plan</button>${plan ? '<button class="btn small" id="copy-garden">Save a copy…</button>' : ""}</div>
       <div class="plan-form">
         <label>Date<input type="date" data-p="today" value="${esc(p.today)}"></label>
         ${sel("climate", "Climate", [["frost", "Has frost"], ["frost-free", "Frost-free or tropical"]])}
@@ -4090,11 +3976,9 @@ async function plannerView() {
       ${p.seeds === "have" ? `<h4>Seeds you have</h4><div class="seed-pick">${data.crops.map(c => `<label><input type="checkbox" data-have="${c.id}" ${p.have.includes(c.id) ? "checked" : ""}>${esc(c.name)}</label>`).join("")}</div>` : ""}
       ${p.climate === "frost" ? `<p class="small muted">Zone dates are rough: zones measure winter cold, and local frost dates can differ by weeks. Use dates from neighbors, a local grower or your own records when you can.</p>` : ""}
       <div id="planout"></div></div>`;
-    if (local) {
-      $("#save-garden",box).onclick = () => save(false).catch(documentError);
-      if (plan) $("#copy-garden",box).onclick = () => save(true).catch(documentError);
-      $("#garden-plan",box).onchange = e => { location.hash = "#/learn?g=agriculture&plan=" + encodeURIComponent(e.target.value); };
-    }
+    $("#save-garden",box).onclick = () => save(false).catch(documentError);
+    if (plan) $("#copy-garden",box).onclick = () => save(true).catch(documentError);
+    $("#garden-plan",box).onchange = e => { location.hash = "#/learn?g=agriculture&plan=" + encodeURIComponent(e.target.value); };
     run();
   };
   const crop = (s, line) => `<div class="crop"><b>${esc(s.name)}</b><div class="small">${esc(s.how)} ${line}</div><div class="small muted">${esc(s.why)}</div>${s.grocery ? `<div class="small muted">Source: ${esc(s.grocery)}</div>` : ""}</div>`;
@@ -4138,7 +4022,7 @@ async function topicView(topic, guides) {
   const hasAI = (state.status.llm?.models || []).length && !state.status.llm?.unsupported;
   main.innerHTML = `<a class="backlink" href="#/learn">${ic("arrow-left", "sm")}Learn</a><h1 style="margin-top:8px">Learning: ${esc(topic)}</h1>
     ${match.map(g => `<div class="notice notice-row"><span>There's a full guided path for this: <b>${esc(g.title)}</b></span><a class="btn small primary" href="#/learn?g=${g.id}">Open it</a></div>`).join("")}
-    ${hasAI ? `<a class="btn" href="#/ask?q=${encodeURIComponent(`I want to learn everything I can about ${topic}. Using my offline library, give me a beginner-to-advanced plan with what to read first, key concepts, and practice exercises.`)}">${ic("message", "sm")}Ask the assistant to plan this with me</a>` : ""}
+    ${hasAI ? `<a class="btn" href="#/ask?q=${encodeURIComponent(`I want to learn everything I can about ${topic}. Using my offline library, give me a beginner-to-advanced plan with what to read first, key concepts, and practice exercises.`)}">${ic("message", "sm")}Ask for a study plan</a>` : ""}
     ${r.sections.length ? r.sections.map((sec, i) => `<div class="card stage"><h2 style="margin:0"><span class="stage-num">${i + 1}</span>${esc(sec.title)}</h2><p class="muted" style="margin-top:6px">${esc(sec.why)}</p>
       ${sec.items.map(x => `<div class="res"><div><a href="${esc(x.link)}"><b>${esc(x.title)}</b></a><div class="small muted">${esc(x.source)}</div></div></div>`).join("")}</div>`).join("") : `<div class="notice">Nothing in this library matches yet. Try a broader word, or add sources under <a href="#/manage">Get Content</a>.</div>`}`;
 }
@@ -4289,7 +4173,7 @@ async function drawCareJobs() {
 
 // ---------- boot ----------
 loadStatus().then(async () => {
-  if (state.status?.local) {
+  if (state.status) {
     try { await refreshProfiles(); await migratePlans(); }
     catch (e) {
       if (profileID !== "default" && e.message === "Unknown Ark profile") { sessionStorage.setItem("ark.profile", "default"); location.reload(); return; }

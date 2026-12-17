@@ -21,7 +21,7 @@ func TestVersionAtLeast(t *testing.T) {
 }
 
 func TestUnsupportedMessage(t *testing.T) {
-	if m := unsupportedMessage("12.7", "13.3"); !strings.Contains(m, "13.3") || !strings.Contains(m, "12.7") {
+	if m := unsupportedMessage("12.7", "13.3"); !strings.HasPrefix(m, "Ask needs macOS 13.3") || !strings.Contains(m, "12.7") {
 		t.Errorf("message %q", m)
 	}
 	for _, have := range []string{"13.3", "26.1", ""} {

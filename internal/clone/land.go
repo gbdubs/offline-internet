@@ -323,7 +323,7 @@ func suggest(items []*LandItem, budget int64, opts LandOptions) {
 				it.Reason = fmt.Sprintf("Needs %d GB of memory; this computer has %d GB", it.minRAM, opts.RAMGB)
 				continue
 			case haveModel && it.Status != StatusUpdate:
-				it.Reason = "You're already getting an AI model suited to this computer"
+				it.Reason = "You're already getting a model suited to this computer"
 				continue
 			}
 		}
@@ -339,7 +339,7 @@ func suggest(items []*LandItem, budget int64, opts LandOptions) {
 		case it.Status == StatusUpdate:
 			it.Reason = "Newer version on this drive"
 		case it.isModel:
-			it.Reason = "Best AI model for this computer"
+			it.Reason = "Best model for this computer"
 		case it.Essential:
 			it.Reason = "Essential"
 		default:

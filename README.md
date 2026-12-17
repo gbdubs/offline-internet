@@ -8,9 +8,8 @@ installation, no internet.
 - **Search** across Wikipedia, medical references, survival guides, repair
   manuals, Project Gutenberg books, classic poetry and novels, textbooks and Stack Exchange, all offline.
 - **Listen** to public-domain music: early popular songs, jazz and blues, and classical favourites.
-- **Ask** a private AI assistant that runs on the Mac. It searches the library,
-  reads the relevant articles and answers with citations. It can also look at
-  photos (plants, injuries, parts).
+- **Ask** questions about your library. An AI model on the Mac reads relevant
+  articles and answers with citations. You can also ask about an attached photo.
 - **Maps**: street-level OpenStreetMap maps with place search.
 - **Choose content** by mixing and matching sources or starting from a preset
   sized for the drive. Ark shows what fits.
@@ -19,8 +18,6 @@ installation, no internet.
   1 TB library.
 - **Saved**: browser-style history, bookmarks that remember your place, and past
   Ask conversations, kept on your Ark and never included in copies for others.
-- **Phone**: connect a phone by cable to use the library in its browser. Every
-  Ark also carries Kiwix for Android. Ark doesn't listen on Wi-Fi.
 
 On the Mac, choose **More → Offline mode** to stop internet transfers and
 block update checks and outside links even when connected. The setting stays
@@ -31,9 +28,9 @@ with this library. Some archives omit images, videos or linked pages. See
 
 | Preset | Fits | Size | Highlights |
 |---|---|---|---|
-| **Pocket** | 64 GB USB stick | ~57 GB | Wikipedia top 1M articles (text), US maps, WikiMed + MedlinePlus + field medicine, survival & water guides, Gutenberg agriculture & medicine shelves, home/garden/repair Q&A, energy & canning manuals, programming docs, small AI model |
-| **Standard** | 256 GB | ~209 GB | All of Wikipedia (text), Wiktionary, Wikivoyage, full medical shelf, iFixit, Gutenberg science/technology/agriculture/military/literature shelves, LibreTexts, OpenStax, Q&A, two AI models |
-| **Complete** | 1 TB | ~877 GB | Wikipedia with images, North America maps, the complete English Gutenberg library (~75k books), Survivor Library, Stack Overflow, all textbooks, CrashCourse videos, four AI models |
+| **Pocket** | 64 GB USB stick | ~57 GB | Wikipedia top 1M articles (text), US maps, WikiMed + MedlinePlus + field medicine, survival & water guides, Gutenberg agriculture & medicine shelves, home/garden/repair Q&A, energy & canning manuals, programming docs, small model for Ask |
+| **Standard** | 256 GB | ~209 GB | All of Wikipedia (text), Wiktionary, Wikivoyage, full medical shelf, iFixit, Gutenberg science/technology/agriculture/military/literature shelves, LibreTexts, OpenStax, Q&A, two models for Ask |
+| **Complete** | 1 TB | ~877 GB | Wikipedia with images, North America maps, the complete English Gutenberg library (~75k books), Survivor Library, Stack Overflow, all textbooks, CrashCourse videos, four models for Ask |
 
 Everything in a preset can be added or removed individually, and the **full
 Kiwix library** (3,600+ archives in many languages) is searchable from the app.
@@ -44,7 +41,7 @@ Sizes come from the live catalog and change as sources update.
 An Ark is always in one of two modes:
 
 - **Floating**: running from an external drive. Good for carrying and sharing,
-  but most USB drives are slow, so search and especially the AI suffer.
+  but most USB drives slow down search and model loading.
 - **Landed**: on the computer's own disk (`~/Ark`). This is how Ark is meant to
   be used. It runs at full speed, needs no drive, and leaves you with your own
   backup.
@@ -53,7 +50,7 @@ A floating Ark prompts you to **Land this Ark**, which works like Get Content:
 
 - Each source is marked new, partly copied, landed, or newer on the drive, and
   Ark suggests a set that fits while keeping 20 GB free: unfinished copies,
-  essentials, one AI model suited to the computer, then whatever else fits.
+  essentials, one model suited to the computer, then whatever else fits.
 - Sources land one at a time and can be paused, resumed or retried. Each counts
   as landed once it's complete, and files are checksummed while copying.
 - When space is short, Ark offers old versions, replaced sources and unfinished
@@ -256,7 +253,7 @@ makes a private copy; the Ark in use is never edited.
 
 - **Vim**, which comes with macOS, is the editor. It opens in Terminal with syntax
   highlighting, a file list and reminders of the basic keys.
-- **Pi** is the included coding agent. It opens in Terminal and can use your local AI
+- **Pi** is the included coding agent. It opens in Terminal and can use your installed
   models, or online ones if you allow internet access.
 - **Go** is included so server changes can be built without a network.
 - **Preview interface** shows changes to `web/` immediately. A preview can read your
@@ -285,8 +282,8 @@ and shelter walk through what to understand, what to read, what to try, and how 
 know you're ready to move on, using whatever is installed.
 Three animal husbandry paths cover planning for livestock, keeping laying hens
 and caring for rabbits. Every preset includes the poultry and rabbit manuals.
-Name any other subject and Ark builds a reading list from overview to depth,
-with no AI model required. Paths live in `catalog/guides.json`.
+Name any other subject and Ark builds a reading list from overview to depth
+using its search index. Paths live in `catalog/guides.json`.
 
 The agriculture path includes an offline planner. Give it a date, frost dates or
 a rough zone (or a frost-free, rain-fed climate, in either hemisphere) plus your
@@ -366,7 +363,7 @@ a temporary exFAT disk during real copies.
 3. Use the installed library offline. Land the Ark for the best speed. On
    an app-only stick, landing first means downloads go straight to your computer.
 
-**Format drives as exFAT** (works with Mac, Windows, Linux and Android) or APFS
+**Format drives as exFAT** (works with Mac, Windows and Linux) or APFS
 (Mac only). New USB sticks usually come as FAT32, which can't hold files over
 4 GB; Ark warns about this before you start.
 
@@ -424,8 +421,7 @@ go test ./...
   already present (so an interrupted copy just continues) and writes the
   destination's `state.json`. Symlinks are avoided everywhere because exFAT
   can't store them.
-- **Phone access** listens only on cable-tethering addresses. Phones may search,
-  read and chat; downloads, deletions, copies and saved data stay on the Mac.
+- **Local access** uses the loopback interface on the Mac running Ark.
   POSTs require a custom header, and hosts are checked against DNS rebinding.
 
 ### Curating the catalog
@@ -445,15 +441,6 @@ the full Gutenberg library covers the per-subject shelves), and be flagged
 `noRedistribute` (Clone warns). `go test ./catalog` checks every Kiwix
 reference exists and every preset fits its budget. A drive can carry its own
 `ark/catalog.json` to override the built-in one.
-
-## Phones
-
-- **By cable**: turn on **Phone** on the Mac, connect the phone and enable its
-  tethering. Ark listens only on that private cable link, never on Wi-Fi.
-- **Android, standalone**: every Ark includes Kiwix for Android in `For Android`.
-  Install it from the drive and open the `.zim` files directly.
-- **iPhone, standalone**: iOS can't run software from a drive, so use the cable
-  connection, or install Kiwix ahead of time.
 
 ## Content licensing
 

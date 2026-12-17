@@ -73,7 +73,7 @@ func TestClassifyFloating(t *testing.T) {
 
 func TestGuard(t *testing.T) {
 	h := newTestServer(t)
-	local, phone := "127.0.0.1:5000", "192.168.1.20:5000"
+	local, remote := "127.0.0.1:5000", "192.168.1.20:5000"
 	cases := []struct {
 		name         string
 		method, path string
@@ -85,23 +85,70 @@ func TestGuard(t *testing.T) {
 		{"local change", "POST", "/api/jobs/clear", local, "127.0.0.1:7878", true, 200},
 		{"cross-site post without header", "POST", "/api/jobs/clear", local, "127.0.0.1:7878", false, 403},
 		{"dns rebinding", "GET", "/api/jobs", local, "evil.example:7878", false, 403},
-		{"phone can read", "GET", "/api/jobs", phone, "172.20.10.2:8080", false, 200},
-		{"phone cannot hand over to landed copy", "POST", "/api/land/open", phone, "172.20.10.2:8080", true, 403},
-		{"phone cannot start landing", "POST", "/api/land", phone, "172.20.10.2:8080", true, 403},
-		{"phone cannot delete landed data", "POST", "/api/land/remove", phone, "172.20.10.2:8080", true, 403},
-		{"phone cannot open tools", "POST", "/api/tools/dahlia", phone, "172.20.10.2:8080", true, 403},
-		{"phone cannot read the landing plan", "GET", "/api/land/plan", phone, "172.20.10.2:8080", false, 403},
-		{"phone with a hostname is refused", "GET", "/api/jobs", phone, "evil.example:8080", false, 403},
-		{"phone cannot read history", "GET", "/api/saved/history", phone, "172.20.10.2:8080", false, 403},
-		{"phone cannot read conversations", "GET", "/api/conversations", phone, "172.20.10.2:8080", false, 403},
-		{"phone cannot change settings", "POST", "/api/phone", phone, "172.20.10.2:8080", true, 403},
-		{"phone cannot install", "POST", "/api/install", phone, "172.20.10.2:8080", true, 403},
-		{"phone cannot list drives", "GET", "/api/volumes", phone, "172.20.10.2:8080", false, 403},
+		{"IPv6 loopback", "GET", "/api/jobs", "[::1]:5000", "[::1]:7878", false, 200},
+		{"remote page", "GET", "/", remote, "192.168.1.5:7878", false, 403},
+		{"remote read with local host", "GET", "/api/jobs", remote, "localhost", false, 403},
+		{"remote HEAD", "HEAD", "/api/library", remote, "localhost", false, 403},
+		{"remote translation", "POST", "/api/translate", remote, "localhost", true, 403},
+		{"remote install", "POST", "/api/install", remote, "localhost", true, 403},
+		{"unknown peer", "GET", "/api/status", "", "localhost", false, 403},
 		{"files outside docs are hidden", "GET", "/files/state.json", local, "localhost", false, 404},
 	}
 	for _, c := range cases {
 		if got := do(h, c.method, c.path, c.remote, c.host, c.header); got != c.want {
 			t.Errorf("%s: got %d want %d", c.name, got, c.want)
+		}
+	}
+}
+
+func TestAskSearchEntry(t *testing.T) {
+	lib, err := library.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &Server{Lib: lib}
+	for _, entry := range s.indexBuiltins() {
+		if entry.Stored.Link != "#/ask" {
+			continue
+		}
+		if entry.Stored.Title != "Ask" {
+			t.Errorf("Ask search title = %q, want Ask", entry.Stored.Title)
+		}
+		for _, keyword := range []string{"assistant", "ai"} {
+			if !strings.Contains(" "+entry.Extra+" ", " "+keyword+" ") {
+				t.Errorf("Ask search keywords %q are missing %q", entry.Extra, keyword)
+			}
+		}
+		return
+	}
+	t.Fatal("Ask is missing from built-in search entries")
+}
+
+func TestPhoneRoutesRemoved(t *testing.T) {
+	lib, err := library.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := library.WriteFileAtomic(lib.Path("content", "apps", "old.apk"), []byte("installer")); err != nil {
+		t.Fatal(err)
+	}
+	s, err := New(lib)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Shutdown()
+	h := s.Handler()
+	for _, path := range []string{"/api/phone", "/phone/file/book.zim", "/android/Kiwix-Android.apk", "/files/apps/old.apk"} {
+		if code := do(h, "GET", path, "127.0.0.1:5000", "localhost", false); code != http.StatusNotFound {
+			t.Errorf("GET %s: %d", path, code)
+		}
+	}
+	if code := do(h, "POST", "/api/phone", "127.0.0.1:5000", "localhost", true); code != http.StatusNotFound {
+		t.Errorf("POST /api/phone: %d", code)
+	}
+	for _, entry := range s.indexBuiltins() {
+		if entry.Stored.Link == "#/phone" {
+			t.Error("search still offers the Phone screen")
 		}
 	}
 }
@@ -137,9 +184,6 @@ func TestChatAttachment(t *testing.T) {
 	post := func(remote, name, body string) (int, map[string]any) {
 		req := httptest.NewRequest("POST", "/api/chat/attachment?name="+url.QueryEscape(name), strings.NewReader(body))
 		req.RemoteAddr, req.Host = remote, "localhost"
-		if remote != "127.0.0.1:5000" {
-			req.Host = "172.20.10.2:8080"
-		}
 		req.Header.Set("X-Ark", "1")
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, req)
@@ -151,8 +195,8 @@ func TestChatAttachment(t *testing.T) {
 	if code != 200 || out["name"] != "trip notes.md" || out["text"] != "# Trip\n\nBring water." || out["truncated"] != false {
 		t.Fatalf("%d %v", code, out)
 	}
-	if code, _ := post("192.168.1.20:5000", "a.txt", "from a phone"); code != 200 {
-		t.Errorf("phone: %d", code)
+	if code, _ := post("192.168.1.20:5000", "a.txt", "remote"); code != 403 {
+		t.Errorf("remote attachment: %d", code)
 	}
 	if code, out := post("127.0.0.1:5000", "a.bin", "\x00\x01"); code != 400 || !strings.HasPrefix(out["error"].(string), "a.bin: ") {
 		t.Errorf("binary: %d %v", code, out)

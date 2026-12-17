@@ -3759,7 +3759,7 @@
   {
    "id": "local-coding",
    "icon": "terminal",
-   "title": "Coding with a local AI",
+   "title": "Coding with Pi",
    "summary": "Use Pi and an offline model on Ark or any project, and choose a model that suits your Mac.",
    "time": "Set up in minutes. Good habits come with practice.",
    "safety": [
@@ -3928,7 +3928,7 @@
       }
      ],
      "do": [
-      "Find one thing in an AI change you'd do differently.",
+      "Find one thing in Pi's changes you'd do differently.",
       "Restore a checkpoint and confirm the project returned to normal."
      ],
      "ready": "You can decide whether a change deserves to stay."

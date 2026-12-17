@@ -87,7 +87,7 @@ func ops(lib *library.Library, root string, ids []string) ([]copyOp, []*library.
 		}
 		add(in)
 	}
-	return append(append(out, appOps(root)...), androidOps(root)...), recs, nil
+	return append(out, appOps(root)...), recs, nil
 }
 
 // isFilesystemJunk matches files macOS adds on its own. On exFAT every file
@@ -95,33 +95,6 @@ func ops(lib *library.Library, root string, ids []string) ([]copyOp, []*library.
 // bundle on another drive invalidates the app's code signature.
 func isFilesystemJunk(name string) bool {
 	return strings.HasPrefix(name, "._") || name == ".DS_Store"
-}
-
-// AndroidFolder holds the Kiwix installer where a phone's file browser can find it.
-const AndroidFolder = "For Android"
-
-func androidOps(root string) []copyOp {
-	src := library.BundledFile("android", "Kiwix-Android.apk")
-	if src == "" {
-		return nil
-	}
-	fi, err := os.Stat(src)
-	if err != nil {
-		return nil
-	}
-	return []copyOp{{src: src, dst: filepath.Join(root, AndroidFolder, filepath.Base(src)), size: fi.Size()}}
-}
-
-// PlaceAndroidKit makes sure a drive carries the Android installer.
-func PlaceAndroidKit(ctx context.Context, root string) error {
-	for _, op := range androidOps(root) {
-		if !alreadyCopied(op) {
-			if err := copyVerified(ctx, op, func(int64) {}); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
 }
 
 func itemOps(lib *library.Library, root string, in *library.Installed) []copyOp {
@@ -170,7 +143,7 @@ func MakePlan(lib *library.Library, dest string, ids []string) (*Plan, error) {
 	_, internal, knownVolume := sysinfo.VolumeAt(dest)
 	onComputer := knownVolume && internal
 	if !onComputer && (disk.FSType == "APFS" || disk.FSType == "Mac OS Extended") {
-		p.Warnings = append(p.Warnings, "This drive is Mac-only formatted. That's fine for Macs; choose exFAT if you also want to plug it into Windows PCs or Android phones.")
+		p.Warnings = append(p.Warnings, "This drive is Mac-only formatted. That's fine for Macs; choose exFAT if you also want to plug it into Windows or Linux computers.")
 	}
 	var restricted []string
 	for _, r := range recs {
@@ -246,9 +219,6 @@ func Run(ctx context.Context, lib *library.Library, dest string, ids []string, n
 	}
 	if err := installIncomingApp(root); err != nil {
 		return fmt.Errorf("installing Ark.app: %w", err)
-	}
-	if err := copyAll(androidOps(root)); err != nil {
-		return err
 	}
 	if err := os.WriteFile(filepath.Join(root, "Start Here.txt"), []byte(StartHere), 0o644); err != nil {
 		return err
@@ -381,7 +351,8 @@ const StartHere = `ARK — AN OFFLINE LIBRARY
 
 This drive holds an offline copy of important parts of the internet:
 encyclopedias, maps, medical references, survival guides, books, and a
-private AI assistant. Nothing here needs an internet connection.
+private assistant called Ask. It uses an AI model that runs on the Mac.
+Nothing here needs an internet connection.
 
 ON A MAC
 1. Double-click "Ark.app" on this drive.
@@ -392,22 +363,8 @@ ON A MAC
    Allow.
 4. Click "Land this Ark". Right now your Ark is FLOATING: it runs from this
    drive, and most USB drives are slow. LANDING copies it onto your computer,
-   where search and the AI assistant run much faster. You also end up with
-   your own backup, and this drive stays free to pass on to someone else.
-
-ON AN ANDROID PHONE
-1. Connect this drive to the phone and open it in the phone's Files app.
-2. Open "For Android" and install Kiwix-Android.apk. Android may ask you to
-   allow installs from the Files app.
-3. Open ark/content/zim and COPY the .zim files you want into the phone's
-   Download folder. Kiwix often can't open files directly from a USB drive.
-   Skip any file whose name starts with "._".
-4. Open Kiwix, allow access to files if asked, go to its Library, and select
-   the copied file.
-
-USING A PHONE WITH A MAC
-Connect the phone to the Mac by cable, turn on tethering on the phone, and open
-"Phone" in Ark. The phone can then browse this library in its web browser.
+   where searches run and models load much faster. You also get your own
+   backup, and this drive stays free to pass on to someone else.
 
 MAKING A COPY FOR SOMEONE ELSE
 In Ark, choose "Copy to Another Drive". Pick a drive and what to include;

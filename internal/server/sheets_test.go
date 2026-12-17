@@ -33,10 +33,10 @@ func TestSheetRoutesAreMacOnly(t *testing.T) {
 	}
 	call("POST", "/api/saved/sheets", `{"id":"sheet-nope","text":"x"}`, 400)
 	if code := do(h, "GET", "/api/saved/sheets", "192.168.1.2:3333", "192.168.1.1", false); code != 403 {
-		t.Errorf("phone read sheets: %d", code)
+		t.Errorf("remote client read sheets: %d", code)
 	}
 	if code := do(h, "POST", "/api/saved/sheets", "192.168.1.2:3333", "192.168.1.1", true); code != 403 {
-		t.Errorf("phone saved a sheet: %d", code)
+		t.Errorf("remote client saved a sheet: %d", code)
 	}
 	var folder struct{ ID string }
 	json.Unmarshal([]byte(call("POST", "/api/saved/sheets/folders", `{"name":"Trip"}`, 200)), &folder)
@@ -52,7 +52,7 @@ func TestSheetRoutesAreMacOnly(t *testing.T) {
 		t.Fatalf("%+v", all)
 	}
 	if code := do(h, "POST", "/api/saved/sheets/folders", "192.168.1.2:3333", "192.168.1.1", true); code != 403 {
-		t.Errorf("phone made a folder: %d", code)
+		t.Errorf("remote client made a folder: %d", code)
 	}
 	call("POST", "/api/saved/sheets/folders/remove", `{"id":"`+folder.ID+`"}`, 200)
 	call("POST", "/api/saved/sheets/remove", `{"id":"`+saved.ID+`"}`, 200)

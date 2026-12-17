@@ -76,7 +76,7 @@ func TestProfilesAcrossUpgradeAndRestart(t *testing.T) {
 	call("", asset, "", 404)
 	for _, path := range []string{profiles, editor, asset + "?profile=" + p.ID, "/api/conversations/events", "/api/maps"} {
 		if code := do(handler, "GET", path, "192.168.1.2:3333", "192.168.1.1", false); code != 403 {
-			t.Errorf("phone got %d for %s", code, path)
+			t.Errorf("remote client got %d for %s", code, path)
 		}
 	}
 	s.flushProfiles()
