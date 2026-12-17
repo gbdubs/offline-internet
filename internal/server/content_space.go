@@ -8,15 +8,29 @@ import (
 	"github.com/gbdubs/offline-internet/internal/findex"
 )
 
-// Search indexes on disk cover ZIM archives and place files. Other catalog
-// items have no per-archive index. Optional passage indexes have their own
-// estimate and space check when the user enables them.
-func catalogIndexBytes(it *catalog.Item, snap *catalog.Snapshot, deep bool) int64 {
-	if it == nil || (it.Kind != catalog.KindZIM && it.Kind != catalog.KindPlaces) {
+type itemSpace struct {
+	IndexBytes    int64 `json:"indexBytes"`
+	OverheadBytes int64 `json:"overheadBytes"`
+}
+
+func allocationOverhead(size, block int64) int64 {
+	if block <= 0 || size <= 0 {
 		return 0
 	}
-	var bytes int64
+	return (block - size%block) % block
+}
+
+// Count each source and estimated archive index separately. The volume's
+// reported free space already accounts for formatting and existing files.
+func catalogSpace(it *catalog.Item, snap *catalog.Snapshot, deep bool, block int64) itemSpace {
+	var space itemSpace
+	if it == nil {
+		return space
+	}
 	for _, src := range it.Sources {
+		if it.Kind == catalog.KindTool && src.Platform != "" && src.Platform != "darwin-arm64" {
+			continue // same platform as catalog.Resolve
+		}
 		size := src.Size
 		var articles int64
 		if src.Kiwix != "" {
@@ -24,10 +38,19 @@ func catalogIndexBytes(it *catalog.Item, snap *catalog.Snapshot, deep bool) int6
 				size, articles = e.Size, e.Articles
 			}
 		}
-		streets := deep && (strings.HasPrefix(src.Kiwix, "maps_") || strings.HasPrefix(src.Name, "maps_"))
-		bytes += findex.EstimateBytes(size, articles, streets)
+		space.OverheadBytes += allocationOverhead(size, block)
+		if it.Kind == catalog.KindZIM || it.Kind == catalog.KindPlaces {
+			streets := deep && (strings.HasPrefix(src.Kiwix, "maps_") || strings.HasPrefix(src.Name, "maps_"))
+			index := findex.EstimateBytes(size, articles, streets)
+			space.IndexBytes += index
+			space.OverheadBytes += allocationOverhead(index, block)
+		}
 	}
-	return bytes
+	return space
+}
+
+func catalogIndexBytes(it *catalog.Item, snap *catalog.Snapshot, deep bool) int64 {
+	return catalogSpace(it, snap, deep, 0).IndexBytes
 }
 
 func remainingIndexBytes(estimate int64, archives int, indexed findex.ItemUsage, deep bool) int64 {
@@ -47,7 +70,8 @@ func (s *Server) contentSpace(free int64) map[string]any {
 	cat, snap := s.catalog(), s.snapshot()
 	deep := !s.Lib.Settings().NoDeepIndex
 	indexed := s.Find.Usage()
-	var used, reserve int64
+	block := s.driveMedia().AllocationBlockSize
+	var used, reserve, overhead int64
 	for _, idx := range indexed {
 		used += idx.Bytes
 	}
@@ -55,7 +79,9 @@ func (s *Server) contentSpace(free int64) map[string]any {
 	queued := make(map[string]bool, len(pending))
 	for _, id := range pending {
 		if !queued[id] {
-			reserve += catalogIndexBytes(cat.Item(id), snap, deep)
+			item := catalogSpace(cat.Item(id), snap, deep, block)
+			reserve += item.IndexBytes
+			overhead += item.OverheadBytes
 			queued[id] = true
 		}
 	}
@@ -91,11 +117,12 @@ func (s *Server) contentSpace(free int64) map[string]any {
 	}
 	space["indexBytes"] = used
 	space["indexReserve"] = reserve
-	space["availableForContent"] = max(int64(0), space["available"].(int64)-reserve-findex.DriveMargin)
+	space["overheadReserve"] = overhead
+	space["availableForContent"] = max(int64(0), space["available"].(int64)-reserve-overhead-findex.DriveMargin)
 	return space
 }
 
-func checkContentSpace(items []*catalog.Item, snap *catalog.Snapshot, deep bool, pending []string, available int64) error {
+func checkContentSpace(items []*catalog.Item, snap *catalog.Snapshot, deep bool, pending []string, available, block int64) error {
 	seen := make(map[string]bool, len(items)+len(pending))
 	for _, id := range pending {
 		seen[id] = true
@@ -103,7 +130,8 @@ func checkContentSpace(items []*catalog.Item, snap *catalog.Snapshot, deep bool,
 	var need int64
 	for _, it := range items {
 		if !seen[it.ID] {
-			need += it.Size + catalogIndexBytes(it, snap, deep)
+			item := catalogSpace(it, snap, deep, block)
+			need += it.Size + item.IndexBytes + item.OverheadBytes
 			seen[it.ID] = true
 		}
 	}

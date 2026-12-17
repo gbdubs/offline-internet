@@ -36,6 +36,7 @@ import (
 
 func (s *Server) apiStatus(w http.ResponseWriter, r *http.Request) (any, error) {
 	disk, _ := s.Lib.Disk()
+	disk.Media = s.driveMedia()
 	running, books, kerr, bad := s.Kiwix.Status()
 	problems := 0
 	if rep := s.healthReport(); rep != nil {
@@ -70,10 +71,10 @@ func (s *Server) apiStatus(w http.ResponseWriter, r *http.Request) (any, error) 
 
 type itemView struct {
 	*catalog.Item
+	itemSpace
 	Installed        bool   `json:"installed"`
 	InstalledVersion string `json:"installedVersion,omitempty"`
 	InstalledSize    int64  `json:"installedSize,omitempty"`
-	IndexBytes       int64  `json:"indexBytes"`
 	UpdateAvailable  bool   `json:"updateAvailable,omitempty"`
 }
 
@@ -102,10 +103,11 @@ func (s *Server) downloadSpace(free int64) map[string]any {
 
 func (s *Server) apiCatalog(w http.ResponseWriter, r *http.Request) (any, error) {
 	cat, snap := s.catalog(), s.snapshot()
+	block := s.driveMedia().AllocationBlockSize
 	deep := !s.Lib.Settings().NoDeepIndex
 	items := make([]itemView, 0, len(cat.Items))
 	for _, it := range cat.Items {
-		v := itemView{Item: it, IndexBytes: catalogIndexBytes(it, snap, deep)}
+		v := itemView{Item: it, itemSpace: catalogSpace(it, snap, deep, block)}
 		if in := s.Lib.Get(it.ID); in != nil {
 			v.Installed, v.InstalledVersion, v.InstalledSize = true, in.Version, in.Size
 			v.UpdateAvailable = catalog.IsNewer(it.Updated, in.Version)
@@ -207,7 +209,7 @@ func (s *Server) apiInstall(w http.ResponseWriter, r *http.Request) (any, error)
 		return nil, errors.New("this drive is read-only")
 	}
 	space := s.contentSpace(disk.Free)
-	if err := checkContentSpace(items, snap, !s.Lib.Settings().NoDeepIndex, space["pending"].([]string), space["availableForContent"].(int64)); err != nil {
+	if err := checkContentSpace(items, snap, !s.Lib.Settings().NoDeepIndex, space["pending"].([]string), space["availableForContent"].(int64), s.driveMedia().AllocationBlockSize); err != nil {
 		return nil, err
 	}
 	for _, it := range items {
@@ -436,12 +438,25 @@ func classifyFloating(root, mount string, internal, known bool) bool {
 	return strings.HasPrefix(root, "/Volumes/")
 }
 
-func (s *Server) mode() Mode {
+// Cache diskutil metadata for the library volume, but always measure free space afresh.
+func (s *Server) driveMedia() sysinfo.Media {
 	s.modeOnce.Do(func() {
-		mount, internal, known := sysinfo.VolumeAt(s.Lib.Root)
+		mount, internal, known, media := sysinfo.VolumeDetails(s.Lib.Root)
+		// Keep the USB drive's identity, but estimate file overhead on the
+		// filesystem where the library actually writes its files.
+		if s.Lib.UsesImage() {
+			_, _, _, inner := sysinfo.VolumeDetails(filepath.Dir(s.Lib.Dir))
+			media.AllocationBlockSize = inner.AllocationBlockSize
+		}
+		s.media = media
 		s.floating = classifyFloating(s.Lib.Root, mount, internal, known)
 		s.volume = filepath.Base(mount)
 	})
+	return s.media
+}
+
+func (s *Server) mode() Mode {
+	s.driveMedia()
 	m := Mode{State: "landed", Volume: s.volume}
 	if !s.floating {
 		return m
@@ -654,13 +669,15 @@ func (s *Server) apiVolumes(w http.ResponseWriter, r *http.Request) (any, error)
 		if strings.HasPrefix(v.Name, "This Mac") {
 			current = strings.HasPrefix(s.Lib.Root, clone.TargetRoot(v.Path))
 		}
-		entry := map[string]any{"largeFiles": library.CanBundle(v), "disk": v, "current": current, "target": clone.TargetRoot(v.Path)}
+		entry := map[string]any{"largeFiles": library.CanBundle(v), "current": current, "target": clone.TargetRoot(v.Path)}
 		if r.URL.Query().Get("setup") == "1" && filepath.Dir(v.Path) == "/Volumes" && !current {
-			if mount, internal, _ := sysinfo.VolumeAt(v.Path); mount == v.Path && !internal {
+			if mount, internal, _, media := sysinfo.VolumeDetails(v.Path); mount == v.Path && !internal {
+				v.Media = media
 				entry["removable"] = true
 				entry["hasArk"] = setupDriveApp(v.Path) != ""
 			}
 		}
+		entry["disk"] = v
 		out = append(out, entry)
 	}
 	return map[string]any{"volumes": out}, nil

@@ -50,7 +50,7 @@ function geographicOrder(items, selection, tiles, online, bundledRuntime) {
   };
 }
 
-function geographyControls() {
+function geographyControls(setup) {
   const slider = (id, label, min, max, step) => `<label>${label} <output for="${id}"></output>
     <input type="range" id="${id}" min="${min}" max="${max}" step="${step}"></label>`;
   return `<div class="geo-radii">${slider("large", "Large radius", 10, 3000, 10)}
@@ -58,7 +58,7 @@ function geographyControls() {
     <div class="geo-scroll"></div>
     <p class="small muted">Both radii apply around every focal point. <b>By region</b> uses individual settings, polygons and trip buffers. Sizes change as you cross tile boundaries. Borders are approximate. Hatching shows gaps or exclusions. Shared tiles count once.</p>
     <div class="geo-packs"></div>
-    <div class="actionbar"></div>`;
+    ${setup ? "" : '<div class="actionbar"></div>'}`;
 }
 
 function geographicTable(saving) {
@@ -90,7 +90,7 @@ function geographicTiles(choices, plan, changed, saving) {
   }).join("");
   return `<table>${head("Tiled data", Object.values(scopes))}<tbody>${rows}</tbody></table>`;
 }
-function geographicPacks(saving) {
+function geographicPacks(saving, setup) {
   const { button, head, summary } = geographicTable(saving);
   const items = geographicItems(), { pending, toInstall } = selectionInfo();
   const chosen = new Set([...manageChosen(), ...pending]);
@@ -111,7 +111,7 @@ function geographicPacks(saving) {
   const streets = ["maps-world", "maps-north-america", "maps-usa"].map((id) => items.find((i) => i.id === id));
   const other = items.filter((i) => !streets.includes(i)).sort((a, b) => Number(b.kind === "terrain") - Number(a.kind === "terrain"));
   return `<h2>Whole collections</h2>
-    <p class="small muted">Street maps, terrain and place lists come in fixed areas. The North America street map covers the US, Canada and Mexico. <a href="#/manage?cat=maps">View details and manage installed files</a></p>
+    <p class="small muted">Street maps, terrain and place lists come in fixed areas. The North America street map covers the US, Canada and Mexico.${setup ? "" : ' <a href="#/manage?cat=maps">View details and manage installed files</a>'}</p>
     <div class="geo-scroll"><table>${head("Data type", areas)}
       <tbody>${packRow("Street maps", streets, "Display & search")}
       ${other.map((i) => packRow(i.title, i.id === "osm-wiki" ? [i, null, null] : [null, null, i])).join("")}</tbody></table></div>`;

@@ -21,7 +21,7 @@ type profileWindow struct {
 	Color       string `json:"color,omitempty"`
 	Shade       string `json:"shade,omitempty"`
 	Pattern     string `json:"pattern,omitempty"`
-	HideOutline bool   `json:"hideOutline,omitempty"`
+	HideOutline *bool  `json:"hideOutline,omitempty"` // nil uses the profile's default.
 }
 
 // A browser window chooses its profile on every request. No cookie or

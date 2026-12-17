@@ -126,10 +126,15 @@ func (s *Server) apiCoverage(w http.ResponseWriter, r *http.Request) (any, error
 			}
 			defer cancel()
 		}
-		if !plan.Fits(free, min(limit, req.Budget)) {
+		var overhead int64
+		block := s.driveMedia().AllocationBlockSize
+		for _, tile := range plan.Pending {
+			overhead += allocationOverhead(tile.Size, block)
+		}
+		if !plan.Fits(free-overhead, min(limit, req.Budget)) {
 			return nil, errors.New("routing update exceeds your budget or available disk space")
 		}
-		s.routingReserve.Store(plan.Download)
+		s.routingReserve.Store(plan.Download + overhead)
 		defer s.routingReserve.Store(0)
 		return true, plan.Install(ctx, dir, active)
 	}

@@ -111,6 +111,10 @@ function windowTile({ color, shade, pattern }) {
   return tile.toDataURL();
 }
 
+function hidesTabOutline(current) {
+  return current.window?.hideOutline ?? (profileID === "default");
+}
+
 function showProfile(current, saved = false) {
   const tile = /^#[0-9a-f]{6}$/i.test(current.window?.color) ? windowTile(current.window) : "";
   $("#top").style.setProperty("--window-pattern", tile ? `url(${tile})` : "");
@@ -122,7 +126,7 @@ function showProfile(current, saved = false) {
   button.setAttribute("aria-label", button.title);
   if (window.arkWindowControls) window.webkit.messageHandlers.ark.postMessage({
     profileID, profileName: current.name, profileColor: color, profileDarkInk: ink === "black",
-    profileTile: tile.split(",")[1] || "", profileHideOutline: !!current.window?.hideOutline, profileSaved: saved,
+    profileTile: tile.split(",")[1] || "", profileHideOutline: hidesTabOutline(current), profileSaved: saved,
   });
 }
 
@@ -174,7 +178,7 @@ async function editProfile(current) {
       ${patterns.map(label => `<label><input type="radio" name="window-pattern" value="${esc(label.toLowerCase())}">
         <span></span>${esc(label)}</label>`).join("")}
     </fieldset>
-    ${window.arkWindowControls ? `<label class="check small"><input type="checkbox" id="tab-outline" ${current.window?.hideOutline ? "" : "checked"}>Show active tab outline</label>` : ""}
+    ${window.arkWindowControls ? `<label class="check small"><input type="checkbox" id="tab-outline" ${hidesTabOutline(current) ? "" : "checked"}>Show active tab outline</label>` : ""}
     <div class="window-previews">${windowPreview("Light")}${windowPreview("Dark")}</div>`, onOk: () => {
       input.value = input.value.trim();
       name = input.value;
@@ -221,7 +225,8 @@ async function editProfile(current) {
   input.focus(); input.select();
   if (await done) {
     const updated = { name, color, window: pattern === "default" ? {} : style() };
-    if (outline ? !outline.checked : current.window?.hideOutline) updated.window.hideOutline = true;
+    const hideOutline = outline ? !outline.checked : current.window?.hideOutline;
+    if (hideOutline != null) updated.window.hideOutline = hideOutline;
     await api("/api/saved/profiles", { ...updated, rename: true });
     showProfile(updated, true);
     if (!window.arkWindowControls) profileLocal.setItem("ark.profileUpdated", Date.now());
