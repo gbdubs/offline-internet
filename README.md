@@ -18,8 +18,6 @@ installation, no internet.
   1 TB library.
 - **Saved**: browser-style history, bookmarks that remember your place, and past
   Ask conversations, kept on your Ark and never included in copies for others.
-- **Phone**: connect a phone by cable to use the library in its browser. Every
-  Ark also carries Kiwix for Android. Ark doesn't listen on Wi-Fi.
 
 On the Mac, choose **More → Offline mode** to stop internet transfers and
 block update checks and outside links even when connected. The setting stays
@@ -380,7 +378,7 @@ a temporary exFAT disk during real copies.
 3. Use the installed library offline. Land the Ark for the best speed. On
    an app-only stick, landing first means downloads go straight to your computer.
 
-**Format drives as exFAT** (works with Mac, Windows, Linux and Android) or APFS
+**Format drives as exFAT** (works with Mac, Windows and Linux) or APFS
 (Mac only). New USB sticks usually come as FAT32, which can't hold files over
 4 GB; Ark warns about this before you start.
 
@@ -438,8 +436,7 @@ go test ./...
   already present (so an interrupted copy just continues) and writes the
   destination's `state.json`. Symlinks are avoided everywhere because exFAT
   can't store them.
-- **Phone access** listens only on cable-tethering addresses. Phones may search,
-  read and chat; downloads, deletions, copies and saved data stay on the Mac.
+- **Local access** uses the loopback interface on the Mac running Ark.
   POSTs require a custom header, and hosts are checked against DNS rebinding.
 
 ### Curating the catalog
@@ -459,15 +456,6 @@ the full Gutenberg library covers the per-subject shelves), and be flagged
 `noRedistribute` (Clone warns). `go test ./catalog` checks every Kiwix
 reference exists and every preset fits its budget. A drive can carry its own
 `ark/catalog.json` to override the built-in one.
-
-## Phones
-
-- **By cable**: turn on **Phone** on the Mac, connect the phone and enable its
-  tethering. Ark listens only on that private cable link, never on Wi-Fi.
-- **Android, standalone**: every Ark includes Kiwix for Android in `For Android`.
-  Install it from the drive and open the `.zim` files directly.
-- **iPhone, standalone**: iOS can't run software from a drive, so use the cable
-  connection, or install Kiwix ahead of time.
 
 ## Content licensing
 

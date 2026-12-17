@@ -109,8 +109,6 @@ func (l *Library) Reconcile(cat *catalog.Catalog, snap *catalog.Snapshot) (added
 				rel = filepath.Join("content", "models", it.ID, s.Name)
 			case it.Kind == catalog.KindFile:
 				rel = filepath.Join("content", "docs", it.Category, s.Name)
-			case it.Kind == catalog.KindApp:
-				rel = filepath.Join("content", "apps", s.Name)
 			}
 			size, ok := int64(0), false
 			if rel != "" {

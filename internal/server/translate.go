@@ -50,7 +50,7 @@ func (s *Server) translationPage(ctx context.Context, link string, page int) (st
 	u, err := url.ParseRequestURI(link)
 	if err == nil && !u.IsAbs() && u.Host == "" && path.Clean(u.Path) == u.Path && strings.EqualFold(path.Ext(u.Path), ".pdf") {
 		switch {
-		case strings.HasPrefix(u.Path, "/files/docs/"), strings.HasPrefix(u.Path, "/files/apps/"):
+		case strings.HasPrefix(u.Path, "/files/docs/"):
 			return s.PDF.Page(ctx, s.filePath(u.EscapedPath()), nil, page)
 		case strings.HasPrefix(u.EscapedPath(), kiwix.Root+"/content/"):
 			body, _, err := s.Kiwix.OpenContent(ctx, u.EscapedPath())
