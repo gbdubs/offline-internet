@@ -119,6 +119,7 @@ func TestGuidesPointAtRealContent(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string]bool{"cybersecurity": true, "power": true, "water": true, "foraging": true, "agriculture": true, "programming": true, "wildlife": true,
+		"animal-husbandry": true, "laying-hens": true, "rabbit-care": true,
 		"first-aid": true, "navigation": true, "radio": true, "shelter": true, "change-ark": true, "local-coding": true}
 	pocket := map[string]bool{}
 	for _, id := range cat.Preset("pocket").Items {
