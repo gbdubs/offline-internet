@@ -29,13 +29,6 @@ const updateInterval = 6 * time.Hour
 // startup runs once the server is listening. Nothing here may stop Ark opening.
 func (s *Server) startup(unclean bool) {
 	clone.RemoveOldApp(s.Lib.Root)
-	if s.mode().State == "floating" {
-		done := s.track("startup", "Putting the Android installer on the drive", "#/phone")
-		if err := clone.PlaceAndroidKit(context.Background(), s.Lib.Root); err != nil {
-			log.Printf("android installer: %v", err)
-		}
-		done()
-	}
 	if unclean || s.Lib.NeedsReconcile() {
 		done := s.track("startup", "Checking what's on the drive", "#/care")
 		if n, err := s.Lib.Reconcile(s.catalog(), s.snapshot()); err != nil {

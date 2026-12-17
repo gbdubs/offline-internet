@@ -136,7 +136,7 @@ const arkTranslate = (() => {
     if (view !== active) return;
     if (llm.unsupported || !llm.models.some(m => m.fits)) {
       form.innerHTML = `<div class="notice warn">${esc(llm.unsupported || "Translation needs an installed language model that fits this Mac.")}</div>
-        ${llm.unsupported ? "" : state.status?.local ? '<a class="btn primary" href="#/manage?cat=ai">Get Content</a>' : "Add a model on the Mac running Ark."}`;
+        ${llm.unsupported ? "" : '<a class="btn primary" href="#/manage?cat=ai">Get Content</a>'}`;
       return;
     }
     const { sections = [], frame, pdf } = source || {};
@@ -152,7 +152,7 @@ const arkTranslate = (() => {
         <option value="selection" disabled>Selected text</option>
         ${sections.length ? '<option value="all">Whole article</option>' : ""}
         ${sections.map((s, i) => `<option value="${i}">${i + 1}. ${esc(s.title.slice(0, 100))}</option>`).join("")}</select>` : "";
-    form.innerHTML = `<p class="small muted">${state.status?.local ? "Runs on this Mac. Ark doesn’t save your translation." : "Text travels over your local connection to the Mac running Ark."}</p>
+    form.innerHTML = `<p class="small muted">Runs on this Mac. Ark doesn’t save your translation.</p>
       <div class="tr-langs">
         <label>From<select id="tr-from"><option value="">Detect language</option>${options}</select></label>
         <button class="icon-btn" id="tr-swap" aria-label="Swap languages">${ic("swap")}</button>

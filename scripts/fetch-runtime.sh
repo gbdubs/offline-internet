@@ -69,8 +69,6 @@ mkdir -p "$OUT"
 assemble darwin-arm64 arm64  "$KIWIX_ARM64_SHA256" arm64 "$LLAMA_ARM64_SHA256" arm64 "$SHERPA_ARM64_SHA256"
 assemble darwin-amd64 x86_64 "$KIWIX_AMD64_SHA256" x64   "$LLAMA_AMD64_SHA256" x64   "$SHERPA_AMD64_SHA256"
 
-mkdir -p "$(dirname "$OUT")/android"
-cp "$(fetch "https://download.kiwix.org/release/kiwix-android/kiwix-$KIWIX_ANDROID_VERSION.apk" "$KIWIX_ANDROID_SHA256")" "$(dirname "$OUT")/android/Kiwix-Android.apk"
 curl -fsSL --retry 3 -o "$OUT/KIWIX-LICENSE.txt" "https://raw.githubusercontent.com/kiwix/kiwix-tools/$KIWIX_VERSION/COPYING"
 curl -fsSL --retry 3 -o "$OUT/SHERPA-ONNX-LICENSE.txt" "https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/v$SHERPA_VERSION/LICENSE"
 cat > "$OUT/THIRD-PARTY.txt" <<TXT
@@ -79,9 +77,6 @@ Ark includes these unmodified programs, which run as separate processes.
 kiwix-serve $KIWIX_VERSION (kiwix-tools), GPL-3.0: see KIWIX-LICENSE.txt
   Binaries: https://download.kiwix.org/release/kiwix-tools/
   Source:   https://github.com/kiwix/kiwix-tools/tree/$KIWIX_VERSION
-
-Kiwix for Android $KIWIX_ANDROID_VERSION, GPL-3.0
-  Source:   https://github.com/kiwix/kiwix-android/tree/$KIWIX_ANDROID_VERSION
 
 llama-server, llama.cpp build $LLAMA_BUILD, MIT: see <platform>/llama/LICENSE
   Binaries and source: https://github.com/ggml-org/llama.cpp/releases/tag/$LLAMA_BUILD

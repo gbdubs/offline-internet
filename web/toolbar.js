@@ -26,7 +26,7 @@ function setupToolbar() {
   const key = "ark.toolbar";
   const searchOverrides = new WeakMap();
   let prefs;
-  const preferredSearchMode = () => prefs.searchMode || (prefs.ai ? "ask" : "search");
+  const preferredSearchMode = () => prefs.searchMode || (prefs.ai === false ? "search" : "ask");
   function load() {
     try { prefs = JSON.parse(profileLocal.getItem(key)); } catch { prefs = null; }
     prefs ||= {};
@@ -58,20 +58,23 @@ function setupToolbar() {
   }
 
   function refreshSearchMode(form) {
-    const bar = form.id === "tb-search", input = $("input", form), action = $(".search-action", form);
+    const input = $("input", form), action = $(".search-action", form), options = $(".search-options", form);
     const q = input.value.trim();
+    action.disabled = !q;
     const preferred = preferredSearchMode();
-    if (searchOverrides.get(form) !== q) searchOverrides.delete(form);
-    const calculation = preferred === "calculate" || (preferred === "search" && !searchOverrides.has(form))
-      ? searchCalculation(q, preferred === "search") : null;
+    if (preferred === "calculate" || searchOverrides.get(form) !== q) searchOverrides.delete(form);
+    const calculation = searchOverrides.has(form) ? null : searchCalculation(q, preferred !== "calculate");
     const mode = calculation ? "calculate" : preferred;
+    if (form.dataset.searchMode === mode) return calculation;
     const [icon, label] = mode === "calculate" ? ["calculator", "Calculate"]
-      : mode === "ask" ? ["message", "Ask"] : ["search", bar ? "Search Ark" : "Search"];
+      : mode === "ask" ? ["message", "Ask"] : ["search", "Search Ark"];
     form.dataset.searchMode = mode;
     input.dataset.placeholder ??= input.placeholder;
     input.placeholder = mode === "search" ? input.dataset.placeholder : label;
-    input.setAttribute("aria-label", mode === "search" ? "Search Ark" : label);
-    action.innerHTML = ic(icon, "sm") + (bar || prefs.compact ? "" : esc(label));
+    input.setAttribute("aria-label", label);
+    options.innerHTML = ic(icon, "sm") + ic("chevron", "xs");
+    options.title = "Search options: " + label;
+    options.setAttribute("aria-label", options.title);
     action.title = label;
     action.setAttribute("aria-label", label);
     return calculation;
@@ -79,40 +82,26 @@ function setupToolbar() {
 
   function refreshSearch() {
     for (const form of $$("#tb-search, #sf")) {
-      const bar = form.id === "tb-search", input = $("input", form);
-      const action = $(".search-action", form), options = $(".search-options", form);
-      if (!action) continue;
+      const input = $("input", form), options = $(".search-options", form);
       refreshSearchMode(form);
-      if (bar) {
-        options.onmousedown = action.onmousedown = e => e.preventDefault();
-        action.onclick = () => input.value.trim() ? form.requestSubmit() : input.focus();
-      }
-      options.innerHTML = ic("chevron", "xs");
-      options.title = "Search options";
       options.onclick = () => {
         const mode = form.dataset.searchMode;
         const selectMode = value => {
-          searchOverrides.delete(form);
-          if (value === "search" && input.value.trim()) searchOverrides.set(form, input.value.trim());
-          choose("searchMode", value);
-        };
-        const choose = (name, value) => {
-          prefs[name] = value;
+          // An explicit choice wins over automatic math until the query changes.
+          const q = input.value.trim();
+          if (value !== "calculate" && q) searchOverrides.set(form, q);
+          else searchOverrides.delete(form);
+          prefs.searchMode = value;
           profileLocal.setItem(key, JSON.stringify(prefs));
           refreshSearch();
           input.focus();
           input.dispatchEvent(new Event("input"));
         };
-        const choices = [
+        popMenu(options, [
           ["Search library", () => selectMode("search"), mode === "search"],
           ["Calculate", () => selectMode("calculate"), mode === "calculate"],
           ["Ask in sidebar", () => selectMode("ask"), mode === "ask"]
-        ];
-        if (!bar) choices.push(
-          ["Icon and name", () => choose("compact", false), !prefs.compact],
-          ["Icon only", () => choose("compact", true), !!prefs.compact]
-        );
-        popMenu(options, choices);
+        ]);
       };
     }
   }
