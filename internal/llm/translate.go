@@ -90,7 +90,7 @@ func (e *Engine) translatePart(ctx context.Context, text, from, to string, perce
 		return 0, errors.New("add a model that fits this Mac in Get Content to use Translate")
 	}
 	if !st.Running || st.Model != id {
-		emit(Event{Type: "status", Text: "Loading the local model…"})
+		emit(Event{Type: "status", Text: "Loading the model into memory…"})
 	}
 	base, _, err := e.ensure(ctx, id)
 	if err != nil {

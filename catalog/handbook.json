@@ -114,7 +114,7 @@
    "text": [
     "Ark.app is a small Mac window written in Swift. It starts Ark's server, which is written in Go and runs only on this computer. The interface is plain HTML, CSS and JavaScript shown in that window.",
     "Most content is stored as ZIM archives, which are compressed copies of websites. A bundled program called kiwix-serve reads them. Ark also builds its own small search index for names, headings and streets.",
-    "The assistant is a language model running on this Mac through llama.cpp. It starts when you first ask something and unloads after 20 idle minutes. It searches the library, reads articles and cites what it used.",
+    "The assistant is a language model running on this Mac through llama.cpp. Ark loads the model into memory when needed and unloads it after 20 minutes of inactivity. It searches the library, reads articles and cites what it used.",
     "Reading aloud and dictation use two small programs from sherpa-onnx, which run a voice or dictation model once for each request and then exit. Without one, Ark reads aloud with the Mac's own voices.",
     "On the drive, Ark.app holds the program and the ark folder holds your library: ark/content for archives, documents and models, ark/index for search indexes, ark/user for profiles, Ark Documents and reading history, and ark/workshop for your Workshop projects."
    ]

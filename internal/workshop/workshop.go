@@ -852,7 +852,7 @@ func (m *Manager) OpenPi(id, modelID string, internet bool) error {
 			return err
 		}
 		llama := filepath.Join(m.Lib.RuntimeDir(), "llama", "llama-server")
-		fmt.Fprintf(&s, "echo 'Starting %s. This can take a minute.'\n", strings.ReplaceAll(model.Title, "'", ""))
+		fmt.Fprintf(&s, "echo 'Loading %s into memory. This can take a minute or more.'\n", strings.ReplaceAll(model.Title, "'", ""))
 		fmt.Fprintf(&s, "%s -m %s --host 127.0.0.1 --port %d --jinja -c %d -ngl 999 --no-webui >%s 2>&1 &\nLLAMA=$!\ntrap 'kill $LLAMA 2>/dev/null' EXIT\n", shellQuote(llama), shellQuote(model.Path), port, model.Context, shellQuote(filepath.Join(m.Home, "tmp", "llama.log")))
 		fmt.Fprintf(&s, "until /usr/bin/curl -fs http://127.0.0.1:%d/health >/dev/null; do kill -0 $LLAMA 2>/dev/null || { echo 'The model could not start.'; read -r; exit 1; }; sleep 0.5; done\n", port)
 		args = " --provider ark --model " + shellQuote(model.ID)
