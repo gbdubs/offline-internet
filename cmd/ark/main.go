@@ -132,12 +132,14 @@ func main() {
 				name, args = args[0], args[1:]
 			}
 			if len(args) != 2 {
-				log.Fatal("usage: ark articles [without-power|construction] SOURCE_DIR OUTPUT.zim")
+				log.Fatal("usage: ark articles [without-power|construction|pet-care] SOURCE_DIR OUTPUT.zim")
 			}
 			var collection articles.Collection
 			switch name {
 			case "construction":
 				collection = articles.Construction
+			case "pet-care":
+				collection = articles.PetCare
 			case "without-power":
 				collection = articles.WithoutPower
 			default:

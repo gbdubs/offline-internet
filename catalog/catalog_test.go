@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"path"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -119,6 +120,7 @@ func TestGuidesPointAtRealContent(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string]bool{"cybersecurity": true, "power": true, "water": true, "foraging": true, "agriculture": true, "programming": true, "wildlife": true,
+		"animal-husbandry": true, "laying-hens": true, "rabbit-care": true,
 		"first-aid": true, "navigation": true, "radio": true, "shelter": true, "change-ark": true, "local-coding": true}
 	pocket := map[string]bool{}
 	for _, id := range cat.Preset("pocket").Items {
@@ -354,5 +356,150 @@ func TestSpeechModelsWellFormed(t *testing.T) {
 	}
 	if n["tts"] == 0 || n["stt"] == 0 {
 		t.Errorf("want at least one voice and one dictation model, have %v", n)
+	}
+}
+
+func TestGutenbergEditions(t *testing.T) {
+	cat, _ := load(t)
+	shelves, err := LoadShelves()
+	if err != nil {
+		t.Fatal(err)
+	}
+	library := cat.Item("gutenberg-all")
+	for _, full := range cat.Items {
+		if len(full.Sources) != 1 || !strings.HasPrefix(full.Sources[0].Kiwix, "gutenberg_en_") {
+			continue
+		}
+		if full.Edition != "Full" || full.Group != full.ID {
+			t.Fatalf("missing Full for %s", full.ID)
+		}
+		var previous []ShelfBook
+		var ids []string
+		larger := full
+		for _, label := range []string{"Large", "Medium", "Small", "XSmall"} {
+			id := full.ID + "-" + strings.ToLower(label)
+			it := cat.Item(id)
+			if it == nil || it.Group != full.ID || it.Edition != label {
+				t.Fatalf("missing edition %s", id)
+			}
+			if it.Size*7 > larger.Size || it.Size*15 < larger.Size {
+				t.Errorf("%s: %d bytes vs %d for %s", id, it.Size, larger.Size, larger.ID)
+			}
+			s := shelves[it.Sources[0].Shelf]
+			if s == nil || !s.Ranked || it.BookCount != len(s.Books) || it.BookCount == 0 {
+				t.Fatalf("invalid shelf for %s", id)
+			}
+			if previous != nil && (it.BookCount >= len(previous) || !slices.Equal(previous[:it.BookCount], s.Books)) {
+				t.Errorf("%s is not a subset of %s", id, larger.ID)
+			}
+			if !slices.Contains(library.Covers, id) || !slices.Contains(larger.Covers, id) {
+				t.Errorf("missing coverage for %s", id)
+			}
+			previous, larger = s.Books, it
+			ids = append(ids, id)
+		}
+		if cat.TotalSize(ids) != cat.Item(ids[0]).Size || cat.TotalSize(append(ids, full.ID)) != full.Size {
+			t.Errorf("double counting %s", full.ID)
+		}
+	}
+	if slices.Contains(cat.Item("gutenberg-all-large").Covers, "gutenberg-pr-xsmall") {
+		t.Error("a sample of the whole library cannot cover an entire subject selection")
+	}
+}
+
+func TestGutenbergFullText(t *testing.T) {
+	cat, _ := load(t)
+	shelves, err := LoadShelves()
+	if err != nil {
+		t.Fatal(err)
+	}
+	all := cat.Item("gutenberg-all-nopic")
+	if all == nil || all.BookCount < 60000 {
+		t.Fatal("missing complete English text catalog")
+	}
+	numbers := func(s *Shelf) map[int]bool {
+		got := make(map[int]bool, len(s.Books))
+		for _, b := range s.Books {
+			if !b.TextOnly || got[b.ID] {
+				t.Fatalf("%s: unexpected illustrated or duplicate book %d", s.ID, b.ID)
+			}
+			got[b.ID] = true
+		}
+		return got
+	}
+	english := numbers(shelves[all.ID])
+	for _, full := range cat.Items {
+		if full.Edition != "Full" {
+			continue
+		}
+		id := full.ID + "-nopic"
+		it, s := cat.Item(id), shelves[id]
+		if it == nil || it.Edition != "Full minus illustrations" || it.Group != full.ID || it.Sources[0].Shelf != id ||
+			s == nil || !s.FullText || s.Ranked || it.BookCount != len(s.Books) || it.Size >= full.Size {
+			t.Fatalf("invalid text edition %s", id)
+		}
+		if !slices.Contains(full.Covers, id) || !slices.Contains(cat.Item("gutenberg-all").Covers, id) ||
+			cat.TotalSize([]string{all.ID, id}) != all.Size || slices.Contains(all.Covers, full.ID) {
+			t.Errorf("incorrect full text coverage for %s", id)
+		}
+		subject := numbers(s)
+		for n := range subject {
+			if !english[n] {
+				t.Fatalf("%s: missing book %d in English library", id, n)
+			}
+		}
+		large := shelves[full.ID+"-large"]
+		if len(subject) <= len(large.Books) || slices.Contains(it.Covers, large.ID) {
+			t.Fatalf("%s should have more titles than Large and leave it available for illustrations", id)
+		}
+		for _, b := range large.Books {
+			if !subject[b.ID] {
+				t.Fatalf("%s: missing book %d from Large", id, b.ID)
+			}
+		}
+	}
+}
+
+func TestGutenbergSelectionsWithoutIllustrations(t *testing.T) {
+	cat, _ := load(t)
+	shelves, err := LoadShelves()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, full := range cat.Items {
+		if full.Edition != "Full" {
+			continue
+		}
+		larger := cat.Item(full.ID + "-nopic")
+		for _, label := range []string{"Large", "Medium", "Small", "XSmall"} {
+			id := full.ID + "-" + strings.ToLower(label)
+			standard, plain := cat.Item(id), cat.Item(id+"-nopic")
+			if plain == nil || plain.Group != full.ID || plain.Edition != label+" minus illustrations" ||
+				plain.BookCount != standard.BookCount || plain.Size <= 0 || plain.Size > standard.Size || plain.Size >= larger.Size {
+				t.Fatalf("invalid text alternative for %s", id)
+			}
+			s := shelves[plain.Sources[0].Shelf]
+			if s == nil || !s.FullText || !s.Ranked || len(s.Books) != plain.BookCount || s.Title != plain.Title {
+				t.Fatalf("invalid text shelf for %s", id)
+			}
+			for i, book := range shelves[id].Books {
+				book.TextOnly = true
+				if s.Books[i] != book {
+					t.Fatalf("%s: unexpected book or illustration at position %d", plain.ID, i)
+				}
+			}
+			for _, parent := range []*Item{standard, larger, full, cat.Item("gutenberg-all-nopic"), cat.Item("gutenberg-all")} {
+				if !slices.Contains(parent.Covers, plain.ID) || cat.TotalSize([]string{parent.ID, plain.ID}) != parent.Size {
+					t.Errorf("%s should include %s", parent.ID, plain.ID)
+				}
+			}
+			if slices.Contains(plain.Covers, id) {
+				t.Errorf("%s cannot replace the standard edition", plain.ID)
+			}
+			larger = plain
+		}
+	}
+	if cat.Item("gutenberg-pr-large-nopic").Size >= cat.Item("gutenberg-pr-large").Size {
+		t.Error("English Literature should save space without illustrations")
 	}
 }

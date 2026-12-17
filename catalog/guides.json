@@ -1620,7 +1620,7 @@
      "title": "Grow into a small farm",
      "goal": "Add animals, perennials and resilience when the basics are steady.",
      "learn": [
-      "Chickens and rabbits turn scraps and forage into eggs, meat and manure, but need daily care and predator protection.",
+      "Chickens and rabbits need species-appropriate feed, clean water and daily care. Start with Animal husbandry basics in Learn before bringing animals home.",
       "Fruit trees, berries and perennial vegetables pay back over years.",
       "Diversity is insurance against one bad season.",
       "Trading with neighbors can beat trying to grow everything alone."
@@ -1669,6 +1669,293 @@
       "Find out who nearby grows or raises food."
      ],
      "ready": "Your food system would survive one crop failing."
+    }
+   ]
+  },
+  {
+   "id": "animal-husbandry",
+   "icon": "paw",
+   "title": "Animal husbandry basics",
+   "summary": "Decide whether you can care for livestock, plan the daily rounds and prepare a backup keeper.",
+   "time": "Allow an hour to plan and a week to try the routine before bringing animals home.",
+   "safety": [
+    "Even healthy animals can carry germs. The CDC recommends washing hands with soap and water after contact and keeping food and drinks out of animal areas.",
+    "Find a veterinarian who treats your species before you need one. Ask about local diseases, vaccinations and how to introduce new animals safely."
+   ],
+   "stages": [
+    {
+     "title": "Choose a group you can support",
+     "goal": "Check the work and cost of keeping one species through a difficult season.",
+     "learn": [
+      "Start with a purpose, such as eggs for the household. Check local rules on animal numbers, housing, setbacks and manure before buying anything.",
+      "Price the shelter, fencing and equipment separately from feed, bedding, veterinary care and daily labor. Animals still need care when production slows.",
+      "Ask a local keeper about the toughest month. Frozen water, summer heat or a closed feed supplier can change what you can manage."
+     ],
+     "read": [
+      {
+       "title": "Practical Poultry Raising",
+       "why": "Use the list of supplies on pages 13–14 and the expense examples in chapter 9 to build a budget.",
+       "items": [
+        "docs-homestead"
+       ],
+       "doc": "Practical Poultry Raising"
+      }
+     ],
+     "do": [
+      "Pick a species and group size. Ask a veterinarian or local extension office about space, companions and feed for that age group.",
+      "Calculate a month of feed from the daily amount per animal, the number of animals and the local price. Add bedding, transport and a reserve for veterinary care."
+     ],
+     "ready": "You can cover the costs for a month with no income from the animals and name a reason to postpone."
+    },
+    {
+     "title": "Walk the site with a full bucket",
+     "goal": "Make every part of the enclosure reachable in bad weather.",
+     "learn": [
+      "Animals need room to move and rest, clean water, dry shelter, shade and protection from predators. Space and fencing needs vary by species.",
+      "Keep feed dry and out of reach of rodents. Plan a separate route for dirty bedding so it stays away from feed, wells and streams.",
+      "A full water tank can hide a blocked valve. Check that water reaches the place where each animal drinks."
+     ],
+     "read": [
+      {
+       "title": "Practical Poultry Raising",
+       "why": "Compare the housing layouts in Appendix A with your route for feeding and cleaning.",
+       "items": [
+        "docs-homestead"
+       ],
+       "doc": "Practical Poultry Raising"
+      },
+      {
+       "title": "Backyard Rabbit Production",
+       "why": "Compare the watering equipment on page 28. Look for parts that could clog or leak.",
+       "items": [
+        "docs-homestead"
+       ],
+       "doc": "Backyard Rabbit Production"
+      }
+     ],
+     "do": [
+      "Sketch gates, shade at midday, feed storage, drinking points, a handwashing station and a manure collection area.",
+      "Carry water from your backup source to the farthest drinker. Test every latch and check where rain runs off the roof."
+     ],
+     "ready": "You can supply water without power, close the enclosure securely and remove waste without crossing the feed area."
+    },
+    {
+     "title": "Hand over the daily rounds",
+     "goal": "Give a second person enough detail to notice a change and respond.",
+     "learn": [
+      "Count animals before feeding. Watch each one move and check appetite, breathing, droppings and access to water. Record changes from its usual pattern.",
+      "Use separate tools and footwear for animals kept apart. Ask your vet how long to keep new arrivals separate and where to house them.",
+      "Call a vet promptly about illness. Get immediate veterinary help if an animal struggles to breathe, collapses or cannot stand."
+     ],
+     "read": [
+      {
+       "title": "Backyard Rabbit Production",
+       "why": "Adapt the record cards on pages 48–50. Use one line per animal or group and date each observation.",
+       "items": [
+        "docs-homestead"
+       ],
+       "doc": "Backyard Rabbit Production"
+      }
+     ],
+     "do": [
+      "Write a morning and evening checklist with extra checks for extreme weather. Include feed labels, normal behavior, emergency contacts and directions to the property.",
+      "Run the schedule without animals for a week. Have a backup keeper walk through a leaking drinker and a missing animal using only your notes."
+     ],
+     "ready": "Your backup can find the supplies, tell you what changed and reach help without waiting for you."
+    }
+   ]
+  },
+  {
+   "id": "laying-hens",
+   "icon": "home",
+   "title": "Keeping laying hens",
+   "summary": "Set up a coop and run for a small flock of adult chickens, feed the hens, collect eggs and spot trouble.",
+   "time": "Plan the coop in an afternoon and practice the daily rounds before the hens arrive.",
+   "safety": [
+    "The CDC advises keeping birds and their equipment outside the house. Wash hands after handling birds, equipment or eggs. Children under five should avoid touching live poultry.",
+    "Stay away from sick or dead birds. Report sudden deaths, gasping or several sick birds immediately to a veterinarian or local animal health authority."
+   ],
+   "stages": [
+    {
+     "title": "Plan the coop and run",
+     "goal": "Give hens a secure place to sleep, lay eggs and spend the day.",
+     "learn": [
+      "Hens lay eggs without a rooster. Check local flock limits and plan for a small group of hens of similar age.",
+      "University of Minnesota Extension suggests 3–5 square feet of indoor space per hen and one nest box per four to five layers. Allow extra space for larger birds and long periods indoors, plus a secure outdoor run.",
+      "Provide dry bedding, airflow above the roosts and shaded outdoor space. Keep roosts away from feeders, water and nests so droppings fall clear."
+     ],
+     "read": [
+      {
+       "title": "Practical Poultry Raising",
+       "why": "Chapter 6 covers building a chicken house, nest boxes and roosts. See pages 73 and 92–93.",
+       "items": [
+        "docs-homestead"
+       ],
+       "doc": "Practical Poultry Raising"
+      }
+     ],
+     "do": [
+      "Sketch a coop for four hens. Mark 12–20 square feet of indoor space, a nest box, roosts, ventilation and a door for cleaning.",
+      "Trace the run from ground to roof. Check for gaps, places a predator could dig under and latches that can be pushed open."
+     ],
+     "ready": "You can secure every bird at dusk and reach every corner of the coop to clean it."
+    },
+    {
+     "title": "Feed the flock and collect eggs",
+     "goal": "Keep clean water and balanced feed available and handle eggs safely.",
+     "learn": [
+      "Use a complete layer feed for hens in lay. Scratch grain and scraps alone leave gaps in the diet. Chicks and growing birds need different feed.",
+      "Refresh water daily and check flow again during heat or freezing weather. Watch the quietest hen to see whether others block her from eating or drinking.",
+      "Collect eggs often with clean hands. The CDC recommends discarding cracked eggs, brushing off debris and refrigerating eggs after collection."
+     ],
+     "read": [
+      {
+       "title": "Practical Poultry Raising",
+       "why": "See Commercial Feeds on page 108 and Storing Feed on page 120. Compare the label on your local bag.",
+       "items": [
+        "docs-homestead"
+       ],
+       "doc": "Practical Poultry Raising"
+      }
+     ],
+     "do": [
+      "Find the intended age and use on a feed label. Mark the reorder date using the bag weight and the amount the flock actually eats each week.",
+      "Walk the egg collection route with a clean container. Pick a place for coop shoes and a place to wash your hands before entering the kitchen."
+     ],
+     "ready": "You can show someone how to check water flow, choose the feed and handle a cracked egg."
+    },
+    {
+     "title": "Notice a change in the flock",
+     "goal": "Recognize an unusual day and know when to call for help.",
+     "learn": [
+      "Count birds at morning feed and again at dusk. Log eggs, feed use, activity and weather. Day length and molting can affect laying.",
+      "USDA advises reporting sudden or major changes in appetite, breathing, movement or egg production right away. A log helps you explain when the change began.",
+      "Keep wild birds away from feed and water. Use dedicated coop footwear and keep equipment on your property. If you suspect contagious illness, stop moving birds or gear between flocks and call for advice."
+     ],
+     "read": [
+      {
+       "title": "Practical Poultry Raising",
+       "why": "See Records on page 130 for an example of tracking flock performance.",
+       "items": [
+        "docs-homestead"
+       ],
+       "doc": "Practical Poultry Raising"
+      },
+      {
+       "title": "WikiVet — Avian Influenza",
+       "why": "Read about warning signs in birds. Report suspected illness immediately, before looking it up.",
+       "items": [
+        "wikivet"
+       ],
+       "q": "Avian Influenza"
+      }
+     ],
+     "do": [
+      "Make a daily log and add the numbers for your vet and state or local animal health office.",
+      "Practice the call for a flock of four where two hens suddenly gasp for breath. Give the location, number affected and time first noticed."
+     ],
+     "ready": "You can report a sudden change without handling the birds or waiting for another day of records."
+    }
+   ]
+  },
+  {
+   "id": "rabbit-care",
+   "icon": "leaf",
+   "title": "Caring for rabbits",
+   "summary": "Prepare a home for a bonded pair of adult rabbits, plan a hay-based diet and catch early signs of illness.",
+   "time": "Allow an afternoon to plan the space and supplies. Check both rabbits every morning and evening.",
+   "safety": [
+    "Contact a rabbit veterinarian immediately if either rabbit eats less, stops eating or passes fewer or smaller droppings. Gut problems can become life-threatening within hours.",
+    "Work at floor level. Never lift a rabbit by its ears. Ask a vet to demonstrate safe handling with the hindquarters supported."
+   ],
+   "stages": [
+    {
+     "title": "Make room for two",
+     "goal": "Plan a sheltered space where both rabbits can run, hide and rest.",
+     "learn": [
+      "Rabbits are social. Start with an already bonded, neutered pair. Unfamiliar rabbits can injure each other if put together without careful introductions.",
+      "The Rabbit Welfare Association & Fund recommends at least 3 m by 2 m in one continuous area, 1 m high, available day and night for two average-sized rabbits. Larger rabbits may need more.",
+      "Provide solid, nonslip footing, dry bedding, shade and ventilation. Include separate hiding places with two exits so one rabbit cannot trap the other. Protect outdoor runs against digging and predators."
+     ],
+     "read": [
+      {
+       "title": "Backyard Rabbit Production",
+       "why": "Review weather protection on page 18. This older production manual describes hutches. Use the space and companionship guidance above for a bonded pair.",
+       "items": [
+        "docs-homestead"
+       ],
+       "doc": "Backyard Rabbit Production"
+      }
+     ],
+     "do": [
+      "Mark out the enclosure with tape. Leave a clear running lane and place two cardboard tunnels or boxes with exits at both ends.",
+      "Check where the afternoon sun falls. Identify a cooler space you can move the pair to together during hot weather."
+     ],
+     "ready": "Both rabbits can run, stretch upright, rest together or move apart and reach shade at any time."
+    },
+    {
+     "title": "Keep hay and water within reach",
+     "goal": "Make it easy to tell whether both adults are eating and drinking.",
+     "learn": [
+      "Offer unlimited fresh grass hay and clean drinking water. Chewing hay helps wear down teeth, and its fiber keeps the gut moving.",
+      "Introduce rabbit-safe leafy greens gradually. Measure plain rabbit pellets with guidance from your vet for each animal’s size and condition. Avoid lawn mower clippings.",
+      "Offer hay and water in more than one place. A shared bowl can empty even if only one rabbit is eating."
+     ],
+     "read": [
+      {
+       "title": "Backyard Rabbit Production",
+       "why": "Page 28 covers drinking equipment. Check how you will clean it and confirm water is available.",
+       "items": [
+        "docs-homestead"
+       ],
+       "doc": "Backyard Rabbit Production"
+      },
+      {
+       "title": "WikiVet — Incisor Overgrowth",
+       "why": "See how tooth problems can interfere with feeding.",
+       "items": [
+        "wikivet"
+       ],
+       "q": "Incisor Overgrowth"
+      }
+     ],
+     "do": [
+      "Set out two hay stations and heavy water bowls away from soiled bedding. Check that one rabbit cannot guard both stations.",
+      "Write down each rabbit’s usual food. Ask the previous keeper what they eat so you can avoid an abrupt change."
+     ],
+     "ready": "You can replenish hay and water and confirm that each rabbit has eaten."
+    },
+    {
+     "title": "Read the signs at cleaning time",
+     "goal": "Learn what is usual for each rabbit and when to seek urgent help.",
+     "learn": [
+      "Watch each rabbit approach food and move around. Note changes in posture, activity and the size and number of dry droppings.",
+      "Remove wet litter and check under each tail daily, more often in warm weather. Fly eggs or maggots on a rabbit require emergency veterinary care.",
+      "A hunched, quiet rabbit that skips food needs help even if its companion is eating. Call immediately and follow the vet’s instructions before giving medicines or feeding by syringe."
+     ],
+     "read": [
+      {
+       "title": "Backyard Rabbit Production",
+       "why": "Adapt the individual record cards on pages 48–50 to track eating, droppings and activity.",
+       "items": [
+        "docs-homestead"
+       ],
+       "doc": "Backyard Rabbit Production"
+      },
+      {
+       "title": "WikiVet — Gastric Stasis",
+       "why": "Learn why appetite changes are urgent. Call the vet first if a rabbit is unwell.",
+       "items": [
+        "wikivet"
+       ],
+       "q": "Gastric Stasis"
+      }
+     ],
+     "do": [
+      "Write down the daytime and after-hours numbers for a practice that sees rabbits. Put a secure carrier where your backup keeper can find it.",
+      "Practice a call about one rabbit refusing breakfast. Give the last time you saw it eat, changes in droppings and how it is behaving now."
+     ],
+     "ready": "You can describe each rabbit separately and know whom to call if either one misses a meal."
     }
    ]
   },

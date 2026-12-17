@@ -3,7 +3,79 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 const ctx = vm.createContext({ document: { addEventListener() {} }, usesMiles: false });
-for (const file of ["maptools", "navigation", "discovery"]) vm.runInContext(fs.readFileSync("web/" + file + ".js", "utf8"), ctx);
+for (const file of ["maptools", "navigation", "discovery", "geography", "coverage"]) vm.runInContext(fs.readFileSync("web/" + file + ".js", "utf8"), ctx);
+
+// A broad routing region and a small place search area can overlap. A second
+// town should add its own files without expanding either layer everywhere.
+{
+  const tiles = [
+    { id: "west", layer: "rd5", bounds: [0, 0, 5, 5] },
+    { id: "center", layer: "places", bounds: [2, 2, 2.1, 2.1] },
+    { id: "edge", layer: "places", bounds: [3, 3, 3.1, 3.1] },
+    { id: "east", layer: "rd5", bounds: [0, 10, 5, 15] },
+  ];
+  const wide = { type: "circle", points: [[2, 2]], km: 170, layers: ["rd5"] };
+  const local = { type: "circle", points: [[2, 2]], km: 10, layers: ["places", "rd5"] };
+  const town = { type: "polygon", points: [[1, 11], [2, 11], [2, 12]], km: 0, layers: ["rd5"] };
+  const regions = [wide, local, town];
+  const files = areas => ctx.coverageTiles(areas, tiles).map(t => t.id);
+  assert.deepEqual(files(regions), ["west", "center", "east"]);
+  assert.deepEqual(files([...regions, { ...local, layers: ["places"], exclude: true }]), ["west", "east"]);
+  const [south, west, north, east] = ctx.coverageBounds(regions);
+  assert.ok(south < 0.5 && west < 0.5 && north > 3.5 && east === 12);
+}
+// Scope prices and installs use the same file lists. Shared radii use all
+// focal points, while custom regions retain their own layer choices.
+{
+  const tile = (id, y, x, layer = "rd5") => ({ id, layer, bounds: [y, x, y + .1, x + .1] });
+  const files = [
+    tile("Denver", 39.7, -105), tile("north", 40.7, -105), tile("SF", 37.7, -122.4),
+    tile("Laredo", 27.5, -99.5), tile("Toronto", 43.6, -79.4), tile("Mexico", 19.4, -99.2),
+    tile("London", 51.5, -.1), tile("address", 39.7, -105, "places"),
+  ];
+  const denver = { type: "circle", points: [[39.75, -104.95]], km: 5, layers: ["places"] };
+  const sf = { ...denver, points: [[37.75, -122.35]], layers: ["rd5"] };
+  const areas = [denver, { ...denver, km: 10 }, sf];
+  const scope = (zones, large = 150) => ctx.coverageChoices(zones, files, { small: 10, large });
+  const ids = list => Array.from(list, f => f.id);
+  const { rows, small } = scope(areas);
+  assert.equal(small.length, 2);
+  assert.deepEqual(ids(rows.rd5.custom), ["SF"]);
+  assert.deepEqual(ids(rows.places.custom), ["address"]);
+  assert.deepEqual(ids(rows.rd5.small), ["Denver", "SF"]);
+  assert.deepEqual(ids(rows.rd5.large), ["Denver", "north", "SF"]);
+  assert.deepEqual(ids(scope(areas, 50).rows.rd5.large), ["Denver", "SF"]);
+  assert.deepEqual(ids(rows.rd5.usa), ["Denver", "north", "SF", "Laredo"]);
+  assert.deepEqual(ids(rows.rd5.na), ["Denver", "north", "SF", "Laredo", "Toronto", "Mexico"]);
+  assert.equal(rows.rd5.world.length, 7);
+  const excluded = scope([...areas, { ...denver, exclude: true, layers: ["rd5"] }]).rows;
+  assert.deepEqual(ids(excluded.rd5.large), ["north", "SF"]);
+  assert.equal(excluded.rd5.world.length, 6);
+  assert.equal(excluded.places.small.length, 1);
+  assert.equal(scope([]).rows.rd5.large.length, 0);
+}
+// The geographic action excludes unrelated and already queued catalog files.
+{
+  const items = [
+    { id: "maps-usa", category: "maps", size: 100 },
+    { id: "terrain-us", category: "maps", size: 200 },
+    { id: "water", category: "maps", size: 5, sources: [{ bundled: "water" }] },
+    { id: "books", category: "reference", size: 40 },
+    { id: "tool", required: true, size: 10 },
+  ];
+  const selection = { toInstall: ["maps-usa", "books", "water"], pending: new Set(["terrain-us"]), download: 145 };
+  const tiles = [{ id: "a", layer: "rd5", size: 50 }, { id: "b", layer: "roads", size: 3 }];
+  const plan = ctx.geographicOrder(items, selection, tiles, true, false);
+  assert.deepEqual(Array.from(plan.ids), ["maps-usa", "water"]);
+  assert.equal(plan.bytes, 168);
+  assert.equal(plan.other, 40);
+  const offline = ctx.geographicOrder(items, selection, tiles, false, true);
+  assert.equal(offline.waiting, true);
+  assert.equal(offline.readyBytes, 8);
+  assert.deepEqual(Array.from(offline.ids), ["water"]);
+  assert.deepEqual(Array.from(offline.tiles), ["b"]);
+}
+
 const { navRoute, navProblem, navMatch, navFresh, navDistance, navReady, directionsSheet, directionsHTML, directionsMarkdown, directionsPage } = ctx;
 const a = [0, 0], b = [.001, 0], c = [.001, .001], d = [.002, .001];
 const road = { points: [a, b, c], guidance: "shape", parts: [{ index: 1, name: "Pine Street" }] };

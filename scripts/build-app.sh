@@ -57,9 +57,9 @@ echo "› Source and Workshop tools"
 scripts/fetch-workshop.sh "$APP/Contents/Resources" "$APP/Contents/Resources/ark-server"
 echo "› Places sets (peaks, springs, trailheads and more)"
 scripts/fetch-places.sh "$APP/Contents/Resources" "$APP/Contents/Resources/ark-server"
-echo "› Without-power and construction articles"
+echo "› Without-power, construction and pet care articles"
 mkdir -p "$APP/Contents/Resources/articles"
-for collection in without-power construction; do
+for collection in without-power construction pet-care; do
   "$APP/Contents/Resources/ark-server" articles "$collection" "catalog/$collection" "$APP/Contents/Resources/articles/ark_en_$collection.zim"
 done
 

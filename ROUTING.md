@@ -1,25 +1,43 @@
 # Offline routing on the Mac
 
-Open **Maps → Offline coverage**. Without a street map, the built-in Natural Earth
-overview opens with an example in Denver. Search for a town or enter latitude and
-longitude, pin home, or explicitly ask for a USB GPS fix. Set the budget before
-choosing home. The suggested 25, 150 and 500 km zones use available whole tiles.
-A small budget trims outer zones first. With overlapping networks, the smaller
-plan can keep just the local road and place packs. Check the hatched gaps.
+Open **Get Content → Offline map coverage**. Choose a size in each row and
+select it again to clear it. The total includes new and updated tiles, selected
+map collections and any required tools. Other catalog selections and queued
+downloads reserve space. Clearing a choice leaves installed files alone.
 
-- Select a zone to change its layers, radius, coordinates or handles. Add polygons,
-  other centers and exclusions. Exclusions remove every touching tile of that
-  layer from the proposal. They never uninstall files.
+- **World** selects every available tile for the layer. **North America** and
+  **Lower 48** use approximate outlines. Local files may cover only a small
+  part of a preset. **Large radius** and **Small radius** apply around every
+  circular region. Move either slider to compare sizes at tile boundaries.
+- **By region** uses the layers, shapes and sizes under **Edit region**.
+  The built-in Natural Earth overview works without a street map. Denver is
+  an example. Search for a town, enter coordinates, pin home on the map or
+  ask for a USB GPS fix. Setting home suggests 25, 150 and 500 km zones.
+  **Routing budget and storage** can limit the plan. A small budget trims
+  outer home zones first.
+- **Whole collections** includes the US, North America and world street
+  maps, elevation, place lists, public lands and the OpenStreetMap Wiki.
+  These come in fixed areas. Choices are shared with the Catalog tab.
+- Search and choose **Add region**, use **Pin region**, or draw a polygon. The
+  first region replaces the Denver example. **Set home** replaces the suggested
+  rings and keeps separately added regions. Select a region to zoom in, rename
+  it or edit its shape and layers. **Show all** fits the whole plan.
+- For example, choose BRouter for a 150 km cycling area and local roads and
+  places for a 10 km town center where those packs are available. Each source
+  has fixed detail. Shared tiles count once toward the plan budget. Exclusions
+  skip every touching tile of that layer across the plan and never uninstall files.
 - **Inspect** shows network modes, dates and installation state at a point.
-  **Layers and tile boundaries** lists physical files and separate catalog layers.
+  **Layers and tile boundaries** lists physical routing files.
   A tile rectangle shows extent. Individual roads, addresses and entrances can be missing.
-- **Save plan** stores geometry, layers and budget for this browser profile. **Install or
-  update** activates the selected files on this drive. **Check for updates**
-  explicitly fetches the BRouter directory. Review the new sizes before installing.
-  Only directory refresh and BRouter installation in this workflow require internet.
-  The publisher receives requests for selected tile names. No stops or search
-  terms are sent to a routing service.
-- Close coverage, choose the path tool on a street map or add stops to the
+- **Save plan** stores geometry, layers and budget for this browser profile.
+  Get Content also saves radii, column choices and map collections. Load a
+  trip plan from Maps here to combine it with other downloads.
+- **Install or update** queues selected collections in Downloads and verifies
+  routing tiles before activating them. **Check for updates** fetches the
+  BRouter directory. Check the new sizes before installing. BRouter, street
+  maps and terrain require internet. The routing publisher receives requests
+  for tile names. No stops or search terms are sent to a routing service.
+- In **Maps**, choose the path tool on a street map or add stops to the
   overview. **Trip options** selects the network, avoidances and route.
   **Cover this trip** proposes a corridor with a 10 km editable buffer.
   Undo restores earlier zones. Installing reruns the draft.

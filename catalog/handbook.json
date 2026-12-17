@@ -9,7 +9,7 @@
    "linkLabel": "Open the Library",
    "text": [
     "Ark is an offline library for Macs. It keeps useful parts of the internet on a drive or on the Mac itself, so they still work with no connection: Wikipedia, medical references, survival and repair guides, books, poetry and novels, public-domain music, maps, programming documentation and a private AI assistant.",
-    "The bar across the top has Back and Forward, a search box, and icons for Search, Ask (the assistant), Learn (guided study paths), Library, Manuals, Saved and Maps, and Music once music has been added. Point at an icon to see its name. More, the ⋯ button, holds Get Content, Storage, Downloads, Copy to Drive, Calculator, Phone, Translate, Radio, Workshop, Care & Updates, Help and About, along with light and dark appearance. When you read a page, its own buttons, such as Bookmark and Open in new window, appear in the top bar too. Press / or Command-K to jump to search.",
+    "The bar across the top has Back and Forward, a search box, and icons for Search, Ask (the assistant), Learn (guided study paths), Library, Manuals, Saved and Maps, and Music once music has been added. Point at an icon to see its name. More, the ⋯ button, holds New incognito window, Get Content, Storage, Downloads, Copy to Drive, Calculator, Phone, Translate, Radio, Workshop, Care & Updates, Help and About, along with light and dark appearance. When you read a page, its own buttons, such as Bookmark and Open in new window, appear in the top bar too. Press / or Command-K to jump to search.",
     "Ark belongs to whoever has the copy. There is no account, administrator or online service behind it."
    ]
   },
@@ -151,11 +151,12 @@
    "id": "content",
    "title": "Adding or removing content",
    "summary": "Use Get Content to choose what is on this Ark while you have internet.",
-   "keywords": "add adding remove removing delete download install content get more wikipedia books collections preset pocket standard complete storage space models catalog",
+   "keywords": "add adding remove removing delete download install content get more wikipedia books collections preset pocket standard complete storage space models catalog maps offline coverage routing",
    "link": "#/manage",
    "linkLabel": "Open Get Content",
    "text": [
     "Open Get Content and pick a preset or individual items, then download them. Ark shows what fits. Collections included with Ark can be added offline. Internet downloads can be paused and resumed, and are checked when they finish. Downloads shows the queue and how long is left.",
+    "On the Mac, choose Get Content → Offline map coverage to plan street maps, terrain, place collections, routing and addresses together. Choose a size in each row, or select it again to clear it. Whole collections come in fixed areas and share your choices with the Catalog tab. Install or update queues the selected map collections and installs the selected routing and address tiles. Other catalog selections count toward the space check and stay in the catalog for later.",
     "Find PaperGames under Science & Textbooks in Get Content, then open it from the Library. It includes 46 offline board, card and puzzle games, including Chess and Backgammon, with rules. Read the rules before starting if you want to keep your game, since play resets when you leave or reload a game page. Play Chess in Offline mode. Backgammon supports doubling against the computer.",
     "The presets are Pocket for a 64 GB drive, Standard for 256 GB and Complete for 1 TB. Everything in a preset can be added or removed individually.",
     "You can't add your own files through the interface yet, but you can edit Ark's catalog in the Workshop."
@@ -200,6 +201,59 @@
    ]
   },
   {
+   "id": "pet-care",
+   "title": "Pet care for dogs and cats",
+   "summary": "Find emergency first aid, feeding instructions, food hazards and a printable vet contact card.",
+   "keywords": "pet care dogs cats veterinary vet emergency first aid poison chocolate grapes raisins xylitol lilies food feeding water evacuation",
+   "link": "#/manage?cat=medical",
+   "linkLabel": "Find it in Get Content",
+   "text": [
+    "In Get Content, open Health & Medicine and add Pet care for dogs and cats. This optional collection comes with Ark and installs offline.",
+    "Open the collection for a checklist of signs that need emergency care, or search Ark for dog ate chocolate, cat can’t pee or safe foods. Print the emergency kit and fill in the contact card before you need it.",
+    "The guides were drafted with AI assistance and have not been reviewed by a veterinarian. Seek veterinary help for emergencies. The articles work offline, though their source links may need internet."
+   ]
+  },
+  {
+   "id": "recipes",
+   "title": "Recipes and cookbooks",
+   "summary": "Choose from everyday recipes, illustrated plant-based dishes and two printable NIH cookbooks.",
+   "keywords": "recipe recipes recipies cookbook cookbooks cooking food meals dinner family kids snacks baking vegan plant-based nutrition heart healthy GrimGrains NIH Keep the Beat",
+   "link": "#/manage?cat=practical",
+   "linkLabel": "Find cookbooks in Get Content",
+   "text": [
+    "Pocket, Standard and Complete all include Public Domain Recipes and GrimGrains Recipes. The two NIH cookbooks are optional. To choose individually, open Repair, Home & Energy in Get Content. Once downloaded, open the collections in Library to cook offline.",
+    "Start with Public Domain Recipes for hundreds of everyday dishes. Choose GrimGrains Recipes for illustrated vegan recipes and an ingredient guide. Search Ark for a dish such as red lentil stew to go straight to the recipe.",
+    "For a printable cookbook, choose Deliciously Healthy Dinners for 75 heart-healthy recipes with nutrition information, or Deliciously Healthy Family Meals for kid-tested meals, snacks and ways children can help in the kitchen. Both are from the National Heart, Lung, and Blood Institute."
+   ]
+  },
+  {
+   "id": "animal-husbandry",
+   "title": "Animal husbandry guides",
+   "summary": "Plan for livestock and learn the daily routines for laying hens and rabbits.",
+   "keywords": "learn guides animal husbandry livestock homestead keeping chickens poultry coop eggs laying hens rabbits hay feeding housing shelter water veterinary care",
+   "link": "#/learn?g=animal-husbandry",
+   "linkLabel": "Start Animal husbandry basics",
+   "text": [
+    "Open Learn and choose Animal husbandry basics to budget for a group of animals, walk the site and prepare instructions for a backup keeper. You can do the exercises before you own animals.",
+    "Keeping laying hens covers the coop, feed, egg collection and flock health. Caring for rabbits covers a bonded adult pair, their space and diet, and changes that need urgent veterinary attention.",
+    "The guides come with Ark. For the readings, add Gardening & livestock manuals under Repair, Home & Energy in Get Content. All three presets include these manuals. WikiVet offers optional background reading."
+   ]
+  },
+  {
+   "id": "meat-and-anatomy",
+   "title": "Meat preparation and animal anatomy",
+   "summary": "Find meat cuts, safe cooking temperatures, game and fish preservation guides, and illustrated animal anatomy references.",
+   "keywords": "meat preparation butcher butchery butchering beef pork lamb venison game fish sausage preservation freezing smoking cuts food safety cooking temperature anatomy physiology bones muscles livestock veterinary WikiVet",
+   "link": "#/manage?cat=practical",
+   "linkLabel": "Find these references in Get Content",
+   "text": [
+    "In Get Content, open Repair, Home & Energy. These four collections are optional. Download the ones you want, then open them offline in Library.",
+    "Choose Meat cuts and safe cooking for USDA descriptions of individual cuts. The skeletal charts are on page 24 of Fresh Beef and page 18 of both Fresh Pork and Fresh Lamb. Some later diagrams are missing from the original USDA files. Open FDA Safe Food Handling for the cooking temperature chart on page 2.",
+    "Choose Game preparation, preservation and sausage making for three North Dakota State University Extension guides. Field to Freezer illustrates how to separate cuts and wrap them for freezing. The other two guides cover preserving game and fish and making sausage.",
+    "For an illustrated introduction to bones, muscles and organs, choose Anatomy and Physiology of Animals. For a specific question, download WikiVet and search Ark for a term such as rumen."
+   ]
+  },
+  {
    "id": "construction",
    "title": "Construction guides and FAQs",
    "summary": "Six printable projects for beginners, with drawings, cut lists, workshop skills and common fixes.",
@@ -224,6 +278,20 @@
     "Without power: how-to articles is a small collection of about 120 short articles written for Ark. Each answers one common question about getting by when the power is out, such as opening a garage door, keeping a house warm or cool, getting water from a well, deciding what food to keep, getting news, charging a phone, running a generator safely, or keeping insulin cold. It starts with a first-hour checklist.",
     "It comes with Ark, so adding it in Get Content needs no internet and takes about 100 KB. Once added, its articles open in the reader, are found by search, and the assistant can cite them.",
     "Each article lists the public sources it draws on, mostly Ready.gov, CDC, FDA, USDA, EPA, the Consumer Product Safety Commission, the National Weather Service, the FCC and the Red Cross. The articles were drafted with AI help from those sources, so they can contain mistakes: in an emergency, follow official instructions and call 911 when someone is in danger."
+   ]
+  },
+  {
+   "id": "gutenberg",
+   "title": "Choosing a Project Gutenberg collection size",
+   "summary": "Choose XSmall through Full for a subject or the English library. Every size has a text-only option.",
+   "keywords": "Gutenberg English American literature books sizes XSmall small medium large full minus illustrations text only pictures popular subset download storage",
+   "link": "#/manage?cat=books",
+   "linkLabel": "Choose books in Get Content",
+   "text": [
+    "In Get Content, open Books (Project Gutenberg). Use the menu beside a subject or English library to choose XSmall, Small, Medium, Large or Full. Each size also has a “minus illustrations” option. The standard sizes grow by roughly ten times at each step. Choose None to clear a planned download.",
+    "The smaller sizes start with popular books that fit, using Project Gutenberg download counts and a mix of authors. Each includes the books in the smaller sizes for that row. Ark fetches individual books and builds a searchable collection on this Mac. From XSmall through Large, “minus illustrations” keeps the same books in the same order and skips the image files. Some standard selections already omit pictures to fit, so the savings vary. The finished size can differ from the download estimate.",
+    "Full minus illustrations includes every public-domain English HTML book listed for that subject in Ark’s Gutenberg catalog. The English library option includes all the text-only subjects. Ark downloads the books individually and leaves out the image files. A large collection can take hours. If interrupted, retry the download to reuse the books already fetched.",
+    "Full downloads the original Kiwix archive with illustrations. Its titles can differ because Kiwix uses a separate catalog snapshot. Smaller selections can overlap. Choosing a larger size keeps any copy already on the drive. Use Remove to delete a copy you no longer need."
    ]
   },
   {
@@ -396,7 +464,7 @@
    "id": "maps",
    "title": "Maps",
    "summary": "Plan offline trips, choose routing coverage and search for stops along the way.",
-   "keywords": "map maps street streets address addresses house number intersection landmark place places town location coordinates geo pin navigation directions route routing hide search bar trail trails hiking hike path draw drawing marker markers measure distance gpx folder folders peak campsite water store stores shop shops gas fuel grocery groceries coffee pharmacy hardware electronics restroom restrooms bathroom bathrooms toilet toilets nearest click tap wikipedia article articles landmark landmarks town city information card picture about chain map modes mode presets preset exploration backcountry land rights layers layer hide show highlight fade dim rail railroad railway train highway road roads buildings borders labels customize style view closed closure closures close block blocked roadblock avoid detour reroute evacuate evacuation wildfire fire flood washout bridge out long distance cross country interstate my maps your maps map file map files edit editor editing area areas polygon line lines track tracks icon icons view views snap snapping offline coverage BRouter cycling bike routing packs detour turn restrictions fuel stops print PDF save export Markdown HTML turn-by-turn directions GPS",
+   "keywords": "map maps street streets address addresses house number intersection landmark place places town location coordinates geo pin navigation directions route routing hide search bar trail trails hiking hike path draw drawing marker markers measure distance gpx folder folders peak campsite water store stores shop shops gas fuel grocery groceries coffee pharmacy hardware electronics restroom restrooms bathroom bathrooms toilet toilets nearest click tap wikipedia article articles landmark landmarks town city information card picture about chain map modes mode presets preset exploration backcountry land rights layers layer hide show highlight fade dim rail railroad railway train highway road roads buildings borders labels customize style view closed closure closures close block blocked roadblock avoid detour reroute evacuate evacuation wildfire fire flood washout bridge out long distance cross country interstate my maps your maps map file map files edit editor editing area areas polygon line lines track tracks icon icons view views snap snapping offline coverage regions granularity focal points radius sliders world North America lower 48 BRouter cycling bike routing packs detour turn restrictions fuel stops print PDF save export Markdown HTML turn-by-turn directions GPS",
    "link": "#/maps",
    "linkLabel": "Open Maps",
    "text": [
@@ -410,9 +478,10 @@
     "The Layers button on the right (the stacked squares) chooses what the map shows. Each part of the map, such as highways, main roads, streets, trails, rail lines, water, woods, parks, buildings and borders, and each of Ark's own layers, such as outdoor places, stores and services, Wikipedia articles, public lands, and the maps you make, can be hidden, shown or highlighted in a bright color. Some can be narrowed to the kinds you want, such as only BLM land or only restrooms: use the sliders button beside them. Click the colored dot beside a layer or kind to change its color, such as the color of Wikipedia articles, of campsites or BLM land, of contour lines, or what highways turn when highlighted. The Base map slider fades everything else so highlights stand out, and Map labels hides the map's names. Layers that cover areas, shaded relief, contour lines and public lands, each have an Opacity slider under them to make them more see-through. Highlighting Airports marks each airport with a dot from zoom 8, before the map has runways to draw, and colors its grounds, runways and taxiways once you zoom in further. Some parts of the map only exist close in: streets and shops from about zoom 12, trails from zoom 12, buildings from zoom 14, main roads from zoom 7, rail lines and airports from zoom 8, and contour lines from zoom 8. When one of them is shown or highlighted but the map is zoomed out too far to have it, its row in the Layers panel says zoom in; hover over that to see the zoom it starts at. On the Mac, the current layer settings are kept in the selected view. See Your maps and views.",
     "To draw quickly on a street map, choose the point or path button on the right. Choose a travel mode and click the stops in order. Saving a point or path asks which of your maps it goes on. For lines, areas, icons and changing what you drew, edit the map itself. See Your maps and views.",
     "To mark a road closed, use the closed road button on the right (a circle with a bar), or Closed road while drawing a path, then click the road. To close an area instead, such as around a wildfire or flood, choose a size first and click its middle. Closures show in red and are kept on one of your maps (the one you last saved to, or a new map called Closures). Ark recalculates the path you are drawing. Routing networks exclude closed links and may be unable to reach a pin inside a closure. Drawing tiles can estimate a way out of a closed area. Check dashed straight stretches where routing failed. Click a closure's red dot to reopen the road, or Edit to change its size. Hiding it, or the map it is on, routes as if it were open; in Layers, a map's settings can also let routes through its closures while it still shows. Ark knows only the closures you mark, not real ones.",
-    "On the Mac, open Offline coverage to plan downloads. Without a street map, Maps opens a basic overview for finding towns, placing stops and viewing routes. Choose home by search, coordinates, Pin home or Use GPS with a USB receiver. Denver is an example on the overview. Home and named plans are saved for this profile in this browser. Installed routing files are shared across profiles.",
-    "Choose a zone and drag its handles or edit the numbers. Add centers, polygons or a buffer along a trip. Each zone has its own layers. Exclusions skip whole touching tiles. Inspect a spot for coverage and dates. Storage counts shared tiles once and checks the budget, preset and free space. Save plan keeps the design. Install or update activates verified files. Remove data affects all plans sharing those files. Clear unused files removes old versions and interrupted downloads.",
-    "Check for updates contacts BRouter. Installing BRouter downloads whole 5-degree tiles for cycling, walking and trails with limited turn data. Driving with turn directions needs a local OSM road pack. A publisher can supply road and place files with manifest.json in ark/routing/inbox. Street maps and terrain are separate in Get Content. Planning and searching use local data.",
+    "On the Mac, open Get Content and choose Offline map coverage to plan downloads. You can also open Offline coverage on the map or choose Cover this trip in Trip options. Without a street map, Maps opens a basic overview for finding towns, placing stops and viewing routes. Choose home by search, coordinates, Pin home or Use GPS with a USB receiver. Denver is an example on the overview. Home and named plans are saved for this profile in this browser. Installed routing files are shared across profiles.",
+    "For tiled data, choose World, North America, Lower 48 or a radius around every focal point. Each circular region contributes a focal point. Drag Large radius and Small radius to compare sizes. The price changes when a circle reaches a new tile. Borders are approximate and local packs may only cover part of the area. The figures show new and updated files. Whole collections such as street maps, US elevation and public lands have fixed sizes.",
+    "Use Add region in search results, Pin region on the map, or draw a polygon. The first region replaces the Denver example. Set home suggests rings around a home base and keeps regions added separately. Select a numbered region to zoom in, rename it, drag its handles or edit the numbers. Show all fits the whole plan on the map. Choose By region to use individual radii, layers, polygons or trip buffers. Expand Edit region to change the layers for the selected region. For example, cover a wide area with BRouter and a smaller one with local road and address packs where available. Each source has fixed detail. You can also add a buffer along a trip. Exclusions skip whole touching tiles. Inspect a spot for coverage and dates. Shared tiles count once. Routing budget and storage lets you set a limit or preset. Save plan keeps the design. Open plans saved in Maps from either screen and load combined plans in Get Content. Install or update activates verified tiles. Remove tiles affects all plans sharing those files. Clear unused files removes old versions and interrupted downloads.",
+    "Check for updates contacts BRouter. Installing BRouter downloads whole 5-degree tiles for cycling, walking and trails with limited turn data. Driving with turn directions needs a local OSM road pack. A publisher can supply road and place files with manifest.json in ark/routing/inbox. For individual collection updates and removals, open Maps in the Catalog tab of Get Content. Planning and searching use local data.",
     "Trip options lets you choose a network, avoid rough roads, tolls or motorways and compare available routes. Ark uses one compatible network per trip. Drawing tiles estimate connections without turn rules. Long stretches can be overview only. Check signs, access, road crossings and the last stretch to your pin. Times are estimates without live traffic. OSM turn directions use recorded data and simple conditions at departure. At a stop, Ark can route you back along the same road when the recorded rules allow it.",
     "In Trip options, search by name or try fuel, water, hospital, groceries, charging or camping. Compare extra minutes by road with straight distances where access is uncertain. Preview a stop, then choose Insert stop to keep the later stops. Check opening hours separately. Cover this trip opens the coverage editor around the path.",
     "Draw a route or choose Route here and click where to start. You can read and print the route without GPS. Choose Turn-by-turn directions for recorded turns, Estimated directions for bends inferred from the path, or Route overview for a simplified route. Each distance is measured from the previous step. In the directions, open Save and choose Markdown for an editable text list, HTML for a page you can open offline in a browser, or PDF / Print to print or save a PDF in the print dialog.",
@@ -530,11 +599,14 @@
    "id": "saved",
    "title": "Bookmarks, history and privacy",
    "summary": "Your saved data stays on this Ark and isn't included in copies for other people.",
-   "keywords": "bookmark bookmarks folder folders history saved privacy private conversations data tracking dark mode theme appearance",
+   "keywords": "bookmark bookmarks folder folders history saved privacy private incognito conversations data tracking storage limit clear delete visits dark mode theme appearance",
    "link": "#/saved",
    "linkLabel": "Open Saved",
    "text": [
     "Saved holds your bookmarks, which can be organized into folders, along with reading history and past conversations. They stay on this Ark and are left out of copies made for other people.",
+    "In Saved → History, turn off Keep history to stop saving visits and reading positions for this profile. Click the MB limit to change the space they can use. The default is 10 MB. Ark removes the oldest entries first, including when you lower the limit.",
+    "Use the trash button to remove one visit. Check several visits, Shift-click another checkbox to select a range, or choose Select all shown, then Delete selected. Removing the last visit to a page also forgets your reading position there. With Clear history, choose All time or enter how many minutes, hours or days to clear. This deletes visits and reading positions across the profile, even outside the search results.",
+    "Choose More → New incognito window, or press Shift-Command-N in Ark.app. The shield marks a window where Ark skips saving visits and reading positions. Links opened from it in Ark.app stay incognito. Command-T starts a regular tab. Bookmarks you add and Ask conversations still save. A separate web browser can keep its own history.",
     "Ark doesn't need an account. Light and dark appearance can be changed in the More menu or under About."
    ]
   },
