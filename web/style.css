@@ -306,7 +306,7 @@ input:focus, textarea:focus, select:focus { border-color: var(--accent); box-sha
 .msg.assistant .bubble pre code { background: none; padding: 0; }
 .steps { font-size: .85rem; color: var(--muted); margin-bottom: 6px; }
 .steps div::before { content: "› "; }
-.thinking { font-size: .82rem; color: var(--muted); border-left: 2px solid var(--line); padding-left: 10px; margin-bottom: 8px; white-space: pre-wrap; max-height: 140px; overflow-y: auto; }
+.thinking { font-size: .82rem; color: var(--muted); border-left: 2px solid var(--line); padding-left: 10px; margin-bottom: 8px; white-space: pre-wrap; }
 details.think summary { cursor: pointer; font-size: .82rem; color: var(--muted); }
 .cite { font-size: .75em; vertical-align: super; background: var(--accent-2); color: var(--accent); border-radius: 4px; padding: 0 4px; margin: 0 1px; cursor: pointer; }
 .sources { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -1292,9 +1292,43 @@ mark.misheard { background: var(--warn-bg); color: var(--warn); border-radius: 3
   .map-nav[data-display="cues"]:not(.interrupted) .nav-symbol .icon { width: 64px; height: 64px; }
 }
 
-/* NOAA Weather Radio */
-#weather-radio { max-width: 760px; }
-.nwr-lookup > .fld, .nwr-selectors .fld { margin-top: 0; }
+/* Radio */
+.radio-page { max-width: 850px; }
+.radio-controls { display: grid; grid-template-columns: 1.5fr repeat(3, minmax(0, 1fr)); gap: 12px; }
+.radio-controls .fld { margin: 0; min-width: 0; }
+.radio-controls :is(input, select) { width: 100%; min-width: 0; }
+.radio-location { grid-column: 1 / -1; }
+.radio-location summary, .radio-sources summary, .radio-weather summary { cursor: pointer; }
+.radio-location form { flex-wrap: wrap; align-items: end; margin-top: 8px; }
+.radio-location .fld { max-width: 9rem; }
+.radio-location p { margin-bottom: 0; }
+.radio-table { width: 100%; table-layout: fixed; border-collapse: collapse; margin-bottom: 12px; text-align: left; }
+.radio-table th { color: var(--muted); font-size: .82rem; font-weight: 600; }
+.radio-table th:nth-child(2) { width: 22%; }
+.radio-table th:nth-child(3) { width: 26%; }
+.radio-table :is(th, td) { padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+.radio-station-name { display: inline-flex; align-items: center; gap: 4px; text-align: left; padding: 0; border: 0; background: none; color: var(--text); cursor: pointer; }
+.radio-station-name .icon { color: var(--muted); flex: none; }
+.radio-station-name[aria-expanded="true"] .icon { transform: rotate(90deg); }
+.radio-frequency { color: var(--accent); font-weight: 650; font-variant-numeric: tabular-nums; }
+.radio-kind { max-width: 100%; white-space: normal; text-align: left; }
+.radio-kind[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+.radio-place, .radio-format { display: block; }
+.radio-format { margin-top: 3px; }
+.radio-station-detail p { margin: 0 0 8px; }
+.radio-terrain { margin-top: 10px; }
+.radio-terrain-ends { display: flex; justify-content: space-between; }
+.radio-sources { margin-top: 20px; }
+.radio-sources ul { padding-left: 1.3rem; }
+.radio-weather { margin-top: 12px; }
+@media (max-width: 600px) {
+  .radio-controls { grid-template-columns: 1fr 1fr; }
+  .radio-query, .radio-sort { grid-column: 1 / -1; }
+  .radio-table th:nth-child(2) { width: 25%; }
+  .radio-table th:nth-child(3) { width: 32%; }
+  .radio-table :is(th, td) { padding-inline: 4px; }
+}
+.nwr-selectors .fld { margin-top: 0; }
 .nwr-selectors { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 14px; }
 .nwr-selectors select { width: 100%; min-width: 0; }
 .nwr-matches { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; }
@@ -1308,14 +1342,17 @@ mark.misheard { background: var(--warn-bg); color: var(--warn); border-radius: 3
 .nwr-help { margin-top: 24px; }
 .nwr-help li { margin-bottom: 0.4em; }
 .nwr-source { margin-bottom: 0; }
+.nwr-print-only { display: none; }
 
 @media print {
-  body:has(#weather-radio) { color: #000; background: #fff; }
-  body:has(#weather-radio) :is(#top, #player, #drive-lost, #toast, .linkstat, #main > .notice, .nwr-controls) { display: none !important; }
-  body:has(#weather-radio) :is(#app, #main) { display: block; padding: 0; }
+  body:has(.nwr-selection) { color: #000; background: #fff; }
+  body:has(.nwr-selection) :is(#top, #player, #drive-lost, #toast, .linkstat, #main > .notice, .nwr-controls, .radio-screen-only) { display: none !important; }
+  body:has(.nwr-selection) :is(#app, #main) { display: block; padding: 0; }
+  .radio-weather { color: #000; background: #fff; border: 0; padding: 0; margin: 0; box-shadow: none; }
   .nwr-selection { color: #000; background: #fff; border: 0; padding: 0; margin: 0; }
   .nwr-selection :is(.nwr-code strong, .muted, .notice) { color: #000; background: #fff; }
   .nwr-selection h3 { break-after: avoid; }
+  .nwr-print-only { display: inline; }
 }
 
 /* Local translation, in its own screen or alongside a reader frame. */

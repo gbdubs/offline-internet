@@ -81,7 +81,7 @@ function saveSelection() { profileLocal.setItem("ark.selection", JSON.stringify(
 function catInfo(id) { return (state.catalog?.categories || []).find(c => c.id === id) || { id, title: id, icon: "folder" }; }
 
 // ---------- router ----------
-const routes = { "": home, ask, translate: arkTranslate.screen, learn, calculators, library, parts, music, maps, manage, storage, downloads, copy, land, care, phone, saved, manuals, about, help, read, related, browse, workshop, "weather-radio": weatherRadio, search: home };
+const routes = { "": home, ask, translate: arkTranslate.screen, learn, calculators, library, parts, music, maps, manage, storage, downloads, copy, land, care, phone, saved, manuals, about, help, read, related, browse, workshop, radio, "weather-radio": weatherRadio, search: home };
 let currentRoute = null;
 function parseHash() {
   const h = location.hash.replace(/^#\/?/, "");
@@ -179,7 +179,7 @@ async function render() {
   const { route, params } = parseHash();
   const fn = routes[route] || home;
   currentRoute = route;
-  const here = route === "search" || !route ? "home" : route;
+  const here = route === "search" || !route ? "home" : route === "weather-radio" ? "radio" : route;
   $$(".nav-links a, .more-links a").forEach(a => a.classList.toggle("active", a.dataset.route === here));
   $("#more-btn").classList.toggle("active", $$(".more-links a").some(a => a.dataset.route === here));
   document.body.classList.toggle("no-tb-search", here === "home"); // the home page has its own search box
@@ -1120,10 +1120,10 @@ async function read(params, returning) {
     if (textDoc) {
       if (/^\/kiwix\/content\/ark_en_without-power(?:_[^/]+)?\/noaa-weather-radio(?:\.html)?$/.test(doc.location.pathname)) {
         const link = doc.createElement("a");
-        link.href = "/#/weather-radio";
-        link.textContent = "Open Ark’s offline weather radio directory";
+        link.href = "/#/radio?kind=weather&same=1";
+        link.textContent = "Open NOAA weather alerts and SAME codes in Ark";
         // Kiwix sandboxes its pages, so navigate from Ark's shell.
-        link.onclick = e => { e.preventDefault(); location.hash = "#/weather-radio"; };
+        link.onclick = e => { e.preventDefault(); location.hash = "#/radio?kind=weather&same=1"; };
         const paragraph = doc.createElement("p");
         paragraph.append(link);
         doc.querySelector("h1")?.after(paragraph);
@@ -2211,9 +2211,9 @@ async function ask(params) {
     const atEnd = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 80;
     if (drawn < 0 || from === 0 || from > drawn) msgs.innerHTML = state.chat.map(msgHTML).join("");
     else {
-      from -= 1; // the one before, which may lose its Ask again button
-      while (msgs.children.length > from) msgs.lastElementChild.remove();
-      msgs.insertAdjacentHTML("beforeend", state.chat.slice(from).map((m, k) => msgHTML(m, from + k)).join(""));
+      const start = from - 1; // the one before, which may lose its Ask again button
+      while (msgs.children.length > start) msgs.lastElementChild.remove();
+      msgs.insertAdjacentHTML("beforeend", state.chat.slice(start).map((m, k) => msgHTML(m, start + k)).join(""));
     }
     if (atEnd || drawn < 0 || from === 0) msgs.scrollTop = msgs.scrollHeight;
     drawn = state.chat.length;

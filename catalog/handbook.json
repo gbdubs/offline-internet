@@ -9,7 +9,7 @@
    "linkLabel": "Open the Library",
    "text": [
     "Ark is an offline library for Macs. It keeps useful parts of the internet on a drive or on the Mac itself, so they still work with no connection: Wikipedia, medical references, survival and repair guides, books, poetry and novels, public-domain music, maps, programming documentation and a private AI assistant.",
-    "The bar across the top has Back and Forward, a search box, and icons for Search, Ask (the assistant), Learn (guided study paths), Library, Manuals, Saved and Maps, and Music once music has been added. Point at an icon to see its name. More, the ⋯ button, holds Get Content, Storage, Downloads, Copy to Drive, Calculator, Phone, Translate, Weather Radio, Workshop, Care & Updates, Help and About, along with light and dark appearance. When you read a page, its own buttons, such as Bookmark and Open in new window, appear in the top bar too. Press / or Command-K to jump to search.",
+    "The bar across the top has Back and Forward, a search box, and icons for Search, Ask (the assistant), Learn (guided study paths), Library, Manuals, Saved and Maps, and Music once music has been added. Point at an icon to see its name. More, the ⋯ button, holds Get Content, Storage, Downloads, Copy to Drive, Calculator, Phone, Translate, Radio, Workshop, Care & Updates, Help and About, along with light and dark appearance. When you read a page, its own buttons, such as Bookmark and Open in new window, appear in the top bar too. Press / or Command-K to jump to search.",
     "Ark belongs to whoever has the copy. There is no account, administrator or online service behind it."
    ]
   },
@@ -31,16 +31,29 @@
    ]
   },
   {
+   "id": "radio",
+   "title": "Find radio stations and frequencies offline",
+   "summary": "Find AM, FM, weather and emergency broadcasts, shortwave stations, amateur repeaters and public-safety channels.",
+   "keywords": "radio stations broadcast AM FM DX shortwave ham amateur repeater public safety scanner emergency NOAA callsign frequency transmitter distance terrain receive listening",
+   "link": "#/radio",
+   "linkLabel": "Open Radio",
+   "text": [
+    "Open Radio from More. Search by callsign, place, frequency, programming format or NOAA SAME code. Try 850 kHz or 88.5 MHz. Use the Kind menu or click a kind in the station table to filter, and use Country to narrow the results. The Kind column also shows community-listed genres or programming formats where available. The directory includes U.S. and Canadian AM/FM stations and selected Mexican stations from FCC coordination records. Other services have smaller collections. Directory sources and coverage shows which sources Ark uses.",
+    "Use Sort by to scan from lowest to highest frequency or from nearest to farthest transmitter. Set your listening location with decimal latitude and longitude or use device location when available. Distance is measured in a straight line. Listings with unknown transmitter locations appear last in distance order. Open a transmitter to find it in Maps or see its ground elevation profile where installed elevation data covers the path. Reception depends on more than terrain. AM and shortwave signals can travel beyond the horizon, particularly at night.",
+    "Public-safety listings include U.S. interoperability scanner channels. Local deployment and traffic vary. Open NOAA weather alerts and SAME codes beside the station list to choose an area."
+   ]
+  },
+  {
    "id": "weather-radio",
    "title": "Find a NOAA Weather Radio station",
    "summary": "Look up the SAME location code and NOAA Weather Radio frequencies for your area without internet.",
    "keywords": "weather radio nwr noaa nws same counties county frequency transmitter callsign alerts warning emergency codes partial county",
-   "link": "#/weather-radio",
+   "link": "#/radio?kind=weather&same=1",
    "linkLabel": "Open the weather radio directory",
    "guide": "#/learn?g=radio",
    "guideLabel": "Follow the radio guide",
    "text": [
-    "Open Weather Radio from More, the Listen first step in the radio guide, or Using NOAA Weather Radio in Ark's reader. The directory is included with Ark and works without internet. Choose your state or territory and county or equivalent area, or search by name, six-digit SAME code or transmitter callsign.",
+    "Open Radio from More and expand NOAA weather alerts and SAME codes on the Radio page. You can also open the lookup from the Listen first step in the radio guide or Using NOAA Weather Radio in Ark's reader. The directory works offline. Choose your state or territory and county or equivalent area, or use the shared Radio search and pick a matching area. Selecting a county filters the station table to its listed NOAA stations.",
     "Use a station listed for your location that you can receive clearly on your radio. Enter the SAME code with all its leading zeros. If the directory lists partial-area codes or shows a coverage gap, check with your local National Weather Service office before relying on the radio there.",
     "Print the selected area to keep its code, frequencies and coverage notes beside your radio. The directory shows the date of the NOAA data. Ark does not receive alerts or track station outages."
    ]
@@ -328,6 +341,7 @@
     "The passage index is built on this Mac, for the collections you choose. Care & Updates has a table of every collection with a box to tick, its area, its size on the drive, about how many passages it holds, about how long this Mac will take and how big its index will be, worked out from a sample of the collection and from timing this Mac. Click a column heading to sort by it, and again to turn the order around. Ark reads the chosen collections one at a time, the most urgent subjects first, using the graphics processor. It pauses during downloads and copies and while the assistant is answering, and picks up where it stopped. On a Mac with 16 GB of memory or more, Ark times one copy of the reading model against two the first time and uses two if that is clearly faster. Before reading a collection Ark checks there is room for its index, and the table says Not enough space if there isn't; ticking such a collection is refused with how much it needs. If Ark is still running from the drive it came on (floating), the card suggests copying Ark to this Mac first, because building an index reads and writes the drive for hours. While it runs it is one of the tasks behind the spinning button in the top bar, with how far along the chosen collections are and about how long is left; Stop there, or Pause on Care & Updates, holds it until you press Resume. Small collections take minutes; the largest, such as Wikipedia, take days. Clearing a box stops the reading and keeps what was done; Remove deletes it. Collections you haven't chosen are still searched by keyword. After a collection is updated, only the passages that changed are read again, and meanwhile the assistant keeps using the older index, skipping any passage whose text has changed. The index adds about 110 bytes for each passage, roughly 1 GB for every ten million. Ark can also download ready-made indexes when they are published for exactly your version of a collection; none are published yet.",
     "Type in the message box at the bottom and press Enter or the arrow button to send; Shift-Enter starts a new line. The paperclip attaches a photo, such as a plant, a rash or a part, or a file. The model menu beside it chooses which AI model answers. The box grows as you type; drag its top edge to make it taller or shorter, and double-click that edge to go back to growing on its own. The microphone, when a dictation model is installed, lets you speak your question instead, and the speaker button beside it reads each answer aloud when it finishes.",
     "On this Mac, answers are written in the background. You can go to another screen, or close the window, and the answer keeps going; it is waiting in its conversation when you come back. You can send a follow-up while an answer is still being written: it waits its turn and is answered next, and Remove takes it back before then. The x button beside Send stops the answer being written.",
+    "When the model shows a Reasoning summary, it grows in the conversation as more text comes in. Click Reasoning to collapse or expand it.",
     "Several conversations can run at once. The assistant answers one question at a time, in the order they were asked, so you can start a few conversations and come back later. The conversation list shows which one is answering and which are waiting, and a dot marks answers you haven't read yet; a dot on Ask in the top bar means one is waiting for you. If an answer fails or Ark stops before it finishes, Ask again tries once more. On a phone, an answer is written in the page, so one question is answered at a time.",
     "Conversations can be renamed and kept in folders, and folders can sit inside other folders. Use the folder button beside New conversation to make a folder, or the ... button on a conversation or folder to rename it, copy the whole conversation, move it, delete it, or start a new conversation inside a folder. You can also drag a conversation or folder onto another folder, or onto the list to take it out of folders. Deleting a folder keeps what was in it, moving it up one level.",
     "The note about the AI making mistakes sits at the bottom of the conversation list. The x hides it; it comes back after three days.",

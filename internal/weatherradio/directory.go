@@ -16,9 +16,10 @@ type directory struct {
 }
 
 type station struct {
-	Name      string `json:"name"`
-	State     string `json:"state"`
-	Frequency string `json:"frequency"`
+	Name      string      `json:"name"`
+	State     string      `json:"state"`
+	Frequency string      `json:"frequency"`
+	Point     *[2]float64 `json:"point,omitempty"` // latitude, longitude
 }
 
 type area struct {
