@@ -22,6 +22,7 @@ import (
 type profile struct {
 	ID        string `json:"id"`
 	Name      string `json:"name"`
+	Color     string `json:"color,omitempty"`
 	NoHistory bool   `json:"noHistory,omitempty"`
 }
 
@@ -47,7 +48,7 @@ func (s *Server) initProfiles() error {
 	h.open = make(map[string]*personal)
 	b, err := os.ReadFile(s.Lib.Path("user", "profiles.json"))
 	if os.IsNotExist(err) {
-		h.list = []profile{{"default", "Default", s.Lib.Settings().NoHistory}}
+		h.list = []profile{{ID: "default", Name: "Default", NoHistory: s.Lib.Settings().NoHistory}}
 	} else if err != nil {
 		return err
 	} else if json.Unmarshal(b, &h.list) != nil || len(h.list) == 0 || h.list[0].ID != "default" {
@@ -135,9 +136,12 @@ func (s *Server) apiProfiles(w http.ResponseWriter, r *http.Request) (any, error
 	return s.house.list, nil
 }
 
+var profileColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+
 func (s *Server) apiProfile(w http.ResponseWriter, r *http.Request) (any, error) {
 	var req struct {
 		Name   string
+		Color  *string
 		Rename bool
 	}
 	if err := decode(r, &req); err != nil {
@@ -147,6 +151,13 @@ func (s *Server) apiProfile(w http.ResponseWriter, r *http.Request) (any, error)
 	if name == "" || len(name) > 120 {
 		return nil, errors.New("choose a short profile name")
 	}
+	var color string
+	if req.Color != nil {
+		color = strings.ToLower(*req.Color)
+		if color != "" && !profileColor.MatchString(color) {
+			return nil, errors.New("choose a profile color in #RRGGBB format")
+		}
+	}
 	id := person(r).id
 	err := s.updateProfiles(func(list *[]profile) error {
 		for i, p := range *list {
@@ -155,13 +166,16 @@ func (s *Server) apiProfile(w http.ResponseWriter, r *http.Request) (any, error)
 			}
 			if req.Rename && p.ID == id {
 				(*list)[i].Name = name
+				if req.Color != nil {
+					(*list)[i].Color = color
+				}
 			}
 		}
 		if !req.Rename {
 			var key [12]byte
 			rand.Read(key[:])
 			id = "p" + hex.EncodeToString(key[:])
-			*list = append(*list, profile{id, name, false})
+			*list = append(*list, profile{ID: id, Name: name, Color: color})
 		}
 		return nil
 	})

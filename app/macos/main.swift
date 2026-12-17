@@ -14,8 +14,6 @@ final class ArkWebView: WKWebView {
     var pageAppearance: NSAppearance?
     var titleObservation: NSKeyValueObservation?
     var favicon: NSImage?
-    var profile = "default"
-    var profileName: String?
     var caption: String {
         guard let title, !title.isEmpty else { return "Ark" }
         return title
@@ -57,7 +55,7 @@ final class ArkWebView: WKWebView {
 
 let selfTest = ProcessInfo.processInfo.environment["ARK_UI_SELFTEST"] != nil
 
-final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate, NSWindowDelegate, WKScriptMessageHandler {
+final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate, NSWindowDelegate, WKScriptMessageHandler, WKScriptMessageHandlerWithReply {
     var windows: [ArkWindow] = []
     var server: Process?
     var serverURL: URL?
@@ -110,20 +108,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     func makeConfig(profile: String, incognito: Bool) -> WKWebViewConfiguration {
         let c = WKWebViewConfiguration()
         let content = WKUserContentController()
-        var script = "document.documentElement.classList.add('native','tabbed');window.arkNative=true;window.arkTabs=true;window.arkWindowControls=true;"
-        if incognito {
-            c.websiteDataStore = .nonPersistent()
-            script += "window.arkIncognito=true;"
-        }
-        if let serverURL, let json = try? JSONEncoder().encode([serverURL.absoluteString, profile]) {
-            script += """
-            const [arkServer, arkProfile] = \(String(decoding: json, as: UTF8.self));
-            if (location.origin === new URL(arkServer).origin && location.pathname === '/' && !sessionStorage.getItem('ark.profile'))
-                sessionStorage.setItem('ark.profile', arkProfile);
-            """
-        }
-        content.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        if incognito { c.websiteDataStore = .nonPersistent() }
+        installPageScript(on: content, profile: profile, incognito: incognito)
         content.add(self, name: "ark")
+        content.addScriptMessageHandler(self, contentWorld: .page, name: "arkProfile")
         c.userContentController = content
         c.preferences.setValue(true, forKey: "developerExtrasEnabled")
         c.preferences.javaScriptCanOpenWindowsAutomatically = true
@@ -131,9 +119,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         return c
     }
 
+    private func installPageScript(on content: WKUserContentController, profile: String, incognito: Bool) {
+        var script = "document.documentElement.classList.add('native','tabbed');window.arkNative=true;window.arkTabs=true;window.arkWindowControls=true;"
+        if incognito { script += "window.arkIncognito=true;" }
+        if let serverURL, let json = try? JSONEncoder().encode([serverURL.absoluteString, profile]) {
+            script += """
+            const [arkServer, arkProfile] = \(String(decoding: json, as: UTF8.self));
+            if (location.origin === new URL(arkServer).origin && location.pathname === '/')
+                sessionStorage.setItem('ark.profile', arkProfile);
+            """
+        }
+        content.removeAllUserScripts()
+        content.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    }
+
+    private func installPageScript(for page: ArkWebView, in window: ArkWindow) {
+        installPageScript(on: page.configuration.userContentController, profile: window.profile.id,
+                          incognito: !page.configuration.websiteDataStore.isPersistent)
+    }
+
     @discardableResult
     func openWindow(_ url: URL?, from source: ArkWebView? = nil) -> ArkWebView {
-        let window = makeWindow()
+        let window = makeWindow(profile: (source?.window as? ArkWindow)?.profile ?? .init())
         let page = addTab(in: window, from: source, url: url)
         if !selfTest { window.makeKeyAndOrderFront(nil) }
         return page
@@ -141,7 +148,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
     @discardableResult
     func addTab(in w: ArkWindow, from source: ArkWebView?, url: URL? = nil, group: TabGroup? = nil, foreground: Bool = true, at index: Int? = nil) -> ArkWebView {
-        let profile = source?.profile ?? "default"
         // Links opened from an incognito page stay private. A fresh Command-T
         // (no target URL) always starts a normal tab.
         var target = url ?? serverURL
@@ -150,8 +156,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             components.query = "incognito=1"
             target = components.url
         }
-        let page = ArkWebView(frame: .zero, configuration: makeConfig(profile: profile, incognito: target?.query == "incognito=1"))
-        page.profile = profile
+        let page = ArkWebView(frame: .zero, configuration: makeConfig(profile: w.profile.id, incognito: target?.query == "incognito=1"))
         page.navigationDelegate = self
         page.uiDelegate = self
         page.allowsBackForwardNavigationGestures = true
@@ -165,8 +170,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         return page
     }
 
-    func makeWindow() -> ArkWindow {
+    func makeWindow(profile: ArkWindow.Profile = .init()) -> ArkWindow {
         let w = ArkWindow(owner: self)
+        w.profile = profile
         if let last = windows.last {
             w.setFrame(last.frame, display: false)
             w.setFrameTopLeftPoint(w.cascadeTopLeft(from: NSPoint(x: last.frame.minX, y: last.frame.maxY)))
@@ -185,16 +191,93 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     func windowDidEnterFullScreen(_ n: Notification) { (n.object as? ArkWindow)?.strip.needsLayout = true }
     func windowDidExitFullScreen(_ n: Notification) { (n.object as? ArkWindow)?.strip.needsLayout = true }
 
+    private func isArkShell(_ url: URL?) -> Bool {
+        guard let url, let serverURL else { return false }
+        return url.path == "/" && url.scheme == serverURL.scheme && url.host == serverURL.host && url.port == serverURL.port
+    }
+
+    func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage,
+                               replyHandler: @escaping (Any?, String?) -> Void) {
+        guard message.frameInfo.isMainFrame, isArkShell(message.frameInfo.request.url),
+              let window = message.webView?.window as? ArkWindow, let serverURL,
+              let body = message.body as? [String: Any], let id = body["id"] as? String,
+              id == "default" || id.range(of: "^p[0-9a-f]+$", options: .regularExpression) != nil else {
+            replyHandler("Couldn’t switch profiles.", nil)
+            return
+        }
+        let recover = id == "default" && body["recover"] as? Bool == true
+        Task { @MainActor in
+            guard body["from"] as? String == window.profile.id else { replyHandler("", nil); return }
+            replyHandler(await switchWindowProfile(window, to: id, server: serverURL, recover: recover), nil)
+        }
+    }
+
+    private func switchWindowProfile(_ window: ArkWindow, to id: String, server: URL, recover: Bool) async -> String {
+        if window.isSwitchingProfile { return "This window is already switching profiles." }
+        if id == window.profile.id { return "" }
+        window.isSwitchingProfile = true
+        let tabs = window.tabs
+        var switched = false
+        defer {
+            window.isSwitchingProfile = false
+            if !switched { for tab in tabs { tab.evaluateJavaScript("window.arkCancelProfileSwitch?.()") } }
+        }
+        if !recover {
+            for tab in tabs where isArkShell(tab.url) {
+                do {
+                    let error = try await tab.callAsyncJavaScript("""
+                        if (!window.arkPrepareProfileSwitch) return "Wait for every tab in this window to load, then try again.";
+                        try { await window.arkPrepareProfileSwitch(); return ""; }
+                        catch (error) { return error.message; }
+                        """, arguments: [:], in: nil, contentWorld: .page) as? String
+                    guard let error else { return "Couldn’t save the open tabs. Try again." }
+                    if !error.isEmpty { return error }
+                } catch {
+                    return "Couldn’t save the open tabs. Wait for them to finish loading, then try again."
+                }
+            }
+        }
+        guard windows.contains(window), Set(window.tabs) == Set(tabs) else { return "Tabs changed while switching. Try again." }
+        window.profile = .init(id: id)
+        window.strip.updateControls()
+        for tab in tabs {
+            installPageScript(for: tab, in: window)
+            let path = tab.configuration.websiteDataStore.isPersistent ? "#/documents" : "?incognito=1#/documents"
+            let url = URL(string: path, relativeTo: server)!.absoluteURL
+            // Navigating only to a new fragment keeps the old document alive.
+            if isArkShell(tab.url), (try? await tab.callAsyncJavaScript("""
+                const next = new URL(target);
+                if (location.origin !== next.origin || location.pathname !== next.pathname) return false;
+                sessionStorage.setItem('ark.profile', profile);
+                const replace = typeof nativeReplace === 'function' ? nativeReplace : history.replaceState.bind(history);
+                replace(null, '', target);
+                setTimeout(() => location.reload(), 0);
+                return true;
+                """, arguments: ["profile": id, "target": url.absoluteString], in: nil, contentWorld: .page)) as? Bool == true {
+                continue
+            }
+            tab.load(URLRequest(url: url))
+        }
+        switched = true
+        return ""
+    }
+
     // Messages from the Ark interface.
     func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let wv = message.webView as? ArkWebView, let w = wv.window as? ArkWindow else { return }
         if message.frameInfo.isMainFrame, let body = message.body as? [String: Any],
-           let serverURL, let page = message.frameInfo.request.url, page.path == "/",
-           page.scheme == serverURL.scheme, page.host == serverURL.host, page.port == serverURL.port {
-            if let profile = body["profile"] as? String { wv.profile = profile }
-            if let name = body["profileName"] as? String {
-                wv.profileName = name
-                if w.selected === wv { w.strip.updateControls() }
+           let serverURL, isArkShell(message.frameInfo.request.url) {
+            if body["profileID"] as? String == w.profile.id, let name = body["profileName"] as? String {
+                w.profile.name = name
+                w.profile.color = nil
+                if let hex = body["profileColor"] as? String, hex.utf8.count == 7, hex.hasPrefix("#"),
+                   let rgb = UInt32(hex.dropFirst(), radix: 16), rgb <= 0xffffff {
+                    w.profile.color = NSColor(srgbRed: CGFloat((rgb >> 16) & 0xff) / 255,
+                                              green: CGFloat((rgb >> 8) & 0xff) / 255,
+                                              blue: CGFloat(rgb & 0xff) / 255, alpha: 1)
+                }
+                w.profile.darkInk = body["profileDarkInk"] as? Bool == true
+                w.strip.updateControls()
             }
             if let encoded = body["favicon"] as? String, encoded.count < 16384,
                let data = Data(base64Encoded: encoded), let icon = NSImage(data: data) {
@@ -321,7 +404,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             let mid = h - b.convert(b.bounds, to: nil).midY
             if abs(mid - 20) > 3 { failures.append("window buttons are centered at \(Int(mid))pt, not 20pt") }
         }
-        webView.profileName = "Default"
+        w.profile.name = "Default"
         w.strip.updateControls()
         for x in [107.0, 180.0, w.frame.width - 24] {
             if !(frame.hitTest(NSPoint(x: x, y: h - 20)) is NSButton) {
@@ -353,8 +436,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
                         if !self.pendingAddresses.isEmpty { failures.append("startup left a link queued") }
                         let count = w.tabs.count
                         self.application(NSApp, open: [address])
-                        if w.tabs.count != count + 1 || w.selected === webView || w.selected?.profile != webView.profile {
-                            failures.append("opening an Ark address lost the active tab or profile")
+                        if w.tabs.count != count + 1 || w.selected === webView || w.profile.id != "p123" {
+                            failures.append("opening an Ark address lost the window's profile or opened in the wrong tab")
                         }
                         print(failures.isEmpty ? "SELFTEST PASS" : "SELFTEST FAIL: " + failures.joined(separator: "; "))
                         exit(failures.isEmpty ? 0 : 1)
@@ -383,17 +466,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         if w.selected !== original || !second.isHidden { failures.append("background tab stole selection") }
         w.insert(original, at: w.end(of: group), group: group)
         if w.tabs != [second, original] { failures.append("reordering or joining a group failed") }
-        second.profile = "other"
-        second.profileName = "Alba"
+        w.profile = .init(id: "p123", name: "Alba")
+        if let otherProfile = windows.first(where: { $0 !== w }) {
+            otherProfile.merge(w)
+            otherProfile.insert(second, at: 0, group: nil)
+            if w.tabs != [second, original] || second.group !== group { failures.append("tabs moved between different profiles") }
+        }
         w.duplicate(second)
-        if w.tabs.count != 3 || w.tabs[1] !== w.selected || w.selected?.group !== group || w.selected?.profile != "other" {
+        if w.tabs.count != 3 || w.tabs[1] !== w.selected || w.selected?.group !== group || w.profile.id != "p123" {
             failures.append("duplicating a tab lost its position, profile or group")
         }
         w.remove(w.tabs[1])
         group.color = .systemPink
         w.duplicate(original, wholeGroup: true)
         if w.tabs.count != 4 || w.groups.count != 2 || w.groups.last?.color != group.color ||
-            w.tabs[2].profile != "other" || w.tabs[3].profile != original.profile || w.selected !== w.tabs[3] {
+            w.profile.id != "p123" || w.selected !== w.tabs[3] {
             failures.append("duplicating a group lost its color, order or selection")
         }
         for copy in w.tabs.dropFirst(2) { w.remove(copy) }
@@ -408,6 +495,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         guard let other = windows.last, other !== w, other.tabs == [second, original], w.tabs == [third] else {
             return failures + ["group didn't move together"]
         }
+        if other.profile.id != w.profile.id { failures.append("detaching a group lost the window profile") }
         w.merge(other)
         if windows.contains(other) || w.selected !== third || w.groups.count != 1 || w.groups.first !== group { failures.append("merging windows lost group or selection") }
         w.ungroup(group)
@@ -485,9 +573,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         for line in s.split(separator: "\n") where line.hasPrefix("ARK_URL=") {
             if let url = URL(string: String(line.dropFirst("ARK_URL=".count))) {
                 serverURL = url
-                for page in windows.flatMap(\.tabs) {
-                    let target = pendingAddresses.isEmpty ? url : Self.addressURL(pendingAddresses.removeFirst(), server: url) ?? url
-                    page.load(URLRequest(url: target))
+                for window in windows {
+                    for page in window.tabs {
+                        installPageScript(for: page, in: window)
+                        let target = pendingAddresses.isEmpty ? url : Self.addressURL(pendingAddresses.removeFirst(), server: url) ?? url
+                        page.load(URLRequest(url: target))
+                    }
                 }
                 for address in pendingAddresses { openAddress(address, from: current) }
                 pendingAddresses.removeAll()
@@ -794,7 +885,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             item("Zoom", #selector(NSWindow.performZoom(_:)), ""),
             .separator(),
             item("Move Tab to New Window", #selector(detachTab(_:)), ""),
-            item("Merge All Windows", #selector(combineWindows(_:)), ""),
+            item("Merge Windows in This Profile", #selector(combineWindows(_:)), ""),
             .separator(),
             item("Next Tab", #selector(nextTab(_:)), "\t", .control),
             item("Previous Tab", #selector(previousTab(_:)), "\u{19}", [.control, .shift]),
