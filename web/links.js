@@ -135,7 +135,7 @@ const arkLinks = (() => {
         const geo = parseGeo(a.getAttribute("href"));
         let hash;
         if (geo) hash = geoHash(geo);
-        else if (url.origin === location.origin && url.pathname === "/" && url.hash.startsWith("#/")) hash = url.hash;
+        else if (url.origin === location.origin && url.pathname === "/" && url.hash.startsWith("#/")) hash = url.search + url.hash;
         else if (url.origin === location.origin && /^\/(kiwix\/content|files)\//.test(url.pathname)) {
           hash = arkHref({ link: url.pathname + url.search + url.hash, title: a.textContent.trim().slice(0, 120) });
         } else return;
