@@ -737,9 +737,10 @@ function searchForm({ placeholder = "Search Ark", value = "", mic = false, top =
 // The toolbar and page forms share indexed suggestions and submission.
 function attachSearch(form, queryFor = freshSearch) {
   const input = $("input", form), box = $(".suggest-box", form), mic = $("#qmic", form);
-  const learn = form.id === "lf", ai = () => !learn && toolbar.useAI();
+  const learn = form.id === "lf", bar = form.id === "tb-search";
+  const mode = () => form.dataset.searchMode || "search";
   if (!learn) toolbar.refreshSearch();
-  let blurTimer, items = [], at = -1;
+  let blurTimer, items = [], at = -1, calculation;
   const hide = () => {
     clearTimeout(blurTimer);
     box.hidden = true; box.innerHTML = ""; items = []; at = -1;
@@ -749,17 +750,21 @@ function attachSearch(form, queryFor = freshSearch) {
     close();
     if (mic && arkSpeech.finishDictation(input)) return;
     if (!q) return;
-    if (ai()) {
+    if (!learn) toolbar.refreshSearchMode(form);
+    if (mode() === "ask") {
       if (currentRoute === "ask") location.hash = "#/ask?q=" + encodeURIComponent(q);
       else openSidebar(q);
-      if (form.id === "tb-search" && state.status?.llm?.models?.length) input.value = "";
+      if (bar && state.status?.llm?.models?.length) input.value = "";
       return;
     }
-    if (form.id === "tb-search") { input.blur(); input.value = ""; }
-    if (learn) location.hash = "#/learn?topic=" + encodeURIComponent(q);
+    const calculate = mode() === "calculate";
+    if (bar) { input.blur(); input.value = ""; toolbar.refreshSearchMode(form); }
+    if (calculate) location.hash = "#/calculators?q=" + encodeURIComponent(q);
+    else if (learn) location.hash = "#/learn?topic=" + encodeURIComponent(q);
     else goSearch(queryFor(q));
   };
   if (mic) arkSpeech.dictateInto(mic, input, { onText: () => submit(input.value.trim()) });
+  if (!learn) input.addEventListener("input", () => { calculation = toolbar.refreshSearchMode(form); });
   const mark = () => $$(".sg", box).forEach((el, i) => el.classList.toggle("on", i === at));
   const cancel = liveSearch(input, box, (q, signal) => {
     const qs = searchQS(queryFor(q), { live: 1, limit: 7, scope: "names" });
@@ -771,10 +776,15 @@ function attachSearch(form, queryFor = freshSearch) {
       '<div class="muted small sg-empty">No indexed matches.</div>') +
       `<button type="button" class="sg all">${ic("search", "sm")}${learn ? "Build a reading list" : "See results"} for “${esc(q)}”</button>`;
     box.hidden = false;
-  }, { delay: 70, reset: hide, submit, enabled: () => !ai() });
+  }, { delay: 70, reset: hide, submit, enabled: () => mode() === "search" });
+  if (!learn) input.addEventListener("input", () => {
+    if (!calculation || document.activeElement !== input) return;
+    box.innerHTML = `<button type="button" class="sg all">${ic("calculator", "sm")}<span class="sg-t">${esc(calculation.text)}</span><span class="sg-s">Open in Calculator</span></button>`;
+    box.hidden = false;
+  });
   input.addEventListener("keydown", e => {
     if (e.key === "Escape") return close();
-    if (box.hidden) return;
+    if (box.hidden || !items.length) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       const n = items.length;
@@ -2484,7 +2494,7 @@ function updatePageContext() {
   $("span", label).textContent = context?.title || "";
   label.title = context?.path ? "Include this title and library path with your question" : "Include this page title with your question";
   const check = $("input", label);
-  check.checked = profileSession.getItem("ark.usePage") !== "0";
+  check.checked = profileSession.getItem("ark.usePage") === "1";
   check.onchange = () => profileSession.setItem("ark.usePage", check.checked ? "1" : "0");
 }
 function withPageContext(text) {
@@ -2538,7 +2548,7 @@ async function ask(params, returning, side = null) {
   target.innerHTML = `<div class="chat-wrap${list ? " has-list" : ""}">${list ? `<aside class="convs" data-resize="right" data-resize-key="chat-list" data-resize-min="160" data-resize-max="40%" data-resize-label="Drag to change the width of the conversation list"><div class="convs-top"><button class="btn small" id="newchat2">${ic("plus", "sm")}New conversation</button><button class="icon-btn" id="newfold" title="New folder" aria-label="New folder">${ic("folder-plus")}</button></div><div id="convlist"></div>${aiNoteHTML("in-list")}</aside>` : ""}<div class="chat">
     <div class="msgs" id="msgs"></div>
     <div class="composer">
-      ${side ? `<label class="side-context" hidden><input type="checkbox" checked>Use page <span></span></label>` : ""}
+      ${side ? `<label class="side-context" hidden><input type="checkbox">Use page <span></span></label>` : ""}
       <form class="cbox" id="cf" data-resize="top" data-resize-key="chat-input" data-resize-min="76" data-resize-max="65vh" data-resize-label="Drag to change the height of the message box">
         <div class="attach-preview" id="ap"></div>
         <textarea id="ci" rows="1" aria-label="Message" placeholder="Ask anything — e.g. “How do I purify water from a stream?”"></textarea>
@@ -2663,7 +2673,7 @@ async function ask(params, returning, side = null) {
     if (!state.chat.length) {
       drawn = -1;
       const inFolder = state.newFolder && chatFolderPath(convData.folders, state.newFolder).join(" / ");
-      msgs.innerHTML = side ? `<div class="side-welcome"><h2>Ask about this page</h2><p>Ask a question or search your offline library. Open a source to read it alongside the answer.</p></div>` : `<div class="msg"><h2 style="text-align:center">What would you like to know?</h2>${inFolder ? `<p class="muted small" style="text-align:center">${ic("folder", "xs")} This conversation will be kept in ${esc(inFolder)}</p>` : ""}
+      msgs.innerHTML = side ? `<div class="side-welcome"><h2>What would you like to know?</h2><p>Ask a question or search your offline library. Open a source to read it alongside the answer.</p></div>` : `<div class="msg"><h2 style="text-align:center">What would you like to know?</h2>${inFolder ? `<p class="muted small" style="text-align:center">${ic("folder", "xs")} This conversation will be kept in ${esc(inFolder)}</p>` : ""}
       <div class="suggest">${["How do I treat a deep cut without a hospital?", "How can I make stream water safe to drink?", "What vegetables grow fastest from seed?", "How do I size a small solar battery system?"]
         .map(q => `<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div></div>`;
       showState();

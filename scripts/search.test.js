@@ -11,7 +11,7 @@ function setup(options) {
     setTimeout(fn) { timers.add(fn); return fn; },
     clearTimeout(fn) { timers.delete(fn); },
   });
-  for (const file of ["search", "coverage", "discovery"]) {
+  for (const file of ["units", "search", "coverage", "discovery"]) {
     vm.runInContext(fs.readFileSync("web/" + file + ".js", "utf8"), ctx);
   }
   const input = { form: {}, isConnected: true, minLength: -1, addEventListener(k, fn) { this[k] = fn; } };
@@ -121,4 +121,17 @@ test("Ask mode suppresses indexed suggestions and still accepts questions", asyn
   ai = false;
   s.type("flour"); s.tick();
   assert.equal(s.calls[1].q, "flour");
+});
+
+test("search recognizes arithmetic and unit conversions without taking over library queries", () => {
+  const { ctx } = setup();
+  const calculate = q => ctx.searchCalculation(q, true);
+  assert.equal(calculate("22 pounds in kg").text, "9.97903 kg");
+  assert.equal(calculate("18 * 4").value, 72);
+  assert.equal(calculate("100/4").value, 25);
+  assert.equal(calculate("sqrt(16)").value, 4);
+  for (const q of ["1984", "22 pounds in", "22 pounds in a bag", "22 lb", "2026-12-16", "1-800-555-0111", "title: 2+2", "2+"]) {
+    assert.equal(calculate(q), null, q);
+  }
+  assert.equal(ctx.searchCalculation("22 lb", false).text, "22 lb");
 });
