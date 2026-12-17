@@ -22,6 +22,11 @@ installation, no internet.
 - **Phone**: connect a phone by cable to use the library in its browser. Every
   Ark also carries Kiwix for Android. Ark doesn't listen on Wi-Fi.
 
+On the Mac, choose **More → Offline mode** to stop internet transfers and
+block update checks and outside links even when connected. The setting stays
+with this library. Some archives omit images, videos or linked pages. See
+[the offline audit](OFFLINE.md) for examples, scope and how to check a drive.
+
 ## Presets
 
 | Preset | Fits | Size | Highlights |
@@ -316,7 +321,7 @@ Every artifact has an identity Ark can compare:
 | Ark.app with its runtime | `VERSION` | signed release |
 | Library format | `schema` in `state.json` | upgraded on save; newer formats are left untouched |
 
-**Care & Updates** checks the internet and every connected Ark, so a drive with
+With offline mode off, **Care & Updates** checks the internet and connected Arks. A drive with
 newer content can update a computer with no network. New content is verified
 before it replaces the old version, so an interrupted update changes nothing.
 From the command line: `ark update --root DIR [--yes]` and `ark check --root DIR [--full]`.
@@ -358,7 +363,7 @@ a temporary exFAT disk during real copies.
 2. On an empty drive, go to **Get Content**, pick a preset or individual
    items, and click **Download**. Downloads use several mirrors in parallel,
    survive network drops, resume after restarts, and are checksum-verified.
-3. After that, everything works offline. Land the Ark for the best speed; on
+3. Use the installed library offline. Land the Ark for the best speed. On
    an app-only stick, landing first means downloads go straight to your computer.
 
 **Format drives as exFAT** (works with Mac, Windows, Linux and Android) or APFS

@@ -407,6 +407,11 @@ func (s *Server) prebuiltPassages(ctx context.Context, src rag.Source, meta rag.
 	if src.Archive == "" {
 		return "", nil
 	}
+	ctx, cancel, err := s.internetContext(ctx)
+	if err != nil {
+		return "", nil
+	}
+	defer cancel()
 	list := s.publishedPassages(ctx)
 	sc := list.Find(meta)
 	if sc == nil {
@@ -508,7 +513,7 @@ func (s *Server) apiPassages(w http.ResponseWriter, r *http.Request) (any, error
 	}
 	return map[string]any{"status": st, "items": order, "paused": set.PassageIndex == passagesOff, "models": s.Reranker.Available(),
 		"free": max(free, 0), "floating": s.mode().State == "floating",
-		"documents": s.PDF.Available(), "item": passageModels, "published": passagesURL() != ""}, nil
+		"documents": s.PDF.Available(), "item": passageModels, "published": !s.offline() && passagesURL() != ""}, nil
 }
 
 func (s *Server) apiPassagesSettings(w http.ResponseWriter, r *http.Request) (any, error) {

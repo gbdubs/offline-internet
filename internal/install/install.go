@@ -36,6 +36,8 @@ import (
 
 type Installer struct {
 	Lib *library.Library
+	// Internet binds downloads (including retries and CLI jobs) to the library's network setting.
+	Internet func(context.Context) (context.Context, context.CancelFunc, error)
 	// Snapshot returns the freshest known Kiwix library listing.
 	Snapshot func(ctx context.Context) *catalog.Snapshot
 }
@@ -53,8 +55,30 @@ type resolved struct {
 	shelf     *catalog.Shelf
 }
 
+// Bundled reports whether every source can be copied from Ark.app.
+func Bundled(it *catalog.Item) bool {
+	if it == nil || len(it.Sources) == 0 {
+		return false
+	}
+	for _, src := range it.Sources {
+		if src.Bundled == "" || src.Kiwix != "" || src.Terrain != "" || src.Moby || src.Shelf != "" {
+			return false
+		}
+	}
+	return true
+}
+
 // Install downloads every file of an item and records it as installed.
 func (in *Installer) Install(ctx context.Context, it *catalog.Item, job *jobs.Job) error {
+	if !Bundled(it) && in.Internet != nil {
+		var cancel context.CancelFunc
+		var err error
+		ctx, cancel, err = in.Internet(ctx)
+		if err != nil {
+			return err
+		}
+		defer cancel()
+	}
 	job.SetMessage("Finding the latest version…")
 	var rs []*resolved
 	for _, s := range it.Sources {

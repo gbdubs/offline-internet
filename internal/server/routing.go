@@ -39,7 +39,12 @@ func (s *Server) apiCoverage(w http.ResponseWriter, r *http.Request) (any, error
 	}
 	switch req.Action {
 	case "refresh":
-		ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+		netCtx, stop, err := s.internetContext(r.Context())
+		if err != nil {
+			return nil, err
+		}
+		defer stop()
+		ctx, cancel := context.WithTimeout(netCtx, 30*time.Second)
 		defer cancel()
 		if err := routing.Refresh(ctx, dir); err != nil {
 			return nil, err
@@ -110,12 +115,21 @@ func (s *Server) apiCoverage(w http.ResponseWriter, r *http.Request) (any, error
 		limit = max(0, p.Budget-cat.TotalSize(append(chosen, p.Items...)))
 	}
 	if req.Action == "install" {
+		ctx := r.Context()
+		if slices.ContainsFunc(plan.Pending, func(t routing.Tile) bool { return t.Layer == "rd5" }) {
+			var cancel context.CancelFunc
+			ctx, cancel, err = s.internetContext(ctx)
+			if err != nil {
+				return nil, err
+			}
+			defer cancel()
+		}
 		if !plan.Fits(free, min(limit, req.Budget)) {
 			return nil, errors.New("routing update exceeds your budget or available disk space")
 		}
 		s.routingReserve.Store(plan.Download)
 		defer s.routingReserve.Store(0)
-		return true, plan.Install(r.Context(), dir, active)
+		return true, plan.Install(ctx, dir, active)
 	}
 	var layers []map[string]any
 	for _, it := range cat.Items {

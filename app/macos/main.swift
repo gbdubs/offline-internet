@@ -452,18 +452,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
     // MARK: navigation
 
+    // PDF links and popups can bypass the page's click handler. Ask the
+    // running library at the point of departure, including in older tabs.
+    func openExternal(_ url: URL) {
+        guard let serverURL else { return }
+        var request = URLRequest(url: serverURL.appendingPathComponent("api/offline"))
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        URLSession.shared.dataTask(with: request) { data, _, _ in
+            guard let data, let mode = try? JSONDecoder().decode([String: Bool].self, from: data),
+                  mode["offline"] == false else { return }
+            DispatchQueue.main.async { NSWorkspace.shared.open(url) }
+        }.resume()
+    }
+
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-        if action.shouldPerformDownload {
-            decisionHandler(.download)
-            return
-        }
-        // Links to the real internet open in the user's browser.
-        if let url = action.request.url, !isLocal(url), action.navigationType == .linkActivated {
-            NSWorkspace.shared.open(url)
+        if let url = action.request.url, !isLocal(url) {
+            if action.navigationType == .linkActivated || action.targetFrame == nil {
+                openExternal(url)
+            }
             decisionHandler(.cancel)
             return
         }
-        decisionHandler(.allow)
+        decisionHandler(action.shouldPerformDownload ? .download : .allow)
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse, decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
@@ -489,7 +499,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             lastOpened = target.absoluteString
             openWindow(target, from: webView as? ArkWebView)
         } else if !isLocal(url) {
-            NSWorkspace.shared.open(url)
+            openExternal(url)
         }
         return nil
     }

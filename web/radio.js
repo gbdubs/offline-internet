@@ -272,8 +272,9 @@ async function radio(params) {
   };
   clear.onclick = () => { locationRun++; form.reset(); setOrigin(null); };
   gps.hidden = !navigator.geolocation;
-  gps.onclick = () => {
+  gps.onclick = async () => {
     const run = ++locationRun;
+    if (state.status.offline || await arkLinks.internetBlocked() || !live() || run !== locationRun) return;
     status.textContent = "Looking for your location…";
     navigator.geolocation.getCurrentPosition(({ coords }) => {
       if (!live() || run !== locationRun) return;

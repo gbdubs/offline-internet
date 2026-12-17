@@ -23,6 +23,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -85,6 +86,8 @@ type Settings struct {
 	Tether bool `json:"tether,omitempty"`
 	// NoHistory stops recording reading history.
 	NoHistory bool `json:"noHistory,omitempty"`
+	// Offline blocks internet access for this library across all profiles.
+	Offline bool `json:"offline,omitempty"`
 	// AutoCheck looks for updates periodically when online.
 	AutoCheck bool `json:"autoCheck,omitempty"`
 	// AutoUpdate downloads content updates without asking.
@@ -488,10 +491,20 @@ func (l *Library) Settings() Settings {
 
 func (l *Library) UpdateSettings(fn func(*Settings)) error {
 	l.mu.Lock()
-	fn(l.settings)
-	b, _ := json.MarshalIndent(l.settings, "", " ")
-	l.mu.Unlock()
-	return WriteFileAtomic(filepath.Join(l.Dir, "settings.json"), b)
+	defer l.mu.Unlock()
+	// Serialize writers and only publish changes that will survive a restart.
+	next := *l.settings
+	next.PassageItems = slices.Clone(next.PassageItems)
+	fn(&next)
+	b, err := json.MarshalIndent(next, "", " ")
+	if err != nil {
+		return err
+	}
+	if err := WriteFileAtomic(filepath.Join(l.Dir, "settings.json"), b); err != nil {
+		return err
+	}
+	l.settings = &next
+	return nil
 }
 
 // FilesOfKind returns absolute paths of installed files for items of kind,

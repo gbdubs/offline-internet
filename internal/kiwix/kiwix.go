@@ -231,7 +231,7 @@ func (s *Server) start(zims []string, gen int) (error, string) {
 			cmd.Process.Kill()
 			return errStopped, ""
 		}
-		resp, err := http.Get(base + Root + "/catalog/v2/root.xml")
+		resp, err := localClient.Get(base + Root + "/catalog/v2/root.xml")
 		if err == nil {
 			resp.Body.Close()
 			if resp.StatusCode == 200 {
@@ -332,6 +332,27 @@ func (s *Server) base(blocking ...bool) (string, error) {
 	return fmt.Sprintf("http://127.0.0.1:%d", port), nil
 }
 
+// A redirect from archived content must never turn a local lookup into
+// an internet request, whether followed by the reader or by the indexer.
+var localClient = http.Client{CheckRedirect: func(req *http.Request, via []*http.Request) error {
+	if len(via) >= 10 || req.URL.Scheme != via[0].URL.Scheme || req.URL.Host != via[0].URL.Host {
+		return http.ErrUseLastResponse
+	}
+	return nil
+}}
+
+func localRedirect(base *url.URL, loc string) (string, error) {
+	if strings.Contains(loc, `\`) {
+		return "", errors.New("invalid archive redirect")
+	}
+	u, err := base.Parse(loc)
+	if err != nil || u.Scheme != base.Scheme || u.Host != base.Host || u.User != nil || strings.HasPrefix(u.Path, "//") {
+		return "", errors.New("archive redirect leaves Ark")
+	}
+	u.Scheme, u.Host = "", ""
+	return u.String(), nil
+}
+
 // Proxy serves /kiwix/* by forwarding to kiwix-serve.
 func (s *Server) Proxy() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -343,8 +364,13 @@ func (s *Server) Proxy() http.Handler {
 		u, _ := url.Parse(base)
 		p := httputil.NewSingleHostReverseProxy(u)
 		p.ModifyResponse = func(resp *http.Response) error {
-			if loc := resp.Header.Get("Location"); strings.HasPrefix(loc, base) {
-				resp.Header.Set("Location", strings.TrimPrefix(loc, base))
+			resp.Header.Del("Refresh")
+			if loc := resp.Header.Get("Location"); loc != "" {
+				target, err := localRedirect(resp.Request.URL, loc)
+				if err != nil {
+					return err
+				}
+				resp.Header.Set("Location", target)
 			}
 			return nil
 		}
@@ -390,7 +416,7 @@ func (s *Server) refreshBooks() {
 	if err != nil {
 		return
 	}
-	resp, err := http.Get(base + Root + "/catalog/v2/entries?count=-1")
+	resp, err := localClient.Get(base + Root + "/catalog/v2/entries?count=-1")
 	if err != nil {
 		return
 	}
@@ -519,7 +545,7 @@ func (s *Server) SearchFrom(ctx context.Context, q string, bookNames []string, l
 			v.Add("books.name", n)
 		}
 		req, _ := http.NewRequestWithContext(ctx, "GET", base+Root+"/search?"+v.Encode(), nil)
-		resp, err := http.DefaultClient.Do(req)
+		resp, err := localClient.Do(req)
 		if err != nil {
 			return nil, 0, err
 		}
@@ -571,7 +597,7 @@ func (s *Server) Suggest(ctx context.Context, book, term string, n int) ([]map[s
 	}
 	v := url.Values{"content": {book}, "term": {term}, "count": {fmt.Sprint(n)}}
 	req, _ := http.NewRequestWithContext(ctx, "GET", base+Root+"/suggest?"+v.Encode(), nil)
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := localClient.Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -606,7 +632,7 @@ func (s *Server) OpenContent(ctx context.Context, p string) (io.ReadCloser, stri
 	if err != nil {
 		return nil, "", err
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := localClient.Do(req)
 	if err != nil {
 		return nil, "", err
 	}

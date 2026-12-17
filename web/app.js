@@ -134,7 +134,7 @@ const scrollKey = () => "ark.scroll." + histAt;
 function rememberScroll() {
   if (!histAt) return;
   let frac = 0;
-  try { const d = $("#frame")?.contentDocument; if (d?.body) frac = readingPlace(d).fraction; } catch {}
+  try { const d = $("#frame:not([sandbox])")?.contentDocument; if (d?.body) frac = readingPlace(d).fraction; } catch {}
   profileSession.setItem(scrollKey(), JSON.stringify({ y: document.scrollingElement.scrollTop, m: main.scrollTop, frac }));
 }
 function savedScroll() { try { return JSON.parse(profileSession.getItem(scrollKey())) || {}; } catch { return {}; } }
@@ -174,7 +174,7 @@ function applyTheme() {
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   document.documentElement.style.colorScheme = dark ? "dark" : "light";
   $$(".theme-sw").forEach(el => { el.innerHTML = themeSwitch(); });
-  try { const d = $("#frame")?.contentDocument; if (d) themePage(d); } catch {}
+  try { const d = $("#frame:not([sandbox])")?.contentDocument; if (d) themePage(d); } catch {}
   const m = $("#mapf"); if (m) { try { themeMap(m); } catch {} }
 }
 darkQuery.addEventListener("change", applyTheme);
@@ -411,21 +411,59 @@ function stopPolling() { clearInterval(pollTimer); pollTimer = null; }
 
 // Screens use the status Ark refreshes every few seconds, so moving between
 // them doesn't wait on the server; only the first screen fetches it.
-let statusAt = 0;
+let statusAt = 0, offlineChange = 0;
+const offlineMode = $("#offline-mode");
+function canDownload() { return !state.status?.offline && navigator.onLine !== false; }
+function updateInternetControls() {
+  const offline = state.status.offline;
+  document.body.classList.toggle("offline", offline);
+  $("#more-btn").dataset.tip = offline ? "More · Offline mode" : "More";
+  if ($("#wnet")) {
+    $("#wnet").disabled = offline;
+    $("#wpi").disabled = offline && !$("#wmodel option:not(:disabled):not([value=''])");
+    if (offline) $("#wnet").checked = false;
+  }
+  if ($("#storage") && currentRoute === "manage") { drawStorage(); drawCats(); }
+  if ($("#cupd")) { drawUpdates(); drawHealth(); }
+  $$(".coverage").forEach(panel => panel.dispatchEvent(new Event("connectivity")));
+}
+offlineMode.onchange = async () => {
+  offlineMode.disabled = true;
+  try {
+    const { offline } = await api("/api/offline", { offline: offlineMode.checked });
+    state.status.offline = offline;
+    updateInternetControls();
+    toast(offline ? "Offline mode on. Internet downloads paused." : "Offline mode off. Resume paused downloads in Downloads.");
+  } catch (e) { toast(e.message, 5000); }
+  finally { offlineChange++; offlineMode.checked = state.status.offline; offlineMode.disabled = false; }
+};
+for (const event of ["online", "offline"]) window.addEventListener(event, () => {
+  if (state.status) updateInternetControls();
+});
 async function currentStatus() {
   if (state.status && Date.now() - statusAt < 15000) return;
   await loadStatus();
 }
 async function loadStatus() {
   try {
-    state.status = await api("/api/status");
+    const change = offlineChange;
+    const status = await api("/api/status");
+    // Ignore polls that overlapped a local change.
+    if (change !== offlineChange || state.status?.local && offlineMode.disabled) return;
+    const changed = status.offline !== state.status?.offline;
+    offlineMode.disabled = !status.local;
+    state.status = status;
+    if (changed) {
+      offlineMode.checked = status.offline;
+      updateInternetControls();
+    }
     statusAt = Date.now();
     document.body.classList.toggle("remote", !state.status.local);
     const s = state.status;
     $("#drive-lost").hidden = !s.driveMissing;
     const music = $("#nav-music");
     if (music.hidden !== !s.music) { music.hidden = !s.music; toolbar.layout(); }
-    const care = (s.problems || 0) + (s.updates || 0), badge = $("#care-badge");
+    const care = (s.problems || 0) + (s.offline ? 0 : s.updates || 0), badge = $("#care-badge");
     badge.hidden = !care; badge.textContent = care;
     $("#more-dot").hidden = !care && $("#jobs-badge").hidden;
     const floating = s.mode?.state === "floating";
@@ -773,7 +811,7 @@ async function home(params) {
     $("#results").innerHTML = s?.local ? `<div class="card" style="max-width:640px;margin:20px auto;text-align:center">
       <h2 style="margin-top:0">No downloads yet</h2>
       <p><a href="#/parts">Browse Parts &amp; materials</a> or search the built-in guides.</p>
-      <p class="muted">Choose what to download — a Pocket set fits a 64 GB USB stick, a Complete set fits 1 TB. Download while you still have internet; everything works offline afterwards.</p>
+      <p class="muted">Choose what to download — a Pocket set fits a 64 GB USB stick, a Complete set fits 1 TB. You can add included collections offline. Some links and media may be missing from archives.</p>
       ${s.mode?.state === "floating" && !s.mode.landedExists
         ? `<p class="muted">Land this Ark first, so the downloads go to this computer's faster disk instead of this drive.</p>
            <div class="row" style="justify-content:center"><a class="btn primary big" href="#/land">Land this Ark</a><a class="btn big" href="#/manage">Download to this drive</a></div>`
@@ -1181,7 +1219,7 @@ async function read(params, returning) {
   // Moving from one page of an archive to the next keeps the same frame and
   // swaps its page in place. Rebuilding the frame shows a blank one first, and
   // the new page paints before it has its theme and margins.
-  let frame = $("#frame"), stale = null;
+  let frame = $("#frame:not([sandbox])"), stale = null;
   try {
     const here = frame?.closest(".reader") === main.firstElementChild && frame?.contentWindow.location;
     if (here && !isDoc && !page && here.pathname.startsWith("/kiwix/")) {
@@ -1220,7 +1258,7 @@ async function read(params, returning) {
   const onFrame = async () => {
     if (!live()) return;
     let doc;
-    try { doc = frame.contentDocument; cur.link = frame.contentWindow.location.pathname + frame.contentWindow.location.search; } catch (e) { doc = null; }
+    if (!isWeb) try { doc = frame.contentDocument; cur.link = frame.contentWindow.location.pathname + frame.contentWindow.location.search; } catch (e) { doc = null; }
     if (doc && (doc === seenDoc || doc === stale)) return; // this page has already been set up, or is the one being left
     if (seenDoc) { arkSpeech.stop(); arkTranslate.close(); } // a link led to another page
     seenDoc = doc;
@@ -1247,6 +1285,19 @@ async function read(params, returning) {
     if (trackReading) api("/api/saved/history", { link: cur.link, title: cur.title }).catch(() => {});
     const textDoc = doc && doc.documentElement && !isDoc;
     if (textDoc) {
+      // Some WebKit sessions stall while the archive opens its browser
+      // database. Ark also indexes these PDFs directly from the archive.
+      const documents = /^\/kiwix\/content\/(zimgit-[^/]+)\/home$/.exec(doc.location.pathname);
+      if (documents) setTimeout(() => {
+        if (!live() || seenDoc !== doc || doc.querySelector("#doc-list > *")) return;
+        const loader = doc.getElementById("loader");
+        if (!loader) return;
+        const link = doc.createElement("a");
+        link.href = "/#/browse?book=" + encodeURIComponent(documents[1]);
+        link.textContent = "Browse these documents in Ark";
+        link.onclick = e => { e.preventDefault(); location.hash = link.hash; };
+        loader.before(link);
+      }, 2500);
       if (/^\/kiwix\/content\/ark_en_without-power(?:_[^/]+)?\/noaa-weather-radio(?:\.html)?$/.test(doc.location.pathname)) {
         const link = doc.createElement("a");
         link.href = "/#/radio?kind=weather&same=1";
@@ -1276,22 +1327,35 @@ async function read(params, returning) {
   const prepare = () => {
     let doc;
     try { doc = frame.contentDocument; } catch { return; }
-    if (!doc?.body || doc.URL === "about:blank" || doc === stale || isDoc) return;
+    if (!doc?.body || doc.URL === "about:blank" || doc === stale) return;
+    if (isDoc) {
+      if (doc.contentType === "text/html") arkLinks.watch(doc);
+      return;
+    }
     // A page is drawn while it is still loading, so it is prepared then too, once its styles are in.
     if (doc.readyState === "loading" && ![...doc.querySelectorAll('link[rel~="stylesheet"]')].every(l => l.sheet)) return;
     const stage = doc.readyState === "complete" ? 3 : doc.readyState === "loading" ? 1 : 2, was = prepared.get(doc) || 0;
     if (was >= stage) return;
     prepared.set(doc, stage);
     if (!was) { routeFrameLinks(doc, () => cur.title); arkFind.watch(doc); arkLinks.watch(doc); arkInspect.watch(doc); }
+    arkLinks.labelMissingMedia(doc);
     fitPageMargins(doc);
     themePage(doc);
   };
-  startPolling(prepare, 120);
-  // While a page loads, check every frame so it has its theme and margins by the time it is first drawn.
-  const watchLoad = () => { const until = Date.now() + 4000, tick = () => { if (!live() || Date.now() > until) return; prepare(); requestAnimationFrame(tick); }; tick(); };
-  watchLoad();
-  frame.onload = () => { prepare(); onFrame(); };
-  if (!stale && frame.contentDocument?.readyState === "complete" && frame.contentWindow.location.href !== "about:blank") onFrame();
+  if (isWeb) {
+    // A sandboxed collection owns its document. Record the requested page once.
+    onFrame();
+  } else {
+    if (!isDoc) {
+      startPolling(prepare, 120);
+      // Theme the page before its first paint.
+      const until = Date.now() + 4000;
+      const tick = () => { if (!live() || Date.now() > until) return; prepare(); requestAnimationFrame(tick); };
+      tick();
+    }
+    frame.onload = () => { prepare(); onFrame(); };
+    if (!stale && frame.contentDocument?.readyState === "complete" && frame.contentWindow.location.href !== "about:blank") frame.onload();
+  }
   if (local) wireReaderActions(frame, cur, page, () => stale);
   const mb = $("#mark");
   if (mb) mb.onclick = () => editBookmark().catch(documentError);
@@ -2074,6 +2138,7 @@ async function maps(params) {
     else if (act === "route") tools.routeTo(p);
     else if (act === "save") { await api("/api/saved/bookmarks", { id: "", link: p.link, title: p.title, section: p.near || "", fraction: 0, page: 0, note: "" }); toast("Bookmark saved"); }
   };
+  $("#mapf").addEventListener("load", e => arkLinks.watch(e.target.contentDocument));
   const view = mapPins($("#mapf"), (i, fly) => pick(i, fly), () => { if (input.value.trim() && !panel.hidden) area.hidden = false; });
   const tools = mapTools({ view, book: book.name, host: $(".mapview"), local: state.status?.local });
   // The search bar floats over the map. Results open beneath it only once there is something to show.
@@ -2902,7 +2967,7 @@ async function manage(params, returning) {
   state.samples ??= await fetch("/samples/samples.json").then(r => r.json()).catch(() => ({}));
   if (!live()) return;
   main.innerHTML = `${heading}
-    <p class="muted">Pick what you want on <b>${esc(state.status.name)}</b>. Start with a preset, then add or remove anything. Downloads resume automatically if your connection drops.</p>
+    <p class="muted">Pick what you want on <b>${esc(state.status.name)}</b>. Start with a preset, then add or remove anything. <span class="internet-only">Downloads resume automatically if your connection drops.</span></p>
     ${floatingBanner()}<div id="online"></div>
     <div class="card" id="storage"></div>
     <h2>Start from a preset</h2><div class="presets" id="presets"></div>
@@ -2916,7 +2981,6 @@ async function manage(params, returning) {
     <input type="search" id="kq" aria-label="Search the Kiwix library" autocomplete="off" placeholder="Search the Kiwix library (e.g. “spanish wikipedia”, “woodworking”, “ted”)">
     <div id="kres" aria-live="polite"></div>
     <div class="actionbar" id="actionbar"></div>`;
-  if (!cat.online) $("#online").innerHTML = `<div class="notice warn">You're offline. You can add collections included with Ark now. Downloads start when the connection returns. (Sizes are from ${esc((cat.snapshotDate || "").slice(0, 10))}.)</div>`;
   drawPresets();
   drawCats();
   drawStorage();
@@ -3021,7 +3085,7 @@ function editionRow(full, items, chosen, pending) {
       <div class="desc">${current?.id.endsWith("-nopic") ? `<b>${esc(countLabel(current))}.</b> ` : ""}${esc(desc)}</div>
       <div class="meta">
         ${by ? `<span class="pill ok">${ic("check", "xs")}Included in ${esc(by.title)}</span>` : ""}
-        ${queued ? `<span class="pill">${ic("download", "xs")}Downloading ${esc(queued.edition)}</span>` : ""}
+        ${queued ? `<span class="pill">${ic("download", "xs")}${state.status.offline ? "In queue" : "Downloading"} ${esc(queued.edition)}</span>` : ""}
         ${(full.tags || []).includes("essential") ? `<span class="pill">essential</span>` : ""}
         ${full.license ? `<span class="pill">${esc(full.license)}</span>` : ""}
       </div>
@@ -3069,7 +3133,7 @@ function drawCats() {
           <input type="checkbox" data-id="${esc(i.id)}" ${sel ? "checked" : ""} ${by ? "disabled data-half" : ""}>
           <div class="main"><div class="row"><h3>${esc(i.title)}</h3><span class="spacer"></span><span class="sz">${by ? "Included" : fmtBytes(i.installed ? i.installedSize || i.size : i.size)}</span></div>
             <div class="desc">${esc(i.description)}</div>${samples}
-            <div class="meta">${pending.has(i.id) ? `<span class="pill">${ic("download", "xs")}Downloading</span>` : ""}${i.installed ? `<span class="pill ok">${ic("check", "xs")}On this drive${i.installedVersion ? " · " + esc(i.installedVersion) : ""}</span>` : ""}
+            <div class="meta">${pending.has(i.id) ? `<span class="pill">${ic("download", "xs")}${state.status.offline ? "In queue" : "Downloading"}</span>` : ""}${i.installed ? `<span class="pill ok">${ic("check", "xs")}On this drive${i.installedVersion ? " · " + esc(i.installedVersion) : ""}</span>` : ""}
               ${i.updateAvailable ? `<span class="pill warn">Update available (${esc(i.updated)})</span>` : ""}
               ${by ? `<span class="pill ok">${ic("check", "xs")}Included in ${esc(by.title)}</span>` : ""}
               ${(i.tags || []).includes("essential") ? `<span class="pill">essential</span>` : ""}
@@ -3149,14 +3213,16 @@ function drawStorage() {
       ${dl.promised ? `<span><i class="dling"></i>Downloading ${fmtBytes(dl.promised)}</span>` : ""}<span><i style="background:#d99a2b"></i>To download ${fmtBytes(download)}</span>${ark ? `<span class="spacer"></span><a href="#/storage">See what's using space ${ic("arrow-right", "xs")}</a>` : ""}</div>
     ${disk.maxFileSize ? `<div class="notice warn">This drive is formatted FAT32, which can't store files over 4 GB (Wikipedia and maps are bigger). Reformat it as exFAT in Disk Utility.</div>` : ""}`;
   const bar = $("#actionbar");
-  const online = state.catalog.online;
+  const online = canDownload();
+  $("#online").innerHTML = online ? "" : `<div class="notice">${s.offline ? "Offline mode is on. Turn it off in More to download or check for updates." : "No internet connection."} You can still browse the saved catalog and add collections included with Ark.</div>`;
   const byId = itemsById();
-  const ready = online ? toInstall : toInstall.filter(id => byId[id].sources?.length && byId[id].sources.every(s => s.bundled));
+  const needsTools = !state.catalog.bundledRuntime && state.catalog.items.some(i => i.required && !i.installed);
+  const ready = online ? toInstall : needsTools ? [] : toInstall.filter(id => byId[id].sources?.length && byId[id].sources.every(s => s.bundled));
   const bytes = online ? download : ready.reduce((n, id) => n + byId[id].size, 0);
   const fitsNow = bytes <= available - 256e6;
   const waiting = toInstall.length - ready.length;
   const count = n => `${n} item${n === 1 ? "" : "s"}`;
-  bar.innerHTML = `<div><b>${ready.length ? `${count(ready.length)} ${online ? "to download" : "available offline"} · ${fmtBytes(bytes)}` : waiting ? `${count(waiting)} require${waiting === 1 ? "s" : ""} internet` : pending.size ? `${count(pending.size)} downloading` : "Nothing new selected"}</b>
+  bar.innerHTML = `<div><b>${ready.length ? `${count(ready.length)} ${online ? "to download" : "available offline"} · ${fmtBytes(bytes)}` : waiting ? `${count(waiting)} require${waiting === 1 ? "s" : ""} internet` : pending.size ? `${count(pending.size)} in queue` : "Nothing new selected"}</b>
       <div class="small muted">${ready.length ? (fitsNow ? `Fits, leaving ${fmtBytes(available - bytes)} available.` : `<span style="color:var(--danger)">Doesn't fit. Deselect something or use a bigger drive.</span>`) : waiting ? "Your selection is saved." : pending.size ? `Their space is set aside, with ${fmtBytes(available)} left over.` : "Choose items above or pick a preset."}
         ${ready.length && waiting ? ` ${count(waiting)} require${waiting === 1 ? "s" : ""} internet.` : ""}</div></div>
     <span class="spacer"></span>
@@ -3195,7 +3261,7 @@ async function drawJobs() {
 function drawKiwixResults(box, r) {
   box.innerHTML = r.entries?.length ? r.entries.slice(0, 60).map(e => `<div class="item"><div class="main"><div class="row"><h3>${esc(e.title)} ${e.flavour ? `<span class="pill">${esc(e.flavour)}</span>` : ""}</h3>
       <span class="spacer"></span><span class="sz">${fmtBytes(e.size)}</span>
-      ${e.installed ? `<span class="pill ok">${ic("check", "xs")}Installed</span>` : `<button class="btn small" data-add="${esc(e.id)}">Download</button>`}</div>
+      ${e.installed ? `<span class="pill ok">${ic("check", "xs")}Installed</span>` : `<button class="btn small internet-only" data-add="${esc(e.id)}">Download</button>`}</div>
       <div class="desc">${esc(e.summary)} <span class="pill">${esc(e.lang)}</span> <span class="pill">${esc(e.date)}</span></div></div></div>`).join("")
     : `<p class="muted">No matches.</p>`;
   box.onclick = async e => {
@@ -3226,6 +3292,7 @@ function fmtClock(iso) {
 async function downloads() {
   const live = onScreen(); // see render()
   main.innerHTML = `<h1>Download Manager</h1><p class="muted">What's in the queue, how fast it's moving, and when it should finish.</p>
+    <div class="notice offline-only">Internet downloads are paused. Turn off offline mode in More to resume them.</div>
     <div id="dm"></div>`;
   await drawDownloads();
   if (!live()) return;
@@ -3272,7 +3339,7 @@ function queueRow(q, i, p) {
   const when = q.state === "done" ? (q.finished ? "Finished " + fmtClock(q.finished) : "") : live && p.ready && q.seconds ? "Done around " + fmtClock(new Date(Date.now() + q.seconds * 1000).toISOString()) : "";
   return `<div class="job"><div class="row"><span class="q-n">${i + 1}</span><b>${esc(q.title)}</b><span class="pill ${q.state === "done" ? "ok" : q.state === "failed" ? "warn" : ""}">${label}</span><span class="spacer"></span>
     <span class="small muted">${q.state === "running" && !["verifying", "unpacking"].includes(q.phase) && q.speed > 0 ? fmtRate(q.speed) + " · " : ""}${fmtBytes(q.done)} of ${fmtBytes(q.size)}</span>
-    ${live ? `<button class="btn small" data-c="${q.id}">Pause</button>` : ""}${q.state === "failed" || q.state === "canceled" ? `<button class="btn small" data-r="${q.id}">${q.state === "failed" ? "Retry" : "Resume"}</button>` : ""}</div>
+    ${live ? `<button class="btn small" data-c="${q.id}">Pause</button>` : ""}${q.state === "failed" || q.state === "canceled" ? `<button class="btn small ${q.internet ? "internet-only" : ""}" data-r="${q.id}">${q.state === "failed" ? "Retry" : "Resume"}</button>` : ""}</div>
     ${when ? `<div class="small muted q-sub">${esc(when)}</div>` : ""}${q.message ? `<div class="small muted q-sub">${esc(q.message)}</div>` : ""}${q.error ? `<div class="small q-sub" style="color:var(--danger)">${esc(q.error)}</div>` : ""}
     ${q.state === "running" ? `<div class="bar q-sub"><div style="width:${pct.toFixed(1)}%"></div></div>` : ""}</div>`;
 }
@@ -3708,7 +3775,7 @@ async function workshopProject(id) {
     <div class="card stack"><div class="row wrap"><button class="btn" id="wed">${ic("pencil", "sm")}Open in editor</button>${isArk ? `<button class="btn" id="wprev">${ic("eye", "sm")}Preview interface</button><button class="btn" id="wchk">${ic("check", "sm")}Run checks</button><button class="btn" id="wbuild">${ic("wrench", "sm")}Build and run</button>` : ""}<button class="btn" id="wsave">${ic("bookmark", "sm")}Save checkpoint</button><button class="btn" id="wstop" hidden>${ic("stop", "sm")}Stop</button></div>
       <p class="small muted">The editor is Vim, in Terminal. Pick a file and press Return. Press <b>i</b> to type, <b>Esc</b> to stop typing, then <b>:w</b> to save and <b>:q</b> to quit, each followed by Return.</p>
       <div class="ws-pi"><b>${ic("terminal", "sm")}Pi coding agent</b><select id="wmodel" aria-label="AI model">${w.models.map(m => `<option value="${esc(m.id)}" ${m.id === best ? "selected" : ""} ${m.fits ? "" : "disabled"}>${esc(m.title)}${m.fits ? "" : " (needs more memory)"}</option>`).join("") || `<option value="">No AI model installed</option>`}</select>
-        <label class="check"><input type="checkbox" id="wnet"><span>Allow internet</span></label><button class="btn primary" id="wpi">Open Pi</button></div>
+        <label class="check"><input type="checkbox" id="wnet" ${state.status.offline ? "disabled" : ""}><span>Allow internet</span></label><button class="btn primary" id="wpi" ${!usable.length && state.status.offline ? "disabled" : ""}>Open Pi</button></div>
       <p class="small muted">Pi opens in Terminal and can change files only in this project. It can't reach the internet unless you allow it.${isArk ? " Ark saves a checkpoint first." : ""}${usable.length ? "" : ` <a href="#/manage?cat=ai">Get an AI model</a>`}</p></div>
     <div id="wtask"></div><div id="wframe"></div>
     <h2>Changes</h2><div class="row"><label class="small muted">Compared with</label><select id="wbase" class="s-lang"></select></div><div id="wchg"></div><div id="wdiff"></div>
@@ -3910,7 +3977,7 @@ function guideView(g) {
     ${g.stages.map((st, i) => `<div class="card stage"><h2 style="margin:0"><span class="stage-num">${i + 1}</span>${esc(st.title)}</h2><p class="muted" style="margin-top:6px">${esc(st.goal)}</p>
       <h4>Understand</h4><ul>${st.learn.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
       <h4>Read</h4>${st.read.map(r => `<div class="res split"><div>${r.available ? `<a href="${esc(r.link)}"><b>${esc(r.title)}</b></a>` : `<b class="muted">${esc(r.title)}</b>`}<div class="small muted">${esc(r.why)}</div></div>
-        ${r.available ? "" : r.item && state.status.local ? `<button class="btn small" data-get="${esc(r.item)}" title="${esc(r.itemTitle || "")}">Get · ${fmtBytes(r.size)}</button>` : `<span class="pill">Not in this library</span>`}</div>`).join("")}
+        ${r.available ? "" : r.item && state.status.local ? `<span class="pill offline-only">Not in this library</span><button class="btn small" data-get="${esc(r.item)}" title="${esc(r.itemTitle || "")}">Get · ${fmtBytes(r.size)}</button>` : `<span class="pill">Not in this library</span>`}</div>`).join("")}
       <h4>Try it</h4>${st.do.map((x, j) => { const k = `${g.id}.${i}.${j}`; return `<label class="check"><input type="checkbox" data-step="${k}" ${checked(k) ? "checked" : ""}><span>${esc(x)}</span></label>`; }).join("")}
       <div class="ready"><b>You're ready to move on when:</b> ${esc(st.ready)}</div>
       ${hasAI ? `<a class="btn small" style="margin-top:10px" href="#/ask?q=${encodeURIComponent(`Teach me "${st.title}" from the subject ${g.title}. Use my offline library, start from the basics, and quiz me at the end.`)}">${ic("message", "sm")}Ask the assistant to teach this</a>` : ""}</div>`).join("")}`;
@@ -4130,7 +4197,9 @@ async function drawPassageIndex() {
 function drawUpdates() {
   const u = careState.updates, a = u.app, size = u.items.filter(i => careState.picked.has(i.id)).reduce((n, i) => n + i.size, 0);
   const when = u.checkedAt && !u.checkedAt.startsWith("0001") ? new Date(u.checkedAt).toLocaleString() : "not yet this session";
-  $("#cupd").innerHTML = `<div class="card stack">
+  $("#cupd").innerHTML = state.status.offline ? `<div class="card stack">
+    <div>Offline mode is on. Turn it off in More to check for updates or download them.</div>
+    ${a.restartNeeded ? '<button class="btn primary" id="restart">Restart Ark</button>' : ""}</div>` : `<div class="card stack">
     <div class="row split"><span>Last checked: ${esc(when)}</span><button class="btn" id="chk">Check now</button></div>
     ${careState.warning ? `<div class="notice warn">${esc(careState.warning)}</div>` : ""}
     <div class="row split"><div><b>Ark ${esc(a.current)}</b><div class="small muted">${a.restartNeeded ? "A new version is installed." : a.available ? `Version ${esc(a.latest)} is available. ${esc(a.notes || "")}` : a.configured ? (a.latest ? "This is the latest version." : a.error ? "Couldn't check for a new version." : "Check to look for a new version.") : "This build updates through new copies of Ark, from a drive or a download."}</div></div>
@@ -4139,6 +4208,8 @@ function drawUpdates() {
       <div class="desc">${esc(i.from.startsWith("sha-") ? "Revised version" : i.from + " → " + i.to)} · ${i.source === "internet" ? "from the internet" : "from " + esc(i.source)}</div></div></label>`).join("") + `<div class="row split"><span class="muted small">The current version stays usable until its replacement is complete and verified. ${size + 2e9 > u.free ? "<b>There may not be enough free space for all of these at once.</b>" : ""}</span><button class="btn primary" id="apply" ${size ? "" : "disabled"}>Update ${careState.picked.size} · ${fmtBytes(size)}</button></div>` : `<p class="muted">No content updates found. Newer content on any connected Ark drive appears here too, with no internet needed.</p>`}
     <label class="check"><input type="checkbox" id="autoc" ${u.autoCheck ? "checked" : ""}><span>Look for updates automatically when online</span></label>
     <label class="check"><input type="checkbox" id="autou" ${u.autoUpdate ? "checked" : ""} ${u.autoCheck ? "" : "disabled"}><span>Also download content updates automatically, keeping 20 GB free</span></label></div>`;
+  const rs = $("#restart"); if (rs) rs.onclick = () => api("/api/restart", {}).then(() => { main.innerHTML = "<h1>Restarting…</h1>"; });
+  if (state.status.offline) return;
   $("#chk").onclick = async e => { e.target.disabled = true; e.target.textContent = "Checking…"; try { const r = await api("/api/updates/check", {}); careState.updates = r; careState.warning = r.warning || ""; careState.picked = new Set(r.items.map(i => i.id)); } catch (err) { toast(err.message, 5000); } drawUpdates(); loadStatus(); };
   $("#cupd").onchange = async e => {
     const id = e.target.dataset.up;
@@ -4147,7 +4218,6 @@ function drawUpdates() {
   };
   const ap = $("#apply"); if (ap) ap.onclick = async () => { await api("/api/updates/apply", { ids: [...careState.picked] }); toast("Updates started"); drawCareJobs(); };
   const au = $("#appup"); if (au) au.onclick = async () => { await api("/api/updates/apply", { ids: [], app: true }); drawCareJobs(); };
-  const rs = $("#restart"); if (rs) rs.onclick = () => api("/api/restart", {}).then(() => { main.innerHTML = "<h1>Restarting…</h1>"; });
 }
 function drawHealth() {
   const r = careState.health.report, problems = r?.problems || [];
@@ -4157,11 +4227,11 @@ function drawHealth() {
       <button class="btn" id="fullchk">Check every file</button></div>
     <div class="small muted">A quick check runs at every start. A full check reads everything to catch silent damage, and can be paused and resumed.</div>
     ${problems.map(p => `<div class="row wrap"><span class="pill warn">${labels[p.kind] || p.kind}</span><span>${esc(p.title)}</span><span class="spacer"></span><span class="small muted">${esc(p.path.split("/").pop())}</span></div>`).join("")}
-    ${problems.length ? `<div class="row split"><span class="small muted">Ark repairs from another connected Ark first, then the internet.</span><button class="btn primary" id="repair">Repair</button></div>` : ""}</div>`;
+    ${problems.length ? `<div class="row split"><span class="small muted">Ark can repair from another connected Ark or included files<span class="internet-only">, and download replacements if needed</span>.</span><button class="btn primary" id="repair">Repair</button></div>` : ""}</div>`;
   $("#fullchk").onclick = async () => { await api("/api/health/check", {}); drawCareJobs(); };
   const b = $("#repair"); if (b) b.onclick = async () => {
     const x = await api("/api/health/repair", {});
-    if (x.unfixable.length) await modal({ title: "Some items can't be repaired right now", body: `No good copy is available for ${esc(x.unfixable.join(", "))}. Connect another Ark drive or the internet, then try again.`, cancel: "" });
+    if (x.unfixable.length) await modal({ title: "Some items can't be repaired right now", body: `No good copy is available for ${esc(x.unfixable.join(", "))}. Connect another Ark drive<span class="internet-only"> or the internet</span>, then try again.`, cancel: "" });
     drawCareJobs();
   };
 }
@@ -4172,7 +4242,7 @@ async function drawCareJobs() {
   const box = $("#cjobs"); if (!box) return;
   const live = j => j.state === "running" || j.state === "queued";
   box.innerHTML = jobs.length ? `<h2>In progress</h2><div class="card">${jobs.map(j => `<div class="job"><div class="row"><b>${esc(j.title)}</b><span class="pill">${{ queued: "Waiting", running: "Working", done: "Done", failed: "Failed", canceled: "Paused" }[j.state]}</span><span class="spacer"></span><span class="small muted">${j.total ? `${fmtBytes(j.done)} of ${fmtBytes(j.total)}` : ""}</span>
-    ${live(j) ? `<button class="btn small" data-c="${j.id}">Pause</button>` : ""}${j.state === "failed" || j.state === "canceled" ? `<button class="btn small" data-r="${j.id}">${j.state === "failed" ? "Retry" : "Resume"}</button>` : ""}</div>${j.message ? `<div class="small muted">${esc(j.message)}</div>` : ""}${j.error ? `<div class="small" style="color:var(--danger)">${esc(j.error)}</div>` : ""}${live(j) ? `<div class="bar"><div style="width:${(j.total ? 100 * j.done / j.total : 0).toFixed(1)}%"></div></div>` : ""}</div>`).join("")}</div>` : "";
+    ${live(j) ? `<button class="btn small" data-c="${j.id}">Pause</button>` : ""}${j.state === "failed" || j.state === "canceled" ? `<button class="btn small ${["install", "app-update"].includes(j.kind) ? "internet-only" : ""}" data-r="${j.id}">${j.state === "failed" ? "Retry" : "Resume"}</button>` : ""}</div>${j.message ? `<div class="small muted">${esc(j.message)}</div>` : ""}${j.error ? `<div class="small" style="color:var(--danger)">${esc(j.error)}</div>` : ""}${live(j) ? `<div class="bar"><div style="width:${(j.total ? 100 * j.done / j.total : 0).toFixed(1)}%"></div></div>` : ""}</div>`).join("")}</div>` : "";
   box.onclick = async e => { const c = e.target.dataset.c, r = e.target.dataset.r; if (c) await api(`/api/jobs/${c}/cancel`, {}); if (r) await api(`/api/jobs/${r}/retry`, {}); drawCareJobs(); };
   const sig = jobs.filter(j => j.state === "done").map(j => j.id).join();
   if (sig !== careState.doneSig) { const first = careState.doneSig === undefined; careState.doneSig = sig; if (!first) { careState.health = await api("/api/health"); careState.updates = await api("/api/updates"); drawHealth(); drawUpdates(); loadStatus(); } }

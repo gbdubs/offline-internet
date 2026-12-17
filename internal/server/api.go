@@ -24,6 +24,7 @@ import (
 	"github.com/gbdubs/offline-internet/internal/docsearch"
 	"github.com/gbdubs/offline-internet/internal/doctext"
 	"github.com/gbdubs/offline-internet/internal/findex"
+	"github.com/gbdubs/offline-internet/internal/install"
 	"github.com/gbdubs/offline-internet/internal/jobs"
 	"github.com/gbdubs/offline-internet/internal/kiwix"
 	"github.com/gbdubs/offline-internet/internal/library"
@@ -56,6 +57,7 @@ func (s *Server) apiStatus(w http.ResponseWriter, r *http.Request) (any, error) 
 		"installedCount": len(s.Lib.List()),
 		"music":          musicTracks(s.Lib),
 		"local":          isLoopback(r),
+		"offline":        s.offline(),
 		"kiwix":          map[string]any{"running": running, "books": books, "error": kerr, "bad": bad},
 		"llm":            s.LLM.Status(),
 		"speech":         s.Speech.Status(),
@@ -115,7 +117,7 @@ func (s *Server) apiCatalog(w http.ResponseWriter, r *http.Request) (any, error)
 		"presets":        cat.Presets,
 		"snapshotDate":   snap.Generated,
 		"bundledRuntime": library.HasBundledRuntime(),
-		"online":         s.Online(),
+		"offline":        s.offline(),
 	}, nil
 }
 
@@ -185,6 +187,13 @@ func (s *Server) apiInstall(w http.ResponseWriter, r *http.Request) (any, error)
 		}
 		items = append(items, it)
 	}
+	if s.offline() {
+		for _, it := range items {
+			if !install.Bundled(it) {
+				return nil, errOffline
+			}
+		}
+	}
 	for _, it := range items {
 		it := it
 		s.Jobs.Submit("install", it.ID, it.Title, func(ctx context.Context, j *jobs.Job) error {
@@ -241,6 +250,13 @@ func (s *Server) apiJobCancel(w http.ResponseWriter, r *http.Request) (any, erro
 }
 
 func (s *Server) apiJobRetry(w http.ResponseWriter, r *http.Request) (any, error) {
+	if s.offline() {
+		for _, m := range []*jobs.Manager{s.Jobs, s.Land} {
+			if j, ok := m.Get(r.PathValue("id")); ok && s.requiresInternet(j) {
+				return nil, errOffline
+			}
+		}
+	}
 	if !s.Jobs.Retry(r.PathValue("id")) {
 		s.Land.Retry(r.PathValue("id"))
 	}

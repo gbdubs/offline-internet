@@ -212,6 +212,7 @@ func projectFinish(items []workItem, rate, verifyRate float64, slots int) map[st
 }
 
 type queueItem struct {
+	Internet bool    `json:"internet"`
 	ID       string  `json:"id"`
 	Key      string  `json:"key"`
 	Title    string  `json:"title"`
@@ -233,7 +234,7 @@ func (s *Server) apiDownloads(w http.ResponseWriter, r *http.Request) (any, erro
 		if j.Kind != "install" {
 			continue
 		}
-		q := queueItem{ID: j.ID, Key: j.Key, Title: j.Title, State: j.State, Phase: j.Phase, Size: j.Total, Done: j.Done, Speed: j.Speed, Message: j.Message, Error: j.Error}
+		q := queueItem{Internet: s.requiresInternet(j), ID: j.ID, Key: j.Key, Title: j.Title, State: j.State, Phase: j.Phase, Size: j.Total, Done: j.Done, Speed: j.Speed, Message: j.Message, Error: j.Error}
 		if it := cat.Item(j.Key); it != nil && (q.Size == 0 || j.State == jobs.Queued) {
 			q.Size = it.Size
 		}
@@ -311,6 +312,9 @@ func (s *Server) apiDownloadsPause(w http.ResponseWriter, r *http.Request) (any,
 }
 
 func (s *Server) apiDownloadsResume(w http.ResponseWriter, r *http.Request) (any, error) {
+	if s.offline() {
+		return nil, errOffline
+	}
 	for _, j := range s.Jobs.List() {
 		if j.Kind == "install" && (j.State == jobs.Canceled || j.State == jobs.Failed) {
 			s.Jobs.Retry(j.ID)

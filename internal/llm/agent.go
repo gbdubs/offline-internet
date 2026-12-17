@@ -349,6 +349,13 @@ func (e *Engine) Chat(ctx context.Context, lib Library, modelID string, history 
 	if len(history) == 0 {
 		return fmt.Errorf("empty conversation")
 	}
+	// llama-server also accepts remote image URLs. Only pass photos
+	// supplied inline, including when replaying a saved conversation.
+	for _, img := range history[len(history)-1].Images {
+		if !strings.HasPrefix(img, "data:image/") {
+			return errors.New("attach a local image to use it in Ark")
+		}
+	}
 	if err := e.acquire(ctx, emit); err != nil {
 		return err
 	}

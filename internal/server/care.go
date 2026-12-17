@@ -16,6 +16,7 @@ import (
 
 	"github.com/gbdubs/offline-internet/catalog"
 	"github.com/gbdubs/offline-internet/internal/clone"
+	"github.com/gbdubs/offline-internet/internal/install"
 	"github.com/gbdubs/offline-internet/internal/jobs"
 	"github.com/gbdubs/offline-internet/internal/library"
 	"github.com/gbdubs/offline-internet/internal/llm"
@@ -112,8 +113,13 @@ func (s *Server) monitor() {
 		s.Kiwix.ClearBad()
 		s.quickCheck()
 		s.Kiwix.Sync()
-		s.Jobs.RetryFailed()
-		s.Land.RetryFailed()
+		for _, m := range []*jobs.Manager{s.Jobs, s.Land} {
+			for _, j := range m.List() {
+				if j.State == jobs.Failed && (!s.offline() || !s.requiresInternet(j)) {
+					m.Retry(j.ID)
+				}
+			}
+		}
 	}
 }
 
@@ -121,9 +127,9 @@ func (s *Server) autoUpdateLoop() {
 	time.Sleep(45 * time.Second)
 	for {
 		st := s.Lib.Settings()
-		if st.AutoCheck && s.Online() {
+		if st.AutoCheck && !st.Offline {
 			s.checkForUpdates(context.Background(), false)
-			if st.AutoUpdate && !s.Jobs.Active() && !s.Land.Active() {
+			if st.AutoUpdate && !s.offline() && !s.Jobs.Active() && !s.Land.Active() {
 				var ids []string
 				var need int64
 				disk, _ := sysinfo.DiskAt(s.Lib.Root)
@@ -200,8 +206,9 @@ type UpdateItem struct {
 func (s *Server) findUpdates(withPeers bool) []UpdateItem {
 	cat := s.catalog()
 	found := map[string]*UpdateItem{}
+	offline := s.offline()
 	for _, in := range s.Lib.List() {
-		if in.Item == nil || in.Item.Required {
+		if offline || in.Item == nil || in.Item.Required {
 			continue
 		}
 		if it := cat.Item(in.ID); it != nil && catalog.IsNewer(it.Updated, in.Version) {
@@ -233,6 +240,11 @@ func (s *Server) findUpdates(withPeers bool) []UpdateItem {
 
 // checkForUpdates refreshes every source of update information.
 func (s *Server) checkForUpdates(ctx context.Context, withPeers bool) (items []UpdateItem, err error) {
+	ctx, cancel, err := s.internetContext(ctx)
+	if err != nil {
+		return s.findUpdates(withPeers), err
+	}
+	defer cancel()
 	if _, e := s.refreshSnapshot(ctx); e != nil {
 		err = e
 	}
@@ -299,7 +311,7 @@ func (s *Server) updatesView(items []UpdateItem) map[string]any {
 		app["size"] = m.App.Size
 		app["available"] = !llm.VersionAtLeast(Version, m.Version)
 	}
-	return map[string]any{"items": items, "app": app, "checkedAt": checked, "online": s.Online(), "free": disk.Free,
+	return map[string]any{"items": items, "app": app, "checkedAt": checked, "offline": st.Offline, "free": disk.Free,
 		"autoCheck": st.AutoCheck, "autoUpdate": st.AutoUpdate}
 }
 
@@ -308,6 +320,9 @@ func (s *Server) apiUpdates(w http.ResponseWriter, r *http.Request) (any, error)
 }
 
 func (s *Server) apiUpdatesCheck(w http.ResponseWriter, r *http.Request) (any, error) {
+	if s.offline() {
+		return nil, errOffline
+	}
 	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Minute)
 	defer cancel()
 	items, err := s.checkForUpdates(ctx, true)
@@ -326,6 +341,9 @@ func (s *Server) apiUpdatesApply(w http.ResponseWriter, r *http.Request) (any, e
 	if err := decode(r, &req); err != nil {
 		return nil, err
 	}
+	if s.offline() {
+		return nil, errOffline
+	}
 	n := s.applyUpdates(req.IDs, true)
 	if req.App {
 		s.mu.Lock()
@@ -335,6 +353,11 @@ func (s *Server) apiUpdatesApply(w http.ResponseWriter, r *http.Request) (any, e
 			return nil, errors.New("no newer version of Ark is available")
 		}
 		s.Land.Submit("app-update", "app-update", "Ark "+m.Version, func(ctx context.Context, j *jobs.Job) error {
+			ctx, cancel, err := s.internetContext(ctx)
+			if err != nil {
+				return err
+			}
+			defer cancel()
 			return update.InstallApp(ctx, s.Lib, m, j)
 		})
 		n++
@@ -343,6 +366,9 @@ func (s *Server) apiUpdatesApply(w http.ResponseWriter, r *http.Request) (any, e
 }
 
 func (s *Server) apiUpdatesSettings(w http.ResponseWriter, r *http.Request) (any, error) {
+	if s.offline() {
+		return nil, errOffline
+	}
 	var req struct {
 		AutoCheck  bool `json:"autoCheck"`
 		AutoUpdate bool `json:"autoUpdate"`
@@ -436,7 +462,7 @@ func (s *Server) apiHealthRepair(w http.ResponseWriter, r *http.Request) (any, e
 		byItem[p.ItemID] = append(byItem[p.ItemID], p.Path)
 	}
 	peers := s.otherArks()
-	online := s.Online()
+	online := !s.offline()
 	cat := s.catalog()
 	queued, unfixable := 0, []string{}
 	for id, paths := range byItem {
@@ -462,7 +488,7 @@ func (s *Server) apiHealthRepair(w http.ResponseWriter, r *http.Request) (any, e
 			continue
 		}
 		it := cat.Item(id)
-		if it == nil || !online {
+		if it == nil || !online && !install.Bundled(it) {
 			unfixable = append(unfixable, title)
 			continue
 		}
