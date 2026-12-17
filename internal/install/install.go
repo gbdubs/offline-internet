@@ -175,6 +175,7 @@ func (in *Installer) Install(ctx context.Context, it *catalog.Item, job *jobs.Jo
 		for _, f := range prev.Files {
 			if !keep[f.Path] {
 				os.Remove(in.Lib.Path(f.Path))
+				in.Lib.ReclaimSpace()
 			}
 		}
 	}

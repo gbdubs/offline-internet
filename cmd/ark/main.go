@@ -161,6 +161,7 @@ func main() {
 			lib, err := library.Open(os.Args[2])
 			if err == nil {
 				err = speechSamples(lib, os.Args[3])
+				lib.Close()
 			}
 			if err != nil {
 				log.Fatal(err)
@@ -183,7 +184,7 @@ func defaultRoot() (root, notice string) {
 		if isWritable(root) {
 			return root, ""
 		}
-		if _, err := os.Stat(filepath.Join(root, library.DataDirName, "state.json")); err == nil {
+		if _, err := os.Stat(filepath.Join(root, library.DataDirName, "state.json")); err == nil || library.HasBundle(root) {
 			return root, ""
 		}
 		home, _ := os.UserHomeDir()
@@ -225,27 +226,29 @@ func serve(args []string) {
 	if *root == "" {
 		*root, rootNotice = defaultRoot()
 	}
-	lib, err := library.Open(*root)
-	if err != nil {
-		log.Fatal(err)
-	}
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 	// Two copies must never manage one library: join the one already running.
-	if other, ok := lib.OtherInstance(); ok && other > 0 {
+	if other, ok := library.InstanceAt(*root); ok && other > 0 {
 		url := fmt.Sprintf("http://127.0.0.1:%d/", other)
 		fmt.Printf("ARK_URL=%s\n", url)
 		if !*noBrowser && runtime.GOOS == "darwin" {
 			exec.Command("open", url).Start()
 		}
-		for lib.RunningElsewhere() {
+		for {
+			if _, running := library.InstanceAt(*root); !running {
+				return
+			}
 			select {
 			case <-sig:
 				return
 			case <-time.After(2 * time.Second):
 			}
 		}
-		return
+	}
+	lib, err := library.Open(*root)
+	if err != nil {
+		log.Fatal(err)
 	}
 	srv, err := server.New(lib)
 	if err != nil {
@@ -277,6 +280,8 @@ func serve(args []string) {
 	case <-srv.Done():
 	}
 	srv.Shutdown()
+	// The image helper sees EOF when this process exits, after the OS
+	// releases any remaining search indexes and helper file handles.
 }
 
 func snapshot(args []string) {
@@ -355,6 +360,9 @@ func installCmd(args []string) {
 		})
 	}
 	waitForJobs(srv)
+	if err := srv.Lib.Close(); err != nil {
+		log.Fatal(err)
+	}
 	fmt.Println("all done")
 }
 
@@ -422,6 +430,7 @@ func updateCmd(args []string) {
 	yes := fs.Bool("yes", false, "install every update found")
 	fs.Parse(args)
 	_, srv := openForCLI(*root)
+	defer srv.Lib.Close()
 	items, err := srv.CheckUpdates(context.Background())
 	if err != nil {
 		fmt.Println("warning:", err)
@@ -459,6 +468,9 @@ func checkCmd(args []string) {
 		}
 	}
 	lib.SaveHealth(rep)
+	if err := lib.Close(); err != nil {
+		log.Fatal(err)
+	}
 	for _, p := range rep.Problems {
 		fmt.Printf("%-10s %s (%s)\n", p.Kind, p.Path, p.Title)
 	}

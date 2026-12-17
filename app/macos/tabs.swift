@@ -18,12 +18,18 @@ final class TabGroup {
 
 final class ArkWindow: NSWindow {
     struct Profile {
-        var id = "default"
+        var id: String
         var name: String?
         var color: NSColor?
         var darkInk = false
         var tile: NSColor?
-        var hideOutline = false
+        var hideOutline: Bool
+
+        init(id: String = "default", name: String? = nil) {
+            self.id = id
+            self.name = name
+            self.hideOutline = id == "default"
+        }
     }
 
     private(set) var tabs: [ArkWebView] = []

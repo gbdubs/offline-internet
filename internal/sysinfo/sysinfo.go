@@ -9,6 +9,7 @@ import (
 )
 
 type Disk struct {
+	Media
 	Path     string `json:"path"`
 	Name     string `json:"name"`
 	Total    int64  `json:"total"`
@@ -17,6 +18,17 @@ type Disk struct {
 	ReadOnly bool   `json:"readOnly"`
 	// MaxFileSize is set when the filesystem limits file sizes (FAT32: 4 GiB).
 	MaxFileSize int64 `json:"maxFileSize,omitempty"`
+}
+
+// Media describes the hardware and the filesystem's allocation unit when known.
+type Media struct {
+	MediaType           string `json:"mediaType,omitempty"`
+	AllocationBlockSize int64  `json:"allocationBlockSize,omitempty"`
+}
+
+func VolumeAt(path string) (mount string, internal, ok bool) {
+	mount, internal, ok, _ = VolumeDetails(path)
+	return
 }
 
 const fat32Max = 4<<30 - 1

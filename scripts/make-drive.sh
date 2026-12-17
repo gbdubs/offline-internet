@@ -10,12 +10,6 @@ PRESET="${2:-}"
 [ -d dist/Ark.app ] || scripts/build-app.sh
 [ -d "$DEST" ] || { echo "No such folder: $DEST"; exit 1; }
 
-FS=$(diskutil info "$DEST" 2>/dev/null | awk -F: '/File System Personality/ {gsub(/^ +/,"",$2); print $2}')
-if [[ "$FS" == *"FAT32"* || "$FS" == "MS-DOS"* ]]; then
-  echo "⚠️  $DEST is FAT32, which can't hold files over 4 GB. Reformat it as exFAT (Disk Utility) first."
-  exit 1
-fi
-
 echo "› Copying Ark.app to $DEST"
 rm -rf "$DEST/Ark.app"
 cp -R dist/Ark.app "$DEST/"

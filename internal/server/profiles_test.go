@@ -52,6 +52,7 @@ func TestProfilesAcrossUpgradeAndRestart(t *testing.T) {
 	}
 	const profiles = "/api/saved/profiles"
 	const editor = "/api/saved/documents/edit"
+	var defaultStyle *profileWindow
 	checkProfiles := func(name, color string, style *profileWindow) {
 		t.Helper()
 		var rows []profile
@@ -59,7 +60,7 @@ func TestProfilesAcrossUpgradeAndRestart(t *testing.T) {
 			t.Fatal(err)
 		}
 		if len(rows) != 2 || rows[0].Color != "" || rows[1].Name != name || rows[1].Color != color ||
-			rows[0].Window != nil || !reflect.DeepEqual(rows[1].Window, style) {
+			!reflect.DeepEqual(rows[0].Window, defaultStyle) || !reflect.DeepEqual(rows[1].Window, style) {
 			t.Fatalf("unexpected profiles: %+v", rows)
 		}
 	}
@@ -69,7 +70,7 @@ func TestProfilesAcrossUpgradeAndRestart(t *testing.T) {
 	}
 	checkProfiles("Sam", "", nil)
 	call(p.ID, profiles, `{"name":"Sam","color":"#CA7733","rename":true}`, 200)
-	style := &profileWindow{Color: "#5fabcd", Shade: "bold", Pattern: "waves", HideOutline: true}
+	style := &profileWindow{Color: "#5fabcd", Shade: "bold", Pattern: "waves", HideOutline: new(true)}
 	call(p.ID, profiles, `{"name":"Sam","window":{"color":"#5FABCD","shade":"bold","pattern":"waves","hideOutline":true},"rename":true}`, 200)
 	call(p.ID, profiles, `{"name":"Sammy","rename":true}`, 200)
 	call(p.ID, profiles, `{"name":"Other","window":{"color":"red","shade":"bold","pattern":"waves"},"rename":true}`, 400)
@@ -78,6 +79,8 @@ func TestProfilesAcrossUpgradeAndRestart(t *testing.T) {
 	call(p.ID, profiles, `{"name":"Other","color":"red","rename":true}`, 400)
 	checkProfiles("Sammy", "#ca7733", style)
 	call("", profiles, `{"name":"sammy"}`, 400)
+	call("", profiles, `{"name":"Default","window":{"hideOutline":false},"rename":true}`, 200)
+	defaultStyle = &profileWindow{HideOutline: new(false)}
 	call("missing", editor, "", 400)
 	call(p.ID, "/api/saved/history/settings", `{"keep":false}`, 200)
 	call("default", "/api/saved/history", `{"link":"/files/docs/book.pdf","title":"Legacy"}`, 200)
@@ -118,7 +121,7 @@ func TestProfilesAcrossUpgradeAndRestart(t *testing.T) {
 	call(p.ID, profiles, `{"name":"Sammy","color":"","rename":true}`, 200)
 	checkProfiles("Sammy", "", style)
 	call(p.ID, profiles, `{"name":"Sammy","window":{"hideOutline":true},"rename":true}`, 200)
-	checkProfiles("Sammy", "", &profileWindow{HideOutline: true})
+	checkProfiles("Sammy", "", &profileWindow{HideOutline: new(true)})
 	call(p.ID, profiles, `{"name":"Sammy","window":{},"rename":true}`, 200)
 	checkProfiles("Sammy", "", nil)
 	if got := call(p.ID, readBook, "", 200); !strings.Contains(got, "Field book") || !strings.Contains(got, "A4") {

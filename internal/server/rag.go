@@ -115,7 +115,7 @@ func (s *Server) newPassages() {
 // passageSpace is the room there is for passage indexes: what is free on the
 // library's drive, less what downloads under way will take and a reserve.
 func (s *Server) passageSpace() int64 {
-	disk, err := sysinfo.DiskAt(s.Lib.Root)
+	disk, err := s.Lib.Disk()
 	if err != nil {
 		return 1 << 62 // unknown: don't hold indexing up over it
 	}
@@ -594,6 +594,7 @@ func (s *Server) apiPassagesRemove(w http.ResponseWriter, r *http.Request) (any,
 	for _, src := range s.passageSources() {
 		if src.Item == req.ID {
 			s.Passages.Remove(src.Book)
+			s.Lib.ReclaimSpace()
 		}
 	}
 	return map[string]bool{"ok": true}, nil

@@ -20,7 +20,6 @@ import (
 	"github.com/gbdubs/offline-internet/internal/lands"
 	"github.com/gbdubs/offline-internet/internal/library"
 	"github.com/gbdubs/offline-internet/internal/places"
-	"github.com/gbdubs/offline-internet/internal/sysinfo"
 	"github.com/gbdubs/offline-internet/internal/userdata"
 )
 
@@ -30,7 +29,7 @@ func (s *Server) newFinder() *findex.Manager {
 		Builtins: s.indexBuiltins,
 		Busy:     func() bool { return s.Jobs.Active() || s.Land.Active() },
 		SpareBytes: func() int64 {
-			disk, err := sysinfo.DiskAt(s.Lib.Root)
+			disk, err := s.Lib.Disk()
 			if err != nil {
 				return 0
 			}

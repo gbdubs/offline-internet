@@ -135,9 +135,17 @@ func remaining(rec *library.Installed, landed *library.Library) int64 {
 	return n
 }
 
+func landingDisk(dst *library.Library) (sysinfo.Disk, error) {
+	disk, err := dst.Disk()
+	if os.IsNotExist(err) && !dst.UsesImage() {
+		return sysinfo.DiskAt(filepath.Dir(dst.Root))
+	}
+	return disk, err
+}
+
 // MakeLandPlan compares the drive with the computer's Ark and suggests what to land.
 func MakeLandPlan(src, landed *library.Library, opts LandOptions) (*LandPlan, error) {
-	disk, err := sysinfo.DiskAt(filepath.Dir(landed.Root))
+	disk, err := landingDisk(landed)
 	if err != nil {
 		return nil, err
 	}
@@ -426,11 +434,7 @@ func landItem(ctx context.Context, src, dst *library.Library, id string, force m
 			need += f.Size
 		}
 	}
-	where := dst.Root
-	if _, err := os.Stat(where); err != nil {
-		where = filepath.Dir(where)
-	}
-	disk, err := sysinfo.DiskAt(where)
+	disk, err := landingDisk(dst)
 	if err != nil {
 		return err
 	}

@@ -46,6 +46,10 @@ function coverageHit(z, bounds) {
   }
   return polygon && contains;
 }
+function coverageChanged(tile, installed) {
+  return !installed || installed.version !== tile.version || installed.sha256 !== tile.sha256 ||
+    installed.size !== tile.size || installed.timezone !== tile.timezone || String(installed.bounds) !== String(tile.bounds);
+}
 function coverageTiles(zones, tiles) {
   const include = zones.filter((z) => !z.exclude),
     exclude = zones.filter((z) => z.exclude);
@@ -100,6 +104,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
   const panel = inlinePanel || host.querySelector(".coverage"),
     overlay = host.querySelector(".coverage-map"),
     grid = inlinePanel && host.closest("main").querySelector(".geography");
+  const setup = grid?.hasAttribute("data-setup");
   const byRegion = () => Object.fromEntries(zones.filter((z) => !z.exclude).flatMap((z) => z.layers.map((k) => [k, "custom"])));
   const newPlan = () => ({ large: 500, small: 25, scopes: {} });
   let data,
@@ -188,17 +193,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     const available = state.status.downloads?.available ?? state.status.disk.free;
     return Math.max(0, available - selectionInfo().download);
   };
-  const changed = (t) => {
-    const a = active[t.id];
-    return (
-      !a ||
-      a.version !== t.version ||
-      a.sha256 !== t.sha256 ||
-      a.size !== t.size ||
-      a.timezone !== t.timezone ||
-      String(a.bounds) !== String(t.bounds)
-    );
-  };
+  const changed = t => coverageChanged(t, active[t.id]);
   const total = (a) => a.reduce((n, t) => n + t.size, 0);
   function quote() {
     if (grid) {
@@ -346,6 +341,24 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     overlay.innerHTML = html;
   }
   function drawGrid(estimate, sliding = false) {
+    for (const input of grid.querySelectorAll("input[type=range]")) {
+      input.value = plan[input.id];
+      input.disabled = saving;
+      input.previousElementSibling.textContent = input.value + " km";
+    }
+    const focused = document.activeElement?.dataset.geo;
+    grid.querySelector(".geo-scroll").innerHTML = geographicTiles(choices, plan, changed, saving);
+    if (!sliding) {
+      const packs = grid.querySelector(".geo-packs");
+      const scroll = packs.querySelector(".geo-scroll")?.scrollLeft || 0;
+      packs.innerHTML = geographicPacks(saving, setup);
+      packs.querySelector(".geo-scroll").scrollLeft = scroll;
+    }
+    if (setup) drawStorage(estimate.pending);
+    else drawInstall(estimate);
+    if (focused) grid.querySelector(`[data-geo="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
+  }
+  function drawInstall(estimate) {
     const { pending, after } = estimate;
     const { items, bundledRuntime } = state.catalog;
     order = geographicOrder(items, selectionInfo(), pending, canDownload(), bundledRuntime);
@@ -358,29 +371,15 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     const note = tooLarge ? "Insufficient space for this plan." : over ? "Increase the routing budget or choose fewer tiles."
       : order.waiting ? "Offline. Some files need internet." : `${fmtBytes(left)} left after all selections`;
     const button = saving ? "Working…" : order.waiting ? ready ? "Add offline" : "Offline" : "Install or update";
-    for (const input of grid.querySelectorAll("input[type=range]")) {
-      input.value = plan[input.id];
-      input.disabled = saving;
-      input.previousElementSibling.textContent = input.value + " km";
-    }
-    const focused = document.activeElement?.dataset.geo;
-    grid.querySelector(".geo-scroll").innerHTML = geographicTiles(choices, plan, changed, saving);
-    if (!sliding) {
-      const packs = grid.querySelector(".geo-packs");
-      const scroll = packs.querySelector(".geo-scroll")?.scrollLeft || 0;
-      packs.innerHTML = geographicPacks(saving);
-      packs.querySelector(".geo-scroll").scrollLeft = scroll;
-    }
     grid.querySelector(".actionbar").innerHTML = `<div role="status"><b>${downloadSize(order.bytes)} to add</b>
       ${order.tools ? `<span class="small muted"> · includes ${downloadSize(order.tools)} for Ark tools</span>` : ""}
       <div class="small ${tooLarge || over ? "warn-text" : "muted"}">${esc(note)}${order.waiting && ready ? " " + downloadSize(order.readyBytes) + " ready." : ""}</div></div>
       <span class="spacer"></span>${order.waiting && !state.status.offline ? '<button class="btn small" data-action="retry-online">Recheck</button>' : '<a class="small" href="#/downloads">Downloads</a>'}
       <button class="btn primary" data-action="install" ${disabled ? "disabled" : ""}>${esc(button)}</button>`;
-    if (focused) grid.querySelector(`[data-geo="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
   }
   if (grid) {
     grid.hidden = true;
-    grid.innerHTML = geographyControls();
+    grid.innerHTML = geographyControls(setup);
     let adjusting = false;
     grid.oninput = (e) => {
       if (e.target.type !== "range") return;
@@ -447,7 +446,8 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
       { bytes, current, after, pending, free, fits } = estimate;
     const needsInternet = !canDownload() && pending.some(t => t.layer === "rd5");
     if (grid) {
-      saveCoverageDraft({ ...snapshot(), planFile, catalogTiles: catalogTiles && picked.map(t => t.id) });
+      saveCoverageDraft({ ...snapshot(), planFile, catalogTiles: (setup || catalogTiles) ? picked.map(t => t.id) : undefined });
+      if (setup) state.coverageData = data;
       grid.hidden = false;
       drawGrid(estimate);
     }
@@ -585,6 +585,37 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
       render();
     }
   }
+  function updatePlaces(places) {
+    const target = savedPresetBudget();
+    const suggest = list => recommendContent(state.catalog, list, data, state.status, target);
+    const previous = suggest(state.presetPlaces);
+    const previousFiles = new Set(previous.files);
+    const current = selectionInfo().toInstall;
+    // Refresh the whole recommendation only while the original choices match.
+    const automatic = !planFile && !preset && budget == null && (example || zones.every(z => z.suggested)) &&
+      !Object.values(plan.scopes).some(scope => scope !== "custom") &&
+      current.length === previous.items.length && current.every(id => previous.items.includes(id)) &&
+      picked.length === previousFiles.size && picked.every(t => previousFiles.has(t));
+    state.presetPlaces = places;
+    const next = suggest(places);
+    if (automatic) {
+      state.selection = new Set([...state.selection].filter(id => !current.includes(id)).concat(next.items));
+      saveSelection();
+      plan.scopes = presetCoverage(next).plan.scopes;
+      undo.length = 0;
+    } else {
+      remember(false);
+      for (const file of next.files) plan.scopes[file.layer] ??= "custom";
+    }
+    const manual = example ? [] : zones.filter(z => !z.suggested);
+    zones = next.zones.filter(z => !manual.some(m => m.type === "circle" && String(m.points[0]) === String(z.points[0]))).concat(manual);
+    selected = 0;
+    example = false;
+    task = "";
+    info = next.zones.length < places.length ? "Some places have no local files available within this target." : "";
+    render();
+    showAll();
+  }
   function addCircle(p, name) {
     addRegion({ type: "circle", name, km: 25, points: [p], layers: ["rd5"] });
   }
@@ -635,6 +666,8 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
       close();
       return;
     }
+    if (!panel.isConnected) return;
+    if (setup) choosePresetPlaces(updatePlaces);
     if (planID) return selectPlan(planID).catch(documentError);
     if (draft) showAll();
     else if (corridor) addTrip(true);
@@ -671,6 +704,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
       info = "Save to a new plan file.";
     } else if (z && el.matches("#radius,#exclude,[data-layer],[data-xy]")) {
       remember();
+      delete z.suggested;
       if (el.id === "radius") z.km = Math.max(1, Math.min(3000, +v));
       if (el.id === "exclude") z.exclude = el.checked;
       if (el.dataset.layer) {
@@ -704,6 +738,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
       const name = prompt("Region name", zones[selected].name || "")?.trim();
       if (!name) return;
       remember();
+      delete zones[selected].suggested;
       zones[selected].name = name;
     }
     if (a === "retry") return open();
@@ -829,6 +864,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
       c = map().unproject([e.clientX - rect.left, e.clientY - rect.top]),
       p = [c.lat, c.lng],
       z = zones[selected];
+    delete z.suggested;
     if (z.type === "circle" && drag === 1) z.km = Math.max(1, Math.min(3000, Math.round(haversineKm(p, z.points[0]))));
     else z.points[drag] = p;
     render();
