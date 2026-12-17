@@ -287,6 +287,7 @@ private final class TabRow: NSView {
 
 private class HoverButton: NSButton {
     var filled = false
+    var fillColor: NSColor? { didSet { needsDisplay = true } }
     var hovered = false {
         didSet {
             needsDisplay = true
@@ -304,7 +305,10 @@ private class HoverButton: NSButton {
     override func mouseEntered(with event: NSEvent) { hovered = true }
     override func mouseExited(with event: NSEvent) { hovered = false }
     override func draw(_ dirtyRect: NSRect) {
-        if hovered || isHighlighted || filled {
+        if let fillColor {
+            fillColor.setFill()
+            NSBezierPath(ovalIn: bounds).fill()
+        } else if hovered || isHighlighted || filled {
             TabColors.hover.setFill()
             NSBezierPath(roundedRect: bounds, xRadius: 10, yRadius: 10).fill()
         }
@@ -521,11 +525,10 @@ final class TabStrip: NSView {
         button.isHidden = true
         return button
     }()
-    private lazy var profile: NSButton = {
+    private lazy var profile: HoverButton = {
         let button = HoverButton(title: "", target: self, action: #selector(switchProfile))
         button.isBordered = false
         button.filled = true
-        button.font = .systemFont(ofSize: 13, weight: .semibold)
         return button
     }()
 
@@ -559,7 +562,11 @@ final class TabStrip: NSView {
     func updateControls() {
         let name = host.selected?.profileName ?? ""
         profile.isHidden = name.isEmpty
-        profile.title = String(name.prefix(1)).uppercased()
+        profile.fillColor = host.selected?.profileColor
+        let customInk: NSColor = host.selected?.profileDarkInk == true ? .black : .white
+        let ink = profile.fillColor == nil ? NSColor.labelColor : customInk
+        profile.attributedTitle = NSAttributedString(string: String(name.prefix(1)).uppercased(),
+                                                     attributes: [.foregroundColor: ink, .font: NSFont.systemFont(ofSize: 13, weight: .semibold)])
         profile.toolTip = "Switch profile · " + name
         profile.setAccessibilityLabel(profile.toolTip)
         home.isHidden = host.selected?.configuration.websiteDataStore.isPersistent != false

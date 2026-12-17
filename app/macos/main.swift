@@ -16,6 +16,8 @@ final class ArkWebView: WKWebView {
     var favicon: NSImage?
     var profile = "default"
     var profileName: String?
+    var profileColor: NSColor?
+    var profileDarkInk = false
     var caption: String {
         guard let title, !title.isEmpty else { return "Ark" }
         return title
@@ -194,6 +196,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             if let profile = body["profile"] as? String { wv.profile = profile }
             if let name = body["profileName"] as? String {
                 wv.profileName = name
+                wv.profileColor = nil
+                if let hex = body["profileColor"] as? String, hex.utf8.count == 7, hex.hasPrefix("#"),
+                   let rgb = UInt32(hex.dropFirst(), radix: 16), rgb <= 0xffffff {
+                    wv.profileColor = NSColor(srgbRed: CGFloat((rgb >> 16) & 0xff) / 255,
+                                              green: CGFloat((rgb >> 8) & 0xff) / 255,
+                                              blue: CGFloat(rgb & 0xff) / 255, alpha: 1)
+                }
+                wv.profileDarkInk = body["profileDarkInk"] as? Bool == true
                 if w.selected === wv { w.strip.updateControls() }
             }
             if let encoded = body["favicon"] as? String, encoded.count < 16384,
