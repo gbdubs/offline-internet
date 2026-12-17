@@ -86,6 +86,13 @@ body.no-tb-search .tb-search { visibility: hidden; flex-basis: 0; min-width: 0; 
 .tb-pill { flex: none; }
 .dot { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); border: 2px solid var(--panel); }
 
+@media (min-width: 1200px) {
+  /* Leave room for the reader's and other pages' own toolbar controls. */
+  #top:not(:has(.tb-page > *)) .nav-links a { width: auto; gap: 5px; padding: 0 7px; font-size: .82rem; }
+  #top:not(:has(.tb-page > *)) .nav-links .nl { display: inline; }
+  #top:not(:has(.tb-page > *)) .nav-links a::after { display: none; }
+}
+
 /* Labels appear on hover, below the control, without taking room in the bar. */
 [data-tip]::after { content: attr(data-tip); position: absolute; top: calc(100% + 7px); left: 50%; transform: translateX(-50%); z-index: 80;
   padding: 3px 8px; border-radius: 6px; background: var(--text); color: var(--bg); font-size: .75rem; font-weight: 500; line-height: 1.4;
@@ -737,6 +744,7 @@ table.simple td, table.simple th { text-align: left; padding: 6px 8px; border-bo
 .s-row.out .t { text-decoration: line-through; color: var(--muted); }
 .s-hide { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 3px; border-radius: 5px; display: inline-flex; }
 .s-hide:hover { background: var(--danger-bg); color: var(--danger); }
+.out > .s-hide:hover { background: var(--accent-2); color: var(--accent); }
 .s-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
 .s-opts .check { margin-top: 6px; }
 .s-help { margin-top: 12px; font-size: .88rem; }

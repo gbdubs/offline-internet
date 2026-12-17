@@ -138,7 +138,7 @@ function mapNavigation({ host, map, segs, stops, mode, destination, book, draw, 
       <div class="nav-progress"><div></div></div>
       <div class="nav-controls">
         <select aria-label="Navigation display"><option value="map">Moving map</option><option value="low">Low power</option><option value="cues">Cues only</option><option value="audio">Voice only</option></select>
-        <button class="btn" data-nav="voice">${ic("volume","sm")}<span></span></button>
+        <button class="btn" data-nav="voice"><span></span></button>
         <button class="btn" data-nav="repeat" aria-label="Repeat guidance" title="Repeat guidance">${ic("refresh","sm")}</button>
         <button class="btn" data-nav="center" hidden>${ic("locate","sm")}Recenter</button>
         <button class="btn danger" data-nav="end">End</button>
@@ -222,7 +222,8 @@ function mapNavigation({ host, map, segs, stops, mode, destination, book, draw, 
     ui.dataset.display = display.value;
     button("voice").disabled = !canSpeak();
     button("voice").setAttribute("aria-pressed", String(voice));
-    put('[data-nav="voice"] span', !canSpeak() ? "No voice" : voice ? "Mute" : "Unmute");
+    const voiceLabel = !canSpeak() ? "No voice" : voice ? "Mute" : "Unmute";
+    button("voice").innerHTML = `${voice ? ic("volume", "sm") : ic("volume-off", "sm")}<span>${voiceLabel}</span>`;
     button("repeat").disabled = !voice || !spoken;
     button("center").hidden = following || quiet();
     map.stop(); marker.hidden = true;
@@ -256,7 +257,7 @@ function mapNavigation({ host, map, segs, stops, mode, destination, book, draw, 
     }
     const stage = distance <= Math.max(12, speed * 3) ? 2 : distance <= Math.max(45, speed * 14) ? 1 : 0;
     const then = after && after.at - next.at < 250 ? `Then in ${navDistance(after.at - next.at)} · ${after.text}` : "";
-    const icons = { left: "turn-left", right: "turn-right", "slight-left": "turn-left", "slight-right": "turn-right", "u-turn": "undo", finish: "flag" };
+    const icons = { left: "turn-left", right: "turn-right", "slight-left": "turn-left", "slight-right": "turn-right", "u-turn": "u-turn", finish: "flag" };
     const icon = Object.hasOwn(icons, next.type) ? icons[next.type] : "route";
     const instruction = next.text.replace(/^Route bends/, "The route bends").replace(" · ", " at ");
     const phrase = stage === 2 ? instruction : `In ${navDistance(distance, true)}, ${instruction}`;

@@ -88,7 +88,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
   host.insertAdjacentHTML("beforeend", '<svg class="coverage-map" aria-hidden="true" hidden></svg>');
   if (!inlinePanel) host.insertAdjacentHTML(
     "beforeend",
-    `<button class="btn small coverage-open">${ic("download", "sm")}Offline coverage</button>
+    `<button class="btn small coverage-open">${ic("map", "sm")}Offline coverage</button>
     <section class="map-mine coverage small" hidden aria-label="Offline coverage"></section>`
   );
   const panel = inlinePanel || host.querySelector(".coverage"),

@@ -395,9 +395,9 @@ private final class TabButton: HoverButton {
     }
 }
 
-private func iconButton(_ symbol: String, _ label: String, _ target: AnyObject, _ action: Selector) -> NSButton {
+private func iconButton(_ symbol: String, _ label: String, _ target: AnyObject, _ action: Selector, filled: Bool = false) -> NSButton {
     let button = HoverButton(image: NSImage(systemSymbolName: symbol, accessibilityDescription: label)!, target: target, action: action)
-    button.filled = symbol == "chevron.down"
+    button.filled = filled
     button.isBordered = false
     button.bezelStyle = .inline
     button.symbolConfiguration = .init(pointSize: 12, weight: .semibold)
@@ -553,7 +553,7 @@ final class TabStrip: NSView {
     private var host: ArkWindow { window as! ArkWindow }
     private lazy var plus = iconButton("plus", "New Tab (⌘T)", self, #selector(createTab))
     private var popover: NSPopover?
-    private lazy var list = iconButton("chevron.down", "Search Tabs (⇧⌘A)", self, #selector(showTabs))
+    private lazy var list = iconButton("magnifyingglass", "Search Tabs (⇧⌘A)", self, #selector(showTabs), filled: true)
 
     override init(frame: NSRect) {
         super.init(frame: frame)
