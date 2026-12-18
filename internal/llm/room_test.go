@@ -136,8 +136,7 @@ func TestModelReportsRunningOutOfRoom(t *testing.T) {
 	}
 }
 
-// A direct turn turns reasoning down in both ways chat templates ask for it:
-// Qwen and Gemma read enable_thinking, Inkling reads reasoning_effort.
+// Direct turns must use a reasoning level the current chat template accepts.
 func TestDirectTurnTurnsReasoningDown(t *testing.T) {
 	var got map[string]any
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -145,7 +144,7 @@ func TestDirectTurnTurnsReasoningDown(t *testing.T) {
 		io.WriteString(w, "data: {\"choices\":[{\"finish_reason\":\"stop\",\"delta\":{\"content\":\"Yes.\"}}]}\n\ndata: [DONE]\n\n")
 	}))
 	defer srv.Close()
-	e := &Engine{}
+	e := &Engine{model: "llm-inkling-mini"}
 	msgs := []chatMsg{{Role: "user", Content: "hi"}}
 	if _, _, _, err := e.complete(context.Background(), srv.URL, msgs, nil, true, func(Event) {}); err != nil {
 		t.Fatal(err)
@@ -153,6 +152,15 @@ func TestDirectTurnTurnsReasoningDown(t *testing.T) {
 	kw, _ := got["chat_template_kwargs"].(map[string]any)
 	if kw["enable_thinking"] != false || kw["reasoning_effort"] != "none" {
 		t.Errorf("direct turn kwargs: %v", kw)
+	}
+	e.model = "llm-qwen4-35b"
+	got = nil
+	if _, _, _, err := e.complete(context.Background(), srv.URL, msgs, nil, true, func(Event) {}); err != nil {
+		t.Fatal(err)
+	}
+	kw, _ = got["chat_template_kwargs"].(map[string]any)
+	if kw["enable_thinking"] != false || kw["reasoning_effort"] != "off" {
+		t.Errorf("Qwen 4 direct turn kwargs: %v", kw)
 	}
 	got = nil
 	if _, _, _, err := e.complete(context.Background(), srv.URL, msgs, nil, false, func(Event) {}); err != nil {

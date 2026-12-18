@@ -1,11 +1,11 @@
 # Exact helper programs built into Ark.app. To upgrade, change a version here,
 # update its checksums, then rebuild and test the app.
 KIWIX_VERSION=3.8.2
-LLAMA_BUILD=b12600
+LLAMA_BUILD=b13171
 # Optional disk explorer, built from DAHLIA_SRC when that checkout is available.
 DAHLIA_COMMIT=7e42b196b13e1b3a34b34299570f130dd36a0702
-LLAMA_ARM64_SHA256=9ced6f8cbce915968a865ded7718c2c4d14a69876bf9abf544533aec9b76e975
-LLAMA_AMD64_SHA256=1a76c5393ebf51ee8e067de9042fe628303b976be639912a9bcf80feb71044af
+LLAMA_ARM64_SHA256=2aabc6be47f7287c30c734c6af2118a765b8e1db17bde84af3a34c134561d84b
+LLAMA_AMD64_SHA256=bae9cd399cb4d676a85c736edbc7c0ef4e186a5be615efd0b8d17bdaaff04b86
 KIWIX_ARM64_SHA256=5c64d43176627e558a117146b02ea36b7da2b0cd3a332cbff075cde05d9585f9
 KIWIX_AMD64_SHA256=ae341280e97ad5902e7a4282a24340eac7d7061c267661c0ef2a88a34547f247
 # sherpa-onnx runs the speech models. Stay on 1.13: 2.0 dropped espeak-ng, so

@@ -587,7 +587,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
   }
   function updatePlaces(places) {
     const target = savedPresetBudget();
-    const suggest = list => recommendContent(state.catalog, list, data, state.status, target);
+    const suggest = list => recommendContent(state.catalog, list, data, state.status, target, setup ? setupModelPicks() : null);
     const previous = suggest(state.presetPlaces);
     const previousFiles = new Set(previous.files);
     const current = selectionInfo().toInstall;

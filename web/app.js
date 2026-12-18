@@ -3112,7 +3112,7 @@ function selectionInfo() {
   const pending = new Set(state.status?.downloads?.pending || []);
   const toInstall = sel.filter(id => !byId[id].installed && !covered.has(id) && !pending.has(id));
   const selected = toInstall.map(id => byId[id]);
-  return { sel, download: presetBytes(selected), indexBytes: presetIndexBytes(selected), toInstall, pending };
+  return { sel, download: presetBytes(selected), selected, toInstall, pending };
 }
 
 // The item that already provides this one's content, among those chosen.
@@ -3168,6 +3168,7 @@ async function manage(params, returning) {
     <a class="chip ${coverage ? "" : "active"}" ${coverage ? "" : 'aria-current="page"'} href="#/manage">${ic("library", "sm")}Catalog</a>
     <a class="chip ${coverage ? "active" : ""}" ${coverage ? 'aria-current="page"' : ""} href="#/manage?tab=coverage">${ic("map", "sm")}Offline map coverage</a></nav>`;
   if (setup === "storage") return chooseContentStorage();
+  if (setup && setup !== "model") checkSetupModels();
   if (coverage || setup === "maps") {
     const wizard = setup === "maps";
     main.innerHTML = `${wizard ? contentSetupHeading(setup) + `
@@ -3192,12 +3193,13 @@ async function manage(params, returning) {
   }
   state.coverageData = await api("/api/map/coverage", {}).catch(() => null);
   if (!live()) return;
+  if (setup === "model") return chooseSetupModel();
   if (setup === "preset") {
     const hasSelection = selectionInfo().toInstall.length || selectedCoverage().ids.size;
     main.innerHTML = `${contentSetupHeading(setup)}
       <h2 class="content-step-title" tabindex="-1">Set your storage target</h2>
       <div id="presets"></div>
-      <div class="row wrap content-step-actions"><a class="btn" href="#/manage?setup=storage">${ic("arrow-left", "sm")}Back</a>
+      <div class="row wrap content-step-actions"><a class="btn" href="#/manage?setup=storage">${ic("arrow-left", "sm")}Storage</a>
         <a class="btn" href="#/manage?setup=maps">${hasSelection ? "Keep my selection" : "Choose collections myself"} ${ic("arrow-right", "sm")}</a></div>`;
     drawPresets(() => { location.hash = "#/manage?setup=maps"; });
     $(".content-step-title").focus({ preventScroll: true });
@@ -3283,7 +3285,9 @@ function drawPresets(onChoose) {
     slider.setAttribute("aria-valuetext", limit);
     for (const shortcut of $$("[data-size]", box)) shortcut.setAttribute("aria-pressed", shortcut.dataset.size === slider.value);
 
-    plan = recommendContent(cat, state.presetPlaces, coverage, state.status, budget);
+    const models = onChoose ? setupModelPicks() : null;
+    plan = recommendContent(cat, state.presetPlaces, coverage, state.status, budget, models);
+    const over = models?.length && plan.used + plan.bytes + plan.indexBytes + plan.overheadBytes > plan.target;
     const open = $("details", preview)?.open;
     const count = plan.items.length;
     const { files, missing } = selectedCoverage();
@@ -3292,7 +3296,7 @@ function drawPresets(onChoose) {
     const newFiles = plan.files.filter(t => !installed.has(t.id));
     const applied = plan.bytes && !missing && count === current.size && plan.items.every(id => current.has(id)) &&
       newFiles.length === currentFiles.size && newFiles.every(t => currentFiles.has(t.id));
-    button.disabled = !plan.bytes || (applied && !onChoose);
+    button.disabled = !plan.bytes || over || (applied && !onChoose);
     button.textContent = onChoose ? "Use recommendations" : applied ? "Recommendation selected" : "Use this recommendation";
     const encyclopedia = plan.items.find(id => id.startsWith("wikipedia-"));
     const forPicks = Math.max(0, plan.target - plan.used - plan.bytes - plan.indexBytes - plan.overheadBytes);
@@ -3300,9 +3304,11 @@ function drawPresets(onChoose) {
       ${plan.indexBytes ? `<div class="row split wrap"><span>Estimated search index space</span><b>${downloadSize(plan.indexBytes)}</b></div>` : ""}
       ${plan.overheadBytes ? `<div class="row split wrap"><span>Estimated filesystem overhead</span><b>${downloadSize(plan.overheadBytes)}</b></div>` : ""}
       <div class="row split wrap"><span>Room for your picks</span><b>${downloadSize(forPicks)}</b></div>
-      ${plan.bytes ? `<p class="small muted">In total, this uses ${Math.round(100 * (plan.used + plan.bytes + plan.indexBytes + plan.overheadBytes) / plan.target)}% of ${budget > plan.target ? "what fits on this drive" : "your target"}.${onChoose ? " Adjust maps and collections in the next steps." : ""}</p>` : ""}
+      ${over ? `<p class="notice warn">Your model selection exceeds the space left in this target. Increase the target or <a href="#/manage?setup=model">change your AI model</a>.</p>`
+        : plan.bytes ? `<p class="small muted">In total, this uses ${Math.round(100 * (plan.used + plan.bytes + plan.indexBytes + plan.overheadBytes) / plan.target)}% of ${budget > plan.target ? "what fits on this drive" : "your target"}.${onChoose ? " Adjust maps and collections in the next steps." : ""}</p>` : ""}
       ${plan.used ? `<p class="small muted">${fmtBytes(plan.used)} used or reserved for existing content and its indexes.</p>` : ""}
       ${budget > plan.target ? `<p class="small muted">Ark can use ${fmtBytes(plan.target)} on this drive, ${fmtBytes(budget - plan.target)} less than your target.</p>` : ""}
+      ${models?.length ? `<div class="small preset-map">${ic("laptop", "sm")}${esc(models.map(i => i.title).join(", "))}</div>` : ""}
       ${encyclopedia ? `<div class="small preset-map">${ic("book", "sm")}${esc(byId[encyclopedia].title)}</div>` : ""}
       ${plan.street ? `<div class="small preset-map">${ic("map", "sm")}${esc(plan.street.title)}</div>` : ""}
       ${plan.zones.length ? `<ul class="preset-zones small muted">
@@ -3462,7 +3468,7 @@ function drawCats() {
   const chosen = manageChosen();
   const pending = new Set(state.status.downloads?.pending || []);
   box.innerHTML = cat.categories.filter(c => c.id !== "system" && !(individual && c.id === "maps")).map(c => {
-    const items = choices.filter(i => i.category === c.id && !i.required);
+    const items = choices.filter(i => i.category === c.id && !i.required && !(individual && isAssistant(i)));
     if (!items.length) return "";
     const selected = items.filter(i => state.selection.has(i.id) && !includedBy(i, chosen));
     const selN = selected.length;
@@ -3554,6 +3560,15 @@ function drawCats() {
   };
 }
 
+// Model recommendations and Review must leave room for the same files.
+function selectionSpace(items, files, pending, includeTools = items.length > 0) {
+  const tools = !includeTools || state.catalog.bundledRuntime ? [] : state.catalog.items.filter(i => i.required && !i.installed && !pending.has(i.id));
+  const all = [...items, ...files, ...tools];
+  const download = presetBytes(all), indexBytes = presetIndexBytes(items);
+  const overhead = presetOverhead(all, state.status.disk?.allocationBlockSize);
+  return { download, indexBytes, overhead, needed: download + indexBytes + overhead };
+}
+
 function drawStorage(mapPreview) {
   const bar = $("#actionbar"), storage = $("#storage");
   const choosing = bar?.classList.contains("setup-pick-actions");
@@ -3561,16 +3576,14 @@ function drawStorage(mapPreview) {
   const live = onScreen();
   const s = state.status;
   const disk = s.disk || {};
-  const { download: collections, indexBytes, toInstall, pending } = selectionInfo();
+  const { toInstall, pending, selected } = selectionInfo();
   const { draft, ids, files, missing } = selectedCoverage();
-  const tools = state.catalog.bundledRuntime ? [] : state.catalog.items.filter(i => i.required && !i.installed && !pending.has(i.id));
   const byId = itemsById();
-  const additions = [...(mapPreview || files), ...(toInstall.length ? tools : [])];
-  const download = collections + presetBytes(additions);
-  const overhead = presetOverhead([...toInstall.map(id => byId[id]), ...additions], disk.allocationBlockSize);
-  const needed = download + indexBytes + overhead;
+  const { download, indexBytes, overhead, needed } = selectionSpace(selected, mapPreview || files, pending);
   if (choosing) {
-    const maps = !!$(".geography[data-setup]");
+    const [back, backLabel, next, nextLabel] = $(".geography[data-setup]") ? ["preset", "Base setup", "individual", "Choose individually"]
+      : $("#model-options") ? ["individual", "Choose individually", "review", setupModelPicks().length ? "Review downloads" : "Skip AI"]
+      : ["maps", "Maps", "model", "AI model"];
     const budget = savedPresetBudget();
     const { used, available, target } = contentTargetSpace(s, state.coverageData || {}, budget, state.catalog);
     const remaining = target - used - needed;
@@ -3583,8 +3596,8 @@ function drawStorage(mapPreview) {
     const detail = `${downloadSize(download)} selected${indexBytes ? ` + ${downloadSize(indexBytes)} for search` : ""}${overhead ? ` + ${downloadSize(overhead)} overhead` : ""} · ${target < budget ? `${esc(fmtBytes(target))} fits on this drive` : `${esc(presetLabel(budget))} target`}`;
     bar.innerHTML = `<div class="setup-pick-summary" aria-live="polite"><b class="${over ? "setup-over-target" : ""}">${esc(summary)}</b>
       <div class="small muted">${detail}</div></div>
-      <span class="spacer"></span><a class="btn" href="#/manage?setup=${maps ? "preset" : "maps"}">${ic("arrow-left", "sm")}${maps ? "Base setup" : "Maps"}</a>
-      <a class="btn primary" href="#/manage?setup=${maps ? "individual" : "review"}">${maps ? "Choose individually" : "Review downloads"} ${ic("arrow-right", "sm")}</a>`;
+      <span class="spacer"></span><a class="btn" href="#/manage?setup=${esc(back)}">${ic("arrow-left", "sm")}${esc(backLabel)}</a>
+      <a class="btn primary" href="#/manage?setup=${esc(next)}">${esc(nextLabel)} ${ic("arrow-right", "sm")}</a>`;
     return;
   }
   const review = $("#setup-selection");
@@ -3631,10 +3644,13 @@ function drawStorage(mapPreview) {
   const online = canDownload();
   $("#online").innerHTML = online ? "" : `<div class="notice">${s.offline ? "Offline mode is on. Turn it off in More to download or check for updates." : "No internet connection."} You can still browse the saved catalog and add collections included with Ark.</div>`;
   if (review) {
+    const picks = setupModelPicks();
     const open = $("details", review)?.open ?? true;
-    review.innerHTML = toInstall.length ? `<details class="card setup-selection" ${open ? "open" : ""}>
+    review.innerHTML = `<div class="row wrap content-step-actions"><b>AI model</b>
+      <span>${esc(picks.map(i => i.title).join(", ") || "No new model")}</span>
+      <a href="#/manage?setup=model">Change</a></div>` + (toInstall.length ? `<details class="card setup-selection" ${open ? "open" : ""}>
       <summary>${toInstall.length} collection${toInstall.length === 1 ? "" : "s"} to add</summary>
-      <ul>${toInstall.map(id => `<li>${esc(byId[id].title)} ${downloadSize(byId[id].size)}</li>`).join("")}</ul></details>` : "";
+      <ul>${toInstall.map(id => `<li>${esc(byId[id].title)} ${downloadSize(byId[id].size)}</li>`).join("")}</ul></details>` : "");
   }
   const needsTools = !state.catalog.bundledRuntime && state.catalog.items.some(i => i.required && !i.installed);
   const ready = online ? toInstall : needsTools ? [] : toInstall.filter(id => byId[id].sources?.length && byId[id].sources.every(s => s.bundled));
