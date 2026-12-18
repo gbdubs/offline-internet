@@ -57,15 +57,20 @@ func unsupportedMessage(have, min string) string {
 
 // Unsupported explains why the AI runtime can't run on this Mac ("" if it can).
 func (e *Engine) Unsupported() string {
+	_, reason := e.runtimeRequirements()
+	return reason
+}
+
+func (e *Engine) runtimeRequirements() (min, reason string) {
 	have := forcedMacOSVersion
 	if have == "" {
 		have = sysinfo.MacOSVersion()
 	}
-	min := e.Lib.Manifest().LlamaMinMacOS
+	min = e.Lib.Manifest().LlamaMinMacOS
 	if min == "" {
 		min = defaultMinMacOS
 	}
-	return unsupportedMessage(have, min)
+	return min, unsupportedMessage(have, min)
 }
 
 type Engine struct {
@@ -125,7 +130,11 @@ func (e *Engine) Models() []Model {
 			case "mmproj":
 				m.MMProj = e.Lib.Path(f.Path)
 			default:
-				m.Weights = e.Lib.Path(f.Path)
+				// For split GGUFs, llama-server opens the other numbered
+				// shards alongside the first, regardless of inventory order.
+				if path := e.Lib.Path(f.Path); m.Weights == "" || path < m.Weights {
+					m.Weights = path
+				}
 			}
 		}
 		out = append(out, m)
@@ -169,6 +178,7 @@ type Status struct {
 	RAMGB        int       `json:"ramGB"`
 	Vision       bool      `json:"vision"`
 	Platform     string    `json:"platform"`
+	MinMacOS     string    `json:"minMacOS"`
 	// Unsupported is set when this Mac can't run the AI runtime.
 	Unsupported string `json:"unsupported,omitempty"`
 }
@@ -184,7 +194,7 @@ func (e *Engine) Status() Status {
 	st.Default = e.DefaultModel()
 	st.RAMGB = ramGB()
 	st.Platform = library.Platform()
-	st.Unsupported = e.Unsupported()
+	st.MinMacOS, st.Unsupported = e.runtimeRequirements()
 	return st
 }
 

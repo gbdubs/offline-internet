@@ -48,7 +48,7 @@ function placeKey(s) {
 
 const contentSetupSteps = [
   ["storage", "Storage"], ["preset", "Library size"], ["maps", "Maps"],
-  ["individual", "Collections"], ["review", "Review"],
+  ["individual", "Collections"], ["model", "AI model"], ["review", "Review"],
 ];
 const contentSetupDoneKey = () => "ark.contentSetupDone:" + state.status.root;
 
@@ -59,6 +59,170 @@ function contentSetupHeading(step) {
       ${contentSetupSteps.map(([id, label], i) => `<li${i < current ? ' class="done"' : ""}${i === current ? ' aria-current="step"' : ""}>
         <a href="#/manage?setup=${esc(id)}"><span aria-hidden="true">${i < current ? ic("check", "sm") : i + 1}</span>${esc(label)}</a></li>`).join("")}
     </ol>`;
+}
+
+// Match catalog.Item.IsAssistant. The passage finder is a separate add-on.
+function isAssistant(item) {
+  return item.kind === "model" && item.model && !item.model.role;
+}
+const setupHardwareKey = () => "ark.setupHardware:" + state.status.root;
+const setupHardware = () => JSON.parse(profileLocal.getItem(setupHardwareKey()) || '{"scope":"here"}');
+function setupModelPicks() {
+  return state.catalog.items.filter(i => isAssistant(i) && state.selection.has(i.id) &&
+    !i.installed && !state.status.downloads?.pending?.includes(i.id));
+}
+
+function fitsFileLimit(item, max) {
+  return item.sources?.length ? item.sources.every(s => (s.size || item.size) <= max) : item.size <= max;
+}
+
+function setupModelOptions(items, status, hardware, room = {}) {
+  const local = hardware.scope !== "other", others = hardware.scope !== "here";
+  const here = status.ramGB || hardware.hereGB;
+  const ram = local && others ? Math.min(here, hardware.otherGB) : local ? here : hardware.otherGB;
+  const unsupported = local && status.llm?.unsupported;
+  const issue = unsupported || (others && (!hardware.confirmedOS || hardware.confirmedOS !== status.llm.minMacOS)
+    ? "Check the macOS version on the other Macs before choosing a model."
+    : !ram ? "Enter the memory for the Macs you’ll use, or skip AI for now." : "");
+  const max = status.disk?.maxFileSize || Infinity;
+  const options = items.filter(isAssistant).map(item => {
+    const kept = item.installed ? "On this drive" : status.downloads?.pending?.includes(item.id) ? "In queue" : "";
+    const size = item.size + presetOverhead([item], status.disk?.allocationBlockSize);
+    const reason = unsupported ? "Requires newer macOS" : issue ? "Check hardware" : item.model.minRamGB > ram ? "Needs more RAM"
+      : kept ? "" : !fitsFileLimit(item, max) ? "File too large for this drive"
+      : size > (room.available ?? contentSpaceAvailable(status)) ? "Not enough storage" : "";
+    return { item, kept, reason, over: !kept && size > room.target };
+  });
+  // Prefer an existing model, then the highest compatible tier in catalog order.
+  const fits = options.filter(o => !o.reason && !o.over);
+  const recommended = fits.find(o => o.kept) || fits.sort((a, b) => b.item.model.minRamGB - a.item.model.minRamGB)[0];
+  options.sort((a, b) => Number(b === recommended) - Number(a === recommended) || a.item.model.minRamGB - b.item.model.minRamGB);
+  return { ram, issue, options, recommended };
+}
+
+// Recheck saved choices even when a step link goes straight to Review.
+function checkSetupModels() {
+  const plan = setupModelOptions(state.catalog.items, state.status, setupHardware());
+  const removed = plan.options.filter(o => !o.kept && o.reason && state.selection.has(o.item.id));
+  if (removed.length) {
+    for (const { item } of removed) state.selection.delete(item.id);
+    saveSelection();
+    toast("Removed from your download selection: " + removed.map(o => o.item.title).join(", "), 5000);
+  }
+  return removed.length;
+}
+
+function setupModelIntro(items) {
+  const reading = items.filter(i => i.category !== "maps" && (i.kind === "zim" || i.id.startsWith("docs-") || i.id.startsWith("kiwix:")));
+  const example = reading.find(i => i.id.startsWith("wikipedia-")) || reading[0];
+  if (!example) return "Add an offline assistant to search your library, answer questions and translate text. You can also add one later in Get Content.";
+  const selection = reading.length === 1 ? example.title : reading.length + " collections, including " + example.title;
+  const question = reading.some(i => i.id === "docs-homestead") ? "When should I start tomato seeds indoors?"
+    : reading.some(i => i.id === "ifixit") ? "What tools do I need to replace my phone’s battery?" : "";
+  const ask = question ? `ask questions like “${question}”` : "ask questions in your own words.";
+  return `You’ve picked ${selection}. With an offline assistant, you can ${ask} Ark searches your downloaded library and links you to the sources behind its answer.`;
+}
+
+async function offerSetupModel(event, hardware, room) {
+  const link = event.target.closest('a[href="#/manage?setup=review"]');
+  if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || setupModelPicks().length) return;
+  const { recommended } = setupModelOptions(state.catalog.items, state.status, hardware, room);
+  if (!recommended || recommended.kept) return;
+  event.preventDefault();
+  const live = onScreen();
+  const { item } = recommended;
+  const choice = modal({
+    title: "Want help finding answers offline?",
+    body: `<p>When you don’t know which words to search for, ask a question in your own words. The assistant searches your library and links you to the pages behind its answer.</p>
+      <p><b>${esc(item.title)}</b> · ${downloadSize(item.size)}</p>
+      <p class="small">Keyword search still works if you skip AI. You can add an assistant later in Get Content.</p>`,
+    ok: "Add assistant", cancel: "Back", extra: "Skip AI", extraStyle: "",
+  });
+  $('#modal-root [data-a="0"]').focus();
+  const answer = await choice;
+  if (!live()) return;
+  if (!answer) return link.focus();
+  if (answer === true) toggleItem(item.id, true);
+  location.hash = link.hash;
+}
+
+function chooseSetupModel() {
+  const { ramGB, llm } = state.status;
+  checkSetupModels();
+  const hardware = setupHardware();
+  const { selected, pending } = selectionInfo();
+  const content = selected.filter(i => !isAssistant(i));
+  const { needed } = selectionSpace(content, selectedCoverage().files, pending, true);
+  const { used, available, target } = contentTargetSpace(state.status, state.coverageData || {}, savedPresetBudget(), state.catalog);
+  const room = { available: available - needed, target: target - used - needed };
+  main.innerHTML = `${contentSetupHeading("model")}
+    <h2 class="content-step-title" tabindex="-1">Find answers in your library</h2>
+    <p>${esc(setupModelIntro(content))}</p>
+    <section class="card stack model-hardware">
+      <h3>Where will you use the AI assistant?</h3>
+      <div class="row wrap">${ic("laptop")}<b>${esc(ramGB ? "This Mac has " + ramGB + " GB of RAM" : "Ark couldn’t read this Mac’s memory")}</b>
+        <span class="small muted">Check Memory and macOS in Apple menu → About This Mac.</span></div>
+      <div class="row wrap" role="radiogroup" aria-label="Macs that will run the assistant">
+        ${[["here", "Just this Mac"], ["both", "This Mac and others"], ["other", "Other Macs only"]].map(([id, label]) =>
+          `<label class="check"><input type="radio" name="scope" value="${esc(id)}" ${hardware.scope === id ? "checked" : ""}>${esc(label)}</label>`).join("")}
+      </div>
+      <div id="model-here" hidden><label>This Mac’s memory <input type="number" min="1" id="here-ram" value="${esc(hardware.hereGB)}"> GB</label></div>
+      <div id="model-others" hidden><div class="row wrap">
+        <label>Least RAM among the other Macs <input type="number" min="1" id="other-ram" value="${esc(hardware.otherGB)}"> GB</label>
+        <label class="check"><input type="checkbox" id="other-os" ${hardware.confirmedOS === llm.minMacOS ? "checked" : ""}>All other Macs run macOS ${esc(llm.minMacOS)} or later</label>
+      </div></div>
+    </section>
+    <p id="model-advice" aria-live="polite"></p>
+    <div id="model-options"></div>
+    <div class="actionbar setup-pick-actions" id="actionbar"></div>`;
+  $(".content-step-title").focus({ preventScroll: true });
+  // Both the step list and the action bar can take the user to Review.
+  $(".content-steps").onclick = $("#actionbar").onclick = e => offerSetupModel(e, hardware, room);
+  const box = $("#model-options");
+  function draw() {
+    const plan = setupModelOptions(state.catalog.items, state.status, hardware, room);
+    $("#model-here").hidden = !!ramGB || hardware.scope === "other";
+    $("#model-others").hidden = hardware.scope === "here";
+    const { ram, issue, options, recommended } = plan;
+    $("#model-advice").textContent = issue || (recommended
+      ? `With ${ram} GB of RAM and the space left in your target, we recommend ${recommended.item.title}.`
+      : options.some(o => !o.reason) ? "A model would put you over your storage target. You can increase the target, edit your picks or skip AI."
+      : "No model fits these Macs and the remaining drive space. You can still search and read offline.");
+    box.innerHTML = options.map(({ item, kept, reason, over }) => {
+      const selected = kept || state.selection.has(item.id);
+      const warning = reason || (over ? "Over target" : "");
+      return `<label class="item ${selected ? "selected" : ""} ${reason ? "included" : ""}">
+        <input type="checkbox" value="${esc(item.id)}" ${selected ? "checked" : ""} ${kept || reason && !selected ? "disabled" : ""}>
+        <div class="main"><div class="row"><h3>${esc(item.title)}</h3>
+          <span class="pill">${esc(item.model.minRamGB)} GB RAM minimum</span>
+          ${kept ? `<span class="pill">${esc(kept)}</span>` : ""}
+          ${warning ? `<span class="pill warn">${esc(warning)}</span>` : item === recommended?.item ? '<span class="pill ok">Recommended</span>' : ""}
+          <span class="sz">${downloadSize(item.size)}</span></div>
+          <div class="desc">${esc(item.description)}</div></div></label>`;
+    }).join("");
+    drawStorage();
+  }
+  $(".model-hardware").oninput = () => {
+    const memory = input => input.validity.valid && input.valueAsNumber > 0 ? input.valueAsNumber : null;
+    hardware.scope = $('input[name="scope"]:checked').value;
+    hardware.hereGB = memory($("#here-ram"));
+    hardware.otherGB = memory($("#other-ram"));
+    hardware.confirmedOS = $("#other-os").checked ? llm.minMacOS : "";
+    profileLocal.setItem(setupHardwareKey(), JSON.stringify(hardware));
+    draw();
+  };
+  // Wait for the complete number before dropping a previously selected model.
+  $(".model-hardware").onchange = () => {
+    if (checkSetupModels()) draw();
+  };
+  box.onchange = e => {
+    toggleItem(e.target.value, e.target.checked);
+    const row = e.target.closest(".item");
+    row.classList.toggle("selected", e.target.checked);
+    if (row.classList.contains("included")) e.target.disabled = true;
+    drawStorage();
+  };
+  draw();
 }
 
 function driveSummary(disk) {
@@ -404,7 +568,9 @@ function contentTargetSpace(status, coverage, budget, catalog) {
   return { used, available, target: Math.min(budget, used + available) };
 }
 
-function recommendContent(catalog, places, coverage, status, budget) {
+// Setup reserves the user's model picks first. Outside Setup the catalog
+// still suggests an assistant automatically for the current Mac.
+function recommendContent(catalog, places, coverage, status, budget, models = null) {
   const byId = new Map(catalog.items.map(i => [i.id, i]));
   const pending = new Set(status.downloads?.pending);
   const kept = catalog.items.filter(i => i.installed || pending.has(i.id));
@@ -417,16 +583,19 @@ function recommendContent(catalog, places, coverage, status, budget) {
   const toolBytes = presetBytes(tools), toolOverhead = presetOverhead(tools, block);
   const gb = target / presetGB;
   const tier = gb >= 400 ? 2 : gb >= 100 ? 1 : 0;
-  const { zones, files, tileBytes, tileOverhead } = suggestedCoverage(places, coverage, tier, limit / 5, maxFileSize, block);
+  const picks = models || [];
+  const planned = new Map(picks.map(i => [i.id, i]));
+  let bytes = presetBytes(picks), indexBytes = presetIndexBytes(picks), overhead = presetOverhead(picks, block);
+  const room = Math.max(0, limit - bytes - indexBytes - overhead);
+  const { zones, files, tileBytes, tileOverhead } = suggestedCoverage(places, coverage, tier, room / 5, maxFileSize, block);
   const fixed = toolBytes + toolOverhead + tileBytes + tileOverhead;
-  const planned = new Map();
-  let bytes = 0, indexBytes = 0, overhead = 0;
 
   function add(id) {
     const item = byId.get(id);
     if (!item?.size || item.installed || pending.has(id) || planned.has(id)) return;
+    if (models && isAssistant(item)) return;
     if (item.model && (status.llm?.unsupported || status.ramGB < item.model.minRamGB)) return;
-    if (item.sources?.length ? item.sources.some(s => (s.size || item.size) > maxFileSize) : item.size > maxFileSize) return;
+    if (!fitsFileLimit(item, maxFileSize)) return;
     // Consider editions and collections already on the drive or in the queue.
     // An upgrade can replace proposed files, but existing files still use space.
     const sameGroup = other => item.group && other.group === item.group;
@@ -475,10 +644,12 @@ function recommendContent(catalog, places, coverage, status, budget) {
     add("survivor-library");
     add("stackoverflow");
   }
-  const assistants = gb >= 400 ? ["llm-xl", "llm-large", "llm-medium", "llm-small"]
-    : gb >= 100 ? ["llm-medium", "llm-small"] : ["llm-small"];
-  if (!kept.some(i => i.id.startsWith("llm-"))) {
-    for (const id of assistants) {
+  if (!models && !kept.some(isAssistant)) {
+    // Use the same ordering as Setup, limiting smaller targets to lighter models.
+    const maxRAM = gb >= 400 ? Infinity : gb >= 100 ? 16 : 8;
+    const assistants = catalog.items.filter(i => isAssistant(i) && i.model.minRamGB <= maxRAM)
+      .sort((a, b) => b.model.minRamGB - a.model.minRamGB);
+    for (const { id } of assistants) {
       add(id);
       if (planned.has(id)) break;
     }

@@ -3133,7 +3133,7 @@ function selectionInfo() {
   const pending = new Set(state.status?.downloads?.pending || []);
   const toInstall = sel.filter(id => !byId[id].installed && !covered.has(id) && !pending.has(id));
   const selected = toInstall.map(id => byId[id]);
-  return { sel, download: presetBytes(selected) - sharedMapBytes(selected), indexBytes: presetIndexBytes(selected), toInstall, pending };
+  return { sel, download: presetBytes(selected) - sharedMapBytes(selected), selected, toInstall, pending };
 }
 
 // The item that already provides this one's content, among those chosen.
@@ -3205,6 +3205,7 @@ async function manage(params, returning) {
     <a class="chip ${coverage ? "" : "active"}" ${coverage ? "" : 'aria-current="page"'} href="#/manage">${ic("library", "sm")}Catalog</a>
     <a class="chip ${coverage ? "active" : ""}" ${coverage ? 'aria-current="page"' : ""} href="#/manage?tab=coverage">${ic("map", "sm")}Offline map coverage</a></nav>`;
   if (setup === "storage") return chooseContentStorage();
+  if (setup && setup !== "model") checkSetupModels();
   // A saved empty selection is an explicit choice to skip the defaults.
   if (empty && setup !== "preset" && !profileLocal.getItem("ark.selection") && itemsById().papergames?.size) {
     state.selection.add("papergames");
@@ -3242,6 +3243,7 @@ async function manage(params, returning) {
   }
   state.coverageData = await api("/api/map/coverage", {}).catch(() => null);
   if (!live()) return;
+  if (setup === "model") return chooseSetupModel();
   if (setup === "preset") {
     main.innerHTML = `${contentSetupHeading(setup)}
       <h2 class="content-step-title" tabindex="-1">How much space would you like to use for Ark?</h2>
@@ -3342,7 +3344,9 @@ function drawPresets(onChoose) {
       mark.classList.toggle("near-thumb", Math.abs(mark.dataset.size - slider.value) < .15);
     }
 
-    plan = recommendContent(cat, state.presetPlaces, coverage, state.status, budget);
+    const models = onChoose ? setupModelPicks() : null;
+    plan = recommendContent(cat, state.presetPlaces, coverage, state.status, budget, models);
+    const over = models?.length && plan.used + plan.bytes + plan.indexBytes + plan.overheadBytes > plan.target;
     const open = $("details", preview)?.open;
     const count = plan.items.length;
     const { files, missing } = selectedCoverage();
@@ -3351,7 +3355,7 @@ function drawPresets(onChoose) {
     const newFiles = plan.files.filter(t => !installed.has(t.id));
     const applied = plan.bytes && !missing && count === current.size && plan.items.every(id => current.has(id)) &&
       newFiles.length === currentFiles.size && newFiles.every(t => currentFiles.has(t.id));
-    button.disabled = !plan.bytes || (applied && !onChoose);
+    button.disabled = !plan.bytes || over || (applied && !onChoose);
     button.textContent = onChoose ? "Continue with preset" : applied ? "Recommendation selected" : "Use this recommendation";
     const estimate = plan.bytes + plan.indexBytes + plan.overheadBytes;
     const forPicks = Math.max(0, plan.target - plan.used - estimate);
@@ -3364,6 +3368,7 @@ function drawPresets(onChoose) {
     preview.innerHTML = `${plan.bytes ? details : ""}
       ${plan.used ? `<p class="small muted">${esc(fmtBytes(plan.used))} already used or set aside for your library.</p>` : ""}
       ${budget > plan.target && plan.target >= plan.used ? `<p class="small muted">Ark adjusted the preset to fit the ${esc(fmtBytes(plan.target))} available for your library.</p>` : ""}
+      ${over ? `<p class="notice warn">Your model selection exceeds the space left in this target. Increase the target or <a href="#/manage?setup=model">change your AI model</a>.</p>` : ""}
       ${presetContents(plan.items, byId, open)}
       ${plan.zones.length ? `<ul class="preset-zones small muted">
         ${plan.zones.map(zone => `<li>${esc(zone.name)} · ${esc(coverageMiles(zone.km))} mi local coverage</li>`).join("")}</ul>` : ""}
@@ -3532,7 +3537,7 @@ function drawCats() {
   const regionalIDs = new Set(draft?.regional);
   const pending = new Set(state.status.downloads?.pending || []);
   box.innerHTML = cat.categories.filter(c => c.id !== "system" && !(individual && c.id === "maps")).map(c => {
-    const items = choices.filter(i => i.category === c.id && !i.required);
+    const items = choices.filter(i => i.category === c.id && !i.required && !(individual && isAssistant(i)));
     if (!items.length) return "";
     const selected = items.filter(i => state.selection.has(i.id) && !includedBy(i, chosen));
     const selN = selected.length;
@@ -3628,6 +3633,15 @@ function drawCats() {
   };
 }
 
+// Model recommendations and Review must leave room for the same files.
+function selectionSpace(items, files, pending, includeTools = items.length > 0) {
+  const tools = !includeTools || state.catalog.bundledRuntime ? [] : state.catalog.items.filter(i => i.required && !i.installed && !pending.has(i.id));
+  const all = [...items, ...files, ...tools];
+  const download = presetBytes(all) - sharedMapBytes(items), indexBytes = presetIndexBytes(items);
+  const overhead = presetOverhead(all, state.status.disk?.allocationBlockSize);
+  return { download, indexBytes, overhead, needed: download + indexBytes + overhead };
+}
+
 function drawStorage(mapPreview) {
   const bar = $("#actionbar"), storage = $("#storage");
   const choosing = bar?.classList.contains("setup-pick-actions");
@@ -3635,16 +3649,14 @@ function drawStorage(mapPreview) {
   const live = onScreen();
   const s = state.status;
   const disk = s.disk || {};
-  const { download: collections, indexBytes, toInstall, pending } = selectionInfo();
+  const { toInstall, pending, selected } = selectionInfo();
   const { draft, ids, files, missing } = selectedCoverage();
-  const tools = state.catalog.bundledRuntime ? [] : state.catalog.items.filter(i => i.required && !i.installed && !pending.has(i.id));
   const byId = itemsById();
-  const additions = [...(mapPreview || files), ...(toInstall.length ? tools : [])];
-  const download = collections + presetBytes(additions);
-  const overhead = presetOverhead([...toInstall.map(id => byId[id]), ...additions], disk.allocationBlockSize);
-  const needed = download + indexBytes + overhead;
+  const { download, indexBytes, overhead, needed } = selectionSpace(selected, mapPreview || files, pending);
   if (choosing) {
-    const maps = !!$(".geography[data-setup]");
+    const [back, next, nextLabel] = $(".geography[data-setup]") ? ["preset", "individual", "Continue"]
+      : $("#model-options") ? ["individual", "review", setupModelPicks().length ? "Review downloads" : "Skip AI"]
+      : ["maps", "model", "Continue"];
     const budget = savedPresetBudget();
     const { used, available, target } = contentTargetSpace(s, state.coverageData || {}, budget, state.catalog);
     const remaining = target - used - needed;
@@ -3654,12 +3666,12 @@ function drawStorage(mapPreview) {
       : remaining < 0 ? `${fmtBytes(-remaining)} over your target`
       : remaining ? `${fmtBytes(remaining)} left to use`
       : target < budget ? "No space left for more downloads" : "Storage target reached";
-    const selected = needed ? `About ${fmtBytes(needed)} selected` : "Nothing selected yet";
+    const selectionLabel = needed ? `About ${fmtBytes(needed)} selected` : "Nothing selected yet";
     const size = target < budget ? `${fmtBytes(target)} fits on this drive` : `${presetLabel(budget)} library size`;
     bar.innerHTML = `<div class="setup-pick-summary" aria-live="polite"><b class="${over ? "setup-over-target" : ""}">${esc(summary)}</b>
-      <div class="small muted">${esc(selected)} · ${esc(size)}</div></div>
-      <span class="spacer"></span><a class="btn" href="#/manage?setup=${maps ? "preset" : "maps"}">${ic("arrow-left", "sm")}Back</a>
-      <a class="btn primary" href="#/manage?setup=${maps ? "individual" : "review"}">${maps ? "Continue" : "Review downloads"} ${ic("arrow-right", "sm")}</a>`;
+      <div class="small muted">${esc(selectionLabel)} · ${esc(size)}</div></div>
+      <span class="spacer"></span><a class="btn" href="#/manage?setup=${esc(back)}">${ic("arrow-left", "sm")}Back</a>
+      <a class="btn primary" href="#/manage?setup=${esc(next)}">${esc(nextLabel)} ${ic("arrow-right", "sm")}</a>`;
     return;
   }
   const review = $("#setup-selection");
@@ -3713,6 +3725,7 @@ function drawStorage(mapPreview) {
   const online = canDownload();
   $("#online").innerHTML = online ? "" : `<div class="notice">${s.offline ? "Offline mode is on. Turn it off in More to download or check for updates." : "No internet connection."} You can still browse the saved catalog and add collections included with Ark.</div>`;
   if (review) {
+    const picks = setupModelPicks();
     const open = $("details", review)?.open ?? true;
     const row = i => {
       const regional = trimmed.includes(i);
@@ -3721,9 +3734,11 @@ function drawStorage(mapPreview) {
       const source = i.majorOf && toInstall.includes(i.majorOf) ? "shared download" : (label ? "source " : "") + downloadSize(i.size);
       return `<li>${esc(i.title)}${label} · ${source}</li>`;
     };
-    review.innerHTML = toInstall.length ? `<details class="card setup-selection" ${open ? "open" : ""}>
+    review.innerHTML = `<div class="row wrap content-step-actions"><b>AI model</b>
+      <span>${esc(picks.map(i => i.title).join(", ") || "No new model")}</span>
+      <a href="#/manage?setup=model">Change</a></div>` + (toInstall.length ? `<details class="card setup-selection" ${open ? "open" : ""}>
       <summary>${toInstall.length} collection${toInstall.length === 1 ? "" : "s"} to add</summary>
-      <ul>${toInstall.map(id => row(byId[id])).join("")}</ul></details>` : "";
+      <ul>${toInstall.map(id => row(byId[id])).join("")}</ul></details>` : "");
   }
   const needsTools = !state.catalog.bundledRuntime && state.catalog.items.some(i => i.required && !i.installed);
   const ready = online ? toInstall : needsTools ? [] : toInstall.filter(id => byId[id].sources?.length && byId[id].sources.every(s => s.bundled));

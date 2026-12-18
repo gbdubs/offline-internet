@@ -561,6 +561,18 @@ func handbookAnswer(p HelpPage) string {
 	return strings.Join(paras[:min(2, len(paras))], " [1]\n\n") + " [1]"
 }
 
+// Direct replies and translations skip reasoning. Inkling expects "none",
+// while Qwen 4 rejects that value and requires "off".
+func (e *Engine) noThinking() map[string]any {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	effort := "none"
+	if e.model == "llm-qwen4-35b" {
+		effort = "off"
+	}
+	return map[string]any{"enable_thinking": false, "reasoning_effort": effort}
+}
+
 // complete runs one model turn. A direct turn already has what it needs, so it
 // skips the model's private reasoning, which can otherwise circle until the
 // model runs out of room without ever answering.
@@ -575,8 +587,7 @@ func (e *Engine) complete(ctx context.Context, base string, msgs []chatMsg, tool
 		body["tools"] = toolDefs
 	}
 	if direct {
-		// Qwen and Gemma read enable_thinking; Inkling reads reasoning_effort.
-		body["chat_template_kwargs"] = map[string]any{"enable_thinking": false, "reasoning_effort": "none"}
+		body["chat_template_kwargs"] = e.noThinking()
 		body["max_tokens"] = 900
 	}
 	text, calls, finish, err := streamCompletion(ctx, base, body, emit)
