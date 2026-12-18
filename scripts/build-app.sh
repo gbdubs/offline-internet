@@ -35,23 +35,28 @@ APP_MIN_MACOS=$(vtool -show-build "$APP/Contents/Resources/ark-server" |
 
 echo "› Swift wrapper"
 if command -v swiftc >/dev/null; then
-  # Use the same spy artwork in the native tab bar and the web interface.
-  python3 - "$APP/Contents/Resources/Incognito.svg" <<'PY'
+  # Use the same artwork in the native tab bar and the web interface.
+  python3 - "$APP/Contents/Resources" <<'PY'
 import sys
 import xml.etree.ElementTree as ET
 
 svg = "http://www.w3.org/2000/svg"
 ET.register_namespace("", svg)
-symbol = ET.parse("web/icons.svg").find(f"{{{svg}}}symbol[@id='i-incognito']")
-if symbol is None:
-    sys.exit("Missing incognito symbol in web/icons.svg")
-icon = ET.Element(f"{{{svg}}}svg", {
-    "viewBox": symbol.attrib["viewBox"], "width": "24", "height": "24",
-    "fill": "none", "stroke": "black", "stroke-width": "1.75",
-    "stroke-linecap": "round", "stroke-linejoin": "round",
-})
-icon.extend(symbol)
-ET.ElementTree(icon).write(sys.argv[1], encoding="utf-8")
+icons = ET.parse("web/icons.svg")
+for name in ("Incognito", "Ark"):
+    symbol = icons.find(f"{{{svg}}}symbol[@id='i-{name.lower()}']")
+    if symbol is None:
+        sys.exit(f"Missing {name} symbol in web/icons.svg")
+    icon = ET.Element(f"{{{svg}}}svg", {
+        "viewBox": symbol.attrib["viewBox"], "width": "24", "height": "24",
+    })
+    if name == "Incognito":
+        icon.attrib.update({"fill": "none", "stroke": "black", "stroke-width": "1.75",
+                            "stroke-linecap": "round", "stroke-linejoin": "round"})
+    else:
+        icon.set("fill", "white")
+    icon.extend(symbol)
+    ET.ElementTree(icon).write(f"{sys.argv[1]}/{name}.svg", encoding="utf-8")
 PY
   swiftc -O -target arm64-apple-macos${APP_MIN_MACOS} app/macos/main.swift app/macos/tabs.swift -o "$BUILD/Ark-arm64"
   swiftc -O -target x86_64-apple-macos${APP_MIN_MACOS} app/macos/main.swift app/macos/tabs.swift -o "$BUILD/Ark-x86_64"

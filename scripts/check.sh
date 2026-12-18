@@ -24,6 +24,7 @@ if command -v node >/dev/null 2>&1 && node -e 'process.exit(Number(process.versi
   step "Content presets" node --test scripts/presets.test.js
   step "Read aloud" node --test scripts/speech.test.js
   step "Translation preferences" node --test scripts/translate.test.js
+  step "Profiles" node --test scripts/profiles.test.js
   step "Rotating examples" node --test scripts/ideas.test.js
   step "Calculator math" node --test scripts/calculators.test.js
   step "Parts and materials" node --test scripts/parts.test.js
