@@ -67,7 +67,7 @@ func (s *Server) indexArchives() []findex.ArchiveInfo {
 				continue
 			}
 			out = append(out, findex.ArchiveInfo{Path: s.Lib.Path(f.Path), Book: strings.TrimSuffix(name, ".zim"), ItemID: in.ID,
-				Item: in.Item.Title, Category: in.Item.Category, Updated: in.Version, Multi: len(in.Files) > 1})
+				Item: in.Item.Title, Category: in.Item.Category, Updated: in.Version, Multi: len(in.Files) > 1, StreetZoom: streetZoom(in.Item)})
 		}
 	}
 	return out
@@ -308,8 +308,20 @@ func (s *Server) apiMapSnap(w http.ResponseWriter, r *http.Request) (any, error)
 // mapElsewhere looks in the other indexes when a map search finds nothing.
 func (s *Server) mapElsewhere(ctx context.Context, raw, book string) map[string]any {
 	maps := []map[string]any{}
-	for _, b := range s.Kiwix.Books() {
-		if b.Name == book || !strings.HasPrefix(b.Name, "maps_") {
+	books := s.Kiwix.Books()
+	// A search of any coverage edition already checks the whole street map.
+	skip := map[string]bool{book: true}
+	streets := s.streetBooks(books)
+	for i, b := range streets {
+		if b.Name == book {
+			skip[streets[0].Name] = true
+		}
+		if i > 0 {
+			skip[b.Name] = true
+		}
+	}
+	for _, b := range books {
+		if skip[b.Name] || !strings.HasPrefix(b.Name, "maps_") {
 			continue
 		}
 		if r := s.Find.SearchMap(ctx, raw, findex.MapOptions{Book: b.Name, Limit: 3}); len(r.Pins) > 0 {

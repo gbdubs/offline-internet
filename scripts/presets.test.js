@@ -7,6 +7,7 @@ const ctx = vm.createContext({
   document: { addEventListener() {} }, usesMiles: false,
   api: async path => JSON.parse(fs.readFileSync("web" + path, "utf8")),
   state: {}, esc: String, ic: () => "", profileLocal: { setItem() {}, removeItem() {} },
+  catInfo: () => ({ icon: "folder" }), fmtBytes: String,
 });
 for (const file of ["maptools", "coverage", "geography", "presets"]) {
   vm.runInContext(fs.readFileSync("web/" + file + ".js", "utf8"), ctx);
@@ -51,7 +52,7 @@ const catalog = { presets, items: [
 const planFor = (gb, { cat = catalog, places = [], coverage = {}, status = {} } = {}) =>
   ctx.recommendContent(cat, places, coverage, { disk: { free: 1e12 }, ...status }, gb * GB);
 
-test("every setup heading links to each step in order, with Maps after base setup", () => {
+test("every setup heading links to each step in order, with Maps after library size", () => {
   const steps = ["storage", "preset", "maps", "individual", "review"];
   for (const step of steps) {
     const html = ctx.contentSetupHeading(step).split("<ol")[1];
@@ -60,6 +61,43 @@ test("every setup heading links to each step in order, with Maps after base setu
   }
   assert.doesNotMatch(ctx.geographyControls(true), /actionbar/);
   assert.match(ctx.geographyControls(false), /actionbar/);
+});
+
+test("the library size slider reaches every whole GB between its labeled sizes", () => {
+  for (const [position, gb] of [16, 32, 64, 128, 256, 512, 1000].entries()) {
+    assert.equal(ctx.presetBudget(position), gb * GB);
+  }
+  assert.equal(ctx.presetBudget(2.5), 96 * GB);
+  for (let gb = 16; gb <= 1000; gb++) {
+    assert.equal(ctx.presetBudget(ctx.presetPosition(gb * GB)), gb * GB);
+  }
+});
+
+test("preset preview leads with Wikipedia and maps and reveals only the remaining collections", () => {
+  const ids = ["water", "books", "repair", "maps-usa", "wikipedia-top"];
+  const byId = Object.fromEntries(ids.map(id => [id, { title: id, size: GB }]));
+  const [preview, rest] = ctx.presetContents(ids, byId, true).split("<details");
+  const titles = html => [...html.matchAll(/<span class="grow">([^<]+)<\/span>/g)].map(m => m[1]);
+  assert.deepEqual(titles(preview), ["wikipedia-top", "maps-usa", "water"]);
+  assert.match(rest, /^ open>.*Show 2 more collections.*Show fewer/s);
+  assert.deepEqual(titles(rest), ["books", "repair"]);
+  assert.match(ctx.presetContents(ids.slice(0, 4), byId), /Show 1 more collection</);
+  assert.doesNotMatch(ctx.presetContents(ids.slice(0, 3), byId), /<details/);
+  assert.equal(ctx.presetContents([], byId), "");
+});
+
+test("setup restores intermediate sizes and falls back to 64 GB for invalid values", () => {
+  let saved;
+  const ui = vm.createContext({
+    state: { status: { root: "library" } },
+    profileSession: { getItem: key => key === "ark.presetTarget:library" ? saved : null },
+  });
+  vm.runInContext(fs.readFileSync("web/presets.js", "utf8"), ui);
+  saved = String(91 * GB);
+  assert.equal(ui.savedPresetBudget(), 91 * GB);
+  for (saved of [null, "bad", "Infinity", 15 * GB, 91.5 * GB, 1001 * GB]) {
+    assert.equal(ui.savedPresetBudget(), 64 * GB);
+  }
 });
 
 // Resolve the bundled sources as in catalog.Resolve and include the default
@@ -101,7 +139,7 @@ test("all seven targets fill 80–90% with useful, compatible, non-overlapping c
       assert.equal(plan.overheadBytes, selected.reduce((n, i) => n + i.overheadBytes, 0));
       assert.ok(fraction >= .8 && fraction <= .9, `${gb} GB uses ${fraction * 100}%`);
       assert.ok(plan.bytes >= .8 * gb * GB);
-      for (const id of ["docs-field-medicine", "water-treatment", "docs-homestead", "qa-repair", "docs-openstax"]) {
+      for (const id of ["docs-field-medicine", "water-treatment", "docs-homestead", "qa-repair", "docs-openstax", "papergames"]) {
         assert.ok(plan.items.includes(id), `${gb} GB missing ${id}`);
       }
       assert.ok(plan.items.includes(gb >= 256 ? "wikipedia-maxi" : gb >= 128 ? "wikipedia-nopic" : gb >= 64 ? "wikipedia-top1m" : "wikipedia-top"));
@@ -269,18 +307,32 @@ test("download labels distinguish units and keep map controls readable aloud", (
   assert.match(button("map", "Map", "Installed", false), />Installed<\/button>/);
 });
 
-test("Maps shows both OpenStreetMap Wiki editions under World", () => {
+test("Computing groups both OpenStreetMap Wiki editions outside Maps", () => {
   const ui = vm.createContext({
     state: { catalog: bundledCatalog(131072) },
     selectionInfo: () => ({ pending: new Set(), toInstall: [] }),
     manageChosen: () => new Set(), includedBy: () => null,
-    esc: String, fmtBytes: String, downloadSize: String,
+    ic: () => "", esc: String, fmtBytes: String, downloadSize: String,
   });
   vm.runInContext(fs.readFileSync("web/geography.js", "utf8"), ui);
   const packs = ui.geographicPacks(false, true);
+  assert.doesNotMatch(packs, /osm-wiki|OpenStreetMap Wiki/);
+  // More map options keeps both detail levels and regional choices in setup.
+  assert.match(packs, /data-geo="maps-usa" data-regional/);
+  assert.match(packs, /Major streets/);
   for (const id of ["osm-wiki", "osm-wiki-maxi"]) {
-    assert.match(packs, new RegExp(`<td data-area="World"[^>]*><button data-geo="${id}"`));
+    const item = ui.state.catalog.items.find(i => i.id === id);
+    assert.equal(item.category, "computing");
+    assert.equal(item.group, "osm-wiki-maxi");
+    assert.ok(item.edition);
   }
+});
+
+test("PaperGames has its own Games category and is included in every preset", () => {
+  const cat = bundledCatalog(131072);
+  assert.equal(cat.categories.find(c => c.id === "games").title, "Games");
+  assert.equal(cat.items.find(i => i.id === "papergames").category, "games");
+  for (const preset of cat.presets) assert.ok(preset.items.includes("papergames"), preset.id);
 });
 
 test("Maps and Review both count updates to installed tiles", () => {
@@ -291,4 +343,153 @@ test("Maps and Review both count updates to installed tiles", () => {
   ctx.saveCoverageDraft(ctx.presetCoverage(plan));
   assert.equal(ctx.selectedCoverage().files.length, 1);
   ctx.saveCoverageDraft(null);
+});
+
+test("the coverage picker shows only available layers and prices the selected region", () => {
+  const files = [
+    { layer: "rd5", bounds: [0, 0, 5, 5], size: 48 },
+    { layer: "roads", bounds: [3, 3, 3.1, 3.1], size: 12 },
+  ];
+  const region = { type: "circle", points: [[2, 2]], km: ctx.coverageKm(15), layers: ["rd5"] };
+  const plan = { large: 500, small: 25, scopes: { rd5: "custom" } };
+  ctx.fmtBytes = n => n + " bytes";
+  ctx.downloadSize = ctx.fmtBytes;
+  const render = (tiles, changed = () => true) => ctx.geographicTiles(ctx.coverageChoices([region], tiles, plan), plan, changed, false);
+  const html = render(files.slice(0, 1));
+  assert.match(html, /<tr><th scope="row">Walking, cycling & trails/);
+  assert.equal(html.match(/data-route="rd5"/g).length, 4);
+  assert.match(html, /data-route="rd5" value="custom"[^>]*aria-pressed="true"[^>]*>48 bytes/);
+  assert.match(html, /data-route="rd5" value="usa"[^>]*disabled/);
+  assert.match(html, /data-scope="rd5"/);
+  assert.match(html, /value="custom" selected[^>]*>As drawn/);
+  assert.match(render(files, () => false), /value="custom"[^>]*>Installed/);
+  plan.scopes.rd5 = "world";
+  const world = render(files);
+  assert.match(world, /value="world"[^>]*aria-pressed="true"[^>]*>48 bytes/);
+  assert.doesNotMatch(world, /data-scope="rd5"/);
+  plan.scopes.rd5 = "large";
+  assert.match(render(files), /value="custom"[^>]*Large radius[^>]*aria-pressed="true"/);
+  assert.doesNotMatch(html, /OSM roads|Addresses|No local packs/);
+  assert.match(render(files), /data-route="roads"/);
+  assert.match(render([{ ...files[1], layer: "places" }]), /data-route="places"/);
+});
+
+test("mile controls preserve the kilometer geometry used by saved coverage plans", () => {
+  assert.equal(ctx.coverageMiles(25), 15.5);
+  assert.equal(ctx.coverageMiles(ctx.coverageKm(15)), 15);
+  assert.equal(ctx.coverageKm(100), 160.9344);
+  assert.equal(ctx.coverageMiles(ctx.circleRadius([0, 0], [1, 0])), 69.1);
+  assert.equal(ctx.circleRadius([0, 0], [0, 0]), 1);
+  assert.equal(ctx.circleRadius([0, 0], [0, 90]), 3000);
+});
+
+test("regional requests keep full collections separate and omit planner details", () => {
+  const ids = ["maps-usa", "places-lands", "osm-wiki"];
+  const zone = { type: "circle", points: [[40, -105]], km: 10 };
+  const draft = {
+    regional: ["maps-usa", "places-lands", "terrain-us"],
+    zones: [{ ...zone, name: "Home", layers: ["rd5"] }, { type: "corridor", points: [] }],
+  };
+  const request = ctx.collectionRequest(ids, draft);
+  assert.deepEqual(JSON.parse(JSON.stringify(request)), { ids, regional: ids.slice(0, 2), zones: [zone] });
+  assert.deepEqual(Object.keys(ctx.collectionRequest(["osm-wiki"], draft)), ["ids"]);
+  draft.zones[0].exclude = true;
+  assert.throws(() => ctx.collectionRequest(ids, draft), /Draw a circle or polygon/);
+});
+
+test("major streets and regional street maps share one download and keep both choices", () => {
+  const map = { id: "maps-usa", category: "maps", title: "United States map", size: 16.6e9 };
+  const major = { ...map, id: "major-maps-usa", majorOf: map.id };
+  const items = [map, major], ids = items.map(i => i.id);
+  const selection = { pending: new Set(), toInstall: ids, download: map.size };
+  const ui = vm.createContext({
+    state: { catalog: { items } }, ic: () => "", esc: String, fmtBytes: String, downloadSize: String,
+    selectionInfo: () => selection, manageChosen: () => new Set(ids), includedBy: () => null,
+  });
+  vm.runInContext(fs.readFileSync("web/geography.js", "utf8"), ui);
+  const projection = { map, area: 1, bytes: () => 180e6 };
+  const render = () => ui.geographicPacks(false, false, [map.id], projection);
+  const html = render();
+  const rows = html.split("</tr>").filter(row => row.includes('aria-pressed="true"'));
+  assert.equal(rows.length, 2);
+  assert.match(rows[0], /Street maps/);
+  assert.match(rows[1], /Major streets/);
+  assert.match(html, /data-geo="major-maps-usa" data-major [^>]*aria-pressed="true"[^>]*>≈ 1732000000/);
+  assert.match(html, /data-geo="maps-usa" data-regional [^>]*aria-pressed="true"[^>]*>≈ 180000000/);
+  const order = ui.geographicOrder(items, selection, [], true, true);
+  assert.equal(order.bytes, map.size);
+  assert.equal(order.readyBytes, map.size);
+  assert.equal(order.other, 0);
+  const zones = [{ type: "circle", points: [[40, -105]], km: 10 }];
+  const draft = { regional: [map.id], zones };
+  assert.deepEqual(JSON.parse(JSON.stringify(ui.collectionRequest(ids, draft))), { ids, ...draft });
+  major.installed = true;
+  assert.match(render(), /data-major .*disabled>Installed/);
+  assert.match(render(), /data-geo="maps-usa" data-regional [^>]*aria-pressed="true"/);
+});
+
+test("saved major street plans get the independent map ID", () => {
+  const draft = { majorStreets: "maps-usa", regional: ["maps-usa"], packs: ["maps-usa","terrain-us"] };
+  ctx.upgradeMapDraft(draft);
+  assert.deepEqual(draft, { regional: ["major-maps-usa"], packs: ["major-maps-usa","terrain-us"] });
+});
+
+test("US place lists start collapsed and can be selected together with either scope", () => {
+  const catalog = bundledCatalog(131072);
+  const places = catalog.items.filter(i => i.category === "maps" && i.kind === "places").map(i => i.id);
+  const ui = vm.createContext({
+    state: { catalog }, ic: () => "", esc: String, fmtBytes: String, downloadSize: String,
+    selectionInfo: () => ({ pending: new Set(), toInstall: places }),
+    manageChosen: () => new Set(places), includedBy: () => null,
+  });
+  vm.runInContext(fs.readFileSync("web/geography.js", "utf8"), ui);
+  const full = ui.geographicPacks(false, false);
+  assert.match(full, /id="geo-lists" hidden/);
+  assert.match(full, /data-group="us" [^>]*aria-pressed="true"/);
+  assert.match(full, /data-group="regional" [^>]*aria-pressed="false"\s+disabled/);
+  const projection = ctx.regionalProjection([{ type: "circle", points: [[40, -105]], km: 100 }], catalog.items);
+  const trimmed = ui.geographicPacks(false, false, places, projection, true);
+  assert.doesNotMatch(trimmed, /Source size|data-map-source|Trim all/);
+  const group = trimmed.split("<tr>").find(row => row.includes('data-action="places"')).split("</tr>")[0];
+  assert.doesNotMatch(group, /colspan/);
+  assert.equal(group.match(/<td/g).length, 4);
+  assert.match(trimmed, /data-group="regional"[^>]*>≈ [0-9]+<\/button>/);
+  assert.match(trimmed, /data-geo="maps-usa" data-regional [^>]*>≈ [0-9]+<\/button><small>US · [0-9]+ download/);
+  assert.match(trimmed, /aria-expanded="true"/);
+  assert.match(trimmed, /data-group="regional" [^>]*aria-pressed="true"/);
+  assert.match(trimmed, /data-geo="places-lands" data-regional [^>]*aria-pressed="true"/);
+});
+
+test("regional projections count overlapping, excluded and distant areas once", () => {
+  const project = (...zones) => ctx.regionalProjection(zones, catalog.items);
+  const circle = { type: "circle", points: [[40, -105]], km: 100 };
+  const square = { type: "polygon", points: [[35, -101], [36, -101], [36, -100], [35, -100]] };
+  const one = project(circle);
+  assert.ok(Math.abs(one.area / (Math.PI * 100 ** 2) - 1) < 0.01);
+  assert.equal(one.map.id, "maps-usa");
+  assert.equal(project(circle, circle).area, one.area);
+  assert.equal(project(circle, { ...circle, exclude: true }).area, 0);
+  assert.equal(project(circle, { ...square, exclude: true }).area, one.area);
+  assert.ok(Math.abs(project(circle, { ...circle, km: 50, exclude: true }).area / one.area - .75) < .01);
+  assert.ok(Math.abs(project(circle, square).area - one.area - 10090) < 50);
+  assert.ok(one.bytes(one.map) > 80e6 && one.bytes(one.map) < one.map.size);
+  assert.equal(one.bytes({ id: "terrain-us", kind: "terrain", size: 9.8e6 }), Math.round(one.us));
+  assert.equal(project({ ...circle, type: "corridor" }), null);
+});
+
+test("regional streets automatically use the smallest suitable available map", () => {
+  const circle = (lat, lon, km = 10) => ({ type: "circle", points: [[lat, lon]], km });
+  const project = (...zones) => ctx.regionalProjection(zones, catalog.items);
+  const denver = circle(39.74, -104.99), toronto = circle(43.65, -79.38), paris = circle(48.85, 2.35);
+  assert.equal(project(circle(61.2, -149.9), circle(21.3, -157.8)).map.id, "maps-usa");
+  assert.equal(project(denver, toronto).map.id, "maps-north-america");
+  assert.equal(project(circle(48.9, -110, 40)).map.id, "maps-north-america");
+  assert.equal(project(denver, { ...paris, exclude: true }).map.id, "maps-usa");
+  assert.equal(project(denver, paris).map.id, "maps-world");
+  assert.equal(project(paris).us, 0);
+  assert.equal(project(circle(39.74, -104.99, ctx.coverageKm(1200))).map.id, "maps-north-america");
+  assert.ok(project(circle(18.4, -66.1)).us > 0);
+  assert.match(ctx.regionalWarning([{ kind: "terrain" }], project(paris)), /US region/);
+  assert.equal(ctx.regionalProjection([denver], catalog.items.filter(i => i.id !== "maps-usa")).map.id, "maps-north-america");
+  assert.ok(project(denver, paris).bytes(catalog.items[3]) >= project(denver).bytes(catalog.items[1]));
 });

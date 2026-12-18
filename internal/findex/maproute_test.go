@@ -240,6 +240,68 @@ func routeManager(t *testing.T, tiles map[string]string) *Manager {
 	return &Manager{indexes: map[string]*archiveIndex{"m": {zim: z}}}
 }
 
+func TestMajorStreetMap(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "maps_en_test.zim")
+	tile := roadTile([]tileLine{{class: "primary", name: "High Road", pts: [][2]int{{0, 256}, {4096, 256}}}}, nil)
+	if err := zim.Write(path, zim.Book{Main: "index.html", Metadata: map[string]string{"ArkMapZoom": "11"}, Items: []zim.Item{
+		{Path: "index.html", Mime: "text/html", Data: []byte("map")},
+		{Path: "tiles/11/1000/1000.pbf", Mime: "application/x-protobuf", Data: []byte(tile)},
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	z, err := zim.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer z.Close()
+	names := tileNames([]byte(tile), 1000, 1000, z.MapZoom(), nil)
+	if len(names) != 1 || names[0].x != 128000 || names[0].y != 128008 {
+		t.Fatalf("street positions: %+v", names)
+	}
+	if _, docs, _, _, err := BuildStreets(t.Context(), z, dir, BuildOptions{}); err != nil || docs != 1 {
+		t.Fatalf("indexed %d streets: %v", docs, err)
+	}
+	m := &Manager{indexes: map[string]*archiveIndex{"m": {zim: z}}}
+	at := func(x int32) [2]float64 { return routeLatLon(routePt{x*routeExtent + 2048, 8000*routeExtent + 2048}) }
+	r, err := m.Route(t.Context(), "m", "drive", [][2]float64{at(8001), at(8005)}, nil)
+	if err != nil || len(r.Gaps) != 0 || r.Guidance != "overview" || len(r.Parts) != 1 || r.Parts[0].Name != "High Road" {
+		t.Fatalf("route: %+v %v", r, err)
+	}
+
+	// The detailed tile also contains the highway, drawn a few units
+	// further south. The two editions should connect at its edge.
+	local := routeManager(t, map[string]string{
+		"tiles/14/8001/8000.pbf": roadTile([]tileLine{{class: "primary", name: "Local Road", pts: [][2]int{{0, 2055}, {4096, 2055}}}}, nil),
+		"tiles/14/8007/8000.pbf": roadTile(nil, nil),
+	})
+	m.indexes["m"].info.StreetZoom = zim.MajorStreetZoom
+	m.indexes["local"] = local.indexes["m"]
+	m.indexes["local"].info.StreetZoom = 14
+	for _, tc := range []struct {
+		book string
+		x    int32
+		name string
+	}{
+		{"m", 8001, "Local Road"}, {"local", 8005, "High Road"}, {"local", 8007, ""},
+	} {
+		p := at(tc.x)
+		s, err := m.SnapToRoad(tc.book, "drive", p[0], p[1])
+		if err != nil || s.Name != tc.name {
+			t.Errorf("snap from %s at %d: %+v, %v", tc.book, tc.x, s, err)
+		}
+	}
+	r, err = m.Route(t.Context(), "local", "drive", [][2]float64{at(8001), at(8005)}, nil)
+	if err != nil || len(r.Gaps) > 0 || r.Guidance != "overview" || len(r.Parts) < 2 || r.Parts[0].Name != "Local Road" || r.Parts[len(r.Parts)-1].Name != "High Road" {
+		t.Fatalf("crossing tile boundary: %+v %v", r, err)
+	}
+	end := routeLatLon(routePt{8001*routeExtent + 3000, 8000*routeExtent + 2055})
+	r, err = m.Route(t.Context(), "m", "drive", [][2]float64{at(8001), end}, nil)
+	if err != nil || len(r.Gaps) > 0 || r.Guidance != "shape" {
+		t.Fatalf("local trip: %+v %v", r, err)
+	}
+}
+
 func TestLongRoutesKeepToMainRoads(t *testing.T) {
 	// A highway across four overview tiles. Only the two at the ends have
 	// detailed tiles; between them the highway is only in the overview, drawn

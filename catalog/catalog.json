@@ -44,6 +44,12 @@
    "description": "Public-domain recordings: early popular songs, jazz and blues, and classical favourites. Play them in Music."
   },
   {
+   "id": "games",
+   "title": "Games",
+   "icon": "play",
+   "description": "Offline board, card and puzzle games."
+  },
+  {
    "id": "learning",
    "title": "Science & Textbooks",
    "icon": "cap",
@@ -500,7 +506,7 @@
   {
    "id": "osm-wiki-maxi",
    "title": "OpenStreetMap Wiki (with images)",
-   "category": "maps",
+   "category": "computing",
    "description": "How OpenStreetMap represents roads, buildings and other map features.",
    "kind": "zim",
    "sources": [
@@ -520,7 +526,7 @@
   {
    "id": "osm-wiki",
    "title": "OpenStreetMap Wiki (text only)",
-   "category": "maps",
+   "category": "computing",
    "description": "How OpenStreetMap represents roads, buildings and other map features.",
    "kind": "zim",
    "sources": [
@@ -3285,7 +3291,7 @@
   {
    "id": "papergames",
    "title": "PaperGames",
-   "category": "learning",
+   "category": "games",
    "description": "46 offline board, card and puzzle games with rules, including Chess, Backgammon, Checkers, Go, Sudoku and Solitaire.",
    "kind": "web",
    "license": "MIT; artwork under BSD, CC BY 3.0, CC BY 4.0 and CC BY-SA 4.0 (see NOTICE and README)",
@@ -3303,7 +3309,7 @@
   {
    "id": "ark-puzzles",
    "title": "Ark Puzzles",
-   "category": "learning",
+   "category": "games",
    "description": "15 offline puzzles including Word Web, Hidden Word, Word Ladder, Make 24, Water Jugs, Tower of Hanoi, Sudoku, Crosswords and Word Search.",
    "kind": "web",
    "license": "0BSD; ENABLE1 word list by Mendel Cooper and Alan Beale (public domain)",
@@ -4166,6 +4172,7 @@
     "wikipedia-top1m",
     "maps-usa",
     "wikivoyage-nopic",
+    "papergames",
     "wikimed-maxi",
     "medlineplus",
     "military-medicine",
@@ -4225,6 +4232,7 @@
     "wikivoyage-maxi",
     "factbook",
     "maps-usa",
+    "papergames",
     "wikimed-maxi",
     "medlineplus",
     "military-medicine",
@@ -4318,6 +4326,7 @@
     "factbook",
     "maps-north-america",
     "osm-wiki",
+    "papergames",
     "wikimed-maxi",
     "medlineplus",
     "military-medicine",

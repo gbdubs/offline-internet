@@ -291,3 +291,28 @@ func TestDrinkingWaterEndpointsWithoutSet(t *testing.T) {
 		t.Fatalf("missing layer collection: %s", view)
 	}
 }
+
+func TestRegionalInstallValidation(t *testing.T) {
+	h := newTestServer(t)
+	const zone = `"zones":[{"type":"circle","points":[[40,-105]],"km":10}]`
+	for _, body := range []string{
+		`{"ids":["terrain-us"],"majorStreets":"terrain-us"}`,
+		`{"ids":[],"majorStreets":"maps-usa"}`,
+		`{"ids":["maps-usa"],"regional":["maps-usa"]}`,
+		`{"ids":["osm-wiki"],"regional":["osm-wiki"],` + zone + `}`,
+		`{"ids":[],"regional":["terrain-us"],` + zone + `}`,
+	} {
+		req := httptest.NewRequest("POST", "/api/install", strings.NewReader(body))
+		req.RemoteAddr, req.Host = "127.0.0.1:5000", "localhost"
+		req.Header.Set("X-Ark", "1")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		want := "region"
+		if strings.Contains(body, "majorStreets") {
+			want = "major streets"
+		}
+		if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), want) {
+			t.Errorf("%s: %d %s", body, w.Code, w.Body.String())
+		}
+	}
+}
