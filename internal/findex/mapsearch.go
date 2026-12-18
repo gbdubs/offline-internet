@@ -787,11 +787,12 @@ func (ms *mapSearch) readWords(c *mapShard, w []mapWord, relax int, extra float6
 // mapCand is one possible answer.
 type mapCand struct {
 	MapPin
-	score float64
-	core  string // the distinctive words of the name
-	town  int32
-	split bool // some words were taken to be a town
-	whole bool // the entire query is exactly this thing's name
+	score  float64
+	core   string // the distinctive words of the name
+	town   int32
+	places *placeIndex // town IDs are local to an index
+	split  bool        // some words were taken to be a town
+	whole  bool        // the entire query is exactly this thing's name
 }
 
 const (
@@ -1233,7 +1234,7 @@ func (ms *mapSearch) evalStreets(c *mapShard, r *mapReading, need float64) ([]ma
 				}
 			}
 			byTown[key] = &mapCand{MapPin: MapPin{Title: title, Kind: kind, Lat: lat, Lon: lon, Zoom: zoom, Near: near, Link: mapLink(book, lat, lon, zoom), Source: c.sh.owner.label(), Type: typeLabel},
-				score: s, core: core, town: o.town, split: r.exactPlace, whole: exact && len(r.place) == 0 && r.penalty == 0 && st == nil}
+				score: s, core: core, town: o.town, places: c.pl, split: r.exactPlace, whole: exact && len(r.place) == 0 && r.penalty == 0 && st == nil}
 		}
 		found := make([]*mapCand, 0, len(byTown))
 		for _, x := range byTown {
@@ -1732,10 +1733,12 @@ func (m *Manager) SearchMap(ctx context.Context, raw string, opt MapOptions) *Ma
 	}
 	ms := &mapSearch{ctx: ctx, q: q, opt: opt}
 	var streets, points []*mapShard
-	var legacy *archiveIndex
+	var legacy []string
 	m.mu.RLock()
+	selected := m.indexes[opt.Book]
+	combined := selected != nil && selected.info.StreetZoom > 0
 	for _, a := range m.indexes {
-		isMap := a.info.Book == opt.Book || (opt.Book == "" && a.info.Category == "maps")
+		isMap := a.info.Book == opt.Book || (combined && a.info.StreetZoom > 0) || (opt.Book == "" && a.info.Category == "maps")
 		for _, sh := range a.shards {
 			switch {
 			case sh.streets != nil && isMap:
@@ -1747,11 +1750,16 @@ func (m *Manager) SearchMap(ctx context.Context, raw string, opt MapOptions) *Ma
 			}
 		}
 		if isMap && len(a.man.Streets) == 0 {
-			legacy = a
+			legacy = append(legacy, a.info.Book)
 		}
 	}
 	m.mu.RUnlock()
 	slices.SortFunc(ms.articles, func(a, b *openShard) int { return cmp.Compare(b.s.geoCount(), a.s.geoCount()) })
+	// Nearby features come from detailed tiles. Prefer their shard for
+	// local labels and for ties between the two editions.
+	slices.SortStableFunc(streets, func(a, b *mapShard) int {
+		return b.sh.owner.info.StreetZoom - a.sh.owner.info.StreetZoom
+	})
 	usable := streets[:0]
 	for _, c := range streets {
 		pl, err := c.db.placeIndex()
@@ -1860,7 +1868,7 @@ func (m *Manager) SearchMap(ctx context.Context, raw string, opt MapOptions) *Ma
 	// Maps still being indexed can at least offer their named places.
 	if legacy != nil {
 		pq := ParseQuery(strings.Join(wordsOf(q.words), " "))
-		pq.In, pq.Types = []string{legacy.info.Book}, []string{"place"}
+		pq.In, pq.Types = legacy, []string{"place"}
 		r := m.Search(ctx, pq, Options{Live: opt.Live, Limit: 60, Near: opt.Near})
 		for _, p := range MapPins(r, opt.Near, opt.Zoom, limit) {
 			cands = append(cands, mapCand{MapPin: p, score: 60 + p.score, town: -1, core: Fold(p.Title)})
@@ -2057,7 +2065,7 @@ next:
 					continue // two stores of one chain can be a few blocks apart
 				}
 				continue next
-			case same && c.Kind == k.Kind && c.town >= 0 && c.town == k.town && len(kept) > 0 && c.Kind == "street":
+			case same && c.Kind == k.Kind && c.town >= 0 && c.town == k.town && c.places == k.places && c.Kind == "street":
 				continue next
 			case fc == fk && c.Kind == "place" && k.Kind == "place" && sameArea(c, k, 8):
 				continue next

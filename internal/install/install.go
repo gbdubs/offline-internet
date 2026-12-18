@@ -30,6 +30,7 @@ import (
 	"github.com/gbdubs/offline-internet/internal/jobs"
 	"github.com/gbdubs/offline-internet/internal/library"
 	"github.com/gbdubs/offline-internet/internal/moby"
+	"github.com/gbdubs/offline-internet/internal/regions"
 	"github.com/gbdubs/offline-internet/internal/shelf"
 	"github.com/gbdubs/offline-internet/internal/terrain"
 )
@@ -70,6 +71,33 @@ func Bundled(it *catalog.Item) bool {
 
 // Install downloads every file of an item and records it as installed.
 func (in *Installer) Install(ctx context.Context, it *catalog.Item, job *jobs.Job) error {
+	// Ordinary updates and repairs keep the scope of the installed copy.
+	return in.InstallSelection(ctx, it, job, nil)
+}
+
+func (in *Installer) InstallSelection(ctx context.Context, it *catalog.Item, job *jobs.Job, zones []regions.Zone) error {
+	return in.installSelection(ctx, it, job, zones, nil)
+}
+
+func (in *Installer) installSelection(ctx context.Context, it *catalog.Item, job *jobs.Job, zones []regions.Zone, shared *mapSource) error {
+	major := it.MajorOf != ""
+	prev := in.Lib.Get(it.ID)
+	if prev != nil {
+		zones, major = prev.Regions, prev.MajorStreets
+	}
+	if major && !StreetMap(it) {
+		return errors.New("major streets requires a street map")
+	}
+	var area *regions.Filter
+	if len(zones) > 0 {
+		if !Regional(it) {
+			return errors.New("this collection does not support regional installation")
+		}
+		var err error
+		if area, err = regions.New(zones); err != nil {
+			return err
+		}
+	}
 	if !Bundled(it) && in.Internet != nil {
 		var cancel context.CancelFunc
 		var err error
@@ -82,9 +110,17 @@ func (in *Installer) Install(ctx context.Context, it *catalog.Item, job *jobs.Jo
 	job.SetMessage("Finding the latest version…")
 	var rs []*resolved
 	for _, s := range it.Sources {
+		if shared != nil && shared.path != "" {
+			r := shared.original
+			rs = append(rs, &r)
+			continue
+		}
 		r, err := in.resolve(ctx, it, s)
 		if err != nil {
 			return fmt.Errorf("%s: %w", it.Title, err)
+		}
+		if shared != nil {
+			shared.original = *r
 		}
 		rs = append(rs, r)
 	}
@@ -93,8 +129,7 @@ func (in *Installer) Install(ctx context.Context, it *catalog.Item, job *jobs.Jo
 		total += r.size
 	}
 	job.SetMessage("")
-	prev := in.Lib.Get(it.ID)
-	rec := &library.Installed{ID: it.ID, Item: it, InstalledAt: time.Now()}
+	rec := &library.Installed{ID: it.ID, Item: it, InstalledAt: time.Now(), Regions: zones, MajorStreets: major}
 	var base int64
 	for i, r := range rs {
 		if len(rs) > 1 {
@@ -103,7 +138,9 @@ func (in *Installer) Install(ctx context.Context, it *catalog.Item, job *jobs.Jo
 		b := base
 		var sum string
 		var err error
-		if r.src.Bundled != "" {
+		if area != nil || major {
+			sum, err = in.buildSelection(ctx, r, area, major, job, shared)
+		} else if r.src.Bundled != "" {
 			sum, err = copyBundled(r.urls[0], r.dest, func(done int64) { job.Update(b+done, total, "copying") })
 		} else if r.src.Terrain != "" {
 			size := r.size
@@ -130,6 +167,9 @@ func (in *Installer) Install(ctx context.Context, it *catalog.Item, job *jobs.Jo
 		}
 		if err != nil {
 			return err
+		}
+		if shared != nil && shared.path == "" {
+			shared.path = r.dest // untrimmed full map, kept on the drive
 		}
 		base += r.size
 		if r.src.Unpack != "" {

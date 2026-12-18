@@ -16,6 +16,7 @@ import (
 	"github.com/gbdubs/offline-internet/internal/jobs"
 	"github.com/gbdubs/offline-internet/internal/library"
 	"github.com/gbdubs/offline-internet/internal/moby"
+	"github.com/gbdubs/offline-internet/internal/regions"
 	"github.com/gbdubs/offline-internet/internal/shelf"
 	"github.com/gbdubs/offline-internet/internal/terrain"
 	"github.com/gbdubs/offline-internet/internal/zim"
@@ -67,6 +68,29 @@ func TestInstallTerrain(t *testing.T) {
 	}
 	if _, err := (&Installer{Lib: lib}).resolve(context.Background(), it, catalog.Source{Terrain: "nowhere", Name: "x.dem"}); err == nil {
 		t.Fatal("an unknown area is an error")
+	}
+	// Regional terrain fetches only the intersecting source tile. The missing
+	// children of its parent must not show up as sea-level terrain elsewhere.
+	served.Store(0)
+	terrain.Sets["test"] = []terrain.Region{{West: -106, South: 39, East: -104, North: 41, Zoom: 9}}
+	it.ID, it.Category = "terrain-local", "maps"
+	zones := []regions.Zone{{Type: "circle", Points: [][2]float64{{40, -105.1}}, KM: 1}}
+	if err := (&Installer{Lib: lib}).InstallSelection(t.Context(), it, &jobs.Job{}, zones); err != nil {
+		t.Fatal(err)
+	}
+	if served.Load() != 1 {
+		t.Fatalf("fetched %d regional tiles", served.Load())
+	}
+	local, err := terrain.Open(lib.Path(lib.Get(it.ID).Files[0].Path))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer local.Close()
+	if _, ok := local.At(40, -105.1); !ok {
+		t.Fatal("missing regional elevation")
+	}
+	if _, ok := local.At(40, -105.7); ok {
+		t.Fatal("reported height outside regional tiles")
 	}
 }
 

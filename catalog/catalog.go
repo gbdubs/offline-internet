@@ -63,6 +63,8 @@ type Item struct {
 	NoRedistribute bool `json:"noRedistribute,omitempty"`
 	// Group makes items mutually exclusive (e.g. different Wikipedia flavours).
 	Group string `json:"group,omitempty"`
+	// MajorOf identifies the street map download used for a separate overview.
+	MajorOf string `json:"majorOf,omitempty"`
 	// Editions share one size picker in Get Content. The item with ID == Group
 	// supplies the collection title and completes the grid.
 	EditionTitle string `json:"editionTitle,omitempty"`
@@ -421,7 +423,7 @@ func (c *Catalog) TotalSize(ids []string) int64 {
 	}
 	var total int64
 	for id := range sel {
-		if it := c.byID[id]; it != nil && !covered[id] {
+		if it := c.byID[id]; it != nil && !covered[id] && !(it.MajorOf != "" && sel[it.MajorOf]) {
 			total += it.Size
 		}
 	}

@@ -94,6 +94,11 @@ function paintSpeechButton(btn, on, waiting, label, size = "", { iconOnly = fals
 }
 function saveSelection() {
   profileLocal.setItem("ark.selection", JSON.stringify([...state.selection]));
+  const draft = JSON.parse(state.geographicDraft || "null");
+  if (draft?.regional?.some(id => !state.selection.has(id))) {
+    draft.regional = draft.regional?.filter(id => state.selection.has(id));
+    saveCoverageDraft(draft);
+  }
   if (state.individualKiwix?.length) {
     state.individualKiwix = state.individualKiwix.filter(i => state.selection.has(i.id));
     profileLocal.setItem(individualKiwixKey(), JSON.stringify(state.individualKiwix));
@@ -533,6 +538,13 @@ async function loadStatus() {
 }
 async function loadCatalog(force) {
   if (!state.catalog || force) state.catalog = await api("/api/catalog");
+  const draft = JSON.parse(state.geographicDraft || "null");
+  if (draft?.majorStreets && state.catalog.items.some(i => i.majorOf === draft.majorStreets)) {
+    if (state.selection.delete(draft.majorStreets)) state.selection.add("major-" + draft.majorStreets);
+    upgradeMapDraft(draft);
+    saveCoverageDraft(draft);
+    saveSelection();
+  }
   return state.catalog;
 }
 setInterval(loadStatus, 5000);
@@ -1904,8 +1916,11 @@ async function library() {
   const lib = await api("/api/library");
   if (!live()) return;
   const groups = lib.parts ? { practical: { books: [], docs: [] } } : {};
-  for (const b of lib.books) (groups[b.category || "extra"] ||= { books: [], docs: [] }).books.push(b);
-  for (const d of lib.docs) (groups[d.category || "extra"] ||= { books: [], docs: [] }).docs.push(d);
+  // Older downloads carry the category they had at installation.
+  const byId = itemsById();
+  const groupFor = entry => groups[byId[entry.itemId]?.category || entry.category || "extra"] ||= { books: [], docs: [] };
+  for (const b of lib.books) groupFor(b).books.push(b);
+  for (const d of lib.docs) groupFor(d).docs.push(d);
   const order = (lib.categories || []).map(c => c.id);
   const keys = Object.keys(groups).sort((a, b) => order.indexOf(a) - order.indexOf(b));
   const closed = new Set(JSON.parse(profileLocal.getItem("ark.libClosed") || "[]"));
@@ -2180,6 +2195,8 @@ function mapPins(frame, onPick, onMoved) {
       if (!frame.isConnected) return;
       try { win = frame.contentWindow; map = win.__openzim_map; } catch { map = null; }
       if (!map) { if (Date.now() - started < 30000) setTimeout(wait, 100); return; }
+      // The archive creates its own MapLibre scale control.
+      if (usesMiles) map._controls?.find(c => c.setUnit)?.setUnit("imperial");
       const doc = frame.contentDocument, style = doc.createElement("style");
       style.textContent = `.ark-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
         .ark-pin{position:absolute;left:0;top:0;width:30px;height:40px;margin:-40px 0 0 -15px;pointer-events:auto;cursor:pointer;transform-origin:50% 100%;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
@@ -2269,25 +2286,34 @@ async function maps(params) {
   if (!live()) return;
   const lib = await api(params.has("book") ? "/api/library?wait=1" : "/api/library");
   if (!live()) return;
-  const books = lib.books.filter(b => /^maps_/.test(b.name));
+  const archives = lib.books.filter(b => /^maps_/.test(b.name));
+  // Keep the underlying book names for saved links and search. Compatible
+  // coverage downloads share one viewer, including links to older editions.
+  const layers = (lib.streetMaps || []).map(name => archives.find(b => b.name === name)).filter(Boolean);
+  const combined = layers.length > 1 && { ...layers[0], viewer: "/kiwix/streets", title: "Offline street map" };
+  const books = combined ? [combined, ...archives.filter(b => !layers.includes(b))] : archives;
+  const resolveMap = name => {
+    const found = arkAddress.archive(archives, name);
+    return combined && layers.includes(found) ? combined : found;
+  };
   if (!books.length) {
     if (params.has("edit") || params.has("show") || params.has("view")) toast("Install a street map to view this file in Ark. You can still use it in Finder.", 6000);
     main.className = "full";
     main.innerHTML = '<div class="mapview atlas"></div>';
     return routeAtlas($(".mapview"), params);
   }
-  await Promise.all(books.map(async b => { b.box = (await fetch(`${b.link}/content/config.json`).then(r => r.json()).catch(() => ({}))).boundingBox; }));
+  await Promise.all(books.map(async b => { b.box = (await fetch(`${b.viewer || b.link}/content/config.json`).then(r => r.json()).catch(() => ({}))).boundingBox; }));
   if (!live()) return;
   const lat = parseFloat(params.get("lat")), lon = parseFloat(params.get("lon")), hasSpot = isFinite(lat) && isFinite(lon);
   const covering = hasSpot ? books.filter(b => boxHas(b.box, lat, lon)).sort((a, b) => boxArea(a.box) - boxArea(b.box)) : [];
   const saved = profileLocal.getItem("ark.map");
-  const book = arkAddress.archive(books, params.get("book")) || covering[0] || books.find(b => b.name === saved) || books[0];
+  const book = resolveMap(params.get("book")) || covering[0] || resolveMap(saved) || books[0];
   profileLocal.setItem("ark.map", book.name);
   const covered = hasSpot && boxHas(book.box, lat, lon) !== false;
   const zoom = Math.min(+params.get("zoom") || 13, 14);
   const spot = hasSpot && covered ? { lat, lon, zoom, title: params.get("label") || fmtCoords({ lat, lon }), link: `${book.link}/index.html#lat=${lat}&lon=${lon}&zoom=${zoom}` } : null;
   main.className = "full";
-  main.innerHTML = `<div class="mapview"><div class="map-stage"><iframe id="mapf" title="Map" src="${esc(book.link)}/index.html${spot ? `#lat=${lat}&lon=${lon}&zoom=${zoom}` : ""}"></iframe></div>
+  main.innerHTML = `<div class="mapview"><div class="map-stage"><iframe id="mapf" title="Map" src="${esc(book.viewer || book.link)}/index.html${spot ? `#lat=${lat}&lon=${lon}&zoom=${zoom}` : ""}"></iframe></div>
     <button class="map-open" id="mopen" title="Search the map (/)" aria-label="Search the map" hidden>${ic("search")}</button>
     <div class="map-float" id="mfloat">
       <form class="map-search" id="mf">${ic("search", "sm")}<input type="search" id="mq" placeholder="Search streets, addresses, places…" value="${esc(params.get("q") || "")}" autocomplete="off" spellcheck="false" aria-label="Search the map">
@@ -3069,7 +3095,7 @@ function selectionInfo() {
   const pending = new Set(state.status?.downloads?.pending || []);
   const toInstall = sel.filter(id => !byId[id].installed && !covered.has(id) && !pending.has(id));
   const selected = toInstall.map(id => byId[id]);
-  return { sel, download: presetBytes(selected), indexBytes: presetIndexBytes(selected), toInstall, pending };
+  return { sel, download: presetBytes(selected) - sharedMapBytes(selected), indexBytes: presetIndexBytes(selected), toInstall, pending };
 }
 
 // The item that already provides this one's content, among those chosen.
@@ -3128,12 +3154,16 @@ async function manage(params, returning) {
     history.replaceState(null, "", "#/manage?setup=storage");
   }
   if (setup === "storage") return chooseContentStorage();
+  // A saved empty selection is an explicit choice to skip the defaults.
+  if (empty && setup !== "preset" && !profileLocal.getItem("ark.selection") && itemsById().papergames?.size) {
+    state.selection.add("papergames");
+  }
   if (coverage || setup === "maps") {
     const wizard = setup === "maps";
     main.innerHTML = `${wizard ? contentSetupHeading(setup) + `
       <h2 class="content-step-title" tabindex="-1">Maps</h2>
-      ${presetPlacesHTML(true)}` : heading + floatingBanner()}
-      <p class="muted">Choose one area per data type for <b>${esc(state.status.name)}</b>. Select a size again to clear it. Installed files stay on the drive.</p>
+      <details class="preset-places"><summary>Personalize recommendations by place</summary>${presetPlacesHTML(true)}</details>` : heading + floatingBanner()}
+      <p class="muted">Draw regions for offline routes, street maps, elevation and places.</p>
       <div class="coverage-layout">
         <div class="atlas"></div>
         <section class="coverage small" aria-label="Offline coverage"></section>
@@ -3266,7 +3296,7 @@ function drawPresets(onChoose) {
       ${encyclopedia ? `<div class="small preset-map">${ic("book", "sm")}${esc(byId[encyclopedia].title)}</div>` : ""}
       ${plan.street ? `<div class="small preset-map">${ic("map", "sm")}${esc(plan.street.title)}</div>` : ""}
       ${plan.zones.length ? `<ul class="preset-zones small muted">
-        ${plan.zones.map(zone => `<li>${esc(zone.name)} · ${zone.km} km local coverage</li>`).join("")}</ul>` : ""}
+        ${plan.zones.map(zone => `<li>${esc(zone.name)} · ${esc(coverageMiles(zone.km))} mi local coverage</li>`).join("")}</ul>` : ""}
       ${state.presetPlaces.some(place => !plan.zones.some(zone => zone.name === place.name)) ?
         '<p class="small muted">Some places have no local files available within this target.</p>' : ""}
       ${count ? `<details ${open ? "open" : ""}><summary>See ${count} recommended collection${count === 1 ? "" : "s"}</summary>
@@ -3289,12 +3319,12 @@ function drawPresets(onChoose) {
     const current = selectionInfo().toInstall;
     const extra = current.some(id => !items.includes(id));
     const priorFiles = draft?.catalogTiles?.filter(id => !installed.has(id)) || [];
-    const replace = draft && !draft.example && (files.length || draft.catalogTiles) &&
+    const replace = draft && !draft.example && (files.length || draft.catalogTiles || draft.regional?.length) &&
       (draft.planFile || draft.zones.some(z => !z.suggested) || priorFiles.some(id => !filesToAdd.includes(id)) || !draft.catalogTiles);
     if ((extra || replace) && !(await modal({ title: "Use these recommended downloads?",
       body: `This replaces your current download choices${replace ? " and map coverage draft" : ""}. Installed content and saved plans are kept.`, ok: "Use recommendation" }))) return;
     if (!live()) return;
-    if (files.length || draft?.catalogTiles) saveCoverageDraft(files.length ? presetCoverage({ zones, files }) : null);
+    if (files.length || draft?.catalogTiles || draft?.regional?.length) saveCoverageDraft(files.length ? presetCoverage({ zones, files }) : null);
     const pending = new Set(state.status.downloads?.pending);
     state.selection = new Set([...state.selection].filter(id => byId[id]?.installed || pending.has(id)).concat(items));
     saveSelection();
@@ -3418,15 +3448,19 @@ function drawCats() {
   const box = $("#cats");
   if (!box) return;
   const individual = !!$(".setup-pick-actions");
-  const choices = Object.values(itemsById());
+  const byId = itemsById();
+  const choices = Object.values(byId);
   const chosen = manageChosen();
+  const draft = JSON.parse(state.geographicDraft || "null");
+  const regionalIDs = new Set(draft?.regional);
   const pending = new Set(state.status.downloads?.pending || []);
   box.innerHTML = cat.categories.filter(c => c.id !== "system" && !(individual && c.id === "maps")).map(c => {
     const items = choices.filter(i => i.category === c.id && !i.required);
     if (!items.length) return "";
     const selected = items.filter(i => state.selection.has(i.id) && !includedBy(i, chosen));
     const selN = selected.length;
-    const selSize = selected.reduce((a, i) => a + (i.installedSize || i.size), 0);
+    const selSize = selected.reduce((a, i) => a + (i.installedSize || i.size), 0)
+      - sharedMapBytes(selected.filter(i => !i.installed && !pending.has(i.id)));
     return `<div class="cat ${state.openCats.has(c.id) ? "open" : ""}" data-cat="${esc(c.id)}">
       <div class="cat-head"><span class="chev">${ic("chevron", "sm")}</span>${ic(c.icon)}<span class="ct">${esc(c.title)}</span>
         <span class="muted small">${esc(c.description)}</span><span class="spacer"></span>
@@ -3438,14 +3472,17 @@ function drawCats() {
         ${items.map(i => {
         if (i.edition) return i.id === i.group ? editionRow(i, items, chosen, pending, individual) : "";
         const by = i.installed ? null : includedBy(i, chosen);
+        const major = i.majorOf || i.majorStreets;
+        const regional = i.regional || (!i.installed && regionalIDs.has(i.id));
         const sel = state.selection.has(i.id) && !by;
+        const shared = sel && i.majorOf && state.selection.has(i.majorOf) && !byId[i.majorOf]?.installed && !pending.has(i.majorOf);
         const samples = i.speech ? speechSamplesHTML(i) : "";
         const noAI = i.model && state.status.llm?.unsupported;
         const ram = noAI ? `<span class="pill warn">won't run on this version of macOS</span>` : i.model ? `<span class="pill ${state.status.ramGB >= i.model.minRamGB ? "ok" : "warn"}">needs ${i.model.minRamGB} GB memory${state.status.ramGB >= i.model.minRamGB ? "" : ` (this Mac has ${state.status.ramGB})`}</span>` : "";
         return `<label class="item ${sel ? "selected" : ""} ${i.installed ? "installed" : ""} ${by ? "included" : ""}" ${by ? `data-tip="This is included via ${esc(by.title)}"` : ""}>
           <input type="checkbox" data-id="${esc(i.id)}" ${sel || individual && pending.has(i.id) ? "checked" : ""} ${by ? "disabled data-half" : individual && (i.installed || pending.has(i.id)) ? "disabled" : ""}>
-          <div class="main"><div class="row"><h3>${esc(i.title)}</h3><span class="spacer"></span><span class="sz">${by ? "Included" : downloadSize(i.installed ? i.installedSize || i.size : i.size)}</span></div>
-            <div class="desc">${esc(i.description)}</div>${samples}
+          <div class="main"><div class="row"><h3>${esc(i.title)}</h3><span class="spacer"></span><span class="sz">${by ? "Included" : i.installed ? downloadSize(i.installedSize || i.size) : shared ? "Shared download" : downloadSize(i.size) + (major || regional ? " download" : "")}</span></div>
+            <div class="desc">${major ? "<strong>Major streets</strong> · Highways, connecting roads and towns" + (regional ? " in My regions." : ".") : regional ? "<strong>Regional copy</strong> · " + (i.installed ? "Covers the regions chosen at installation." : "Limited to My regions in Offline map coverage.") : esc(i.description)}</div>${samples}
             <div class="meta">${pending.has(i.id) ? `<span class="pill">${ic("download", "xs")}${state.status.offline ? "In queue" : "Downloading"}</span>` : ""}${i.installed ? `<span class="pill ok">${ic("check", "xs")}On this drive${i.installedVersion ? " · " + esc(i.installedVersion) : ""}</span>` : ""}
               ${i.updateAvailable ? `<span class="pill warn">Update available (${esc(i.updated)})</span>` : ""}
               ${by ? `<span class="pill ok">${ic("check", "xs")}Included in ${esc(by.title)}</span>` : ""}
@@ -3548,6 +3585,9 @@ function drawStorage(mapPreview) {
     return;
   }
   const review = $("#setup-selection");
+  const trimmed = toInstall.filter(id => draft?.regional?.includes(id)).map(id => byId[id]);
+  const projection = trimmed.length && regionalProjection(draft.zones, geographicItems());
+  const areaWarning = regionalWarning(trimmed, projection);
   const routing = $("#preset-routing");
   if (ids.size) {
     const regions = draft.zones.filter(z => !z.exclude).map(z => z.name).filter(Boolean).join(" · ");
@@ -3565,6 +3605,8 @@ function drawStorage(mapPreview) {
       drawPresets(); drawStorage();
     };
   } else routing.innerHTML = "";
+  if (trimmed.length || toInstall.some(id => byId[id].majorOf)) routing.insertAdjacentHTML("beforeend", `<div class="notice">${esc(areaWarning || "Storage checks use full source sizes. Trimming a street map needs extra room for the smaller copy.")}
+    <a href="#/manage?${review ? "setup=maps" : "tab=coverage"}">Review regions</a></div>`);
   const total = disk.total || 1;
   const dl = s.downloads || { held: 0, promised: 0, available: disk.free };
   const ark = s.installedBytes + (dl.indexBytes || 0);
@@ -3592,9 +3634,16 @@ function drawStorage(mapPreview) {
   $("#online").innerHTML = online ? "" : `<div class="notice">${s.offline ? "Offline mode is on. Turn it off in More to download or check for updates." : "No internet connection."} You can still browse the saved catalog and add collections included with Ark.</div>`;
   if (review) {
     const open = $("details", review)?.open ?? true;
+    const row = i => {
+      const regional = trimmed.includes(i);
+      const bytes = retainedBytes(i, regional ? projection : null);
+      const label = i.majorOf || regional ? `${regional ? " · My regions" : ""}${regional && areaWarning ? "" : ` · ≈ ${downloadSize(bytes)} to keep`}` : "";
+      const source = i.majorOf && toInstall.includes(i.majorOf) ? "shared download" : (label ? "source " : "") + downloadSize(i.size);
+      return `<li>${esc(i.title)}${label} · ${source}</li>`;
+    };
     review.innerHTML = toInstall.length ? `<details class="card setup-selection" ${open ? "open" : ""}>
       <summary>${toInstall.length} collection${toInstall.length === 1 ? "" : "s"} to add</summary>
-      <ul>${toInstall.map(id => `<li>${esc(byId[id].title)} ${downloadSize(byId[id].size)}</li>`).join("")}</ul></details>` : "";
+      <ul>${toInstall.map(id => row(byId[id])).join("")}</ul></details>` : "";
   }
   const needsTools = !state.catalog.bundledRuntime && state.catalog.items.some(i => i.required && !i.installed);
   const ready = online ? toInstall : needsTools ? [] : toInstall.filter(id => byId[id].sources?.length && byId[id].sources.every(s => s.bundled));
@@ -3611,7 +3660,7 @@ function drawStorage(mapPreview) {
       <div class="small muted">${nReady ? (fitsNow ? `${fmtBytes(freeAfter)} free after ${readyIndex ? "building search indexes" : online ? "downloading" : "adding these items"}.` : disk.readOnly ? "This drive is read-only." : "There isn’t enough free space for the selected downloads and search indexes.") : waiting ? "Your selection is saved." : pending.size ? `Their space is set aside, with ${fmtBytes(available)} left over.` : review ? "Use Edit selection to add something." : "Choose items above or pick a preset."}
         ${nReady && waiting ? ` ${count(waiting)} require${waiting === 1 ? "s" : ""} internet.` : ""}</div></div>
     <span class="spacer"></span>
-    <button class="btn primary big" id="dl" ${nReady && fitsNow && !state.installingTiles && !missing ? "" : "disabled"}>${online ? "Download" : nReady ? "Add offline" : "Offline"}</button>`;
+    <button class="btn primary big" id="dl" ${nReady && fitsNow && !state.installingTiles && !missing && !areaWarning ? "" : "disabled"}>${online ? "Download" : nReady ? "Add offline" : "Offline"}</button>`;
   $("#dl").onclick = async e => {
     const button = e.currentTarget;
     if (online && bytes > 20e9 && !(await modal({ title: `Download ${fmtBytes(bytes)}?`, body: `On a typical home connection this can take many hours. You can keep using Ark meanwhile, and if the connection drops it picks up where it left off.`, ok: "Start download" }))) return;
@@ -3620,7 +3669,7 @@ function drawStorage(mapPreview) {
     state.installingTiles = !!tiles.length;
     try {
       if (ready.length) {
-        await api("/api/install", { ids: ready });
+        await api("/api/install", collectionRequest(ready, draft));
         toast(online ? "Added to the Download Manager" : "Adding from Ark");
       }
       if (tiles.length) {
