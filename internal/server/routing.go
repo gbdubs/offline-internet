@@ -215,11 +215,17 @@ func (s *Server) offlineRoute(r *http.Request, v url.Values) (any, error) {
 			return nil, err
 		}
 	}
-	closed := mapClosures(person(r).saved)
+	return s.planRoute(r.Context(), person(r), o, v)
+}
+
+func (s *Server) planRoute(parent context.Context, p *personal, o routing.Options, v url.Values) (any, error) {
+	dir, q := s.Lib.Path("routing"), strings.TrimSpace(v.Get("along"))
+	stops, approach := o.Stops, o.Approach
+	closed := mapClosures(p.saved)
 	for _, c := range closed {
 		o.Closed = append(o.Closed, routing.Closure{Center: routing.Point{c.Lat, c.Lon}, Radius: c.Meters})
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
+	ctx, cancel := context.WithTimeout(parent, 15*time.Second)
 	defer cancel()
 	active, err := routing.Installed(dir)
 	if err != nil {

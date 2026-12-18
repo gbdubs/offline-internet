@@ -910,7 +910,18 @@ func (a *agentLibrary) Read(ctx context.Context, link string) (string, string, e
 		if a.profile == nil || err != nil {
 			return "", "", errors.New("personal document unavailable")
 		}
-		return a.profile.documentText(ctx, id)
+		return a.readPersonal(ctx, id)
+	}
+	if link == "#/maps" {
+		hit, err := a.mapDatasets()
+		return hit.Title, hit.Snippet, err
+	}
+	if query, ok := strings.CutPrefix(link, "#/maps?"); ok {
+		v, err := url.ParseQuery(query)
+		if err != nil {
+			return "", "", err
+		}
+		return v.Get("label"), "Latitude " + v.Get("lat") + ", longitude " + v.Get("lon"), nil
 	}
 	if strings.HasPrefix(link, "#/help") {
 		pages, err := catalog.LoadHandbook()

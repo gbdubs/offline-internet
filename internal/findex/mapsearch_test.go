@@ -170,3 +170,22 @@ func TestCombinedStreetSearch(t *testing.T) {
 		}
 	}
 }
+
+func TestExactMapPins(t *testing.T) {
+	pins := []MapPin{
+		{Title: "Denver Street", Near: "Boulder, CO", Lat: 40, Lon: -105},
+		{Title: "Louisville Police Department", Lat: 40, Lon: -105},
+		{Title: "Boulder Junction", Lat: 40, Lon: -105},
+		{Title: "Boulder", Lat: 40, Lon: -105},
+		{Title: "Boulder", Lat: 46, Lon: -112},
+	}
+	for q, want := range map[string]int{
+		"Denver, Colorado": 0, "Louisville, CO": 0, "Boulder": 2,
+		"Boulder CO": 1, "Boulder, Colorado, USA": 1, "Boulder, FL": 0,
+		"Denver Street, Boulder, CO": 1, "Denver Street, Denver, CO": 0,
+	} {
+		if got := ExactMapPins(q, pins); len(got) != want {
+			t.Errorf("%q: got %v, want %d pins", q, got, want)
+		}
+	}
+}
