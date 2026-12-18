@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ark Puzzles</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <section id="library">
+      <h1>Ark Puzzles</h1>
+      <div id="filters" role="group" aria-label="Puzzle types"></div>
+      <div id="choices"></div>
+      <small>Your boards stay here until you close or reload the collection.</small>
+    </section>
+    <section id="game" hidden>
+      <header>
+        <button id="back">All puzzles</button>
+        <div id="sizes" aria-label="Puzzle options" role="group"></div>
+      </header>
+      <div class="layout">
+        <div id="guide">
+          <h1 id="name"></h1>
+          <p id="rules"></p>
+          <p id="play"></p>
+          <small id="given">Squares marked with a dot are fixed.</small>
+        </div>
+        <div id="surface">
+          <div id="table" hidden></div>
+          <div id="board" role="group"></div>
+          <div id="prompt" hidden></div>
+          <div id="keys" hidden></div>
+        </div>
+        <div id="controls">
+          <div id="list" hidden></div>
+          <div id="status" role="status"></div>
+          <div class="actions">
+            <button id="undo">Undo</button>
+            <button id="restart">Restart</button>
+            <button id="hint">Hint</button>
+          </div>
+          <button id="new">New puzzle</button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script src="words.js"></script>
+  <script src="puzzles.js"></script>
+  <script src="enable.js"></script>
+  <script src="tabletop.js"></script>
+  <script src="table-view.js"></script>
+  <script src="play.js"></script>
+</body>
+</html>

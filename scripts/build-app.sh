@@ -94,6 +94,8 @@ echo "› Source and Workshop tools"
 scripts/fetch-workshop.sh "$APP/Contents/Resources" "$APP/Contents/Resources/ark-server"
 echo "› Places sets (peaks, springs, trailheads and more)"
 scripts/fetch-places.sh "$APP/Contents/Resources" "$APP/Contents/Resources/ark-server"
+echo "› Ark Puzzles"
+python3 scripts/pack-puzzles.py "$APP/Contents/Resources"
 echo "› Without-power, construction and pet care articles"
 mkdir -p "$APP/Contents/Resources/articles"
 for collection in without-power construction pet-care; do

@@ -7,6 +7,7 @@ const ctx = vm.createContext({
   document: { addEventListener() {} }, usesMiles: false,
   api: async path => JSON.parse(fs.readFileSync("web" + path, "utf8")),
   state: {}, esc: String, ic: () => "", profileLocal: { setItem() {}, removeItem() {} },
+  catInfo: () => ({ icon: "folder" }), fmtBytes: String,
 });
 for (const file of ["maptools", "coverage", "geography", "presets"]) {
   vm.runInContext(fs.readFileSync("web/" + file + ".js", "utf8"), ctx);
@@ -51,8 +52,8 @@ const catalog = { presets, items: [
 const planFor = (gb, { cat = catalog, places = [], coverage = {}, status = {} } = {}) =>
   ctx.recommendContent(cat, places, coverage, { disk: { free: 1e12 }, ...status }, gb * GB);
 
-test("every setup heading links to each step in order, with Maps after base setup", () => {
-  const steps = ["storage", "preset", "maps", "individual", "review"];
+test("every setup heading links to each step in order, with AI after individual picks", () => {
+  const steps = ["storage", "preset", "maps", "individual", "model", "review"];
   for (const step of steps) {
     const html = ctx.contentSetupHeading(step).split("<ol")[1];
     assert.deepEqual([...html.matchAll(/href="#\/manage\?setup=(\w+)"/g)].map(m => m[1]), steps);
@@ -60,6 +61,43 @@ test("every setup heading links to each step in order, with Maps after base setu
   }
   assert.doesNotMatch(ctx.geographyControls(true), /actionbar/);
   assert.match(ctx.geographyControls(false), /actionbar/);
+});
+
+test("the library size slider reaches every whole GB between its labeled sizes", () => {
+  for (const [position, gb] of [16, 32, 64, 128, 256, 512, 1000].entries()) {
+    assert.equal(ctx.presetBudget(position), gb * GB);
+  }
+  assert.equal(ctx.presetBudget(2.5), 96 * GB);
+  for (let gb = 16; gb <= 1000; gb++) {
+    assert.equal(ctx.presetBudget(ctx.presetPosition(gb * GB)), gb * GB);
+  }
+});
+
+test("preset preview leads with Wikipedia and maps and reveals only the remaining collections", () => {
+  const ids = ["water", "books", "repair", "maps-usa", "wikipedia-top"];
+  const byId = Object.fromEntries(ids.map(id => [id, { title: id, size: GB }]));
+  const [preview, rest] = ctx.presetContents(ids, byId, true).split("<details");
+  const titles = html => [...html.matchAll(/<span class="grow">([^<]+)<\/span>/g)].map(m => m[1]);
+  assert.deepEqual(titles(preview), ["wikipedia-top", "maps-usa", "water"]);
+  assert.match(rest, /^ open>.*Show 2 more collections.*Show fewer/s);
+  assert.deepEqual(titles(rest), ["books", "repair"]);
+  assert.match(ctx.presetContents(ids.slice(0, 4), byId), /Show 1 more collection</);
+  assert.doesNotMatch(ctx.presetContents(ids.slice(0, 3), byId), /<details/);
+  assert.equal(ctx.presetContents([], byId), "");
+});
+
+test("setup restores intermediate sizes and falls back to 64 GB for invalid values", () => {
+  let saved;
+  const ui = vm.createContext({
+    state: { status: { root: "library" } },
+    profileSession: { getItem: key => key === "ark.presetTarget:library" ? saved : null },
+  });
+  vm.runInContext(fs.readFileSync("web/presets.js", "utf8"), ui);
+  saved = String(91 * GB);
+  assert.equal(ui.savedPresetBudget(), 91 * GB);
+  for (saved of [null, "bad", "Infinity", 15 * GB, 91.5 * GB, 1001 * GB]) {
+    assert.equal(ui.savedPresetBudget(), 64 * GB);
+  }
 });
 
 // Resolve the bundled sources as in catalog.Resolve and include the default
@@ -87,6 +125,141 @@ function bundledCatalog(block) {
   });
   return { ...cat, items, bundledRuntime: true };
 }
+
+test("AI setup introduces the chosen reading collections without counting maps or models", () => {
+  const cat = bundledCatalog(4096);
+  const intro = (...ids) => ctx.setupModelIntro(cat.items.filter(i => ids.includes(i.id)));
+  assert.match(intro("wikipedia-top", "docs-homestead", "maps-usa", "llm-small"), /2 collections, including Wikipedia .*50,000 articles.*tomato seeds/);
+  assert.match(intro("wikipedia-top1m"), /top 1 million articles/);
+  assert.doesNotMatch(intro("maps-usa"), /picked|Wikipedia|collections/);
+  assert.match(ctx.setupModelIntro([{ id: "kiwix:example", title: "Local history" }]), /Local history/);
+});
+
+test("AI setup recommends within the remaining target and distinguishes the drive limit", () => {
+  const { items } = bundledCatalog(4096);
+  const status = { ramGB: 64, disk: { free: 100 * GB } };
+  const plan = target => ctx.setupModelOptions(items, status, { scope: "here" }, { target, available: 10 * GB });
+  const { options, recommended } = plan(5 * GB);
+  assert.equal(recommended.item.id, "llm-small");
+  const medium = options.find(o => o.item.id === "llm-medium");
+  assert.equal(medium.over, true);
+  assert.equal(medium.reason, "");
+  assert.match(options.find(o => o.item.id === "llm-xl").reason, /storage/);
+  assert.equal(plan(GB).recommended, undefined);
+});
+
+test("Skip AI offers a fitting model and only adds it with explicit consent", async () => {
+  const state = { catalog: bundledCatalog(4096), selection: new Set(), status: { ramGB: 16, disk: { free: 100 * GB } } };
+  const location = { hash: "" }, link = { hash: "#/manage?setup=review", focus() {} };
+  let answer, prompts = 0;
+  const ui = vm.createContext({
+    state, location, onScreen: () => () => true, $: () => link, esc: String, downloadSize: String,
+    modal: () => { prompts++; return answer; },
+    toggleItem: id => state.selection.add(id),
+  });
+  vm.runInContext(fs.readFileSync("web/presets.js", "utf8"), ui);
+  const event = { target: { closest: () => link }, preventDefault() {} };
+  const skip = (target = 5 * GB) => ui.offerSetupModel(event, { scope: "here" }, { target });
+  answer = false;
+  await skip();
+  assert.equal(location.hash, "");
+  answer = "extra";
+  await skip();
+  assert.equal(location.hash, link.hash);
+  assert.equal(state.selection.size, 0);
+  answer = true;
+  await skip();
+  assert.deepEqual([...state.selection], ["llm-small"]);
+  await skip(); // Already selected.
+  state.selection.clear();
+  await skip(GB); // Nothing fits the target.
+  state.status.downloads = { pending: ["llm-small"] };
+  await skip();
+  assert.equal(prompts, 3);
+});
+
+test("AI setup uses catalog RAM thresholds and only offers answer models", () => {
+  const { items } = bundledCatalog(4096);
+  const status = { disk: { free: 100 * GB }, llm: { minMacOS: "13.3" } };
+  for (const [ramGB, id] of [[4, undefined], [8, "llm-small"], [15, "llm-small"], [16, "llm-medium"],
+    [32, "llm-qwen38-27b"], [47, "llm-qwen38-27b"], [48, "llm-qwen4-35b"]]) {
+    const { options, recommended } = ctx.setupModelOptions(items, { ...status, ramGB }, { scope: "here" });
+    assert.equal(recommended?.item.id, id);
+    assert.ok(options.some(o => o.item.id === "llm-gemma-12b"));
+    assert.ok(options.some(o => o.item.id === "llm-inkling-mini"));
+    for (const { item, reason } of options) {
+      assert.ok(item.model && !item.model.role);
+      assert.equal(!reason, item.model.minRamGB <= ramGB);
+    }
+  }
+  const unknown = ctx.setupModelOptions(items, status, { scope: "here" });
+  assert.ok(unknown.options.every(o => o.reason));
+  assert.equal(ctx.setupModelOptions(items, status, { scope: "here", hereGB: 16 }).recommended.item.id, "llm-medium");
+  const smallDrive = { ...status, ramGB: 32, disk: { free: 5 * GB } };
+  assert.equal(ctx.setupModelOptions(items, smallDrive, { scope: "here" }).recommended.item.id, "llm-small");
+});
+
+test("portable setup checks only the selected Macs and requires confirmed macOS and memory", () => {
+  const { items } = bundledCatalog(4096);
+  const status = { ramGB: 16, disk: { free: 100 * GB }, llm: { minMacOS: "14.0" } };
+  const pick = (scope, otherGB, confirmedOS) =>
+    ctx.setupModelOptions(items, status, { scope, otherGB, confirmedOS }).recommended?.item.id;
+  assert.equal(pick("both", 8, "14.0"), "llm-small");
+  assert.equal(pick("both", 64, "14.0"), "llm-medium");
+  assert.equal(pick("both", 64, "13.3"), undefined);
+  assert.equal(pick("other", 16), undefined);
+  assert.equal(pick("other", null, "14.0"), undefined);
+  status.llm.unsupported = "Requires newer macOS";
+  assert.equal(pick("here"), undefined);
+  assert.equal(pick("both", 64, "14.0"), undefined);
+  assert.equal(pick("other", 64, "14.0"), "llm-qwen4-35b");
+});
+
+test("large assistant picks account for every shard, projector and drive file limit", () => {
+  const cat = bundledCatalog(4096);
+  const status = { ramGB: 48, disk: { free: 1e12 } };
+  const pick = target => ctx.setupModelOptions(cat.items, status, { scope: "here" }, { target }).recommended.item.id;
+  assert.equal(pick(37 * GB), "llm-qwen4-35b");
+  assert.equal(pick(36 * GB), "llm-xl");
+  assert.equal(pick(20 * GB), "llm-qwen38-27b");
+  assert.ok(planFor(512, { cat, status }).items.includes("llm-qwen4-35b"));
+  status.disk.maxFileSize = 22 * GB;
+  assert.equal(pick(37 * GB), "llm-qwen38-27b");
+  assert.ok(planFor(512, { cat, status }).items.includes("llm-qwen38-27b"));
+});
+
+test("changing Macs clears incompatible picks while preserving installed, queued and unrelated items", () => {
+  const cat = bundledCatalog(4096);
+  cat.items.find(i => i.id === "llm-large").installed = true;
+  const state = {
+    catalog: cat, status: { ramGB: 8, disk: { free: 50 * GB }, downloads: { pending: ["llm-medium"] } },
+    selection: new Set(["llm-xl", "llm-large", "llm-medium", "llm-small", "passage-models", "qa-repair"]),
+  };
+  let saved = false;
+  const ui = vm.createContext({ state, profileLocal: { getItem: () => null }, toast() {}, saveSelection() { saved = true; } });
+  vm.runInContext(fs.readFileSync("web/presets.js", "utf8"), ui);
+  ui.checkSetupModels();
+  assert.ok(saved);
+  assert.deepEqual(state.selection, new Set(["llm-large", "llm-medium", "llm-small", "passage-models", "qa-repair"]));
+  assert.deepEqual(Array.from(ui.setupModelPicks(), i => i.id), ["llm-small"]);
+});
+
+test("setup recommendations reserve explicit model picks and respect Skip AI across place changes", () => {
+  const cat = bundledCatalog(4096);
+  const model = cat.items.find(i => i.id === "llm-large");
+  const status = { ramGB: 8, disk: { free: 100 * GB } };
+  const plan = (places, models) => ctx.recommendContent(cat, places, {}, status, 64 * GB, models);
+  const assistants = plan => cat.items.filter(i => ctx.isAssistant(i) && plan.items.includes(i.id));
+  assert.equal(assistants(plan([]))[0].id, "llm-small");
+  for (const places of [[], [west]]) {
+    assert.deepEqual(assistants(plan(places, [])), []);
+    const withModel = plan(places, [model]);
+    assert.deepEqual(assistants(withModel), [model]);
+    const selected = cat.items.filter(i => withModel.items.includes(i.id));
+    assert.equal(withModel.bytes, selected.reduce((n, i) => n + i.size, 0));
+    assert.ok(withModel.bytes + withModel.overheadBytes + withModel.indexBytes <= .9 * 64 * GB);
+  }
+});
 
 test("all seven targets fill 80–90% with useful, compatible, non-overlapping collections", () => {
   const targets = Array.from(vm.runInContext("presetTargets", ctx), n => n / GB);
@@ -279,6 +452,9 @@ test("Computing groups both OpenStreetMap Wiki editions outside Maps", () => {
   vm.runInContext(fs.readFileSync("web/geography.js", "utf8"), ui);
   const packs = ui.geographicPacks(false, true);
   assert.doesNotMatch(packs, /osm-wiki|OpenStreetMap Wiki/);
+  // More map options keeps both detail levels and regional choices in setup.
+  assert.match(packs, /data-geo="maps-usa" data-regional/);
+  assert.match(packs, /Major streets/);
   for (const id of ["osm-wiki", "osm-wiki-maxi"]) {
     const item = ui.state.catalog.items.find(i => i.id === id);
     assert.equal(item.category, "computing");

@@ -39,15 +39,23 @@ These are default download estimates. Sizes change as sources update.
 On first opening **Get Content** with an empty library, choose where to store
 your downloads. Use the current Ark or set up a copy on a removable drive such
 as an external SSD, then open that copy to download directly to the drive.
-Next, add places by US ZIP code or town. The lookup works offline. Mark each
-place **Primary**, **Secondary** or **Occasional**. Ark gives primary places
-more local map coverage when space allows and counts overlapping files once.
-In **Choose Base Setup**, set a storage target with the slider or choose **Pocket**, **Standard** or
-**Complete**. Ark recommends additional content based on your target, the
-space available and what is already installed or queued. During setup, Ark
-budgets for the search indexes it builds and leaves 10% of the target for
-collections you add in **Choose Individually**.
-Review the full selection before downloading.
+
+In **Library size**, set a storage target. Ark counts installed and queued
+content and search indexes when recommending downloads.
+It aims to leave 10% of the target for your own picks.
+
+In **Maps**, add places by US ZIP code or town. The lookup works offline.
+Choose wider coverage for places that matter most. Ark counts overlapping
+files once. Use **Collections** to edit the other selections.
+
+In **AI model**, choose which Macs will run the assistant. Ark checks this
+Mac automatically. For other Macs, check **Apple menu → About This Mac**
+and enter the lowest amount of memory you find. Confirm that those Macs
+meet the macOS requirement. Ark considers the least memory across those Macs
+and the space left in your storage target. You can also **Skip AI** and add
+a model later in **Get Content**.
+
+Check the full selection in **Review** before starting the download.
 
 ## Landed and Floating
 
@@ -451,9 +459,9 @@ go test ./...
   and adds title/Spotlight matches for PDFs.
 - **The assistant** runs `llama-server` (llama.cpp, Metal-accelerated) with an
   open-weight model and a small tool loop: `search_library` → `read_article`
-  → answer with `[n]` citations. Models are Apache-2.0 (Qwen 3.5/3.6,
-  Gemma 4) and vision-capable. Ark loads the model into memory when needed and
-  unloads it after 20 minutes of inactivity.
+  → answer with `[n]` citations. The assistant models (Qwen 3.5, 3.6, 3.8
+  and 4, Gemma 4 and Inkling 2 Mini) support photos and use Apache-2.0.
+  Ark loads the model on demand and unloads it after 20 minutes of inactivity.
 - **Downloads** use Kiwix's metalink mirror lists: 8 MB chunks spread over
   the fastest mirrors, endgame racing of stragglers, a state file for resume,
   and SHA-256 verification.

@@ -3307,6 +3307,23 @@
    ]
   },
   {
+   "id": "ark-puzzles",
+   "title": "Ark Puzzles",
+   "category": "games",
+   "description": "15 offline puzzles including Word Web, Hidden Word, Word Ladder, Make 24, Water Jugs, Tower of Hanoi, Sudoku, Crosswords and Word Search.",
+   "kind": "web",
+   "license": "0BSD; ENABLE1 word list by Mendel Cooper and Alan Beale (public domain)",
+   "sources": [
+    {
+     "bundled": "ark-puzzles.tar.gz",
+     "name": "ark-puzzles.tar.gz",
+     "size": 95839,
+     "sha256": "f737cee42205af968adfe1db969424728984454dd5bb14ed3f1b4b3eb2aea2bc",
+     "unpack": "tar.gz"
+    }
+   ]
+  },
+  {
    "id": "docs-survival-manuals",
    "title": "Survival manuals (PDF)",
    "category": "survival",
@@ -3590,7 +3607,7 @@
    "id": "llm-small",
    "title": "Small assistant (Qwen 3.5 4B)",
    "category": "ai",
-   "description": "Fast and light. Runs on any Apple Silicon Mac with 8 GB+ memory. Can look at photos.",
+   "description": "The smallest download. Good for quick questions, translation and photos.",
    "kind": "model",
    "license": "Apache-2.0",
    "sources": [
@@ -3621,7 +3638,7 @@
    "id": "llm-medium",
    "title": "Medium assistant (Qwen 3.5 9B)",
    "category": "ai",
-   "description": "A good balance of speed and quality for Macs with 16 GB+ memory. Can look at photos.",
+   "description": "Good for everyday questions and photos. With Passage finder, it can pick short excerpts to cite from your library.",
    "kind": "model",
    "license": "Apache-2.0",
    "sources": [
@@ -3652,7 +3669,7 @@
    "id": "llm-gemma-12b",
    "title": "Medium assistant (Gemma 4 12B)",
    "category": "ai",
-   "description": "Google's open model; strong at writing and explanation. 16 GB+ memory. Can look at photos.",
+   "description": "Good for drafting text, explaining an article or describing a photo.",
    "kind": "model",
    "license": "Apache-2.0",
    "sources": [
@@ -3680,10 +3697,41 @@
    }
   },
   {
+   "id": "llm-qwen38-27b",
+   "title": "Large assistant (Qwen 3.8 27B)",
+   "category": "ai",
+   "description": "Good for comparing sources and working through complex questions. Replies may take longer than with Gemma 4 26B. Can look at photos.",
+   "kind": "model",
+   "license": "Apache-2.0",
+   "sources": [
+    {
+     "url": "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/resolve/4af51b3542f775b0a8e4b310bfb3f17e01c306c9/Qwen3.8-27B-UD-Q4_K_M.gguf",
+     "name": "Qwen3.8-27B-UD-Q4_K_M.gguf",
+     "role": "weights",
+     "size": 16564259744,
+     "sha256": "1bce504dfecd84153666928a41d8a66706f0158d3a317bc5196b72819d7dc529"
+    },
+    {
+     "url": "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/resolve/4af51b3542f775b0a8e4b310bfb3f17e01c306c9/mmproj-F16.gguf",
+     "name": "mmproj.gguf",
+     "role": "mmproj",
+     "size": 927607488,
+     "sha256": "cbb841a9ee0636b2ec172f5bb8df2ea8dfeb01e90fe7c6126581d662a0b4e43e"
+    }
+   ],
+   "model": {
+    "minRamGB": 32,
+    "context": 32768,
+    "vision": true,
+    "params": "27B",
+    "notes": ""
+   }
+  },
+  {
    "id": "llm-large",
    "title": "Large assistant (Gemma 4 26B MoE)",
    "category": "ai",
-   "description": "Much smarter, still quick thanks to its mixture-of-experts design. 32 GB+ memory. Can look at photos.",
+   "description": "For quick follow-up questions about articles or photos. Uses only part of the model for each word.",
    "kind": "model",
    "license": "Apache-2.0",
    "sources": [
@@ -3711,10 +3759,48 @@
    }
   },
   {
+   "id": "llm-qwen4-35b",
+   "title": "Extra-large assistant (Qwen 4 35B MoE)",
+   "category": "ai",
+   "description": "For multi-step research, coding and interpreting charts or photos. Use a fast SSD because the model reads from the drive as it works.",
+   "kind": "model",
+   "license": "Apache-2.0",
+   "sources": [
+    {
+     "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/3260a77d6f04ad2a5b227b1915b6a1d148140fad/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+     "name": "Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+     "role": "weights",
+     "size": 23664328800,
+     "sha256": "d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433"
+    },
+    {
+     "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/3260a77d6f04ad2a5b227b1915b6a1d148140fad/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf",
+     "name": "Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf",
+     "role": "weights",
+     "size": 11520258240,
+     "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+    },
+    {
+     "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/3260a77d6f04ad2a5b227b1915b6a1d148140fad/mmproj-F16.gguf",
+     "name": "mmproj.gguf",
+     "role": "mmproj",
+     "size": 899283200,
+     "sha256": "3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6"
+    }
+   ],
+   "model": {
+    "minRamGB": 48,
+    "context": 32768,
+    "vision": true,
+    "params": "35B (3B active)",
+    "notes": ""
+   }
+  },
+  {
    "id": "llm-xl",
    "title": "Extra-large assistant (Qwen 3.6 35B MoE)",
    "category": "ai",
-   "description": "The most capable option here. 48 GB+ memory recommended. Can look at photos.",
+   "description": "Fits longer conversations and documents, with twice the context of Qwen 4 in Ark. Can look at photos.",
    "kind": "model",
    "license": "Apache-2.0",
    "sources": [
@@ -3745,7 +3831,7 @@
    "id": "llm-inkling-mini",
    "title": "Large assistant (Inkling 2 Mini 26B MoE)",
    "category": "ai",
-   "description": "Thinking Machines' newest open model, strong at reasoning and code for its size. 32 GB+ memory. Can look at photos.",
+   "description": "For reasoning through math and coding problems. Can look at photos.",
    "kind": "model",
    "license": "Apache-2.0",
    "sources": [

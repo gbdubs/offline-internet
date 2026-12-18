@@ -105,7 +105,7 @@ func (e *Engine) translatePart(ctx context.Context, text, from, to string, perce
 		if len(part)+256 < budget || e.promptTokens(ctx, base, msgs, nil) <= budget {
 			body := map[string]any{
 				"messages": msgs, "temperature": 0, "stream": true, "max_tokens": min(4096, 2*budget),
-				"chat_template_kwargs": map[string]any{"enable_thinking": false, "reasoning_effort": "none"},
+				"chat_template_kwargs": e.noThinking(),
 			}
 			out, calls, finish, err := streamCompletion(ctx, base, body, func(ev Event) {
 				if ev.Type == "delta" {
