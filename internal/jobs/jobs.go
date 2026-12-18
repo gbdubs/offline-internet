@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -22,7 +23,8 @@ const (
 type Info struct {
 	ID       string    `json:"id"`
 	Kind     string    `json:"kind"`
-	Key      string    `json:"key"` // dedupe key, e.g. item id
+	Key      string    `json:"key"`            // dedupe key, e.g. item id
+	Also     []string  `json:"also,omitempty"` // other items produced by the same download
 	Title    string    `json:"title"`
 	State    string    `json:"state"`
 	Phase    string    `json:"phase,omitempty"`
@@ -141,12 +143,13 @@ func safeRun(ctx context.Context, j *Job) (err error) {
 }
 
 // Submit queues a job. If an unfinished job with the same key exists it is returned instead.
-func (m *Manager) Submit(kind, key, title string, fn func(ctx context.Context, j *Job) error) *Job {
+func (m *Manager) Submit(kind, key, title string, fn func(ctx context.Context, j *Job) error, also ...string) *Job {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	for _, j := range m.jobs {
 		j.mu.Lock()
-		active := j.Key == key && (j.State == Queued || j.State == Running)
+		overlap := j.Key == key || slices.Contains(j.Also, key) || slices.Contains(also, j.Key)
+		active := overlap && (j.State == Queued || j.State == Running)
 		j.mu.Unlock()
 		if active {
 			return j
@@ -156,7 +159,7 @@ func (m *Manager) Submit(kind, key, title string, fn func(ctx context.Context, j
 	if prefix == "" {
 		prefix = "j"
 	}
-	j := &Job{Info: Info{ID: fmt.Sprintf("%s%d", prefix, m.seq.Add(1)), Kind: kind, Key: key, Title: title,
+	j := &Job{Info: Info{ID: fmt.Sprintf("%s%d", prefix, m.seq.Add(1)), Kind: kind, Key: key, Also: also, Title: title,
 		State: Queued, Created: time.Now()}, fn: fn}
 	m.jobs = append(m.jobs, j)
 	m.queue <- j

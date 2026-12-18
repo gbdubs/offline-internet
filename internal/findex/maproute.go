@@ -92,13 +92,14 @@ var routeModes = map[string]*routeMode{
 type routePt struct{ x, y int32 }
 
 type roadLine struct {
-	pts    []routePt
-	class  uint8
-	oneway int8
-	noFoot bool
-	noCar  bool
-	raised bool // a bridge or tunnel doesn't meet what it crosses
-	name   string
+	pts      []routePt
+	class    uint8
+	oneway   int8
+	noFoot   bool
+	noCar    bool
+	overview bool
+	raised   bool // a bridge or tunnel doesn't meet what it crosses
+	name     string
 }
 
 // mvtLines decodes the lines of one tile layer feature.
@@ -162,7 +163,11 @@ func uvarint(b []byte) (uint64, int) {
 // clipLine keeps the parts of a line inside a tile, ending exactly on its edges
 // so they meet the same line in the next tile.
 func clipLine(p []routePt, x0, y0 int32) [][]routePt {
-	x1, y1 := float64(x0+routeExtent), float64(y0+routeExtent)
+	return clipLineBounds(p, x0, y0, routeExtent)
+}
+
+func clipLineBounds(p []routePt, x0, y0, size int32) [][]routePt {
+	x1, y1 := float64(x0+size), float64(y0+size)
 	var out [][]routePt
 	var cur []routePt
 	flush := func() {
@@ -690,6 +695,7 @@ type routeGraph struct {
 	near   map[uint32]bool // overview tiles that use the detailed tiles instead
 	used   map[uint32]bool // overview tiles read; false when one held no roads
 	ports  map[uint64][]routePort
+	mixed  bool // regional detail and major streets can meet at any zoom-14 tile edge
 }
 
 // routePort is the end of a line on the edge between a detailed and an
@@ -821,7 +827,7 @@ func (g *routeGraph) addLines(lines []roadLine, coarse bool, ox, oy int32) {
 		if l.noCar {
 			flags |= 2
 		}
-		if coarse {
+		if coarse || l.overview {
 			flags |= 8
 		}
 		first := g.node(l.pts[0])
@@ -842,8 +848,8 @@ func (g *routeGraph) addLines(lines []roadLine, coarse bool, ox, oy int32) {
 			}
 		}
 		if g.ports != nil {
-			g.port(first, l.pts[0], l.class, name, coarse, ox, oy)
-			g.port(prev, l.pts[len(l.pts)-1], l.class, name, coarse, ox, oy)
+			g.port(first, l.pts[0], l.class, name, coarse || l.overview, ox, oy)
+			g.port(prev, l.pts[len(l.pts)-1], l.class, name, coarse || l.overview, ox, oy)
 		}
 	}
 }
@@ -856,18 +862,31 @@ func (g *routeGraph) addLines(lines []roadLine, coarse bool, ox, oy int32) {
 // the node it joins may be a few units from; ox and oy are its tile's corner.
 func (g *routeGraph) port(n int32, p routePt, class uint8, name int32, coarse bool, ox, oy int32) {
 	for axis, v := range [2]int32{p.x, p.y} {
-		if v%coarseSize != 0 {
+		if v%routeExtent != 0 {
 			continue
+		}
+		mainEdge := g.coarse != nil && v%coarseSize == 0
+		if !g.mixed && !mainEdge {
+			continue
+		}
+		// At a regional seam the smaller overview tiles are less
+		// simplified. Keep the tolerance tight to avoid joining parallel roads.
+		reach := 48
+		if mainEdge {
+			reach = portReach
 		}
 		at, side := p.y, v == [2]int32{ox, oy}[axis] // side: the line's tile is after the edge
 		if axis == 1 {
 			at = p.x
 		}
-		key := func(b int32) uint64 { return uint64(axis)<<62 | uint64(uint32(v/coarseSize))<<32 | uint64(uint32(b)) }
+		key := func(b int32) uint64 { return uint64(axis)<<62 | uint64(uint32(v/routeExtent))<<32 | uint64(uint32(b)) }
 		b := at / portBucket
 		for d := int32(-1); d <= 1; d++ {
 			for _, o := range g.ports[key(b+d)] {
-				if (!o.coarse && !coarse) || o.side == side || o.class != class || o.n == n || abs(int(o.at-at)) > portReach {
+				if o.coarse == coarse && !(mainEdge && coarse) {
+					continue
+				}
+				if o.side == side || o.class != class || o.n == n || abs(int(o.at-at)) > reach {
 					continue
 				}
 				m := float32(g.dist(n, o.n))
@@ -925,11 +944,12 @@ func (m *routeMode) allows(e *routeEdge) bool {
 }
 
 type routeSnap struct {
-	p      routePt
-	a, b   int32
-	meters float64
-	name   string
-	class  uint8
+	overview bool
+	p        routePt
+	a, b     int32
+	meters   float64
+	name     string
+	class    uint8
 }
 
 // snap finds the nearest usable line to a position.
@@ -948,6 +968,7 @@ func (g *routeGraph) snap(p routePt, m *routeMode, limit float64) (*routeSnap, b
 				}
 				for k := 0; k+1 < len(l.pts); k++ {
 					if d, q := pointSeg(p, l.pts[k], l.pts[k+1]); d < best {
+						out.overview = l.overview
 						best, out.p, out.name, out.class, from, to = d, q, l.name, l.class, l.pts[k], l.pts[k+1]
 					}
 				}
@@ -1230,18 +1251,70 @@ func (c *tileCache) put(k string, l []roadLine) {
 	c.items[k] = l
 }
 
-func (m *Manager) routeArchive(book string) *zim.Archive {
+type routeArchive struct {
+	book string
+	z    *zim.Archive
+	zoom int
+}
+
+// Prioritize the same tiles as the map viewer, including when a saved
+// link refers to the major streets edition.
+func (m *Manager) routeArchives(book string) []routeArchive {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	if a := m.indexes[book]; a != nil {
-		return a.zim
+	a := m.indexes[book]
+	if a == nil {
+		return nil
 	}
-	return nil
+	var maps []routeArchive
+	for key, other := range m.indexes {
+		if other.zim != nil && (key == book || a.info.StreetZoom > 0 && other.info.StreetZoom > 0) {
+			maps = append(maps, routeArchive{key, other.zim, other.info.StreetZoom})
+		}
+	}
+	slices.SortFunc(maps, func(a, b routeArchive) int {
+		if a.zoom != b.zoom {
+			return b.zoom - a.zoom
+		}
+		return cmp.Compare(a.book, b.book)
+	})
+	return maps
+}
+
+func (m *Manager) routeLoader(maps []routeArchive, zoom int) func(x, y int) []roadLine {
+	var loads []func(x, y int) []roadLine
+	for _, a := range maps {
+		loads = append(loads, m.tileLoader(a.book, a.z, zoom))
+	}
+	return func(x, y int) []roadLine {
+		for _, load := range loads {
+			if lines := load(x, y); lines != nil {
+				return lines
+			}
+		}
+		return nil
+	}
 }
 
 // tileLoader reads the roads of a map's tiles at a zoom: the detailed ones, or
 // the overview ones, which come back in the detailed tiles' units.
 func (m *Manager) tileLoader(book string, z *zim.Archive, zoom int) func(x, y int) []roadLine {
+	// The graph works in zoom-14 tiles. Clip enlarged overview roads to
+	// those same edges so neighboring graph tiles share endpoints.
+	if native := z.MapZoom(); zoom > native {
+		parent := m.tileLoader(book, z, native)
+		shift := zoom - native
+		return func(x, y int) []roadLine {
+			var lines []roadLine
+			for _, line := range parent(x>>shift, y>>shift) {
+				for _, pts := range clipLine(line.pts, int32(x*routeExtent), int32(y*routeExtent)) {
+					line.pts, line.overview = pts, true
+					lines = append(lines, line)
+				}
+			}
+			return lines
+		}
+	}
 	return func(x, y int) []roadLine {
 		if x < 0 || y < 0 || x >= 1<<zoom || y >= 1<<zoom {
 			return nil
@@ -1265,6 +1338,10 @@ func (m *Manager) tileLoader(book string, z *zim.Archive, zoom int) func(x, y in
 						} else {
 							lines = overviewRoads(b, x, y, zoom)
 						}
+						// An existing tile without roads still takes precedence.
+						if lines == nil {
+							lines = []roadLine{}
+						}
 					}()
 				}
 			}
@@ -1277,11 +1354,11 @@ func (m *Manager) tileLoader(book string, z *zim.Archive, zoom int) func(x, y in
 // SnapToRoad finds the closest road or trail usable in a mode.
 func (m *Manager) SnapToRoad(book, mode string, lat, lon float64) (*SnapResult, error) {
 	md := routeModes[mode]
-	z := m.routeArchive(book)
-	if md == nil || z == nil {
+	maps := m.routeArchives(book)
+	if md == nil || len(maps) == 0 {
 		return nil, errors.New("this map can't be used for routes yet")
 	}
-	g := newRouteGraph(m.tileLoader(book, z, routeZoom))
+	g := newRouteGraph(m.routeLoader(maps, routeZoom))
 	s, ok := g.snap(routeUnits(lat, lon), md, maxSnapM)
 	if !ok {
 		return &SnapResult{Lat: lat, Lon: lon}, nil
@@ -1302,12 +1379,16 @@ func (m *Manager) Route(ctx context.Context, book, mode string, stops [][2]float
 	if len(stops) < 2 || len(stops) > 100 {
 		return nil, errors.New("a route needs between 2 and 100 points")
 	}
-	z := m.routeArchive(book)
-	if z == nil {
+	maps := m.routeArchives(book)
+	if len(maps) == 0 {
 		return nil, errors.New("this map can't be used for routes yet")
 	}
-	load := m.tileLoader(book, z, routeZoom)
+	load := m.routeLoader(maps, routeZoom)
 	detail := newRouteGraph(load)
+	detail.mixed = maps[0].zoom != maps[len(maps)-1].zoom
+	if detail.mixed {
+		detail.ports = map[uint64][]routePort{}
+	}
 	var main *routeGraph // built when a leg is long enough to need it
 	deadline := start.Add(routeBudget)
 	out := &RouteResult{Provider: "zim", Guidance: "shape", Warnings: []string{"Drawing tiles infer crossings and access. No turn rules. Check against signs."}}
@@ -1374,7 +1455,8 @@ func (m *Manager) Route(ctx context.Context, book, mode string, stops [][2]float
 		km := distanceKM(stops[leg][0], stops[leg][1], stops[leg+1][0], stops[leg+1][1])
 		if km > mainKM && md.mainRoads {
 			if main == nil {
-				main = newRouteGraph(load).withCoarse(m.tileLoader(book, z, coarseZoom), stops, closed)
+				main = newRouteGraph(load).withCoarse(m.routeLoader(maps, coarseZoom), stops, closed)
+				main.mixed = detail.mixed
 			}
 			ma, ok1 := main.snap(a.p, md, maxSnapM)
 			mb, ok2 := main.snap(b.p, md, maxSnapM)
@@ -1418,7 +1500,7 @@ func (m *Manager) Route(ctx context.Context, book, mode string, stops [][2]float
 			}
 			continue
 		}
-		if from == main {
+		if from == main || a.overview || b.overview || slices.ContainsFunc(edges, func(e routeEdge) bool { return e.flags&8 != 0 }) {
 			seg.Guidance = "overview"
 			out.Guidance = "overview"
 		}
@@ -1685,7 +1767,7 @@ func (ms *mapSearch) nearby(m *Manager, streets []*mapShard, publicSprings bool)
 		base = 235
 	}
 	c := streets[0]
-	center, ok := ms.nearbyCenter(c, words[k:], 8)
+	center, ok := ms.nearbyCenter(streets, words[k:], 8)
 	if !ok {
 		return nil
 	}
@@ -1751,12 +1833,17 @@ func (ms *mapSearch) nearby(m *Manager, streets []*mapShard, publicSprings bool)
 	return found
 }
 
-func (ms *mapSearch) nearbyCenter(c *mapShard, location []string, minZoom float64) ([2]float64, bool) {
+func (ms *mapSearch) nearbyCenter(streets []*mapShard, location []string, minZoom float64) ([2]float64, bool) {
 	if len(location) == 0 {
 		if p := ms.opt.Near; p != nil && ms.opt.Zoom >= minZoom && math.Abs(p[0]) <= 85 && math.Abs(p[1]) <= 180 {
 			return *p, true
 		}
-	} else if c != nil {
+		return [2]float64{}, false
+	}
+	for _, c := range streets {
+		if c.points {
+			continue
+		}
 		if pt := ms.placeTerms(c, location, false); pt != nil {
 			for _, a := range ms.anchors(c, pt) {
 				lat, lon := streetLatLon(c.pl.x[a.place], c.pl.y[a.place])

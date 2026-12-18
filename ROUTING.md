@@ -1,36 +1,60 @@
 # Offline routing on the Mac
 
-Open **Get Content → Offline map coverage**. Choose a size in each row and
-select it again to clear it. The total includes new and updated tiles, selected
-map collections and any required tools. Other catalog selections and queued
-downloads reserve space. Clearing a choice leaves installed files alone.
+Open **Get Content → Offline map coverage**. Drag outward from a center
+point to draw a circle, click for a 15 mi radius, or search for a town, US
+ZIP code or coordinates and choose **Add region**. Scroll to zoom at the pointer.
+Select **Pan** to move the map. The planner shows approximate highways, rivers, lakes and towns
+offline. A street map is a separate download for street detail and search.
 
-- **World** selects every available tile for the layer. **North America** and
-  **Lower 48** use approximate outlines. Local files may cover only a small
-  part of a preset. **Large radius** and **Small radius** apply around every
-  circular region. Move either slider to compare sizes at tile boundaries.
-- **By region** uses the layers, shapes and sizes under **Edit region**.
-  The built-in Natural Earth overview works without a street map. Denver is
-  an example. Search for a town, enter coordinates, pin home on the map or
-  ask for a USB GPS fix. Setting home suggests 25, 150 and 500 km zones.
-  **Routing budget and storage** can limit the plan. A small budget trims
-  outer home zones first.
-- **Whole collections** includes the US, North America and world street
-  maps, elevation, place lists, public lands and the OpenStreetMap Wiki.
-  These come in fixed areas. Choices are shared with the Catalog tab.
-- Search and choose **Add region**, use **Pin region**, or draw a polygon. The
-  first region replaces the Denver example. **Set home** replaces the suggested
-  rings and keeps separately added regions. Select a region to zoom in, rename
-  it or edit its shape and layers. **Show all** fits the whole plan.
-- For example, choose BRouter for a 150 km cycling area and local roads and
-  places for a 10 km town center where those packs are available. Each source
-  has fixed detail. Shared tiles count once toward the plan budget. Exclusions
-  skip every touching tile of that layer across the plan and never uninstall files.
+- Choose **Polygon** and click at least three corners. Click the first
+  corner again or choose **Finish**. Drag a corner to adjust it.
+- Drawing selects **My regions** for BRouter walking, cycling and trails.
+  Select a region to zoom in. Drag a circle’s center to move it, drag its
+  edge to resize it or enter a radius in miles. **Show all** fits the whole plan.
+  **Set home** adds a 15 mi home circle and keeps independently added regions.
+- In **Walking, cycling & trails**, choose a size for **World** (all available
+  tiles), **North America**, **Lower 48** (approximate outlines) or **My regions**.
+  Click the selected size again to clear it. Installed files stay on the drive.
+  For circles, the menu under **My regions** offers **As drawn** or a shared
+  **Large radius** or **Small radius** around every circle.
+- **More options** includes per-region layers, a routing budget,
+  saved plans and the tools below. Local road and address layers appear
+  when packs are available. Exclusions skip entire touching tiles of that
+  layer across the plan. Shared tiles count once.
+- **Offline maps & places** shares selections with Catalog. Select a size
+  for full coverage or use **My regions** for circles and polygons. For
+  streets, Ark automatically picks the US, North America or World map using
+  approximate borders. The full download appears below the estimated size
+  in **My regions**. Leave room for both copies while Ark trims the map.
+  Ark removes the temporary download when finished. Elevation fetches only
+  overlapping tiles. Estimates marked **≈** use the area covered, counting
+  overlaps once and subtracting exclusions. Density and tile edges affect
+  the actual size. Storage checks still use full source sizes.
+- Choose an area independently for **Street maps** (neighborhood streets and
+  buildings) and **Major streets** (highways, connecting roads and towns).
+  For example, choose **My regions** for Street maps and **United States**
+  for Major streets. Installing both together uses one download when the
+  source matches. Maps shows them together and searches both indexes.
+  Where a detailed tile is missing, Ark uses the corresponding portion of
+  a Major streets tile if available. You can update or remove either
+  download independently. Major streets keeps tiles through zoom 11 and
+  enlarges them at closer zooms. Fewer road names are searchable and routes from these tiles provide overview guidance only.
+  The estimate allows about 80 MB for shared assets plus a tenth of the
+  remaining map data. Ark needs the full temporary download for either a
+  whole or regional Major streets map. Updates keep the selected detail.
+- Choose a size on the **US place lists & boundaries** row to select all
+  available sets for the United States or My regions. Choose the same size
+  again to clear all, or expand the row to pick individual sets.
+  Installed and queued data stay as they are.
+  Regional copies keep points inside the area and entire overlapping tiles
+  and public land units. Exclusions remove points inside and features fully
+  enclosed by the exclusion. Updates use the original regions. To change the
+  area, remove the collection in Catalog and add it again.
 - **Inspect** shows network modes, dates and installation state at a point.
   **Layers and tile boundaries** lists physical routing files.
   A tile rectangle shows extent. Individual roads, addresses and entrances can be missing.
 - **Save plan** stores geometry, layers and budget for this browser profile.
-  Get Content also saves radii, column choices and map collections. Load a
+  Get Content also saves radii, coverage choices and map collections. Load a
   trip plan from Maps here to combine it with other downloads.
 - **Install or update** queues selected collections in Downloads and verifies
   routing tiles before activating them. **Check for updates** fetches the
@@ -39,7 +63,7 @@ downloads reserve space. Clearing a choice leaves installed files alone.
   for tile names. No stops or search terms are sent to a routing service.
 - In **Maps**, choose the path tool on a street map or add stops to the
   overview. **Trip options** selects the network, avoidances and route.
-  **Cover this trip** proposes a corridor with a 10 km editable buffer.
+  **Cover this trip** proposes a corridor with an editable 6.2 mi buffer.
   Undo restores earlier zones. Installing reruns the draft.
 - Search for a name, fuel, drinking water, hospital, groceries, charging or
   camping. **Preview** replans through a candidate. **Insert stop** uses that
@@ -99,7 +123,7 @@ go run ./cmd/ark --root "$PWD/.context/tmp/trial" --port 19482 --no-browser
 ```
 
 Open http://127.0.0.1:19482/#/maps. For the measured pilot choose Denver,
-remove the 500 km zone, and enable all three layers on the 150 km zone.
+remove the 310.7 mi zone, and enable all three layers on the 93.2 mi zone.
 This selects all 196 local files and the four RD5 tiles. A transferred pack
 uses the same `ark/routing/inbox` layout with manifest.json and the .gz files.
 The date identifies a compatible snapshot. Build neighboring tiles together.

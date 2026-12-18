@@ -30,6 +30,7 @@ import (
 	"time"
 
 	"github.com/gbdubs/offline-internet/catalog"
+	"github.com/gbdubs/offline-internet/internal/regions"
 )
 
 const DataDirName = "ark"
@@ -64,13 +65,15 @@ type State struct {
 }
 
 type Installed struct {
-	ID          string        `json:"id"`
-	Item        *catalog.Item `json:"item"` // catalog entry at install time
-	Files       []File        `json:"files"`
-	Size        int64         `json:"size"`
-	Version     string        `json:"version,omitempty"`
-	InstalledAt time.Time     `json:"installedAt"`
-	VerifiedAt  time.Time     `json:"verifiedAt,omitzero"`
+	MajorStreets bool           `json:"majorStreets,omitempty"`
+	Regions      []regions.Zone `json:"regions,omitempty"`
+	ID           string         `json:"id"`
+	Item         *catalog.Item  `json:"item"` // catalog entry at install time
+	Files        []File         `json:"files"`
+	Size         int64          `json:"size"`
+	Version      string         `json:"version,omitempty"`
+	InstalledAt  time.Time      `json:"installedAt"`
+	VerifiedAt   time.Time      `json:"verifiedAt,omitzero"`
 }
 
 type File struct {

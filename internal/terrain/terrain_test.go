@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 
 	"github.com/gbdubs/offline-internet/internal/download"
@@ -44,14 +45,14 @@ func cone(lat, lon float64) float64 {
 }
 
 func TestBuildContoursAndProfile(t *testing.T) {
-	tiles, served := 0, 0
+	var tiles, served atomic.Int64
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var z, x, y int
 		if _, err := fmt.Sscanf(r.URL.Path, "/%d/%d/%d.png", &z, &x, &y); err != nil {
 			http.NotFound(w, r)
 			return
 		}
-		tiles++
+		tiles.Add(1)
 		img := image.NewNRGBA(image.Rect(0, 0, size, size))
 		for py := 0; py < size; py++ {
 			for px := 0; px < size; px++ {
@@ -62,7 +63,7 @@ func TestBuildContoursAndProfile(t *testing.T) {
 		}
 		var b bytes.Buffer
 		png.Encode(&b, img)
-		served += b.Len()
+		served.Add(int64(b.Len()))
 		w.Write(b.Bytes())
 	}))
 	defer srv.Close()
@@ -79,14 +80,14 @@ func TestBuildContoursAndProfile(t *testing.T) {
 	}
 	// The Download Manager's speeds come from these counters.
 	after := download.ReadTotals()
-	if got := after.NetBytes - before.NetBytes; got < int64(served) {
-		t.Fatalf("counted %d bytes received, served %d", got, served)
+	if got := after.NetBytes - before.NetBytes; got < served.Load() {
+		t.Fatalf("counted %d bytes received, served %d", got, served.Load())
 	}
 	if after.WrittenBytes <= before.WrittenBytes {
 		t.Fatal("bytes written were not counted")
 	}
-	if last[0] != last[1] || last[1] != Count(region) || tiles != Count(region) {
-		t.Fatalf("progress %v, %d tiles fetched", last, tiles)
+	if last[0] != last[1] || last[1] != Count(region) || tiles.Load() != int64(Count(region)) {
+		t.Fatalf("progress %v, %d tiles fetched", last, tiles.Load())
 	}
 	d, err := Open(p)
 	if err != nil {

@@ -79,7 +79,7 @@ func (ms *mapSearch) searchDrinkingWater(resp *MapResponse, set *archiveIndex, s
 	if len(streets) > 0 {
 		mapIndex = streets[0]
 	}
-	center, ok := ms.nearbyCenter(mapIndex, location, 8)
+	center, ok := ms.nearbyCenter(streets, location, 8)
 	if !ok || ms.q.state != nil && !ms.q.state.has(center[0], center[1]) {
 		resp.DrinkingWater = "location"
 		return

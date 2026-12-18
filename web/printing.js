@@ -1,6 +1,6 @@
 "use strict";
 function readerActions(pdf = false) {
-  return toolbar.button("print-article") + toolbar.button("save-article", { label: pdf ? "Save pages as PDF…" : undefined });
+  return { "print-article": true, "save-article": pdf ? { label: "Save pages as PDF…" } : true };
 }
 
 async function sourceLicense(link) {
@@ -84,7 +84,7 @@ async function pasteExcerpt(source, print, reason = "") {
   return saveExcerpt({ ...source, section:"Pasted text" },text);
 }
 function guidePrintActions(g) {
-  pageBar(readerActions());
+  toolbar.setPage(readerActions());
   const source = { title:g.title, link:`#/learn?g=${encodeURIComponent(g.id)}`, license:g.license };
   const text = [g.summary, "Safety first", ...g.safety, ...g.stages.flatMap((st,i) => [
     `\n${i+1}. ${st.title}`,st.goal,"Understand",...st.learn,"Read",...st.read.map(x => `${x.title} — ${x.why}`),"Try it",...st.do,st.ready,

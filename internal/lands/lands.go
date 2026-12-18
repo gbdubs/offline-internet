@@ -107,6 +107,7 @@ func Write(path, title string, areas []Area) error {
 	z := enc.EncodeAll(b.Bytes(), nil)
 	enc.Close()
 	tmpPath := path + ".tmp"
+	defer os.Remove(tmpPath)
 	if err := os.WriteFile(tmpPath, z, 0o644); err != nil {
 		return err
 	}
@@ -399,4 +400,30 @@ func Polygons(rings []Ring) [][]Ring {
 		}
 	}
 	return out
+}
+
+// WriteSubset keeps whole intersecting units, including holes and each
+// level of detail. Cutting an outline could suggest a false land boundary.
+func (s *Set) WriteSubset(path string, bounds [4]float64, keep func([4]float64, [][][2]float64) bool) error {
+	var out []Area
+	for i, e := range s.areas {
+		if e.bbox[0] > bounds[2] || e.bbox[2] < bounds[0] || e.bbox[1] > bounds[3] || e.bbox[3] < bounds[1] {
+			continue
+		}
+		detail := s.Outline(i, Detail, nil)
+		rings := make([][][2]float64, len(detail))
+		for j, r := range detail {
+			rings[j] = r
+		}
+		if !keep(e.bbox, rings) {
+			continue
+		}
+		a := Area{Name: e.name, Kind: e.kind, Manager: e.manager, Access: e.access, Acres: e.acres, Label: e.label}
+		a.Rings[Detail] = detail
+		for j := range Detail {
+			a.Rings[j] = s.Outline(i, j, nil)
+		}
+		out = append(out, a)
+	}
+	return Write(path, s.Title, out)
 }

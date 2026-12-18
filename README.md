@@ -40,14 +40,13 @@ On first opening **Get Content** with an empty library, choose where to store
 your downloads. Use the current Ark or set up a copy on a removable drive such
 as an external SSD, then open that copy to download directly to the drive.
 
-In **Choose Base Setup**, set a storage target. Ark counts installed and queued
+In **Library size**, set a storage target. Ark counts installed and queued
 content and search indexes when recommending downloads.
 It aims to leave 10% of the target for your own picks.
 
 In **Maps**, add places by US ZIP code or town. The lookup works offline.
-Mark each place **Primary**, **Secondary** or **Occasional**. Ark gives primary
-places more local map coverage when space allows and counts overlapping files
-once. Use **Choose individually** to edit the other collections.
+Choose wider coverage for places that matter most. Ark counts overlapping
+files once. Use **Collections** to edit the other selections.
 
 In **AI model**, choose which Macs will run the assistant. Ark checks this
 Mac automatically. For other Macs, check **Apple menu → About This Mac**
@@ -56,7 +55,7 @@ meet the macOS requirement. Ark considers the least memory across those Macs
 and the space left in your storage target. You can also **Skip AI** and add
 a model later in **Get Content**.
 
-Check the full selection in **Review & download** before starting the download.
+Check the full selection in **Review** before starting the download.
 
 ## Landed and Floating
 
