@@ -56,7 +56,6 @@ func (l *Library) createBundle(path string, size int64) error {
 		if err != nil {
 			return err
 		}
-		l.notice = "Ark copied your library into Ark Library.sparsebundle for large files. The original ark folder remains on the drive as a backup."
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return err
 	}

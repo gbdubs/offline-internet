@@ -136,63 +136,240 @@ test("search recognizes arithmetic and unit conversions without taking over libr
   assert.equal(ctx.searchCalculation("22 lb", false).text, "22 lb");
 });
 
-test("Home and toolbar share the chosen mode while automatic calculations stay temporary", () => {
+function searchUI(prefs = {}, result = "") {
   const { ctx } = setup();
-  const forms = ["tb-search", "sf"].map(id => ({
-    id, dataset: {},
-    input: { value: "", placeholder: "Search Ark", dataset: {}, setAttribute() {}, focus() {}, dispatchEvent() {}, addEventListener(k, fn) { this[k] = fn; } },
-    ".search-action": { setAttribute() {} }, ".search-options": { setAttribute() {} },
-  }));
+  const forms = ["tb-search", "sf"].map(id => {
+    const form = { id, dataset: {}, ".search-action": { setAttribute() {} }, ".search-options": { setAttribute() {} },
+      ".suggest-box": new EventTarget() };
+    const value = id === "sf" ? result : "";
+    form.input = Object.assign(new EventTarget(), {
+      form, value, defaultValue: value, placeholder: "Search Ark", dataset: {}, setAttribute() {}, select() {},
+      focus() { ctx.document.activeElement = this; this.dispatchEvent(new Event("focus")); },
+      blur() { ctx.document.activeElement = null; this.dispatchEvent(new Event("blur")); },
+    });
+    return form;
+  });
   const [bar, home] = forms;
   const page = { addEventListener() {}, contains: () => true, children: Object.assign([], { namedItem: () => null }) };
-  const copy = {}, elements = { "#tb-page": page, "#tb-search": bar, "#tq": bar.input, "#copy-address": copy };
+  const copy = {}, star = {}, restore = {};
+  const elements = { "#tb-page": page, "#tb-search": bar, "#tq": bar.input, "#copy-address": copy, "#address-mark": star, "#restore-address": restore };
   const classes = new Set();
-  let saved = null, menu;
+  let saved = JSON.stringify(prefs), menu;
   Object.assign(ctx, {
-    Event, window: { addEventListener() {} }, ic: name => name, esc: String,
+    Event, window: new EventTarget(), ic: name => name, esc: String,
     document: { body: { classList: { contains: k => classes.has(k), toggle: (k, on) => on ? classes.add(k) : classes.delete(k) } } },
-    arkAddress: { format: () => "ark://home" }, parseHash() {}, bookmarks: { paint() {} },
+    address: "ark://home", arkAddress: { format: () => ctx.address, hash: q => q === "ark://settings" ? "#/settings" : null },
+    parseHash() {}, bookmarks: { paint() {} }, location: {}, toast(message) { ctx.message = message; },
+    freshSearch: q => q, goSearch(q) { ctx.searched = q; }, currentRoute: "",
+    state: { status: { llm: { models: [] } } },
+    openSidebar: async q => { ctx.asked = q; return ctx.available; },
     $: (sel, form) => form ? form[sel] : elements[sel] || {},
     $$: sel => sel === "#tb-search, #sf" ? forms : [],
     popMenu: (_, items) => { menu = items; },
-    profileLocal: { getItem: () => saved, setItem: (_, value) => { saved = value; } },
+    profileLocal: { key: name => name, getItem: () => saved, setItem: (_, value) => { saved = value; } },
   });
   vm.runInContext(fs.readFileSync("web/toolbar.js", "utf8"), ctx);
-  const toolbar = ctx.setupToolbar();
-  const type = value => { home.input.value = value; return toolbar.refreshSearchMode(home); };
-  assert.equal(home.dataset.searchMode, "ask");
-  type("   ");
-  assert.equal(home[".search-action"].disabled, true);
-  assert.equal(type("18 * 4").value, 72);
-  assert.equal(home[".search-action"].disabled, false);
-  assert.equal(home.dataset.searchMode, "calculate");
-  assert.equal(bar.dataset.searchMode, "ask");
-  type("bread");
-  assert.equal(home.dataset.searchMode, "ask");
-  type("18 * 4");
-  home[".search-options"].onclick();
-  assert.equal(menu.length, 3);
-  menu.find(([label]) => label === "Search library")[1]();
-  assert.equal(home.dataset.searchMode, "search");
+  ctx.toolbar = ctx.setupToolbar();
+  const app = fs.readFileSync("web/app.js", "utf8");
+  vm.runInContext(app.slice(app.indexOf("function attachSearch("), app.indexOf("async function home(")), ctx);
+  for (const form of forms) {
+    ctx.attachSearch(form);
+    form.type = value => { form.input.value = value; form.input.dispatchEvent(new Event("input")); };
+    form.submit = () => form.onsubmit({ preventDefault() {} });
+    form.menu = () => { form[".search-options"].onclick(); return menu; };
+    form.choose = label => form.menu().find(([name]) => name.startsWith(label))[1]();
+  }
+  return { ctx, bar, home, copy, star, restore, toolbar: ctx.toolbar, saved: () => JSON.parse(saved) };
+}
+
+test("typing and deleting question cues changes the action, suggestions and checked mode together", () => {
+  const { ctx, bar, saved } = searchUI({ searchMode: "search" });
+  ctx.state.status.llm.models.push({});
+  bar.input.focus();
+  bar.type("How");
   assert.equal(bar.dataset.searchMode, "search");
-  assert.equal(type("18 * 5").value, 90);
-  assert.equal(JSON.parse(saved).searchMode, "search");
-  type("");
-  assert.equal(home.dataset.searchMode, "search");
-  assert.equal(home[".search-action"].disabled, true);
-  toolbar.showAddress(true);
-  assert.equal(bar.dataset.searchMode, "address");
-  assert.equal(copy.hidden, false);
-  assert.equal(bar[".search-action"].hidden, true);
-  bar.input.value = "ark://settings";
-  bar.input.input();
-  toolbar.refreshSearchMode(bar);
-  assert.equal(copy.hidden, true);
-  assert.equal(bar[".search-action"].hidden, false);
+  assert.equal(bar[".suggest-box"].textContent, "Searching…");
+  bar.type("How do I bake bread");
+  assert.equal(bar.dataset.searchMode, "ask");
+  assert.equal(bar[".suggest-box"].textContent, "");
+  assert.equal(bar.menu().find(item => item[2])[0], "Ask the assistant (auto)");
+  bar.type("bread");
+  assert.equal(bar.dataset.searchMode, "search");
+  bar.type("bread?");
   bar.input.blur();
+  bar.input.focus();
+  assert.equal(bar.dataset.searchMode, "ask");
+  bar.submit();
+  assert.equal(ctx.asked, "bread?");
+  assert.equal(saved().searchMode, "search");
+});
+
+test("search filters, quoted phrases and bare web URLs override the Ask default", () => {
+  const { ctx, home } = searchUI();
+  ctx.state.status.llm.models.push({});
+  for (const query of ['"first aid"', "“first aid”", "title:compass", "tourn*", "bleeding -nose", "=mercury", "type:pdf what is water?", "https://example.org/"]) {
+    home.type(query);
+    assert.equal(home.dataset.searchMode, "search", query);
+    home.type("bread");
+    assert.equal(home.dataset.searchMode, "ask");
+  }
+  home.type("in:medical water");
+  home.submit();
+  assert.equal(ctx.searched, "in:medical water");
+});
+
+test("question cues leave ambiguous titles, measurements and unfinished math alone", () => {
+  const { ctx } = setup();
+  for (const q of ["Can I bake bread", "how much flour", "Where is London", "What is -x?", "¿Por qué?", "何ですか？"]) {
+    assert.equal(ctx.typedSearchMode(q, "search", true), "ask", q);
+  }
+  for (const q of ["How", "WHO guidelines", "Doctor Who", "22 lb", "-10 C", "2*", "ph 7.5"]) {
+    for (const mode of ["ask", "search"]) assert.equal(ctx.typedSearchMode(q, mode, true), mode, q);
+  }
+});
+
+test("automatic Ask requires a model and never takes over an existing search or explicit choice", () => {
+  const { ctx, bar, home } = searchUI({ searchMode: "search" }, "water");
+  bar.type("What is water?");
+  assert.equal(bar.dataset.searchMode, "search");
+  ctx.state.status.llm.models.push({});
+  bar.submit();
+  assert.equal(ctx.searched, "What is water?");
+  home.type("What is water?");
+  assert.equal(home.dataset.searchMode, "search");
+  bar.choose("Search");
+  bar.type("What is water?");
+  assert.equal(bar.dataset.searchMode, "search");
+  bar.type("ark://settings");
+  assert.equal(bar.dataset.searchMode, "search");
+  bar.choose("Open");
+  assert.equal(bar.dataset.searchMode, "address");
+  bar.type("What is water?");
+  assert.equal(bar.dataset.searchMode, "ask");
+  bar.choose("Ask");
+  bar.type("type:pdf water");
+  assert.equal(bar.dataset.searchMode, "ask");
+  bar.type("");
+  assert.equal(bar.dataset.searchMode, "search");
+});
+
+test("the page address has its own checked entry and choosing a mode starts a fresh query", () => {
+  const { bar, home, copy, star, restore, saved } = searchUI();
   assert.equal(bar.input.value, "ark://home");
-  assert.equal(copy.hidden, false);
-  toolbar.showAddress(false);
+  assert.equal(bar.dataset.searchMode, "page");
+  assert.equal(copy.hidden || star.hidden, false);
+  assert.equal(bar[".search-action"].hidden, true);
+  assert.equal(bar.menu().length, 4);
+  assert.equal(bar.menu().find(item => item[2])[0], "Current page address");
+  bar.choose("Search");
+  assert.equal(bar.input.value, "");
   assert.equal(bar.dataset.searchMode, "search");
   assert.equal(bar[".search-action"].disabled, true);
+  assert.ok(copy.hidden && star.hidden && !restore.hidden);
+  bar.type("bread");
+  bar.input.blur();
+  assert.equal(bar.input.value, "bread");
+  bar.choose("Ask");
+  assert.equal(bar.input.value, "bread");
+  assert.equal(bar.dataset.searchMode, "ask");
+  assert.equal(home.dataset.searchMode, "ask");
+  assert.deepEqual(saved(), {});
+});
+
+test("in-place page updates preserve drafts and Escape restores the latest address", () => {
+  const { ctx, bar, toolbar, restore } = searchUI({ searchMode: "search" });
+  toolbar.focusSearch();
+  assert.equal(bar.input.value, "");
+  assert.equal(bar.dataset.searchMode, "search");
+  bar.type("water");
+  bar.input.blur();
+  ctx.address = "ark://maps?zoom=3";
+  toolbar.syncAddress();
+  assert.equal(bar.input.value, "water");
+  bar.input.dispatchEvent(Object.assign(new Event("keydown"), { key: "Escape" }));
+  assert.equal(bar.input.value, ctx.address);
+  bar.type("draft");
+  restore.onclick();
+  assert.equal(bar.input.value, ctx.address);
+  bar.type("draft");
+  toolbar.focusAddress();
+  assert.equal(bar.input.value, ctx.address);
+  bar.type("draft");
+  ctx.address = "ark://help";
+  toolbar.syncAddress(true);
+  assert.equal(bar.input.value, ctx.address);
+});
+
+test("pasted addresses can be opened, corrected or searched literally", () => {
+  const { ctx, bar, copy } = searchUI();
+  bar.type("ark://bad");
+  bar.input.blur();
+  assert.equal(bar.dataset.searchMode, "address");
+  assert.equal(copy.hidden, true);
+  bar.submit();
+  assert.match(ctx.message, /valid/);
+  assert.equal(bar.input.value, "ark://bad");
+  bar.type("ark://settings");
+  bar.choose("Search");
+  bar.submit();
+  assert.equal(ctx.searched, "ark://settings");
+  assert.equal(bar.dataset.searchMode, "page");
+  bar.type("ark://settings");
+  bar.submit();
+  assert.equal(ctx.location.hash, "#/settings");
+});
+
+test("a manual mode holds through edits to a calculation and resets on clear", () => {
+  const { home, bar, saved } = searchUI({ searchMode: "ask" });
+  home.type("18 * 4");
+  assert.equal(home.dataset.searchMode, "calculate");
+  home.choose("Search");
+  home.type("18 * 5");
+  assert.equal(home.dataset.searchMode, "search");
+  assert.equal(bar.dataset.searchMode, "page");
+  assert.equal(saved().searchMode, "ask");
+  home.type("");
+  assert.equal(home.dataset.searchMode, "ask");
+  assert.equal(home[".search-action"].disabled, true);
+});
+
+test("results stay in keyword mode and saved preferences still apply to new queries", () => {
+  const { home, bar } = searchUI({ searchMode: "calculate" }, "18 * 4");
+  assert.equal(home.dataset.searchMode, "search");
+  home.type("18 * 5");
+  assert.equal(home.dataset.searchMode, "search");
+  bar.type("22 lb");
+  assert.equal(bar.dataset.searchMode, "calculate");
+  const legacy = searchUI({ ai: false, address: false });
+  assert.equal(legacy.bar.input.value, "");
+  assert.equal(legacy.home.dataset.searchMode, "search");
+  legacy.toolbar.showAddress(true);
+  assert.equal(legacy.bar.dataset.searchMode, "page");
+});
+
+test("a profile default changed in another window only affects new queries", () => {
+  const { ctx, bar, home } = searchUI();
+  bar.type("How do I make bread?");
+  ctx.profileLocal.setItem("ark.toolbar", JSON.stringify({ searchMode: "search" }));
+  ctx.window.dispatchEvent(Object.assign(new Event("storage"), { key: "ark.toolbar" }));
+  assert.equal(home.dataset.searchMode, "search");
+  assert.equal(bar.dataset.searchMode, "ask");
+  bar.type("");
+  assert.equal(bar.dataset.searchMode, "search");
+});
+
+test("the toolbar keeps an unsent question and respects edits while Ask opens", async () => {
+  const { ctx, bar } = searchUI();
+  bar.type("Why?");
+  bar.submit();
+  await flush();
+  assert.equal(bar.input.value, "Why?");
+  ctx.available = true;
+  bar.submit();
+  bar.type("How?");
+  await flush();
+  assert.equal(bar.input.value, "How?");
+  bar.submit();
+  await flush();
+  assert.equal(bar.dataset.searchMode, "page");
 });

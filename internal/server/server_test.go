@@ -50,6 +50,46 @@ func TestAddressWaitsForLibrary(t *testing.T) {
 	}
 }
 
+func TestStatusHasContent(t *testing.T) {
+	lib, err := library.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := New(lib)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Shutdown()
+
+	h := s.Handler()
+	check := func(want bool) {
+		t.Helper()
+		w := speechRequest(h, "GET", "/api/status", "", "127.0.0.1:5000")
+		if w.Code != http.StatusOK {
+			t.Fatalf("status returned %d: %s", w.Code, w.Body)
+		}
+		var status struct {
+			HasContent *bool `json:"hasContent"`
+		}
+		if err := json.Unmarshal(w.Body.Bytes(), &status); err != nil {
+			t.Fatal(err)
+		}
+		if status.HasContent == nil || *status.HasContent != want {
+			t.Fatalf("expected hasContent=%t: %s", want, w.Body)
+		}
+	}
+	check(false)
+	for _, tc := range []struct {
+		id   string
+		want bool
+	}{{"tool-kiwix", false}, {"howto-without-power", true}} {
+		if err := lib.Put(&library.Installed{ID: tc.id, Item: s.catalog().Item(tc.id)}); err != nil {
+			t.Fatal(err)
+		}
+		check(tc.want)
+	}
+}
+
 func do(h http.Handler, method, path, remote, host string, header bool) int {
 	req := httptest.NewRequest(method, path, strings.NewReader(`{"ids":[]}`))
 	req.RemoteAddr = remote

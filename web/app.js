@@ -375,10 +375,7 @@ document.addEventListener("keydown", e => {
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "") || document.activeElement?.isContentEditable;
   const slash = e.key === "/" && !typing && !e.metaKey && !e.ctrlKey && currentRoute !== "maps", cmdK = e.metaKey && e.key === "k";
   if (e.metaKey && e.key === "l") { e.preventDefault(); toolbar.focusAddress(); return; }
-  if (slash || cmdK) {
-    const q = document.body.classList.contains("no-tb-search") ? $("#q") : $("#tq");
-    if (q) { e.preventDefault(); q.focus(); q.select(); }
-  }
+  if (slash || cmdK) { e.preventDefault(); toolbar.focusSearch(); }
 });
 if (window.arkWindowControls) document.documentElement.classList.add("window-controls");
 const bookmarks = setupBookmarks();
@@ -507,6 +504,7 @@ async function currentStatus() {
   if (state.status && Date.now() - statusAt < 15000) return;
   await loadStatus();
 }
+const contentLabel = () => state.status?.hasContent === false ? "Setup" : "Get Content";
 async function loadStatus() {
   try {
     const change = offlineChange;
@@ -516,6 +514,12 @@ async function loadStatus() {
     const changed = status.offline !== state.status?.offline;
     offlineMode.disabled = false;
     state.status = status;
+    const label = contentLabel();
+    for (const el of $$("[data-content-label]")) {
+      if (el.textContent === label) continue;
+      el.textContent = label;
+      if (currentRoute === "manage" && el.matches("h1")) pageTitle(label);
+    }
     if (changed) {
       offlineMode.checked = status.offline;
       updateInternetControls();
@@ -770,7 +774,6 @@ const kindInfo = r => r.kind === "pdf" && isAudio(r.link) ? ["Recording", "music
 const TYPE_CHIPS = [["article", "Articles"], ["place", "Places"], ["street", "Streets"], ["pdf", "PDFs"], ["guide", "Guides"]];
 const SORTS = [["best", "Best match"], ["az", "Title A to Z"], ["za", "Title Z to A"], ["source", "Source"], ["newest", "Newest source"], ["longest", "Longest first"]];
 const WHY_LABEL = { alias: "Also known by this name", typo: "Similar spelling", begins: "Starts with your search", section: "Matches a section" };
-const OPERATOR_RE = /(^|\s)(-?)(in|source|from|not|type|kind|is|cat|category|sort|match|scope|lang|language):("[^"]*"|\S+)/gi;
 const csv = v => (v || "").split(",").map(x => x.trim()).filter(Boolean);
 const searchDefaults = () => { try { return JSON.parse(profileLocal.getItem("ark.search.keep") || "null"); } catch { return null; } };
 
@@ -816,6 +819,10 @@ function attachSearch(form, queryFor = freshSearch) {
   const input = $("input", form), box = $(".suggest-box", form), mic = $("#qmic", form);
   const learn = form.id === "lf", bar = form.id === "tb-search";
   const mode = () => form.dataset.searchMode || "search";
+  if (!learn && input.defaultValue) {
+    form.dataset.defaultMode = "search";
+    if (/^ark:/i.test(input.value.trim())) form.dataset.asText = "true";
+  }
   if (!learn) toolbar.refreshSearch();
   let blurTimer, items = [], at = -1, calculation;
   const hide = () => {
@@ -827,30 +834,47 @@ function attachSearch(form, queryFor = freshSearch) {
     close();
     if (mic && arkSpeech.finishDictation(input)) return;
     if (!q) return;
-    if (/^ark:/i.test(q)) {
+    if (!learn) toolbar.refreshSearchMode(form);
+    if (mode() === "page") { input.blur(); return; }
+    if (mode() === "address" || (learn && /^ark:/i.test(q))) {
       const hash = arkAddress.hash(q);
       if (!hash) { toast("This Ark address isn’t valid."); input.select(); return; }
-      input.value = form.id === "sf" && currentRoute === "search" ? parseHash().params.get("q") || "" : "";
       input.blur();
-      if (!learn) toolbar.refreshSearchMode(form);
+      if (bar) toolbar.resetBar();
+      else {
+        input.value = input.defaultValue;
+        if (!learn) { delete form.dataset.choice; toolbar.refreshSearchMode(form); }
+      }
       location.hash = hash;
       return;
     }
-    if (!learn) toolbar.refreshSearchMode(form);
     if (mode() === "ask") {
-      if (currentRoute === "ask") location.hash = "#/ask?q=" + encodeURIComponent(q);
-      else openSidebar(q);
-      if (bar && !toolbar.showsAddress && state.status?.llm?.models?.length) { input.value = ""; toolbar.refreshSearchMode(form); }
+      if (currentRoute === "ask") {
+        if (!$("#ci", main)) { toast("Ask needs an available model."); return; }
+        if (bar) { input.blur(); toolbar.resetBar(); }
+        location.hash = "#/ask?q=" + encodeURIComponent(q);
+      } else {
+        input.blur();
+        openSidebar(q).then(opened => {
+          if (opened && bar && mode() === "ask" && input.value.trim() === q) toolbar.resetBar();
+        });
+      }
       return;
     }
     const calculate = mode() === "calculate";
-    if (bar) { input.value = ""; input.blur(); toolbar.refreshSearchMode(form); }
+    if (bar) { input.blur(); toolbar.resetBar(); }
     if (calculate) location.hash = "#/calculators?q=" + encodeURIComponent(q);
     else if (learn) location.hash = "#/learn?topic=" + encodeURIComponent(q);
     else goSearch(queryFor(q));
   };
   if (mic) arkSpeech.dictateInto(mic, input, { onText: () => submit(input.value.trim()) });
-  if (!learn) input.addEventListener("input", () => { calculation = toolbar.refreshSearchMode(form); });
+  if (!learn) {
+    input.addEventListener("input", e => { calculation = toolbar.refreshSearchMode(form, e); });
+    // Resume suggestions or the calculation preview when returning to a draft.
+    input.addEventListener("focus", () => {
+      if (mode() !== "page" && input.value) input.dispatchEvent(new Event("input"));
+    });
+  }
   const mark = () => $$(".sg", box).forEach((el, i) => el.classList.toggle("on", i === at));
   const cancel = liveSearch(input, box, (q, signal) => {
     const qs = searchQS(queryFor(q), { live: 1, limit: 7, scope: "names" });
@@ -862,7 +886,7 @@ function attachSearch(form, queryFor = freshSearch) {
       '<div class="muted small sg-empty">No indexed matches.</div>') +
       `<button type="button" class="sg all">${ic("search", "sm")}${learn ? "Build a reading list" : "See results"} for “${esc(q)}”</button>`;
     box.hidden = false;
-  }, { delay: 70, reset: hide, submit, enabled: () => mode() === "search" && !/^ark:/i.test(input.value.trim()) });
+  }, { delay: 70, reset: hide, submit, enabled: () => mode() === "search" && !(learn && /^ark:/i.test(input.value.trim())) });
   if (!learn) input.addEventListener("input", () => {
     if (!calculation || input.readOnly || document.activeElement !== input) return;
     box.innerHTML = `<button type="button" class="sg all">${ic("calculator", "sm")}<span class="sg-t">${esc(calculation.text)}</span><span class="sg-s">Open in Calculator</span></button>`;
@@ -1186,15 +1210,15 @@ async function searchPage(st, lib) {
   const qi = r?.query || findLocalQuery(st);
   // Filters typed into the box move into the controls, where they can be seen and removed.
   if (OPERATOR_RE.test(st.q)) {
-    OPERATOR_RE.lastIndex = 0;
-    const text = st.q.replace(OPERATOR_RE, (m, sp, neg, key, val) => (key.toLowerCase() === "is" && !/^(articles?|pages?|places?|maps?|pdfs?|docs?|documents?|books?|guides?|collections?)$/i.test(val)) ? m : sp).replace(/\s+/g, " ").trim();
+    const text = st.q.replace(new RegExp(OPERATOR_RE, "gi"), (m, sp, neg, key, val) => (key.toLowerCase() === "is" && !/^(articles?|pages?|places?|maps?|pdfs?|docs?|documents?|books?|guides?|collections?)$/i.test(val)) ? m : sp).replace(/\s+/g, " ").trim();
     Object.assign(st, { q: text, in: [...new Set(qi.in || [])], not: [...new Set(qi.not || [])], type: [...new Set(qi.types || [])], xtype: [...new Set(qi.notTypes || [])], sort: qi.sort === "best" ? "" : qi.sort || st.sort, match: qi.match === "smart" ? "" : qi.match || st.match, scope: qi.scope === "all" ? "" : qi.scope || st.scope, lang: qi.lang === "en" ? "" : qi.lang || st.lang });
     history.replaceState(null, "", "#/search?" + searchQS(st));
-    $("#q").value = st.q;
+    const input = $("#q");
+    if (input.value === input.defaultValue) input.value = st.q;
+    input.defaultValue = st.q;
     toolbar.refreshSearchMode($("#sf"));
     if (!st.q) { drawTools(); $("#results").innerHTML = `<p class="muted">Filters set. Type something to search.</p>`; return; }
   }
-  OPERATOR_RE.lastIndex = 0;
   if (r?.response) {
     const x = r.response;
     run.names = x.results; run.nameTotal = x.total; run.nameMore = !!x.more; run.partial = !!x.partial; run.millis = x.millis; run.index = r.index;
@@ -1230,7 +1254,7 @@ function setupBookmarks() {
     return stableLink(url.pathname + url.search);
   }
   function paint() {
-    const star = $("#address-mark"), button = star.hidden ? $("#mark") : star;
+    const button = document.body.classList.contains("show-address") ? $("#address-mark") : $("#mark");
     if (!button || !state.status) return;
     if (loaded !== navSeq) {
       loaded = navSeq;
@@ -2561,7 +2585,11 @@ document.addEventListener("click", e => { if (e.target.closest("[data-ainote-x]"
 
 // popMenu shows a small menu below a button: items are [label, action].
 function popMenu(anchor, items, point) {
-  $(".pop-menu")?.remove();
+  const toggle = anchor.matches(".search-options");
+  const expanded = toggle && anchor.getAttribute("aria-expanded") === "true";
+  $(".pop-menu")?.close();
+  if (expanded) return;
+  if (toggle) anchor.setAttribute("aria-expanded", "true");
   const m = document.createElement("div");
   m.className = "ctx-menu pop-menu"; m.setAttribute("role", "menu");
   m.innerHTML = items.map(([label, , checked], i) => `<button type="button" ${checked == null ? 'role="menuitem"' : `role="menuitemradio" aria-checked="${!!checked}"`} data-i="${i}">${checked ? ic("check", "xs") : ""}${esc(label)}</button>`).join("");
@@ -2569,13 +2597,27 @@ function popMenu(anchor, items, point) {
   const a = point ? { left:point.x, top:point.y, bottom:point.y } : anchor.getBoundingClientRect(), r = m.getBoundingClientRect();
   m.style.left = `${Math.max(6, Math.min(a.left, innerWidth - r.width - 6))}px`;
   m.style.top = `${a.bottom + 4 + r.height > innerHeight - 6 ? Math.max(6, a.top - r.height - 4) : a.bottom + 4}px`;
-  const close = () => { m.remove(); document.removeEventListener("mousedown", away, true); document.removeEventListener("keydown", key, true); };
-  const away = e => { if (!m.contains(e.target)) close(); };
-  const key = e => { if (e.key === "Escape") { e.stopPropagation(); close(); anchor.focus(); } };
+  const close = m.close = () => {
+    if (toggle) anchor.setAttribute("aria-expanded", "false");
+    m.remove();
+    document.removeEventListener("mousedown", away, true);
+    document.removeEventListener("keydown", key, true);
+  };
+  const away = e => { if (!m.contains(e.target) && !(toggle && anchor.contains(e.target))) close(); };
+  const key = e => {
+    if (e.key === "Escape") { e.stopPropagation(); close(); anchor.focus(); }
+    if (!m.contains(e.target)) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const next = e.key === "ArrowDown" ? e.target.nextElementSibling || m.firstElementChild : e.target.previousElementSibling || m.lastElementChild;
+      next.focus();
+    }
+    if (e.key === "Tab" && toggle) { close(); anchor.focus(); }
+  };
   document.addEventListener("mousedown", away, true);
   document.addEventListener("keydown", key, true);
   m.onclick = e => { const b = e.target.closest("[data-i]"); if (b) { close(); items[+b.dataset.i][1](); } };
-  m.querySelector("button")?.focus();
+  (m.querySelector('[aria-checked="true"]') || m.querySelector("button"))?.focus();
 }
 // askName asks for a name in a dialog; it returns "" if cancelled.
 async function askName(title, value = "") {
@@ -2643,6 +2685,7 @@ async function openSidebar(question = "") {
   $("#side-new").hidden = true;
   try {
     await ask(new URLSearchParams(question ? { q: question } : {}), false, view);
+    return view.isConnected && !!$("#ci", view);
   } catch (e) {
     view.textContent = e.message;
   }
@@ -3124,9 +3167,6 @@ async function manage(params, returning) {
   else await currentStatus();
   if (!live()) return;
   const coverage = params.get("tab") === "coverage";
-  const heading = `<h1>Get Content</h1><nav class="tabs content-tabs" aria-label="Get Content">
-    <a class="chip ${coverage ? "" : "active"}" ${coverage ? "" : 'aria-current="page"'} href="#/manage">${ic("library", "sm")}Catalog</a>
-    <a class="chip ${coverage ? "active" : ""}" ${coverage ? 'aria-current="page"' : ""} href="#/manage?tab=coverage">${ic("map", "sm")}Offline map coverage</a></nav>`;
   await loadCatalog(true);
   if (!live()) return;
   const cat = state.catalog;
@@ -3141,10 +3181,6 @@ async function manage(params, returning) {
     setup = "individual";
     history.replaceState(null, "", "#/manage?setup=individual");
   }
-  if (setup === "catalog") {
-    profileLocal.setItem(contentSetupDoneKey(), "1");
-    history.replaceState(null, "", "#/manage");
-  }
   const setupDone = profileLocal.getItem(contentSetupDoneKey());
   if (!contentSetupSteps.some(([id]) => id === setup) || params.has("cat") || setupDone) {
     setup = null;
@@ -3153,6 +3189,10 @@ async function manage(params, returning) {
     setup = "storage";
     history.replaceState(null, "", "#/manage?setup=storage");
   }
+  pageTitle(setup ? "Setup" : contentLabel());
+  const heading = () => `<h1 data-content-label>${esc(contentLabel())}</h1><nav class="tabs content-tabs" aria-label="Content views">
+    <a class="chip ${coverage ? "" : "active"}" ${coverage ? "" : 'aria-current="page"'} href="#/manage">${ic("library", "sm")}Catalog</a>
+    <a class="chip ${coverage ? "active" : ""}" ${coverage ? 'aria-current="page"' : ""} href="#/manage?tab=coverage">${ic("map", "sm")}Offline map coverage</a></nav>`;
   if (setup === "storage") return chooseContentStorage();
   // A saved empty selection is an explicit choice to skip the defaults.
   if (empty && setup !== "preset" && !profileLocal.getItem("ark.selection") && itemsById().papergames?.size) {
@@ -3162,7 +3202,7 @@ async function manage(params, returning) {
     const wizard = setup === "maps";
     main.innerHTML = `${wizard ? contentSetupHeading(setup) + `
       <h2 class="content-step-title" tabindex="-1">Maps</h2>
-      <details class="preset-places"><summary>Personalize recommendations by place</summary>${presetPlacesHTML(true)}</details>` : heading + floatingBanner()}
+      <details class="preset-places"><summary>Personalize recommendations by place</summary>${presetPlacesHTML(true)}</details>` : heading() + floatingBanner()}
       <p class="muted">Draw regions for offline routes, street maps, elevation and places.</p>
       <div class="coverage-layout">
         <div class="atlas"></div>
@@ -3205,7 +3245,7 @@ async function manage(params, returning) {
     <p class="muted small">Thousands more archives in many languages: other Wikipedias, Stack Exchange sites, TED talks, textbooks, and more.</p>
     <input type="search" id="kq" aria-label="Search the Kiwix library" autocomplete="off" placeholder="Search the Kiwix library (e.g. ${esc(arkIdeas.pick("kiwix", 3).join(", "))})">
     <div id="kres" aria-live="polite"></div>`;
-  main.innerHTML = `${setup ? contentSetupHeading(setup) : heading}
+  main.innerHTML = `${setup ? contentSetupHeading(setup) : heading()}
     ${setup ? `<h2 class="content-step-title" tabindex="-1">${review ? "Review your downloads" : "Choose individually"}</h2>` : `<p class="muted">Pick what you want on <b>${esc(state.status.name)}</b>. Start with a preset, then add or remove anything. <span class="internet-only">Downloads resume automatically if your connection drops.</span></p>`}
     ${individual ? '<p class="muted">Add collections from the catalog or remove anything you don’t need.</p>' : ""}
     ${setup ? "" : floatingBanner()}${individual ? "" : '<div id="online"></div><div class="card" id="storage"></div>'}
@@ -3219,7 +3259,7 @@ async function manage(params, returning) {
   if (setup) $(".content-step-title").focus({ preventScroll: true });
   else $("#edit-places").onclick = () => {
     stopPolling();
-    main.innerHTML = heading + floatingBanner() + presetPlacesHTML(false);
+    main.innerHTML = heading() + floatingBanner() + presetPlacesHTML(false);
     choosePresetPlaces();
   };
   drawPresets();
@@ -3780,7 +3820,7 @@ async function drawDownloads() {
   if (currentRoute !== "downloads") return;
   let d; try { d = await api("/api/downloads"); } catch (e) { return; }
   const box = $("#dm"); if (!box) return;
-  if (!d.queue.length) { box.innerHTML = `<div class="card"><h3>Nothing in the queue</h3><p class="muted">Choose sources to download and they'll appear here.</p><a class="btn primary" href="#/manage">Get Content</a></div>`; return; }
+  if (!d.queue.length) { box.innerHTML = `<div class="card"><h3>Nothing in the queue</h3><p class="muted">Choose sources to download and they'll appear here.</p><a class="btn primary" href="#/manage" data-content-label>${esc(contentLabel())}</a></div>`; return; }
   const p = d.projection, n = d.now, pct = d.totalBytes ? 100 * d.doneBytes / d.totalBytes : 0;
   const paused = d.queue.filter(q => q.state === "canceled" || q.state === "failed").length;
   const why = { drive: `The drive is the limit: data arrives faster than it can be written.`, network: `The network is the limit: the drive is keeping up.`, waiting: `Waiting for data to arrive.` }[n.limitedBy];
@@ -3892,7 +3932,7 @@ async function storage(params) {
   const total = data.items.reduce((a, u) => a + u.size, 0), dup = data.items.filter(usageSafe).reduce((a, u) => a + u.size, 0);
   const tile = (label, value, sub) => `<div class="card stat"><div class="small muted">${label}</div><div class="stat-v">${value}</div><div class="small muted">${sub}</div></div>`;
   const ix = data.index || {};
-  main.innerHTML = `<div class="usage"><div class="row split"><h1>Storage</h1><a class="btn small" href="#/manage">Get Content</a></div>
+  main.innerHTML = `<div class="usage"><div class="row split"><h1>Storage</h1><a class="btn small" href="#/manage" data-content-label>${esc(contentLabel())}</a></div>
     <p class="muted">What each source takes on <b>${esc(state.status.name)}</b> and adds to search, so you can see what to remove.</p>
     <div class="stats">${tile("Ark content", fmtBytes(total), `${data.items.length} source${data.items.length === 1 ? "" : "s"}`)}
       ${tile("Search index", fmtBytes(ix.bytes), `${(ix.docs || 0).toLocaleString()} names · ${ix.ready || 0} of ${ix.archives || 0} collections ready`)}
@@ -4608,7 +4648,7 @@ async function topicView(topic, guides) {
     ${match.map(g => `<div class="notice notice-row"><span>There's a full guided path for this: <b>${esc(g.title)}</b></span><a class="btn small primary" href="#/learn?g=${g.id}">Open it</a></div>`).join("")}
     ${hasAI ? askOptions("Ask for a study plan", arkIdeas.pick("plan", 2), `Make a study plan for “${topic}” using my offline library. Include a first reading and a practice exercise.`) : ""}
     ${r.sections.length ? r.sections.map((sec, i) => `<div class="card stage"><h2 style="margin:0"><span class="stage-num">${i + 1}</span>${esc(sec.title)}</h2><p class="muted" style="margin-top:6px">${esc(sec.why)}</p>
-      ${sec.items.map(x => `<div class="res"><div><a href="${esc(x.link)}"><b>${esc(x.title)}</b></a><div class="small muted">${esc(x.source)}</div></div></div>`).join("")}</div>`).join("") : `<div class="notice">Nothing in this library matches yet. Try a broader word, or add sources under <a href="#/manage">Get Content</a>.</div>`}`;
+      ${sec.items.map(x => `<div class="res"><div><a href="${esc(x.link)}"><b>${esc(x.title)}</b></a><div class="small muted">${esc(x.source)}</div></div></div>`).join("")}</div>`).join("") : `<div class="notice">Nothing in this library matches yet. Try a broader word, or add sources under <a href="#/manage" data-content-label>${esc(contentLabel())}</a>.</div>`}`;
 }
 
 // ---------- Care & Updates ----------
