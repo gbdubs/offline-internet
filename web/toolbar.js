@@ -10,18 +10,22 @@ function setupToolbar() {
     newtab: ["window", "Open in new window"], "ask-side": ["sidebar", "Ask in sidebar"]
   };
   const defaults = Object.keys(tools);
-  function button(id, { preview = false, label = tools[id][1], href } = {}) {
+  function button(id, { preview = false, disabled = false, label = tools[id][1], href } = {}) {
     const attrs = `class="tb-icon" data-tool="${esc(id)}" data-tip="${esc(label)}" aria-label="${esc(label)}"`;
     const icon = ic(tools[id][0]);
     if (preview) return `<button ${attrs} type="button">${icon}</button>`;
-    if (id === "rel" || id === "srcb" || id === "newtab") {
+    if (!disabled && (id === "rel" || id === "srcb" || id === "newtab")) {
       return `<a ${attrs} id="${esc(id)}" draggable="false"${href ? ` href="${esc(href)}" target="_blank"` : ""}>${icon}</a>`;
     }
     if (id === "ask-side") return `<button ${attrs} id="ask-side" aria-expanded="false" aria-controls="ask-panel">${icon}<span class="dot" id="ask-dot" hidden></span></button>`;
-    return `<button ${attrs} id="${esc(id)}"${id === "translate-page" ? ' aria-expanded="false"' : ""}>${icon}</button>`;
+    return `<button ${attrs} id="${esc(id)}"${disabled ? " disabled" : ""}>${icon}</button>`;
+  }
+  function pageButtons(actions = {}) {
+    return defaults.filter(id => id !== "ask-side").map(id =>
+      button(id, { disabled: !actions[id], ...actions[id] })).join("");
   }
   // Keep the sidebar's listener, expanded state and unread dot across page changes.
-  page.innerHTML = button("ask-side");
+  page.innerHTML = pageButtons() + button("ask-side");
   const side = $("#ask-side");
   const key = "ark.toolbar";
   const modes = {
@@ -98,16 +102,31 @@ function setupToolbar() {
     field.type = prefs.address ? "text" : "search";
     const setting = $("#show-address");
     if (setting) setting.checked = !!prefs.address;
+    layout();
     syncAddress();
     refreshSearch();
+  }
+  // Rebuild page actions to discard old handlers and link destinations.
+  // Keep unavailable actions as native disabled buttons in the same slots.
+  function setPage(actions) {
+    page.innerHTML = pageButtons(actions);
+    page.append(side);
+    side.disabled = currentRoute === "ask";
     layout();
   }
   function layout() {
-    if (!page.contains(side)) page.append(side);
     for (const b of page.children) {
-      b.hidden = !prefs.actions.includes(b.id) || (b === side && currentRoute === "ask") || (b.id === "mark" && !!prefs.address);
+      b.hidden = !prefs.actions.includes(b.id);
+      if (b.id === "mark") {
+        b.disabled = currentRoute !== "read" || !!prefs.address;
+        if (b.disabled) {
+          b.classList.remove("on");
+          b.dataset.tip = tools.mark[1];
+          b.setAttribute("aria-label", b.dataset.tip);
+        }
+      }
     }
-    // Match tab order to the visible order, including on pages with fewer tools.
+    // Match tab order to the visible order, even when an action is disabled.
     let next = page.firstElementChild;
     for (const id of prefs.actions) {
       const b = page.children.namedItem(id);
@@ -288,7 +307,7 @@ function setupToolbar() {
           ${Object.entries(modes).map(([value, [, , label]]) => `<option value="${esc(value)}"${preferredSearchMode() === value ? " selected" : ""}>${esc(label)}</option>`).join("")}
         </select></label>
         <p class="small">Ark recognizes questions, search commands and calculations as you type. Choose a mode in the search box to keep it for one query.</p>
-        <p class="small">Drag buttons to move or hide them. You can also select a button and use the controls below. Some buttons only appear on certain pages.</p>
+        <p class="small">Drag buttons to move or hide them. You can also select a button and use the controls below. Buttons are dimmed when unavailable on the current page.</p>
         <strong>On the toolbar</strong><div data-zone="on" role="group" aria-label="On the toolbar"></div>
         <strong>Hidden</strong><div data-zone="off" role="group" aria-label="Hidden"></div>
         <div class="tool-controls">
@@ -338,6 +357,6 @@ function setupToolbar() {
     if (e.key === profileLocal.key(key)) load();
   });
   load();
-  return { button, layout, refreshSearch, refreshSearchMode, syncAddress, resetBar, showAddress, customize, focusAddress, focusSearch,
+  return { setPage, refreshSearch, refreshSearchMode, syncAddress, resetBar, showAddress, customize, focusAddress, focusSearch,
     get showsAddress() { return !!prefs.address; } };
 }

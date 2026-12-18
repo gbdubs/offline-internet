@@ -150,7 +150,21 @@ function searchUI(prefs = {}, result = "") {
     return form;
   });
   const [bar, home] = forms;
-  const page = { addEventListener() {}, contains: () => true, children: Object.assign([], { namedItem: () => null }) };
+  const page = { addEventListener() {}, children: [], append(b) { this.children.push(b); },
+    get firstElementChild() { return this.children[0]; },
+    insertBefore(b, next) {
+      this.children.splice(this.children.indexOf(b), 1);
+      this.children.splice(this.children.indexOf(next), 0, b);
+    },
+    set innerHTML(html) {
+      this.children.length = 0;
+      for (const [, tag, attrs, id] of html.matchAll(/<(button|a) ([^>]*?id="([^"]+)"[^>]*)>/g)) {
+        this.append({ id, tag, disabled: attrs.includes(" disabled"), dataset: {}, classList: { remove() {} }, setAttribute() {},
+          get nextElementSibling() { return page.children[page.children.indexOf(this) + 1]; } });
+      }
+    },
+  };
+  page.children.namedItem = id => page.children.find(b => b.id === id);
   const copy = {}, star = {}, restore = {};
   const elements = { "#tb-page": page, "#tb-search": bar, "#tq": bar.input, "#copy-address": copy, "#address-mark": star, "#restore-address": restore };
   const classes = new Set();
@@ -163,7 +177,7 @@ function searchUI(prefs = {}, result = "") {
     freshSearch: q => q, goSearch(q) { ctx.searched = q; }, currentRoute: "",
     state: { status: { llm: { models: [] } } },
     openSidebar: async q => { ctx.asked = q; return ctx.available; },
-    $: (sel, form) => form ? form[sel] : elements[sel] || {},
+    $: (sel, form) => form ? form[sel] : elements[sel] || page.children.namedItem(sel.slice(1)) || {},
     $$: sel => sel === "#tb-search, #sf" ? forms : [],
     popMenu: (_, items) => { menu = items; },
     profileLocal: { key: name => name, getItem: () => saved, setItem: (_, value) => { saved = value; } },
@@ -181,6 +195,29 @@ function searchUI(prefs = {}, result = "") {
   }
   return { ctx, bar, home, copy, star, restore, toolbar: ctx.toolbar, saved: () => JSON.parse(saved) };
 }
+
+test("toolbar keeps configured actions in order and disables unavailable actions across pages", () => {
+  const actions = ["ask-side", "newtab", "mark", "print-article", "resume"];
+  const { ctx, toolbar } = searchUI({ actions });
+  const buttons = () => ctx.$("#tb-page").children.filter(b => !b.hidden);
+  const side = ctx.$("#ask-side");
+  ctx.currentRoute = "read";
+  toolbar.setPage({ "print-article": true, newtab: { href: "#/read" } });
+  assert.deepEqual(buttons().map(b => b.id), actions);
+  assert.equal(ctx.$("#newtab").tag, "a");
+  assert.equal(ctx.$("#mark").disabled, true);
+  toolbar.showAddress(false);
+  assert.equal(ctx.$("#mark").disabled, false);
+  assert.equal(ctx.$("#print-article").disabled, false);
+  ctx.currentRoute = "ask";
+  toolbar.setPage();
+  assert.deepEqual(buttons().map(b => b.id), actions);
+  assert.ok(buttons().every(b => b.tag === "button" && b.disabled));
+  ctx.currentRoute = "settings";
+  toolbar.setPage();
+  assert.equal(ctx.$("#ask-side"), side);
+  assert.deepEqual(buttons().filter(b => !b.disabled), [side]);
+});
 
 test("typing and deleting question cues changes the action, suggestions and checked mode together", () => {
   const { ctx, bar, saved } = searchUI({ searchMode: "search" });

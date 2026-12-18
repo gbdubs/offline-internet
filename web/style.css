@@ -161,7 +161,7 @@ body:not(.no-tb-search) .tb-page:not(:has(.tb-icon:not([hidden]))) { display: no
 .tb-page:has(.tb-icon:not([hidden])) { margin-right: 6px; padding-right: 8px; border-right: 1px solid var(--line); }
 .tb-icon, #more-btn { flex: none; position: relative; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 34px;
   border: 0; border-radius: var(--tool-radius); background: none; color: var(--text); cursor: pointer; text-decoration: none; padding: 0; }
-.tb-icon:hover, #more-btn:hover, #more-btn[aria-expanded="true"] { background: var(--panel-2); text-decoration: none; }
+.tb-icon:not(:disabled):hover, #more-btn:hover, #more-btn[aria-expanded="true"] { background: var(--panel-2); text-decoration: none; }
 .tb-icon.on { background: var(--accent-2); color: var(--accent); }
 .tb-icon[hidden] { display: none; }
 .dot { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); border: 2px solid var(--panel); }
@@ -1348,7 +1348,7 @@ body.playing .linkstat { bottom: calc(10px + var(--player-h)); }
 .speech-waiting > .icon { animation: act-spin 1.4s linear infinite; }
 #top #speak.speech-waiting::after { display: block; opacity: 1; transition: none; }
 @media (prefers-reduced-motion: reduce) { .speech-waiting > .icon { animation: none; } }
-#speechset select, #tr-default { max-width: min(100%, 420px); }
+#speechset select, #settings-default, #tr-default { max-width: min(100%, 420px); }
 #speechset input[type="range"] { max-width: 420px; accent-color: var(--accent); }
 .samples { margin: 8px 0 2px; display: flex; flex-direction: column; gap: 6px; }
 .sample-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
@@ -1948,6 +1948,11 @@ mark.misheard { background: var(--warn-bg); color: var(--warn); border-radius: 3
 .reader:has(.tr-overlay) iframe { min-height: 0; }
 .tr-pane.tr-overlay { position: static; order: -1; width: 100%; max-width: none; flex: none; max-height: 45%;
   border: 0; border-bottom: 1px solid var(--line); padding: 9px 16px; flex-flow: row wrap; align-items: center; gap: 6px 12px; }
+/* Keep Ark’s translation controls below the toolbar as the page scrolls. */
+#app > .tr-pane { position: fixed; inset: var(--top-h) 0 auto auto; z-index: 37; border-bottom: 1px solid var(--line);
+  max-height: calc(100vh - var(--top-h) - var(--player-h)); }
+#app > .tr-pane.tr-overlay { position: sticky; order: 0; max-height: 40vh; }
+#app > .tr-pane :is(.tr-original, .tr-texts) { display: none; }
 .tr-overlay .tr-head, .tr-overlay .tr-form, .tr-overlay .tr-actions { display: contents; }
 .tr-overlay :is(.tr-original, .spacer, .tr-langs, #tr-scope, .tr-texts, .tr-form p:first-child, .tr-hint, #tr-clear) { display: none; }
 .tr-overlay h2 { font-size: .95rem; color: var(--accent); margin-right: auto; }
