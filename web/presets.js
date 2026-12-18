@@ -3,7 +3,7 @@
 // Search the bundled lists even on an empty drive. Keep ZIPs as strings so
 // leading zeros survive. A town may have many ZIPs but only needs one result.
 let presetIndex;
-async function findPresetPlaces(query) {
+async function presetPlaceIndex() {
   if (!presetIndex) {
     const [rows, atlas] = await Promise.all([api("/us-zips.json"), getAtlas()]);
     const zips = new Map(), towns = new Map();
@@ -29,11 +29,15 @@ async function findPresetPlaces(query) {
       key: placeKey(p.name), town: placeKey(p.name.split(",")[0]), place: p,
     })) };
   }
+  return presetIndex;
+}
+async function findPresetPlaces(query) {
+  const { towns, zips } = await presetPlaceIndex();
   const key = placeKey(query);
-  if (/^\d/.test(key)) return [presetIndex.zips.get(key)].filter(Boolean);
+  if (/^\d/.test(key)) return [zips.get(key)].filter(Boolean);
   if (!key) return [];
   // Rank exact towns before prefixes, then favor cities with many ZIPs.
-  const matches = presetIndex.towns.filter(t => t.key.startsWith(key));
+  const matches = towns.filter(t => t.key.startsWith(key));
   const rank = t => t.key === key ? 0 : t.town === key ? 1 : 2;
   return matches.sort((a, b) => rank(a) - rank(b) || (b.place.count || 1) - (a.place.count || 1) ||
     a.key.localeCompare(b.key)).slice(0, 8).map(t => t.place);
@@ -319,12 +323,12 @@ function presetContents(items, byId, open) {
     ${list(more)}</details>` : "");
 }
 
-// Start with inexpensive field references on every drive. Spend the next
+// Start with small collections on every drive. Spend the next
 // increment on a broader encyclopedia, practical help, then larger archives.
 const presetEssentials = [
   "howto-without-power", "water-treatment", "docs-field-medicine", "post-disaster",
   "docs-homestead", "docs-home-canning", "docs-energy", "docs-survival-manuals",
-  "food-preparation", "howto-pet-care", "howto-construction", "wiktionary-simple",
+  "food-preparation", "howto-pet-care", "howto-construction", "wiktionary-simple", "papergames",
 ];
 const presetCore = [
   "wikimed-maxi", "wikimed-nopic", "qa-repair", "docs-openstax", "medlineplus",
@@ -497,7 +501,7 @@ function recommendContent(catalog, places, coverage, status, budget) {
 // coverage drafts keep their independent install action.
 function saveCoverageDraft(draft) {
   state.geographicDraft = draft && JSON.stringify(draft);
-  if (draft?.catalogTiles) profileLocal.setItem("ark.presetCoverage", state.geographicDraft);
+  if (draft?.catalogTiles || draft?.regional?.length) profileLocal.setItem("ark.presetCoverage", state.geographicDraft);
   else profileLocal.removeItem("ark.presetCoverage");
 }
 function presetCoverage(p) {

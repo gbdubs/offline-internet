@@ -29,6 +29,7 @@ import (
 	"github.com/gbdubs/offline-internet/internal/kiwix"
 	"github.com/gbdubs/offline-internet/internal/library"
 	"github.com/gbdubs/offline-internet/internal/llm"
+	"github.com/gbdubs/offline-internet/internal/regions"
 	"github.com/gbdubs/offline-internet/internal/sysinfo"
 	"github.com/gbdubs/offline-internet/internal/userdata"
 	"github.com/gbdubs/offline-internet/internal/workshop"
@@ -78,6 +79,8 @@ type itemView struct {
 	*catalog.Item
 	itemSpace
 	Installed        bool   `json:"installed"`
+	MajorStreets     bool   `json:"majorStreets,omitempty"`
+	Regional         bool   `json:"regional,omitempty"`
 	InstalledVersion string `json:"installedVersion,omitempty"`
 	InstalledSize    int64  `json:"installedSize,omitempty"`
 	UpdateAvailable  bool   `json:"updateAvailable,omitempty"`
@@ -99,6 +102,7 @@ func (s *Server) downloadSpace(free int64) map[string]any {
 		}
 		if it := cat.Item(j.Key); it != nil {
 			pending = append(pending, j.Key)
+			pending = append(pending, j.Also...)
 			promised += it.Size
 		}
 	}
@@ -115,6 +119,13 @@ func (s *Server) apiCatalog(w http.ResponseWriter, r *http.Request) (any, error)
 		v := itemView{Item: it, itemSpace: catalogSpace(it, snap, deep, block)}
 		if in := s.Lib.Get(it.ID); in != nil {
 			v.Installed, v.InstalledVersion, v.InstalledSize = true, in.Version, in.Size
+			v.Regional = len(in.Regions) > 0
+			v.MajorStreets = in.MajorStreets
+			if v.Regional || v.MajorStreets {
+				item := *it
+				item.Covers = nil
+				v.Item = &item
+			}
 			v.UpdateAvailable = catalog.IsNewer(it.Updated, in.Version)
 		}
 		items = append(items, v)
@@ -169,7 +180,10 @@ func (s *Server) apiKiwixLibrary(w http.ResponseWriter, r *http.Request) (any, e
 
 func (s *Server) apiInstall(w http.ResponseWriter, r *http.Request) (any, error) {
 	var req struct {
-		IDs []string `json:"ids"`
+		IDs          []string       `json:"ids"`
+		MajorStreets string         `json:"majorStreets"`
+		Regional     []string       `json:"regional"`
+		Zones        []regions.Zone `json:"zones"`
 	}
 	if err := decode(r, &req); err != nil {
 		return nil, err
@@ -177,6 +191,32 @@ func (s *Server) apiInstall(w http.ResponseWriter, r *http.Request) (any, error)
 	s.installMu.Lock()
 	defer s.installMu.Unlock()
 	cat, snap := s.catalog(), s.snapshot()
+	if id := req.MajorStreets; id != "" {
+		if !slices.Contains(req.IDs, id) || !install.StreetMap(cat.Item(id)) {
+			return nil, fmt.Errorf("invalid major streets map %q", id)
+		}
+		// Coverage drafts from before the two detail levels had separate IDs.
+		if cat.Item("major-"+id) == nil {
+			return nil, errors.New("invalid major streets map")
+		}
+		req.IDs[slices.Index(req.IDs, id)] = "major-" + id
+		if n := slices.Index(req.Regional, id); n >= 0 {
+			req.Regional[n] = "major-" + id
+		}
+	}
+	if len(req.Regional) > 0 {
+		if _, err := regions.New(req.Zones); err != nil {
+			return nil, err
+		}
+		for _, id := range req.Regional {
+			if !slices.Contains(req.IDs, id) || !install.Regional(cat.Item(id)) {
+				return nil, fmt.Errorf("invalid regional collection %q", id)
+			}
+			if s.Lib.Get(id) != nil {
+				return nil, errors.New("remove the existing collection before changing its coverage")
+			}
+		}
+	}
 	var items []*catalog.Item
 	if !library.HasBundledRuntime() {
 		for _, it := range cat.RequiredItems() {
@@ -214,19 +254,48 @@ func (s *Server) apiInstall(w http.ResponseWriter, r *http.Request) (any, error)
 		return nil, errors.New("this drive is read-only")
 	}
 	space := s.contentSpace(disk.Free)
-	if err := checkContentSpace(items, snap, !s.Lib.Settings().NoDeepIndex, space["pending"].([]string), space["availableForContent"].(int64), s.driveMedia().AllocationBlockSize); err != nil {
+	pending := space["pending"].([]string)
+	if err := checkContentSpace(items, snap, !s.Lib.Settings().NoDeepIndex, pending, space["availableForContent"].(int64), s.driveMedia().AllocationBlockSize); err != nil {
 		return nil, err
 	}
+	zonesFor := func(id string) []regions.Zone {
+		if slices.Contains(req.Regional, id) {
+			return req.Zones
+		}
+		return nil
+	}
+	pairs := map[string]*catalog.Item{}
 	for _, it := range items {
-		it := it
+		if it.MajorOf != "" && slices.Contains(req.IDs, it.MajorOf) &&
+			!slices.Contains(pending, it.ID) && !slices.Contains(pending, it.MajorOf) {
+			pairs[it.MajorOf] = it
+		}
+	}
+	count := 0
+	for _, it := range items {
+		if it.MajorOf != "" && pairs[it.MajorOf] != nil {
+			continue
+		}
 		if cat.Item(it.ID) == nil {
 			cat.AddItem(it)
 		}
-		s.Jobs.Submit("install", it.ID, it.Title, func(ctx context.Context, j *jobs.Job) error {
-			return s.Inst.Install(ctx, it, j)
+		zones := zonesFor(it.ID)
+		title := it.Title
+		if len(zones) > 0 {
+			title += " (regional)"
+		}
+		count++
+		if major := pairs[it.ID]; major != nil {
+			s.Jobs.Submit("install", it.ID, title+" + "+major.Title, func(ctx context.Context, j *jobs.Job) error {
+				return s.Inst.InstallMapPair(ctx, j, it, major, zones, zonesFor(major.ID))
+			}, major.ID)
+			continue
+		}
+		s.Jobs.Submit("install", it.ID, title, func(ctx context.Context, j *jobs.Job) error {
+			return s.Inst.InstallSelection(ctx, it, j, zones)
 		})
 	}
-	return map[string]any{"jobs": len(items)}, nil
+	return map[string]any{"jobs": count}, nil
 }
 
 func (s *Server) apiRemove(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -331,7 +400,11 @@ func (s *Server) apiLibrary(w http.ResponseWriter, r *http.Request) (any, error)
 			licenses[in.ID] = in.Item.License
 		}
 	}
-	return map[string]any{"books": books, "docs": docs, "parts": s.partsPath() != "", "licenses": licenses, "categories": s.catalog().Categories}, nil
+	var streets []string
+	for _, b := range s.streetBooks(books) {
+		streets = append(streets, b.Name)
+	}
+	return map[string]any{"books": books, "streetMaps": streets, "docs": docs, "parts": s.partsPath() != "", "licenses": licenses, "categories": s.catalog().Categories}, nil
 }
 
 func (s *Server) apiSearch(w http.ResponseWriter, r *http.Request) (any, error) {

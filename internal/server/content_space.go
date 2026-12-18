@@ -110,7 +110,7 @@ func (s *Server) contentSpace(free int64) map[string]any {
 		in := s.Lib.Get(id)
 		it := usageCatalogItem(in, cat)
 		estimate := v.bytes
-		if in != nil && it != nil && (it.Updated == in.Version || it.Updated == "") {
+		if in != nil && !in.MajorStreets && len(in.Regions) == 0 && it != nil && (it.Updated == in.Version || it.Updated == "") {
 			estimate = max(estimate, catalogIndexBytes(it, snap, deep))
 		}
 		reserve += remainingIndexBytes(estimate, v.count, indexed[id], deep)
@@ -127,11 +127,20 @@ func checkContentSpace(items []*catalog.Item, snap *catalog.Snapshot, deep bool,
 	for _, id := range pending {
 		seen[id] = true
 	}
+	sources := map[string]bool{}
 	var need int64
 	for _, it := range items {
 		if !seen[it.ID] {
 			item := catalogSpace(it, snap, deep, block)
-			need += it.Size + item.IndexBytes + item.OverheadBytes
+			source := it.ID
+			if it.MajorOf != "" {
+				source = it.MajorOf
+			}
+			if !sources[source] {
+				need += it.Size
+				sources[source] = true
+			}
+			need += item.IndexBytes + item.OverheadBytes
 			seen[it.ID] = true
 		}
 	}

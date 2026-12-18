@@ -24,22 +24,28 @@ const arkTranslate = (() => {
       return;
     }
     if (!live()) return;
-    const body = `<label class="fld">Default translation language<select id="tr-default">
+    const prefix = box ? "settings" : "tr";
+    const body = `<label class="fld">Default translation language<select id="${prefix}-default">
       ${llm.languages.map(lang => `<option>${esc(lang)}</option>`).join("")}</select></label>
-      <label class="check"><input type="checkbox" id="tr-always">Always translate pages I open</label>
+      <label class="check"><input type="checkbox" id="${prefix}-always">Always translate pages I open</label>
       <p class="small muted">These settings apply to this profile. Automatic translation covers whole articles and the PDF page you open.</p>
       ${available(llm) ? "" : '<p class="small">Translation needs a compatible model from Get Content.</p>'}`;
     function save() {
       const changed = target.value !== language(llm.languages) || auto.checked !== always();
       profileLocal.setItem("ark.translateDefault", target.value);
       profileLocal.setItem("ark.translateAlways", auto.checked ? "1" : "0");
-      if (!onEnable || !changed || !live()) return;
+      if (!changed || !live()) return;
+      if (!box && $("#settings-default")) {
+        $("#settings-default").value = target.value;
+        $("#settings-always").checked = auto.checked;
+      }
+      if (!onEnable) return;
       if (active?.automatic || auto.checked) close();
-      if (auto.checked && available(llm)) onEnable();
+      if (auto.checked && available(llm)) onEnable(true);
     }
     if (box) box.innerHTML = body;
     else modal({ title: "Translation settings", body: `<div class="stack">${body}</div>`, ok: "Save", onOk: save });
-    const target = $("#tr-default"), auto = $("#tr-always");
+    const target = $(`#${prefix}-default`), auto = $(`#${prefix}-always`);
     target.value = language(llm.languages);
     auto.checked = always();
     if (box) target.onchange = auto.onchange = save;
@@ -92,14 +98,16 @@ const arkTranslate = (() => {
   // Keep passages crossing the viewport edges intact. Read visible text first,
   // then text up to a third of a screen below it when following the scroll.
   function pagePassages(doc, whole, follow = false) {
-    const win = doc.defaultView, scroll = scrollerOf(doc);
+    const app = doc === document, win = doc.defaultView;
+    const scroll = app ? main : scrollerOf(doc);
     const bounds = scroll.getBoundingClientRect();
     const inner = scroll !== doc.scrollingElement;
-    const top = inner ? Math.max(0, bounds.top) : 0;
+    const top = app ? active.root.getBoundingClientRect().bottom : inner ? Math.max(0, bounds.top) : 0;
     const bottom = inner ? Math.min(win.innerHeight, bounds.bottom) : win.innerHeight;
     const limit = follow ? bottom + (bottom - top) / 3 : bottom;
-    const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
+    const walker = doc.createTreeWalker(app ? main : doc.body, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
       acceptNode(node) {
+        if (app && node.isContentEditable) return NodeFilter.FILTER_REJECT;
         if (node.parentElement?.classList.contains("ark-tr-layer")) return NodeFilter.FILTER_REJECT;
         if (node.nodeType === Node.TEXT_NODE || node.matches("br,img,svg,video,audio,iframe,canvas,.ark-tr-layer")) return NodeFilter.FILTER_ACCEPT;
         return node.matches("script,style,noscript,textarea,select,template,[hidden]") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP;
@@ -116,7 +124,10 @@ const arkTranslate = (() => {
       }
       const parent = node.parentElement;
       if (parent.closest("svg,video,audio,iframe,canvas")) continue;
-      const el = parent.closest("p,h1,h2,h3,h4,h5,h6,li,dt,dd,blockquote,figcaption,pre,td,th,caption,div,section,article,main,body") || parent;
+      // On Ark screens, wrap only the text. Never move a control, combine
+      // neighboring labels or hide a link inside a translated passage.
+      if (app && (!/\p{L}/u.test(node.data) || /^\s*(?:ark|https?):\/\/\S+\s*$/i.test(node.data))) continue;
+      const el = app ? node : parent.closest("p,h1,h2,h3,h4,h5,h6,li,dt,dd,blockquote,figcaption,pre,td,th,caption,div,section,article,main,body") || parent;
       if (whole && !whole.has(el) && !whole.has(el.closest("li,dd,blockquote"))) continue;
       if (passage?.el !== el && !node.data.trim()) continue;
       range.selectNodeContents(node);
@@ -137,20 +148,37 @@ const arkTranslate = (() => {
       passages: [...passages.filter(p => p.visible), ...passages.filter(p => p.nearby && !p.visible)] };
   }
 
+  function bind(openReader) {
+    const button = $("#translate-page");
+    button.disabled = false;
+    button.setAttribute("aria-expanded", "false");
+    button.onmousedown = e => e.preventDefault(); // keep the reader selection
+    button.onclick = () => {
+      if (openReader) return openReader(false);
+      if (active) return close();
+      pane({ doc: document });
+    };
+    button.toolSettings = ["Translation settings…", () => drawSettings(null, openReader)];
+  }
+
   function reader(frame, link, page, automatic = false) {
     if (active) { if (!automatic) close(); return; }
     const pdf = /\.pdf(?:[?#]|$)/i.test(link) ? link.split(/[?#]/)[0] : "";
-    const source = pdf ? { pdf, page } : article(frame);
+    pane(pdf ? { pdf, page } : article(frame), frame, automatic);
+  }
+
+  function pane(source, frame, automatic) {
     const root = document.createElement("aside");
-    root.className = "translator tr-pane" + (source.frame ? " tr-overlay" : "");
+    root.className = "translator tr-pane" + (source.doc ? " tr-overlay" : "");
     root.setAttribute("aria-label", "Translate");
-    frame.closest(".reader-view").after(root);
+    if (frame) frame.closest(".reader-view").after(root);
+    else main.before(root);
     open(root, source, automatic);
   }
 
   async function open(root, source, automatic = false) {
     const find = sel => $(sel, root);
-    const button = $("#translate-page");
+    const button = source && $("#translate-page");
     const view = active = { root, button, automatic };
     button?.classList.add("on");
     button?.setAttribute("aria-expanded", "true");
@@ -189,7 +217,7 @@ const arkTranslate = (() => {
     }
     const options = llm.languages.map(lang => `<option>${esc(lang)}</option>`).join("");
     const scope = pdf ? `<label class="row">PDF page <input id="tr-page" type="number" min="1" value="${esc(source.page)}"></label>`
-      : source ? `<select id="tr-scope" aria-label="Text to translate">
+      : source ? `<select id="tr-scope" aria-label="Text to translate" ${frame ? "" : "hidden"}>
         <option value="visible">Visible text on this page</option>
         <option value="selection" disabled>Selected text</option>
         ${sections.length ? '<option value="all">Whole article</option>' : ""}
@@ -201,7 +229,7 @@ const arkTranslate = (() => {
         <label>To<select id="tr-to">${options}</select></label>
       </div>
       ${scope}
-      ${frame ? '<label class="tr-follow small" hidden><input type="checkbox" id="tr-follow">Translate as you scroll</label>' : ""}
+      ${doc ? '<label class="tr-follow small" hidden><input type="checkbox" id="tr-follow">Translate as you scroll</label>' : ""}
       ${frame ? '<p class="small muted tr-hint"></p>' : ""}
       <div class="tr-texts">
         ${source ? "" : '<textarea id="tr-input" rows="9" dir="auto" autocomplete="off" spellcheck="false" aria-label="Original text" placeholder="Type or paste text here"></textarea>'}
@@ -273,7 +301,7 @@ const arkTranslate = (() => {
     // Reflowing the article to make room for the panel can change the scroll
     // offset by many screens. Keep the same passage at the top of the reader.
     function readingPosition() {
-      if (!layers.length || !doc.defaultView) return;
+      if (!frame || !layers.length || !doc.defaultView) return;
       const scroll = scrollerOf(doc);
       const top = scroll === doc.scrollingElement ? 0 : scroll.getBoundingClientRect().top;
       for (const { host, node } of layers) {
@@ -334,7 +362,7 @@ const arkTranslate = (() => {
     };
     clear.onclick = () => {
       if (input) { input.value = ""; input.focus(); }
-      if (doc) { doc.getSelection()?.removeAllRanges(); selection = ""; pick.value = "visible"; }
+      if (frame) { doc.getSelection()?.removeAllRanges(); selection = ""; pick.value = "visible"; }
       reset();
     };
     if (optionsButton) optionsButton.onclick = () => {
@@ -369,7 +397,7 @@ const arkTranslate = (() => {
       controls();
     };
     if (doc) {
-      watchSelection();
+      watchPage();
       // Opted-in profiles translate whole articles when they open. A toolbar
       // click starts with the text in view and respects Translate as you scroll.
       if (automatic && sections.length) {
@@ -426,8 +454,20 @@ const arkTranslate = (() => {
       quick.style.top = frame.offsetTop + Math.max(8, y) + "px";
     }
 
-    function watchSelection() {
+    function watchPage() {
       const listeners = new AbortController();
+      const signal = listeners.signal;
+      doc.addEventListener("scroll", queueViewport, { capture: true, signal });
+      doc.defaultView.addEventListener("resize", queueViewport, { signal });
+      view.cleanup = () => {
+        const restore = readingPosition();
+        clearTimeout(scrollTimer);
+        listeners.abort();
+        removeLayers();
+        return restore;
+      };
+      if (!frame) return;
+
       quick = document.createElement("button");
       quick.className = "btn primary tr-quick";
       quick.innerHTML = `${ic("translate", "sm")}Translate`;
@@ -449,12 +489,10 @@ const arkTranslate = (() => {
           reset();
         } else controls();
       };
-      doc.addEventListener("selectionchange", update, { signal: listeners.signal });
-      doc.addEventListener("scroll", positionQuick, { capture: true, signal: listeners.signal });
-      doc.addEventListener("scroll", queueViewport, { capture: true, signal: listeners.signal });
-      frame.contentWindow.addEventListener("resize", positionQuick, { signal: listeners.signal });
-      frame.contentWindow.addEventListener("resize", queueViewport, { signal: listeners.signal });
-      root.addEventListener("click", positionQuick, { signal: listeners.signal });
+      doc.addEventListener("selectionchange", update, { signal });
+      doc.addEventListener("scroll", positionQuick, { capture: true, signal });
+      frame.contentWindow.addEventListener("resize", positionQuick, { signal });
+      root.addEventListener("click", positionQuick, { signal });
       const style = doc.createElement("style");
       const paint = () => {
         const colors = getComputedStyle(root);
@@ -466,16 +504,11 @@ const arkTranslate = (() => {
       paint();
       const theme = new MutationObserver(paint);
       theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-      view.cleanup = () => {
-        const restore = readingPosition();
-        clearTimeout(scrollTimer);
-        listeners.abort();
+      signal.addEventListener("abort", () => {
         quick.remove();
-        removeLayers();
         theme.disconnect();
         style.remove();
-        return restore;
-      };
+      });
       update();
     }
 
@@ -533,7 +566,12 @@ const arkTranslate = (() => {
       host.className = "ark-tr-layer";
       const shadow = host.attachShadow({ mode: "open" });
       const style = doc.createElement("style");
-      style.textContent = `
+      style.textContent = !frame ? `
+        :host { display: contents; pointer-events: none; }
+        .translation > div { display: inline; }
+        :host([data-original]) .translation, :host(:not([data-original])) .source:has(+ .translation:not(:empty)) { display: none; }
+        @media print { .translation { display: none; } .source { display: inline !important; } }
+      ` : `
         :host { display: inline-grid; vertical-align: top; max-width: 100%; grid-template-columns: minmax(0, 1fr); }
         span { grid-area: 1 / 1; }
         .translation { white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 4px; filter: var(--tr-filter, none);
@@ -551,6 +589,11 @@ const arkTranslate = (() => {
       target.setAttribute("role", "group");
       target.setAttribute("aria-label", to.value + " machine translation");
       shadow.append(style, original, target);
+      // Model input is trimmed. Keep the spaces around inline links and emphasis.
+      if (!frame) {
+        if (/^\s/.test(passage.text)) target.before(" ");
+        if (/\s$/.test(passage.text)) target.after(" ");
+      }
       host.toggleAttribute("data-original", compare.getAttribute("aria-pressed") === "true");
       const after = last.nextSibling;
       host.append(range.extractContents());
@@ -604,6 +647,8 @@ const arkTranslate = (() => {
       try {
         for (let i = 0; i < parts.length; i++) {
           const { passage, ...part } = parts[i];
+          // A live screen can redraw while earlier labels are translating.
+          if (doc === document && passage && !main.contains(passage.node)) continue;
           if (!target || passage !== parts[i - 1].passage) {
             target = overlay ? cover(passage) : result(container, passage);
           }
@@ -661,5 +706,5 @@ const arkTranslate = (() => {
       }
     }
   }
-  return { screen, reader, close, always, drawSettings };
+  return { screen, reader, bind, close, always, drawSettings };
 })();

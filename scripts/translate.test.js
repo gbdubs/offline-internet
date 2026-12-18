@@ -40,3 +40,30 @@ test("translation defaults and automatic translation stay with the profile", asy
   assert.equal(second.always(), false);
   assert.equal(reopened.started(), 0);
 });
+
+test("the toolbar dialog on Settings only changes the page's translation controls on Save", async () => {
+  const saved = new Map();
+  const fields = { "#translate-page": { disabled: true, setAttribute() {} },
+    "#settings-default": {}, "#settings-always": {}, "#tr-default": { focus() {} }, "#tr-always": {} };
+  let save;
+  const ctx = vm.createContext({
+    profileLocal: { getItem: k => saved.get(k), setItem: (k, v) => saved.set(k, v) },
+    api: async () => ({ languages: ["English", "Spanish"], models: [{ fits: true }] }),
+    onScreen: () => () => true, esc: String, $: sel => fields[sel], modal: opts => { save = opts.onOk; },
+  });
+  vm.runInContext(fs.readFileSync("web/translate.js", "utf8"), ctx);
+  const translate = vm.runInContext("arkTranslate", ctx);
+  await translate.drawSettings({});
+  translate.bind();
+  const button = fields["#translate-page"];
+  assert.equal(button.disabled, false);
+  await button.toolSettings[1]();
+  fields["#tr-default"].value = "Spanish";
+  fields["#tr-always"].checked = true;
+  assert.equal(fields["#settings-default"].value, "English");
+  assert.equal(fields["#settings-always"].checked, false);
+  save();
+  assert.equal(fields["#settings-default"].value, "Spanish");
+  assert.equal(fields["#settings-always"].checked, true);
+  assert.equal(translate.always(), true);
+});
