@@ -42,6 +42,10 @@ func (s *Server) apiStatus(w http.ResponseWriter, r *http.Request) (any, error) 
 	if rep := s.healthReport(); rep != nil {
 		problems = len(rep.Problems)
 	}
+	installed := s.Lib.List()
+	hasContent := slices.ContainsFunc(installed, func(in *library.Installed) bool {
+		return in.Item != nil && !in.Item.Required
+	})
 	return map[string]any{
 		"downloads":      s.contentSpace(disk.Free),
 		"notices":        s.notices(disk),
@@ -56,7 +60,8 @@ func (s *Server) apiStatus(w http.ResponseWriter, r *http.Request) (any, error) 
 		"ramGB":          sysinfo.MemoryBytes() >> 30,
 		"disk":           disk,
 		"installedBytes": s.Lib.InstalledSize(),
-		"installedCount": len(s.Lib.List()),
+		"installedCount": len(installed),
+		"hasContent":     hasContent,
 		"music":          musicTracks(s.Lib),
 		"offline":        s.offline(),
 		"kiwix":          map[string]any{"running": running, "books": books, "error": kerr, "bad": bad},
