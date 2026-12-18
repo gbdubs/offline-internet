@@ -69,6 +69,10 @@ before distributing derivative databases.
 
 The overview in `web/atlas.json` uses simplified [Natural Earth](https://www.naturalearthdata.com/)
 land and administrative lines (1:110m) and populated places (1:50m), public domain.
+The region picker adds public-domain Natural Earth roads and populated places
+(1:10m), rivers and lakes (1:50m) in `web/atlas-detail.json`. Lines are simplified
+to 0.012 degrees and stored as SVG paths in thousandths of a degree. US town
+labels use the approximate ZIP centers below.
 
 The offline ZIP and town lookup in `web/us-zips.json` uses the
 [GeoNames US postal code file](https://download.geonames.org/export/zip/US.zip)

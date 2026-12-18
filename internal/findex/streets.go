@@ -14,7 +14,6 @@ import (
 	"math/bits"
 	"os"
 	"path/filepath"
-	"regexp"
 	"runtime"
 	"runtime/debug"
 	"slices"
@@ -34,11 +33,9 @@ import (
 
 const (
 	streetMagic    = "ARKSTR03"
-	streetZoom     = "tiles/14/"
 	maxStreetTiles = 30_000_000 // tiles held in memory at once; bigger maps are split
 	streetBlock    = 256 << 10
 	streetBudget   = 1_200_000 // "road" and "street" are on very long lists
-	unitsPerTile   = 16        // positions are stored at zoom 18
 	worldUnits     = 1 << 18
 	maxOccurrences = 1 << 20
 	cellsPerPlace  = 4 // positions kept along a street within one nearby place
@@ -291,7 +288,8 @@ func gunzipTile(b []byte) []byte {
 }
 
 // tileNames appends the named roads and places in a tile.
-func tileNames(tile []byte, tx, ty int, out []tileName) []tileName {
+func tileNames(tile []byte, tx, ty, zoom int, out []tileName) []tileName {
+	unitsPerTile := worldUnits >> zoom // positions are always stored at zoom 18
 	pbFields(gunzipTile(tile), func(f int, _ uint64, layer []byte) {
 		if f != 3 {
 			return
@@ -445,8 +443,13 @@ func tileNames(tile []byte, tx, ty int, out []tileName) []tileName {
 	return out
 }
 
-func parseTileURL(u string) (x, y int, ok bool) {
-	rest, found := strings.CutPrefix(u, streetZoom)
+type streetGrid struct {
+	prefix string
+	zoom   int
+}
+
+func (g streetGrid) parseTileURL(u string) (x, y int, ok bool) {
+	rest, found := strings.CutPrefix(u, g.prefix)
 	if !found {
 		return 0, 0, false
 	}
@@ -459,7 +462,7 @@ func parseTileURL(u string) (x, y int, ok bool) {
 	}
 	x, e1 := strconv.Atoi(a)
 	y, e2 := strconv.Atoi(b)
-	return x, y, e1 == nil && e2 == nil && x >= 0 && y >= 0 && x < 1<<14 && y < 1<<14
+	return x, y, e1 == nil && e2 == nil && x >= 0 && y >= 0 && x < 1<<g.zoom && y < 1<<g.zoom
 }
 
 // --- building ---
@@ -598,14 +601,16 @@ func BuildStreets(ctx context.Context, a *zim.Archive, dir string, opt BuildOpti
 	// Name tables are large, so keep the garbage collector close behind.
 	defer debug.SetGCPercent(debug.SetGCPercent(40))
 	defer debug.FreeOSMemory()
-	var perColumn [1 << 14]int
+	zoom := a.MapZoom()
+	grid := streetGrid{fmt.Sprintf("tiles/%d/", zoom), zoom}
+	perColumn := make([]int, 1<<zoom)
 	total, seen := 0, 0
 	err = a.Scan(func(e *zim.Entry) bool {
 		if seen++; seen%65536 == 0 && ctx.Err() != nil {
 			return false
 		}
 		if e.Namespace == 'C' && !e.IsRedirect {
-			if x, _, ok := parseTileURL(e.URL); ok {
+			if x, _, ok := grid.parseTileURL(e.URL); ok {
 				perColumn[x]++
 				total++
 			}
@@ -636,7 +641,7 @@ func BuildStreets(ctx context.Context, a *zim.Archive, dir string, opt BuildOpti
 		base := float64(i) / float64(len(bands))
 		step := func(f float64) { report(0.02 + 0.98*(base+f/float64(len(bands)))) }
 		name := fmt.Sprintf("streets%02d", i)
-		d, t, sz, err := buildStreetBand(ctx, a, filepath.Join(dir, name), b.lo, b.hi, opt, step)
+		d, t, sz, err := buildStreetBand(ctx, a, grid, filepath.Join(dir, name), b.lo, b.hi, opt, step)
 		if err != nil {
 			return nil, 0, 0, 0, err
 		}
@@ -648,7 +653,7 @@ func BuildStreets(ctx context.Context, a *zim.Archive, dir string, opt BuildOpti
 	return names, docs, terms, size, nil
 }
 
-func buildStreetBand(ctx context.Context, a *zim.Archive, base string, lo, hi int, opt BuildOptions, step func(float64)) (int, int, int64, error) {
+func buildStreetBand(ctx context.Context, a *zim.Archive, grid streetGrid, base string, lo, hi int, opt BuildOptions, step func(float64)) (int, int, int64, error) {
 	byCluster := map[uint32][]tileSlot{}
 	seen := 0
 	err := a.Scan(func(e *zim.Entry) bool {
@@ -656,7 +661,7 @@ func buildStreetBand(ctx context.Context, a *zim.Archive, base string, lo, hi in
 			return false
 		}
 		if e.Namespace == 'C' && !e.IsRedirect && e.Mime != "" {
-			if x, y, ok := parseTileURL(e.URL); ok && x >= lo && x < hi {
+			if x, y, ok := grid.parseTileURL(e.URL); ok && x >= lo && x < hi {
 				byCluster[e.Cluster] = append(byCluster[e.Cluster], tileSlot{e.Blob, uint16(x), uint16(y)})
 			}
 		}
@@ -701,7 +706,7 @@ func buildStreetBand(ctx context.Context, a *zim.Archive, base string, lo, hi in
 				var out []tileName
 				for _, s := range byCluster[c] {
 					if b, err := zim.Blob(cl, s.blob); err == nil {
-						out = tileNames(b, int(s.x), int(s.y), out)
+						out = tileNames(b, int(s.x), int(s.y), grid.zoom, out)
 					}
 				}
 				select {
@@ -1495,20 +1500,6 @@ func distanceKM(lat1, lon1, lat2, lon2 float64) float64 {
 	const r = math.Pi / 180
 	a := math.Pow(math.Sin((lat2-lat1)*r/2), 2) + math.Cos(lat1*r)*math.Cos(lat2*r)*math.Pow(math.Sin((lon2-lon1)*r/2), 2)
 	return 12742 * math.Asin(math.Min(1, math.Sqrt(a)))
-}
-
-var placeSpotRE = regexp.MustCompile(`#lat=(-?[0-9.]+)&(?:amp;)?lon=(-?[0-9.]+)&(?:amp;)?zoom=([0-9.]+)`)
-
-// placeSpot reads the position from a map archive's page for a place.
-func placeSpot(page []byte) (lat, lon float64, zoom int, ok bool) {
-	m := placeSpotRE.FindSubmatch(page)
-	if m == nil {
-		return 0, 0, 0, false
-	}
-	lat, e1 := strconv.ParseFloat(string(m[1]), 64)
-	lon, e2 := strconv.ParseFloat(string(m[2]), 64)
-	z, e3 := strconv.ParseFloat(string(m[3]), 64)
-	return lat, lon, int(z), e1 == nil && e2 == nil && e3 == nil
 }
 
 // MapPin is one spot to mark on the map.

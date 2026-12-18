@@ -1,6 +1,9 @@
 package server
 
 import (
+	"net/http/httptest"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/gbdubs/offline-internet/catalog"
@@ -62,6 +65,61 @@ func TestContentSpaceReservesQueuedIndexes(t *testing.T) {
 	}
 	if got := s.contentSpace(archive.Size + index)["availableForContent"].(int64); got != 0 {
 		t.Fatalf("available with no room for the drive margin = %d, want 0", got)
+	}
+}
+
+func TestInstallStreetMapPair(t *testing.T) {
+	lib, err := library.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := New(lib)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Jobs = jobs.NewManager(0)
+	cat, snap := s.catalog(), s.snapshot()
+	full, major := cat.Item("maps-usa"), cat.Item("major-maps-usa")
+	if full == nil || major == nil || major.MajorOf != full.ID || major.Group == full.Group {
+		t.Fatal("expected independent street map editions")
+	}
+	// Keep this queue test independent of space for a nationwide map.
+	full.Size, major.Size = 1<<20, 1<<20
+	full.Sources = []catalog.Source{{Kiwix: "maps_test", Size: full.Size}}
+	major.Sources = full.Sources
+	if cat.TotalSize([]string{full.ID, major.ID}) != full.Size {
+		t.Fatal("counted the shared source twice")
+	}
+	indexes := catalogIndexBytes(full, snap, true) + catalogIndexBytes(major, snap, true)
+	need := full.Size + indexes
+	for _, items := range [][]*catalog.Item{{major, full}, {full, major}} {
+		if err := checkContentSpace(items, snap, true, nil, need, 0); err != nil {
+			t.Fatal(err)
+		}
+		if err := checkContentSpace(items, snap, true, nil, need-1, 0); err == nil {
+			t.Fatal("missing index reserve for second map")
+		}
+	}
+	req := httptest.NewRequest("POST", "/api/install", strings.NewReader(`{"ids":["major-maps-usa","maps-usa"],"regional":["maps-usa"],"zones":[{"type":"circle","points":[[40,-105]],"km":10}]}`))
+	if _, err := s.apiInstall(httptest.NewRecorder(), req); err != nil {
+		t.Fatal(err)
+	}
+	space := s.contentSpace(need)
+	pending := space["pending"].([]string)
+	if !slices.Contains(pending, major.ID) || !slices.Contains(pending, full.ID) || space["indexReserve"] != indexes {
+		t.Fatalf("expected both editions and indexes: %v", space)
+	}
+	want := full.Size
+	if !library.HasBundledRuntime() {
+		for _, it := range cat.RequiredItems() {
+			want += it.Size
+		}
+	}
+	if space["promised"] != want {
+		t.Fatalf("promised %v bytes, want %d", space["promised"], want)
+	}
+	if j := s.Jobs.Submit("install", major.ID, major.Title, nil); j.Key != full.ID || !slices.Contains(j.Also, major.ID) {
+		t.Fatal("overview did not share the queued download")
 	}
 }
 

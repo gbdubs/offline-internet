@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/gbdubs/offline-internet/internal/articles"
+	"github.com/gbdubs/offline-internet/internal/zim"
 )
 
 func tokens(s string) string {
@@ -615,6 +616,8 @@ func writeTileZim(t *testing.T, path string, urls []string, tiles []string) {
 	}
 }
 
+const unitsPerTile = worldUnits >> 14 // full-detail test fixtures
+
 func TestStreetsAreFoundByNameAndTown(t *testing.T) {
 	dir := t.TempDir()
 	zimPath := filepath.Join(dir, "maps_en_test_2026-01.zim")
@@ -684,7 +687,7 @@ func TestStreetsAreFoundByNameAndTown(t *testing.T) {
 	if len(pins) != 2 || pins[0].Near != "Boulder" || pins[1].Near != "Denver" {
 		t.Errorf("pins: %+v", pins)
 	}
-	if lat, lon, z, ok := placeSpot([]byte(`<a href="../index.html#lat=18.21097&amp;lon=-78.13603&amp;zoom=8">`)); !ok || lat != 18.21097 || lon != -78.13603 || z != 8 {
+	if lat, lon, z, ok := zim.MapSpot([]byte(`<a href="../index.html#lat=18.21097&amp;lon=-78.13603&amp;zoom=8">`)); !ok || lat != 18.21097 || lon != -78.13603 || z != 8 {
 		t.Errorf("place position: %v %v %v %v", lat, lon, z, ok)
 	}
 	if lat, lon := streetLatLon(1<<17, 1<<17); lat > 0.01 || lat < -0.01 || lon > 0.01 || lon < -0.01 {

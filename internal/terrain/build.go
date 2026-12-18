@@ -67,15 +67,23 @@ func Count(regions []Region) int {
 // Build downloads the regions' elevation and writes an elevation file,
 // reporting progress as tiles arrive.
 func Build(ctx context.Context, out string, regions []Region, progress func(done, total int)) error {
+	return BuildSelected(ctx, out, regions, nil, progress)
+}
+
+// BuildSelected filters the source tiles before making any network requests.
+func BuildSelected(ctx context.Context, out string, regions []Region, keep func(z, x, y int) bool, progress func(done, total int)) error {
 	var want []key
 	seen := map[key]bool{}
 	for _, r := range regions {
 		for _, k := range tilesOf(r) {
-			if !seen[k] {
+			if !seen[k] && (keep == nil || keep(int(k.z), int(k.x), int(k.y))) {
 				seen[k] = true
 				want = append(want, k)
 			}
 		}
+	}
+	if len(want) == 0 {
+		return errors.New("no elevation tiles in the selected regions")
 	}
 	tmp := out + ".part"
 	if err := os.MkdirAll(filepath.Dir(out), 0o755); err != nil {
@@ -168,8 +176,8 @@ func Build(ctx context.Context, out string, regions []Region, progress func(done
 					continue
 				}
 				pk := key{uint8(z), k.x / 2, k.y / 2}
-				if next[pk] == nil {
-					next[pk] = parentOf(level, pk)
+				if _, seen := next[pk]; !seen {
+					next[pk] = parentOf(level, pk, keep != nil)
 				}
 			}
 			// Regions at a coarser zoom join here.
@@ -179,7 +187,11 @@ func Build(ctx context.Context, out string, regions []Region, progress func(done
 				}
 			}
 			keys := make([]key, 0, len(next))
-			for k := range next {
+			for k, g := range next {
+				if g == nil {
+					delete(next, k)
+					continue
+				}
 				keys = append(keys, k)
 			}
 			slices.SortFunc(keys, cmpKey)
@@ -210,12 +222,16 @@ func maxKeyZoom(m map[key]Grid) int {
 }
 
 // parentOf averages a tile's four children; a missing child is sea level.
-func parentOf(level map[key]Grid, pk key) Grid {
+func parentOf(level map[key]Grid, pk key, requireAll bool) Grid {
 	g := make(Grid, size*size)
 	for q := 0; q < 4; q++ {
 		cx, cy := pk.x*2+uint32(q%2), pk.y*2+uint32(q/2)
 		child := level[key{pk.z + 1, cx, cy}]
 		if child == nil {
+			// A trimmed-out tile has unknown height. Never report it as sea level.
+			if requireAll {
+				return nil
+			}
 			continue
 		}
 		ox, oy := (q%2)*size/2, (q/2)*size/2

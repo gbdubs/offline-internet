@@ -19,13 +19,14 @@ import (
 
 // ArchiveInfo describes an installed archive.
 type ArchiveInfo struct {
-	Path     string
-	Book     string // file name without .zim, also its link name
-	ItemID   string
-	Item     string // the catalog title
-	Category string
-	Updated  string
-	Multi    bool // the item has several archives
+	Path       string
+	Book       string // file name without .zim, also its link name
+	ItemID     string
+	Item       string // the catalog title
+	Category   string
+	Updated    string
+	Multi      bool // the item has several archives
+	StreetZoom int  // native zoom for combined street maps, zero for independent archives
 }
 
 // Builtin is an entry that lives outside any archive, such as a guide.
@@ -872,6 +873,13 @@ func (m *Manager) HasStreets(book string) bool {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	a := m.indexes[book]
+	if a != nil && a.info.StreetZoom > 0 {
+		for _, other := range m.indexes {
+			if other.info.StreetZoom > 0 && len(other.man.Streets) > 0 {
+				return true
+			}
+		}
+	}
 	return a != nil && len(a.man.Streets) > 0
 }
 
@@ -941,7 +949,7 @@ func (m *Manager) hydrate(h *hit) (*Result, error) {
 	r.Link = "/kiwix/content/" + a.info.Book + "/" + escapeZimURL(e.URL)
 	if s.kind[h.id] == KindPlace {
 		if page, err := a.zim.Content(e); err == nil {
-			if lat, lon, zoom, ok := placeSpot(page); ok {
+			if lat, lon, zoom, ok := zim.MapSpot(page); ok {
 				r.Lat, r.Lon, r.Zoom = lat, lon, min(max(zoom, 10), 14)
 				r.Link = mapLink(a.info.Book, lat, lon, r.Zoom)
 				r.Snippet = coordText(lat, lon)

@@ -139,3 +139,34 @@ func TestMapSearch(t *testing.T) {
 		t.Errorf("coordinates: %+v", r.Pins)
 	}
 }
+
+func TestCombinedStreetSearch(t *testing.T) {
+	dir := t.TempDir()
+	var archives []ArchiveInfo
+	for i, name := range []string{"Aspen Lane", "Valley Road", "Independent Street"} {
+		book := fmt.Sprintf("maps_en_test%d", i)
+		path := filepath.Join(dir, book+".zim")
+		writeTileZim(t, path, []string{"tiles/14/3413/6203.pbf"}, []string{vectorTile([]tileFeature{{name, "primary", 100, 100}}, []tileFeature{{"Denver", "city", 300, 300}})})
+		archives = append(archives, ArchiveInfo{Path: path, Book: book, ItemID: book, Item: book, Category: "maps", StreetZoom: []int{14, 11, 0}[i]})
+	}
+	m := NewManager(filepath.Join(dir, "index"), Hooks{Archives: func() []ArchiveInfo { return archives }, Deep: func() bool { return true }})
+	m.Start()
+	defer m.Close()
+	for deadline := time.Now().Add(10 * time.Second); m.Status().Deep < len(archives); time.Sleep(20 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("not indexed: %+v", m.Status())
+		}
+	}
+	for _, tc := range []struct {
+		index int
+		query string
+		want  bool
+	}{
+		{0, "Valley Road", true}, {1, "Aspen Lane", true}, {0, "Independent Street", false}, {2, "Aspen Lane", false},
+	} {
+		r := m.SearchMap(t.Context(), tc.query, MapOptions{Book: archives[tc.index].Book})
+		if (len(r.Pins) > 0 && r.Pins[0].Title == tc.query) != tc.want {
+			t.Errorf("from %d for %s: %+v", tc.index, tc.query, r.Pins)
+		}
+	}
+}

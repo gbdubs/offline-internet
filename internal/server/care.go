@@ -239,7 +239,7 @@ func (s *Server) findUpdates(withPeers bool) []UpdateItem {
 		for _, p := range peers {
 			for _, rec := range p.Lib.List() {
 				in := s.Lib.Get(rec.ID)
-				if in == nil || rec.Item == nil || rec.Item.Required || !catalog.IsNewer(rec.Version, in.Version) {
+				if in == nil || in.MajorStreets || rec.MajorStreets || len(in.Regions) > 0 || len(rec.Regions) > 0 || rec.Item == nil || rec.Item.Required || !catalog.IsNewer(rec.Version, in.Version) {
 					continue
 				}
 				// A nearby drive beats a download unless the internet copy is newer.
