@@ -316,7 +316,7 @@ async function render() {
   tabIcon(route, params, symbol, seq, archive).catch(() => {});
   document.body.classList.toggle("no-tb-search", here === "home" || here === "library"); // these pages have their own search box
   arkTranslate.close();
-  pageBar("");
+  toolbar.setPage();
   toolbar.syncAddress(true);
   showMore(false);
   main.className = "";
@@ -341,6 +341,7 @@ async function render() {
     await fn(params, returning);
   } catch (e) { if (seq === navSeq) main.innerHTML = `<div class="notice error">${esc(e.message)}</div>`; }
   if (seq !== navSeq) return; // another screen has taken over
+  if (route !== "read" && route !== "translate") arkTranslate.bind();
   updatePageContext();
   if (main.className !== "full") main.insertAdjacentHTML("afterbegin", noticesHTML());
   if (returning) { const s = savedScroll(); document.scrollingElement.scrollTop = s.y || 0; main.scrollTop = s.m || 0; }
@@ -353,8 +354,6 @@ function noticesHTML() {
 window.addEventListener("hashchange", render);
 
 // ---------- Header ----------
-// pageBar puts a page's own controls in the header. Pages are cleared on navigation.
-function pageBar(html) { $("#tb-page").innerHTML = html; toolbar.layout(); }
 function showMore(open) {
   const m = $("#more-menu"), b = $("#more-btn");
   m.hidden = !open;
@@ -1243,7 +1242,7 @@ function setupBookmarks() {
   }
   function paint() {
     const button = document.body.classList.contains("show-address") ? $("#address-mark") : $("#mark");
-    if (!button || !state.status) return;
+    if (!button || button.disabled || !state.status) return;
     if (loaded !== navSeq) {
       loaded = navSeq;
       keys.clear();
@@ -1396,12 +1395,13 @@ async function read(params, returning) {
   if (spot) { goReplace("#/maps?" + new URLSearchParams({ ...spot, label: params.get("t") || "" })); return; }
   main.className = "full";
   const shellLink = (link, title) => `#/read?${new URLSearchParams({ u: link, t: title || "" })}`;
-  pageBar(`${readerActions(/\.pdf(?:[?#]|$)/i.test(u))}
-    ${isDoc ? "" : toolbar.button("rel") + toolbar.button("srcb")}
-    ${!isWeb && (!isDoc || /\.pdf(?:[?#]|$)/i.test(u)) ? toolbar.button("translate-page") : ""}
-    ${canSpeak() && !isDoc ? toolbar.button("speak") : ""}
-    ${toolbar.button("mark")}
-    ${toolbar.button("newtab", { href: shellLink(u, params.get("t")) })}`);
+  const pdf = /\.pdf(?:[?#]|$)/i.test(u);
+  const translate = !isWeb && (!isDoc || pdf);
+  toolbar.setPage({
+    ...readerActions(pdf), rel: !isDoc, srcb: !isDoc,
+    speak: canSpeak() && !isDoc,
+    newtab: { href: shellLink(u, params.get("t")) }
+  });
   // Moving from one page of an archive to the next keeps the same frame and
   // swaps its page in place. Rebuilding the frame shows a blank one first, and
   // the new page paints before it has its theme and margins.
@@ -1433,11 +1433,10 @@ async function read(params, returning) {
       </div></div></div>`;
     frame = $("#frame");
   }
-  arkReaderZoom.open(frame, stale, /\.pdf(?:[?#]|$)/i.test(u));
+  arkReaderZoom.open(frame, stale, pdf);
   const backTo = returning ? savedScroll().frac || 0 : 0;
   const requested = new URL(u, location.origin);
   const cur = { link: u, title: params.get("t") || "" };
-  const translate = $("#translate-page");
   const openTranslation = automatic => {
     if (!live() || !translate) return;
     if (stale && frame.contentDocument === stale) {
@@ -1446,6 +1445,7 @@ async function read(params, returning) {
     }
     arkTranslate.reader(frame, cur.link, page || +u.match(/#page=(\d+)/)?.[1] || 1, automatic);
   };
+  if (translate) arkTranslate.bind(openTranslation);
   bookmarks.paint();
   let first = true, lastSent = 0, seenDoc = null;
   const onFrame = async () => {
@@ -1461,7 +1461,9 @@ async function read(params, returning) {
     if (doc && (doc === seenDoc || doc === stale)) return; // this page has already been set up, or is the one being left
     if (seenDoc) { arkSpeech.stop(); arkTranslate.close(); } // a link led to another page
     seenDoc = doc;
-    $("#resume")?.remove();
+    const resume = $("#resume");
+    resume.disabled = true;
+    resume.onclick = null;
     // Bundled articles opt in. Print just the document inside the reader.
     const printSlot = doc?.querySelector(".crumbs [data-ark-print]");
     if (printSlot) {
@@ -1519,10 +1521,8 @@ async function read(params, returning) {
       else if (trackReading) {
         const p = await api("/api/saved/place?link=" + encodeURIComponent(cur.link)).catch(() => null);
         if (live() && doc === seenDoc && p?.found && p.place.fraction > 0.03 && p.place.fraction < 0.97) {
-          $("#tb-page").insertAdjacentHTML("afterbegin", toolbar.button("resume"));
-          toolbar.layout();
-          const r = $("#resume");
-          r.onclick = () => { moveTo(p.place.fraction); r.remove(); };
+          resume.disabled = false;
+          resume.onclick = () => { moveTo(p.place.fraction); resume.disabled = true; };
         }
       }
       if (trackReading) doc.addEventListener("scroll", () => {
@@ -1569,7 +1569,7 @@ async function read(params, returning) {
   }
   wireReaderActions(frame, cur, page, () => stale);
   const speak = $("#speak");
-  if (speak) {
+  if (!speak.disabled) {
     const paint = (on, waiting) => paintSpeechButton(speak, on, waiting, "Read aloud", "", { iconOnly: true });
     paint(false);
     speak.toolSettings = ["Voice and speed…", readingSettings];
@@ -1580,11 +1580,6 @@ async function read(params, returning) {
       try { doc = frame.contentDocument; } catch {}
       if (doc?.body) arkSpeech.readDocument(doc, { onState: paint });
     };
-  }
-  if (translate) {
-    translate.onmousedown = e => e.preventDefault(); // keep the frame's selection
-    translate.onclick = () => openTranslation(false);
-    translate.toolSettings = ["Translation settings…", () => arkTranslate.drawSettings(null, () => openTranslation(true))];
   }
 }
 
@@ -1610,9 +1605,9 @@ async function related(params) {
   const q = new URLSearchParams({ link: u, title: t, lang });
   main.innerHTML = `<a class="backlink" href="#/read?u=${encodeURIComponent(u)}&t=${encodeURIComponent(t)}">${ic("arrow-left", "sm")}Back to the article</a><h1 style="margin-top:8px">${esc(t || "Related")}</h1><div id="relsrc" class="muted"></div>
     <div class="lib-tools rel-tools" hidden><input type="search" id="relq" placeholder="Filter by keyword…" autocomplete="off" aria-label="Filter related pages"><select id="relfrom" aria-label="Source"></select><select id="relsort" aria-label="Sort">${REL_SORTS.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</select><button class="btn" id="reltoggle"></button></div>
-    <p class="muted small" id="relnone" hidden>Nothing here matches that.</p><div id="rel"><p class="muted">Looking for connections…</p></div><div id="relm"></div>`;
+    <p class="muted small" id="relnone" hidden>Nothing here matches that.</p><div id="related-results"><p class="muted">Looking for connections…</p></div><div id="relm"></div>`;
   const [r, lib] = await Promise.all([api("/api/related?" + q), api("/api/library").catch(() => ({ books: [] })), loadCatalog().catch(() => {})]);
-  const l = r.links, box = $("#rel");
+  const l = r.links, box = $("#related-results");
   if (!live()) return;
   if (!box) return;
   const icons = Object.fromEntries(lib.books.filter(b => b.icon).map(b => [b.name, b.icon]));
