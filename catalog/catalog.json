@@ -3307,6 +3307,23 @@
    ]
   },
   {
+   "id": "ark-puzzles",
+   "title": "Ark Puzzles",
+   "category": "games",
+   "description": "15 offline puzzles including Word Web, Hidden Word, Word Ladder, Make 24, Water Jugs, Tower of Hanoi, Sudoku, Crosswords and Word Search.",
+   "kind": "web",
+   "license": "0BSD; ENABLE1 word list by Mendel Cooper and Alan Beale (public domain)",
+   "sources": [
+    {
+     "bundled": "ark-puzzles.tar.gz",
+     "name": "ark-puzzles.tar.gz",
+     "size": 95839,
+     "sha256": "f737cee42205af968adfe1db969424728984454dd5bb14ed3f1b4b3eb2aea2bc",
+     "unpack": "tar.gz"
+    }
+   ]
+  },
+  {
    "id": "docs-survival-manuals",
    "title": "Survival manuals (PDF)",
    "category": "survival",

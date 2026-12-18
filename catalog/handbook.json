@@ -187,7 +187,7 @@
    "id": "content",
    "title": "Adding or removing content",
    "summary": "Use Setup on an empty Ark or Get Content on an Ark with content installed to choose what to download.",
-   "keywords": "add adding remove removing delete download install content get more wikipedia books collections preset pocket standard complete storage space models catalog maps offline coverage routing ZIP code town personalize places",
+   "keywords": "add adding remove removing delete download install content get more wikipedia books collections preset pocket standard complete storage space models catalog maps offline coverage routing ZIP code town personalize places PaperGames Ark Puzzles Word Web Hidden Word Word Ladder Make 24 Water Jugs Tower of Hanoi Sudoku Crosswords Word Search Nonograms Sum Grid Queens Light Switches Binary Balance Sliding Tiles",
    "link": "#/manage",
    "linkLabel": "Choose content",
    "text": [
@@ -200,6 +200,9 @@
     "You can also choose items individually in Get Content. The Kiwix search box shows different example searches each time you open Get Content. Ark shows what fits. Collections included with Ark can be added offline. Internet downloads can be paused and resumed, and are checked when they finish. Downloads shows the queue and how long is left.",
     "Outside setup on the Mac, choose Get Content → Offline map coverage to plan street maps, terrain, place collections, routing and addresses together. Draw a circle or polygon to select routing tiles. Choose a street map separately for street-level display and search. Choose a full area or use My regions for a smaller offline copy of a street map, elevation or US place lists and boundaries. The Catalog tab shares these choices. Select a collection size again to clear it. Install or update queues the selected map collections and installs the selected routing and address tiles. Other catalog selections count toward the space check and stay in the catalog for later.",
     "Find PaperGames under Games in Get Content. It’s selected by default for a new library. Uncheck it to skip the download. Once installed, open it from Games in the Library. It includes 46 offline board, card and puzzle games, including Chess and Backgammon, with rules. Read the rules before starting if you want to keep your game, since play resets when you leave or reload a game page. Chess supports local play. Lichess is unavailable in Ark. Backgammon supports doubling against the computer.",
+    "Ark Puzzles comes with the Mac app. Add it offline from Get Content under Games, then open it from Games in the Library. Choose All puzzles to switch games. Your progress stays available until you leave or reload the collection. Undo takes back a move and Restart starts the same puzzle over.",
+    "Choose Off the grid to link letters in Word Web, deduce a Hidden Word from counts of exact and misplaced letters, or change one letter at a time in Word Ladder. These games check three- to six-letter words against the offline ENABLE word list. You can also combine four numbers in Make 24, measure water in Water Jugs or move a stack of disks in Tower of Hanoi. Hint offers a clue or suggests a move.",
+    "Choose Grid puzzles for Sudoku, Crosswords, Word Search, Nonograms, Sum Grid, Queens, Light Switches, Binary Balance and Sliding Tiles. Each has three board sizes. In Sudoku or Crosswords, select a square and type or use the on-screen keys. In Word Search, drag along a word or select its two ends. Hint reveals a word in Word Search or fills or corrects one square in Sudoku, Crosswords, Nonograms, Sum Grid and Binary Balance.",
     "You can't add your own files through the interface yet, but you can edit Ark's catalog in the Workshop."
    ]
   },
