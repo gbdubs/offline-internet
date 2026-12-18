@@ -115,6 +115,14 @@ func compact(ctx context.Context, path string, t Tile, g *graph) error {
 	})
 }
 
+var errZones = errors.New("trip crosses routing time zones")
+
+// ExceedsDetail distinguishes network size and timezone limits from failures
+// to find a legal path through the requested stops.
+func ExceedsDetail(err error) bool {
+	return errors.Is(err, errLarge) || errors.Is(err, errZones)
+}
+
 // Never splice revisions, providers or local time zones. A complete path is
 // required even when all pins lie inside covered rectangles.
 func Load(ctx context.Context, dir string, active []Tile, o Options) (*graph, *Result, error) {
@@ -154,7 +162,7 @@ func Load(ctx context.Context, dir string, active []Tile, o Options) (*graph, *R
 				}
 				if t.Zone != "" && zone != t.Zone {
 					if zone != "" {
-						return nil, nil, errors.New("trip crosses routing time zones")
+						return nil, nil, errZones
 					}
 					z, err := time.LoadLocation(t.Zone)
 					if err != nil {

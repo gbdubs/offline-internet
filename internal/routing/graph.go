@@ -19,6 +19,7 @@ type Closure struct {
 type Options struct {
 	Mode, Provider  string
 	Stops, Approach []Point
+	TownCenters     map[Point]bool // label positions, which can be well off the road
 	Closed          []Closure
 	Avoid           map[string]bool
 	Departure       time.Time

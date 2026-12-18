@@ -69,6 +69,9 @@ func (g *graph) snap(p Point) (*node, float64) {
 	if g.opt.Mode == "drive" {
 		limit = 45
 	}
+	if g.opt.TownCenters[p] {
+		limit = 600 // same radius as a street map estimate
+	}
 	for _, n := range g.nodes {
 		if !n.loaded {
 			continue

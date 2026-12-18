@@ -260,7 +260,11 @@ func (s *session) prepareReading(ctx context.Context, base string, lib passageLi
 	view := map[string]any{"conversation": msgs[1:], "saved": saved}
 	var route readingRoute
 	s.emit(Event{Type: "status", Text: "Checking whether a library fact would help"})
-	if !r.decide(ctx, base, "route", routePrompt, routeSchema, view, &route) {
+	prompt := routePrompt
+	if len(history) > 1 && len(history[len(history)-2].Saved) > 0 {
+		prompt += " Ark saved a file in the last turn. Choose tools for any follow-up about that file, including questions about its contents."
+	}
+	if !r.decide(ctx, base, "route", prompt, routeSchema, view, &route) {
 		return nil, false
 	}
 	var packet []Excerpt

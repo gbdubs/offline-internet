@@ -2521,7 +2521,7 @@ function flashCopied(btn) {
 const plainQuestion = t => (t || "").replace(/^\(I'm reading[^\n]*\n+/, "");
 function messageText(m) {
   if (m.role === "user") return plainQuestion(m.text) + (m.files?.length ? `\n\n(Attached: ${m.files.map(f => f.name).join(", ")})` : "");
-  const cited = (m.sources || []).filter(s => m.text?.includes(`[${s.n}]`));
+  const cited = (m.sources || []).filter(s => s.created || m.text?.includes(`[${s.n}]`));
   const sheet = m.sheet ? `\n\nCalculator “${m.sheet.title}”:\n\n\`\`\`\n${m.sheet.text.trimEnd()}\n\`\`\`` : "";
   return (m.text || "") + sheet + (cited.length ? "\n\nSources:\n" + cited.map(s => `[${s.n}] ${s.title}${s.book ? ` (${s.book})` : ""}`).join("\n") : "");
 }
@@ -2551,11 +2551,14 @@ function msgHTML(m, i) {
   const steps = (m.steps || []).map(s => `<div>${esc(s)}</div>`).join("");
   const think = m.thinking ? `<details class="think" ${m.pending && !m.text ? "open" : ""}><summary>Reasoning</summary><div class="thinking">${esc(m.thinking)}</div></details>` : "";
   // Show the cited sources; if the model didn't cite any, show what it consulted.
-  let srcs = (m.sources || []).filter(s => m.text && m.text.includes(`[${s.n}]`));
+  const saved = (m.sources || []).filter(s => s.created && s.link?.startsWith("#/documents?file="));
+  const other = (m.sources || []).filter(s => !saved.includes(s));
+  let srcs = other.filter(s => m.text && m.text.includes(`[${s.n}]`));
   const consulted = !srcs.length && !m.pending;
-  if (consulted) srcs = (m.sources || []).slice(0, 5);
+  if (consulted) srcs = other.slice(0, 5);
   return `<div class="msg assistant">${steps ? `<div class="steps">${steps}</div>` : ""}${think}
     <div class="bubble">${m.text ? renderMarkdown(m.text, m.sources) : (m.pending ? `<span class="muted">…</span>` : "")}</div>
+    ${saved.length ? `<div class="sources"><span class="muted small">Saved in Ark Documents</span>${saved.map(s => `<a href="${esc(s.link)}">[${esc(s.n)}] ${esc(s.title)}</a>`).join("")}</div>` : ""}
     ${m.sheet ? calculatorView.draftCard(m.sheet, i, m.pending) : ""}
     ${(m.notices || []).map(n => `<div class="notice warn small">${ic("info", "xs")} ${esc(n)}</div>`).join("")}
     ${m.error ? `<div class="notice error">${esc(m.error)}</div>` : ""}${acts}

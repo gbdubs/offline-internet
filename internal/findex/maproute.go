@@ -1718,13 +1718,7 @@ func publicSpringQuery(q *mapQuery) bool {
 	return false
 }
 
-// nearby answers "water" or "campsites near Estes Park" from the map's detail,
-// including things that have no name and so can't be found by searching names.
-func (ms *mapSearch) nearby(m *Manager, streets []*mapShard, publicSprings bool) []mapCand {
-	words := slices.DeleteFunc(wordsOf(ms.q.words), func(w string) bool { return fillerWords[w] })
-	if len(words) == 0 || len(streets) == 0 {
-		return nil
-	}
+func categoryKinds(words []string) (map[uint8]bool, int) {
 	// Several kind words narrow each other: "hot springs" means hot springs, not
 	// every spring and every hot thing.
 	k := 0
@@ -1753,6 +1747,17 @@ func (ms *mapSearch) nearby(m *Manager, streets []*mapShard, publicSprings bool)
 		}
 		k++
 	}
+	return wanted, k
+}
+
+// nearby answers "water" or "campsites near Estes Park" from the map's detail,
+// including things that have no name and so can't be found by searching names.
+func (ms *mapSearch) nearby(m *Manager, streets []*mapShard, publicSprings bool) []mapCand {
+	words := slices.DeleteFunc(wordsOf(ms.q.words), func(w string) bool { return fillerWords[w] })
+	if len(words) == 0 || len(streets) == 0 {
+		return nil
+	}
+	wanted, k := categoryKinds(words)
 	if k == 0 {
 		return nil
 	}

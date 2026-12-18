@@ -516,12 +516,19 @@ func (r *chatRunner) work() {
 func uiHistory(msgs []chatMessage) []llm.UIMessage {
 	var out []llm.UIMessage
 	for i, m := range msgs {
-		if m.Role == "assistant" && m.Text == "" {
-			continue // one that failed
-		}
 		u := llm.UIMessage{Role: m.Role, Text: m.Text, Files: m.Files, Calc: m.Calc, Reading: m.Reading}
 		if i == len(msgs)-1 {
 			u.Images = m.Images
+		}
+		if m.Role == "assistant" {
+			for _, src := range m.Sources {
+				if src.Created && strings.HasPrefix(src.Link, documentLink) {
+					u.Saved = append(u.Saved, src)
+				}
+			}
+			if m.Text == "" && len(u.Saved) == 0 {
+				continue // failed before answering or saving a file
+			}
 		}
 		if m.Sheet != nil { // so a later question can change the sheet written here
 			u.Text += "\n\n(The calculator sheet I wrote, “" + m.Sheet.Title + "”:)\n```\n" + strings.TrimRight(m.Sheet.Text, "\n") + "\n```"

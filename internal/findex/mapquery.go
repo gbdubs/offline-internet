@@ -393,3 +393,35 @@ type MapUnderstood struct {
 	State string `json:"state,omitempty"`
 	Place string `json:"place,omitempty"`
 }
+
+// ExactMapPins keeps only named results suitable for automatic placement.
+// Interactive search also suggests partial and similar names (for example,
+// Denver Street for Denver). A saved destination must match the whole name.
+func ExactMapPins(raw string, pins []MapPin) []MapPin {
+	q := parseMapQuery(raw)
+	name := strings.Join(q.rawWords, " ")
+	for _, suffix := range []string{" united states", " usa", " us"} {
+		name = strings.TrimSuffix(name, suffix)
+	}
+	if q.state != nil {
+		name = strings.TrimSuffix(strings.TrimSuffix(name, " "+q.state.code), " "+q.state.name)
+	}
+	var exact []MapPin
+	for _, pin := range pins {
+		if q.state != nil && !q.state.has(pin.Lat, pin.Lon) {
+			continue
+		}
+		title := strings.Join(parseMapQuery(pin.Title).rawWords, " ")
+		if name == title {
+			exact = append(exact, pin)
+		} else if town, ok := strings.CutPrefix(name, title+" "); ok {
+			for _, near := range strings.Split(pin.Near, ",") {
+				if Fold(strings.TrimSpace(near)) == town {
+					exact = append(exact, pin)
+					break
+				}
+			}
+		}
+	}
+	return exact
+}

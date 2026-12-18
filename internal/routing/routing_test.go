@@ -218,6 +218,13 @@ func TestLoadApproachCorridor(t *testing.T) {
 	if err != nil || !slices.Equal(r.Points, o.Stops) || len(r.Segments) != 1 || len(r.SnapMeters) != 2 {
 		t.Fatalf("replan across tiles: %v %+v", err, r)
 	}
+	west.Zone, east.Zone = "UTC", "America/Denver"
+	if _, _, err := Load(t.Context(), dir, []Tile{west, east}, o); !ExceedsDetail(err) {
+		t.Fatalf("expected a time zone limit, got %v", err)
+	}
+	if !ExceedsDetail(errLarge) || ExceedsDetail(errPath) || ExceedsDetail(context.Canceled) {
+		t.Fatal("only detail limits allow estimating the trip on a street map")
+	}
 }
 
 func TestActivation(t *testing.T) {
@@ -316,5 +323,25 @@ func TestInvalidLocalUpdate(t *testing.T) {
 func TestAddressNumbers(t *testing.T) {
 	if matches("200 bannock", "address", "1200 Bannock Street") || !matches("1200 bannock", "address", "1200 Bannock Street") {
 		t.Fatal("wrong building number")
+	}
+}
+
+func TestTownCenterSnap(t *testing.T) {
+	road := []Point{{0, 0}, {0, .01}}
+	o := Options{Mode: "drive", Stops: []Point{road[0], {.002, .01}}}
+	run := func() (*Result, error) {
+		return fixture(o, road, [3]int{1, 2, 1}).route(t.Context(), o)
+	}
+	if _, err := run(); err == nil {
+		t.Fatal("moved a precise destination hundreds of meters")
+	}
+	o.TownCenters = map[Point]bool{o.Stops[1]: true}
+	if r, err := run(); err != nil || r.SnapMeters[1] < 200 || !slices.Contains(r.Warnings, "Check the connection from the road to your pin.") {
+		t.Fatal(r, err)
+	}
+	o.Stops[1] = Point{.006, .01}
+	o.TownCenters[o.Stops[1]] = true
+	if _, err := run(); err == nil {
+		t.Fatal("exceeded town snap radius")
 	}
 }
