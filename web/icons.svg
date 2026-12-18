@@ -48,6 +48,9 @@
 <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4l5.1 5.1"/></symbol>
 <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4l5.1 5.1M8 10.5h5m-2.5-2.5v5"/></symbol>
 <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5l7.5 2.8v5.4c0 4.5-3 7.4-7.5 8.8-4.5-1.4-7.5-4.3-7.5-8.8V6.3z"/><path d="M9 12l2.2 2.2 4-4.2"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1a6.5 5 0 0 1 13 0v1M16 5a3.5 3.5 0 0 1 0 6.5M17 14.5q4.5 1 4.5 5.5"/></symbol>
+<!-- Single-color version of the book and boat in icon.svg. -->
+<symbol id="i-ark" viewBox="0 0 24 24"><path d="M11.6 12.8V5.9Q9 3.4 4.6 4v7.8q3 1 7 1Zm.8 0V5.9Q15 3.4 19.4 4v7.8q-3 1-7 1ZM2 12q10 4.1 20 0c-1 4.5-5 6.3-10 6.3S3 16.5 2 12Z"/><path d="M4.4 19.85q1.9-1.1 3.8 0t3.8 0 3.8 0 3.8 0a.45.45 0 0 1 0 .9q-1.9 1.1-3.8 0t-3.8 0-3.8 0-3.8 0a.45.45 0 0 1 0-.9Z"/></symbol>
 <symbol id="i-incognito" viewBox="0 0 24 24"><path d="M3 11h18M6 11l2-6.5a1 1 0 0 1 1.4-.6L12 5l2.6-1.1a1 1 0 0 1 1.4.6l2 6.5M10.5 17a2 2 0 0 1 3 0"/><circle cx="8" cy="17.5" r="2.5"/><circle cx="16" cy="17.5" r="2.5"/></symbol>
 <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9"/><path d="M17 7h3"/><circle cx="15" cy="7" r="2"/><path d="M4 17h3"/><path d="M11 17h9"/><circle cx="9" cy="17" r="2"/></symbol>
 <symbol id="i-snowflake" viewBox="0 0 24 24"><path d="M12 3.5v17"/><path d="M4.6 7.75l14.8 8.5"/><path d="M19.4 7.75l-14.8 8.5"/><path d="M9.5 5l2.5 2 2.5-2"/><path d="M9.5 19l2.5-2 2.5 2"/></symbol>

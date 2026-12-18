@@ -27,6 +27,7 @@
   --on-accent: var(--panel);
   --shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 16px rgba(0,0,0,.04);
   --tab-panel: var(--panel);
+  --binding-dot: rgb(0 0 0 / 20%);
   --strip: #dee3ed;
   --strip-base: #e6e6e6;
   --tab-outline: #6b6b6b;
@@ -265,8 +266,9 @@ body.rz-dragging iframe { pointer-events: none; } /* frames would swallow the dr
 .offline .brand span::after { content: " · Offline"; color: var(--accent); font-size: .8rem; }
 body:not(.offline) .offline-only, .offline :is(.internet-only, #refresh, [data-update], [data-get], #radio-gps, [data-all="resume"]) { display: none !important; }
 .more-links { display: flex; flex-direction: column; gap: 1px; padding-bottom: 6px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
-.more-links a { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: var(--tool-radius); color: var(--text); }
-.more-links a:hover { background: var(--panel-2); text-decoration: none; }
+.more-links button { border: 0; background: none; font: inherit; cursor: pointer; }
+.more-links :is(a, button) { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: var(--tool-radius); color: var(--text); }
+.more-links :is(a, button):hover { background: var(--panel-2); text-decoration: none; }
 .more-links a.active { background: var(--accent-2); color: var(--accent); font-weight: 600; }
 .more-footer { display: flex; align-items: center; gap: 4px; }
 #more-status { flex: 1; min-width: 0; margin-inline: 4px; font-size: .8rem; color: var(--muted); }
@@ -1576,20 +1578,26 @@ mark.misheard { background: var(--warn-bg); color: var(--warn); border-radius: 3
 .window-previews { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 192px), 1fr)); gap: 12px; }
 .window-sample { --tile-size: 24px; position: relative; isolation: isolate; overflow: hidden; border-radius: var(--control-radius);
   background: var(--strip); color: var(--text); font-size: 11px; line-height: 1; box-shadow: 0 0 0 1px var(--line); }
-.patterned .window-sample { background: var(--strip-base) var(--window-pattern) 6px 32px / var(--tile-size); }
+.patterned .window-sample { background: var(--strip-base) var(--window-pattern) 13px 32px / var(--tile-size); }
 .sample-panel, .sample-outline { position: absolute; inset: 0; z-index: -1; }
 .sample-panel { background: var(--panel); }
 .window-controls .sample-panel { background: var(--tab-panel); }
-.window-controls .sample-panel::before { background-position: 0 32px; }
+.window-controls .sample-panel::before { background-position: 7px 32px; }
 .sample-outline { width: 100%; height: 32px; fill: none; stroke: var(--tab-outline); }
 .no-outline .sample-outline { display: none; }
 .sample-tabs, .sample-toolbar, :is(.sample-tabs, .sample-toolbar) > span:not(.profile-dot) { display: flex; align-items: center; gap: 4px; }
 .window-sample :is(.icon, img) { width: 13px; height: 13px; }
-.sample-tabs { height: 32px; padding: 0 6px 0 12px; }
+.sample-binding { position: absolute; inset: 0; width: 100%; height: 72px; fill: var(--binding); }
+.sample-label { position: absolute; display: flex; align-items: center; gap: 4px; padding: 0 7px; width: var(--binding-width); height: 32px; color: var(--on-accent-strong); }
+.sample-label b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.sample-label .icon { width: 22px; height: 22px; fill: currentColor; stroke: none; }
+.sample-tabs { height: 32px; padding-left: calc(var(--binding-width) + 12px); white-space: nowrap; }
+.sample-tabs > * { flex: none; }
 .sample-tabs > span:first-child { justify-content: center; width: 72px; padding-top: 4px; }
 .sample-tabs > span:nth-child(2) { margin: 0 4px; }
 .window-sample .profile-dot { width: 21px; height: 21px; margin-left: auto; }
-.sample-tabs .profile-dot { --accent-2: color-mix(in srgb, var(--text) 9%, transparent); --accent: var(--text); }
+.sample-label .profile-dot { --accent-2: var(--binding-dot); --accent: var(--on-accent-strong); margin: 0; width: 18px; height: 18px; }
+.window-controls .sample-toolbar { padding-left: 15px; }
 .sample-toolbar { height: 40px; padding: 0 8px; }
 .sample-toolbar > span:first-of-type { flex: 1; height: 24px; margin: 0 3px; padding: 0 6px; border: var(--control-border); border-radius: 6px; color: var(--muted); background: var(--bg); }
 @media (max-width: 490px) {

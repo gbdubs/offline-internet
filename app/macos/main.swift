@@ -269,13 +269,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
            let serverURL, isArkShell(message.frameInfo.request.url) {
             if body["profileID"] as? String == w.profile.id, let name = body["profileName"] as? String {
                 w.profile.name = name
-                w.profile.color = nil
-                if let hex = body["profileColor"] as? String, hex.utf8.count == 7, hex.hasPrefix("#"),
-                   let rgb = UInt32(hex.dropFirst(), radix: 16), rgb <= 0xffffff {
-                    w.profile.color = NSColor(srgbRed: CGFloat((rgb >> 16) & 0xff) / 255,
-                                              green: CGFloat((rgb >> 8) & 0xff) / 255,
-                                              blue: CGFloat(rgb & 0xff) / 255, alpha: 1)
+                func color(_ key: String) -> NSColor? {
+                    guard let hex = body[key] as? String, hex.utf8.count == 7, hex.hasPrefix("#"),
+                          let rgb = UInt32(hex.dropFirst(), radix: 16), rgb <= 0xffffff else { return nil }
+                    return NSColor(srgbRed: CGFloat((rgb >> 16) & 0xff) / 255,
+                                   green: CGFloat((rgb >> 8) & 0xff) / 255,
+                                   blue: CGFloat(rgb & 0xff) / 255, alpha: 1)
                 }
+                w.profile.color = color("profileColor")
+                w.profile.multiple = body["multipleProfiles"] as? Bool == true
+                w.profile.bindingLight = color("bindingLight")
+                w.profile.bindingDark = color("bindingDark")
                 w.profile.darkInk = body["profileDarkInk"] as? Bool == true
                 w.profile.hideOutline = body["profileHideOutline"] as? Bool == true
                 w.profile.tile = nil
@@ -420,13 +424,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         }
         w.profile.name = "Default"
         w.strip.updateControls()
-        for x in [107.0, 180.0, w.frame.width - 24] {
-            if !(frame.hitTest(NSPoint(x: x, y: h - 20)) is NSButton) {
-                failures.append("the title bar intercepted a click at \(x)")
-            }
+        func titleButton(_ x: CGFloat) -> NSButton? {
+            frame.hitTest(NSPoint(x: x, y: h - 20)) as? NSButton
         }
-        if frame.hitTest(NSPoint(x: 107, y: h - 20)) !== frame.hitTest(NSPoint(x: 180, y: h - 20)) {
-            failures.append("the first regular tab didn't fill the former Home button space")
+        w.layoutIfNeeded()
+        if titleButton(95)?.toolTip != "Ark Home" || titleButton(150) == nil ||
+            titleButton(150) !== titleButton(200) || titleButton(w.frame.width - 24) != nil {
+            failures.append("expected Ark Home before the first tab and drag space on the right")
+        }
+        w.profile.multiple = true
+        w.strip.updateControls()
+        w.layoutIfNeeded()
+        if titleButton(95)?.toolTip != "Switch profile · Default" || titleButton(95) !== titleButton(136) ||
+            titleButton(190) == nil || titleButton(190) === titleButton(95) {
+            failures.append("the profile initial and name should switch profiles before the first tab")
         }
         webView.loadHTMLString("<title>Original</title><input>", baseURL: URL(string: "http://127.0.0.1:9/"))
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
