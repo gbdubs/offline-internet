@@ -69,6 +69,93 @@
 <div id="toast"></div>
 <div id="speech-status" role="status"></div>
 <div class="linkstat" id="linkstat" role="status" aria-live="polite" hidden></div>
+<!-- Shared by Welcome, Search and Learn. Only one copy is mounted at a time. -->
+<template id="landscape">
+<svg class="landscape" viewBox="0 0 760 240" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="var(--sky)"/><stop offset=".65" stop-color="var(--haze)"/><stop offset="1" stop-color="var(--horizon)"/>
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop stop-color="var(--light)"/><stop offset="1" stop-color="var(--light)" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lake" x2="0" y2="1">
+      <stop stop-color="var(--horizon)"/><stop offset=".32" stop-color="var(--water)"/><stop offset="1" stop-color="var(--lake)"/>
+    </linearGradient>
+    <linearGradient id="granite" x2="0" y2="1">
+      <stop stop-color="var(--rock)"/><stop offset="1" stop-color="var(--mist)"/>
+    </linearGradient>
+    <path id="fir" d="M0 0l-3 12 2-1-5 10 4-1-7 12 5-2-7 11 6-2-8 13 7-2-9 13 13-3 1 7h2l1-7 12 3-8-13 7 3-8-14 6 3-7-12 5 2-6-12 3 1-5-10 2 1Z"/>
+    <g id="grove">
+      <use href="#fir" transform="translate(0 19) scale(.43)"/><use href="#fir" transform="translate(10 8) scale(.6)"/>
+      <use href="#fir" transform="translate(19 15) scale(.54)"/><use href="#fir" transform="translate(29 0) scale(.72)"/>
+      <use href="#fir" transform="translate(39 13) scale(.53)"/><use href="#fir" transform="translate(49 21) scale(.41)"/>
+    </g>
+    <path id="star" d="M0-5 1-1 4 0 1 1 0 5-1 1-4 0-1-1Z"/>
+    <clipPath id="waterline">
+      <path d="M34 155H729l-29 15-57 5 21 4-58 5 11 6-56 4-13 7-77 3 17 4-69 4 15 4-66 3-16 6-77-2 31-6-68-3 20-4-70-3 17-6-58-5 16-4-59-6 20-5-66-8Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- Light over the pass -->
+  <path fill="url(#sky)" d="M68 156C89 63 195 5 380 5S671 63 692 156Z"/>
+  <circle cx="362" cy="86" r="80" fill="url(#halo)" opacity=".5"/>
+  <g class="day">
+    <circle cx="362" cy="86" r="44" fill="var(--sun)"/>
+    <path fill="var(--light)" opacity=".76" d="M168 65q14-7 32-5 9-9 33-7 15 1 20 7l41 5Zm106 14 53-4q11-2 22 2l22 2Zm118-21 44-5q12-11 29-2 15-1 24 7Zm-18 34 43-6 58 6Z"/>
+    <path fill="none" stroke="var(--evergreen)" stroke-width="2" stroke-linecap="round" d="M283 44q7-2 12 4 2-7 10-9m-42 13q5-1 9 3 2-5 7-6m23 7q5 0 8 4 2-5 7-6"/>
+  </g>
+  <g class="night" fill="var(--light)">
+    <path d="M377 48A36 36 0 1 0 397 99 32 32 0 0 1 377 48Z"/>
+    <use href="#star" x="265" y="43"/><use href="#star" x="421" y="63"/><use href="#star" x="475" y="30"/><use href="#star" x="311" y="82"/>
+    <path stroke="var(--light)" stroke-width="2.4" stroke-linecap="round" d="M193 56h.1M229 44h.1M254 68h.1M283 63h.1M295 30h.1M321 45h.1M333 20h.1M369 29h.1M403 42h.1M424 25h.1M443 76h.1M452 48h.1M492 55h.1M514 34h.1M569 62h.1"/>
+    <path stroke="var(--light)" stroke-width="1.4" stroke-linecap="round" opacity=".75" d="M177 70h.1M213 56h.1M242 34h.1M279 34h.1M295 85h.1M310 58h.1M312 21h.1M325 64h.1M349 39h.1M376 14h.1M391 22h.1M405 77h.1M436 50h.1M451 24h.1M471 65h.1M481 44h.1M503 48h.1M543 47h.1M591 64h.1"/>
+  </g>
+
+  <!-- Distant peaks, snowfields and the two wooded headlands -->
+  <path fill="var(--mist)" d="M100 155V96l86-27 60 46 42-28 18 12 17-6 28 20 12-3 17 9 41-30 13 5 32-26 52 43 99-42 45 51v35Z"/>
+  <path fill="url(#granite)" d="m46 146 77-55 12 3 43-37 25 21 24-13 16-23 14 8 32 36 9 2 20 24 28 14 22 20 43-29 23-8 35-42 13 11 22-22 16 5 28-32 21 25 18 8 23 30 17-9 83 65v8H46Z"/>
+  <path fill="var(--face)" d="m178 57 25 21-6 18 16 25-26-24 1-14Zm65-15 14 8 32 36 9 2 20 24 28 14 22 20-67-23-35-39 1 12-25-25 7-7Zm305-13-9 38-25 41 4-28-25 26-21 5-40 33-23-2 53-44 42-42 16 5Zm-79 38-10 22-48 28 23-8Z"/>
+  <path fill="var(--snow)" d="m178 57 25 21-16-8 1 7-11-10-19 8Zm65-15 14 8 23 26-23-14 2 9-12-12-9 18-2-10-22 16 13-18Zm226 25 10 10-10-4-12 11Zm79-38 21 25 18 8 10 13-32-17 3 8-17-18-9 13-2-8-18 19 4-10-18 7 12-8Z"/>
+  <path fill="var(--range)" d="M46 150V88l37 13 46-24 17 9 12-2 38 24 24 1 19 9 32-8 26 11 19 4 40 25 32-17 23-5 31-15 20 4 54-29 18 9 19-3 28 11 68-38 20 13 33 9v68H46Z"/>
+  <path fill="var(--ridge)" d="M41 154V98l46-9 52 29 57-1 49 14 27 2 69 22H41Zm358 1 50-19 27-6 32-15 43 1 48-23 35 15 35-19 47 52v14Z"/>
+  <g id="banks" fill="var(--evergreen)">
+    <path d="M20 154q16-24 53-19l21-9 40 8 37-2 36 10 47 4 39 9H20Zm480 1 36-9 28-3 37-12 39-1 36-16 54 36v5Z"/>
+    <use href="#grove" transform="translate(40 104) scale(.8)"/><use href="#grove" transform="translate(83 91) scale(.9)"/>
+    <use href="#grove" transform="translate(128 112) scale(.59)"/><use href="#grove" transform="translate(159 107) scale(.7)"/>
+    <use href="#grove" transform="translate(196 125) scale(.45)"/><use href="#grove" transform="translate(219 133) scale(.32)"/>
+    <use href="#grove" transform="translate(537 134) scale(.28)"/><use href="#grove" transform="translate(552 121) scale(.53)"/>
+    <use href="#grove" transform="translate(578 111) scale(.65)"/><use href="#grove" transform="translate(608 97) scale(.76)"/>
+    <use href="#grove" transform="translate(646 86) scale(.96)"/><use href="#grove" transform="translate(688 106) scale(.87)"/>
+  </g>
+
+  <!-- Reflections and the foreground shore -->
+  <g clip-path="url(#waterline)">
+    <path fill="url(#lake)" d="M0 155H760V240H0Z"/>
+    <path fill="var(--ridge)" opacity=".45" d="M15 155H340l-60 8-29 6 17 2-59 7-11 13-162-12Zm384 0H750v35H562l-34-10 22-4-63-4Z"/>
+    <use href="#banks" transform="translate(0 248) scale(1 -.6)" opacity=".42"/>
+    <path fill="var(--light)" opacity=".53" d="M336 155h53l-18 3 9 6-14 3 9 4-25 43-8-16 17-12-15-11 8-10-9-5Z"/>
+    <path stroke="var(--light)" stroke-linecap="round" stroke-width="3" d="M329 158h65m-49 5h36m-49 5h37m8 0h7m-32 6h27m-41 5h26m7 0h8m-28 6h19m-30 6h20m-6 7h20m-36 5h13m3 6h10"/>
+    <path stroke="var(--light)" stroke-linecap="round" stroke-width="1.6" opacity=".8" d="M75 163h48m31 7h61m13-9h64m-35 5h18m-60 18h58m44-7h13m59-10h35m103-5h23m7 0h42m-95 16h61m-37 8h17m-119 8h37m-126 15h26"/>
+    <path stroke="var(--ridge)" stroke-width="2" stroke-linecap="round" d="M108 177h61m72-4h53m4-11h16m-26 34h34m1-13h23m53-19h64m-30 22h32m7-17h43m-24 27h71m10-17h45m11-13h42m-285 55h42"/>
+  </g>
+  <g fill="var(--shore)">
+    <path d="m2 163 31-16 42 2 23-6 34 12 37 2 26 9 26 3-92 5 35 6-91-5-42-10Zm542 22 32-4 14-10 20-1 42-22 30 2 26-11 27 12 22 12-41 4-16 8-65 4 26 4-54 1Z"/>
+    <use href="#fir" transform="translate(34 95) scale(.94)"/><use href="#fir" transform="translate(61 58) scale(1.4 1.53)"/>
+    <use href="#fir" transform="translate(84 78) scale(1.16)"/><use href="#grove" transform="translate(95 110) scale(1.05)"/>
+    <use href="#grove" transform="translate(144 131) scale(.7)"/><use href="#grove" transform="translate(602 133) scale(.71)"/>
+    <use href="#grove" transform="translate(634 109) scale(1.08)"/><use href="#fir" transform="translate(691 48) scale(1.55 1.75)"/>
+    <use href="#fir" transform="translate(717 80) scale(1.25)"/><use href="#fir" transform="translate(735 113) scale(.7)"/>
+    <path d="M92 186h111l-57 3Zm89 10h67l-39 3Zm354 0h63l-45 3Zm100-5h52l-42 3Z"/>
+  </g>
+  <!-- A small boat crossing the light -->
+  <path fill="var(--shore)" d="M383 181q22 4 45-1l-6 7h-32Zm23-1v-31h1v31Z"/>
+  <path fill="var(--sail)" d="M404 151v29h-17q12-12 17-29Z"/>
+  <path fill="var(--light)" d="M409 155q4 9 14 22l-14 2Z"/>
+  <path stroke="var(--shore)" opacity=".58" stroke-width="2" stroke-linecap="round" d="M387 190h36m-26 4h17m-10 4h6"/>
+  <path stroke="var(--lake)" stroke-width="3" stroke-linecap="round" d="M225 218h47m97 9h43m-116 6h49m141-19h27"/>
+</svg>
+</template>
 <script src="/profiles.js"></script>
 <script src="/ideas.js"></script>
 <script src="/writing.js"></script>

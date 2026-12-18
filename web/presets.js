@@ -43,8 +43,8 @@ function placeKey(s) {
 }
 
 const contentSetupSteps = [
-  ["storage", "Storage"], ["preset", "Choose Base Setup"], ["maps", "Maps"],
-  ["individual", "Choose individually"], ["review", "Review & download"],
+  ["storage", "Storage"], ["preset", "Library size"], ["maps", "Maps"],
+  ["individual", "Collections"], ["review", "Review"],
 ];
 const contentSetupDoneKey = () => "ark.contentSetupDone:" + state.status.root;
 
@@ -58,34 +58,33 @@ function contentSetupHeading(step) {
 }
 
 function driveSummary(disk) {
-  const free = fmtBytes(disk.free) + " free" + (disk.total ? " of " + fmtBytes(disk.total) : "");
-  return [disk.mediaType, disk.fsType, free].filter(Boolean).join(" · ");
+  return fmtBytes(disk.free) + " free";
 }
 
 function chooseContentStorage() {
   const live = onScreen();
   const { root, app, mode, disk } = state.status;
   const floating = mode?.state === "floating";
-  const storage = floating ? mode.volume : "this Mac";
+  const storage = floating ? mode.volume || state.status.name : "this Mac";
   const jobKey = "ark.contentSetupDrive:" + root;
   let pending = JSON.parse(profileSession.getItem(jobKey) || "null");
   let copying = !!pending;
-  const keepHere = disk?.readOnly ? `<p class="muted">This location is read-only.</p>`
-    : `<a class="btn ${floating ? "primary" : ""}" href="#/manage?setup=preset">Use ${floating ? esc(storage) : "this Mac"} ${ic("arrow-right", "sm")}</a>`;
+  const keepHere = disk?.readOnly ? `<p class="muted">Ark can’t save files here. Choose another location.</p>`
+    : `<a class="btn primary" href="#/manage?setup=preset">Use ${esc(storage)} ${ic("arrow-right", "sm")}</a>`;
   main.innerHTML = `${contentSetupHeading("storage")}
-    <h2 class="content-step-title" tabindex="-1">Where should Ark store your downloads?</h2>
+    <h2 class="content-step-title" tabindex="-1">Where would you like to save your library?</h2>
     <div class="content-storage">
-      <section class="card stack"><h3 class="ttl">${ic("drive")}On a removable drive</h3>
-        <p class="muted">An external SSD is a good choice for carrying your library or saving space on this Mac. Keep the drive connected while using its copy of Ark.</p>
-        ${floating ? `<p>Ark is already running from <b>${esc(storage)}</b>.</p><p class="muted small">${esc(driveSummary(disk))}</p>${keepHere}` : ""}
+      <section class="card stack"><h3 class="ttl">${ic("laptop")}This Mac</h3>
+        <p class="muted">Open your library anytime, without plugging in a drive.</p>
+        ${floating ? `<a class="btn" href="#/land">Set up on this Mac ${ic("arrow-right", "sm")}</a>`
+          : `<p>${esc(driveSummary(disk))}</p>${keepHere}`}
+      </section>
+      <section class="card stack"><h3 class="ttl">${ic("drive")}External drive</h3>
+        <p class="muted">Save space on this Mac. Plug in the drive whenever you want to use your library.</p>
+        ${floating ? `<p><b>${esc(storage)}</b> · ${esc(driveSummary(disk))}</p>${keepHere}` : ""}
         <div id="setup-volumes" aria-live="polite"></div>
         <button class="btn small" id="setup-scan">${ic("refresh", "sm")}Refresh drives</button>
         <div id="setup-drive-job" aria-live="polite"></div>
-      </section>
-      <section class="card stack"><h3 class="ttl">${ic("laptop")}On this Mac</h3>
-        <p class="muted">Keep the library available without plugging in a drive.</p>
-        ${floating ? `<a class="btn" href="#/land">Set up on this Mac ${ic("arrow-right", "sm")}</a>`
-          : `<p>${esc(driveSummary(disk))}</p><p class="muted small review-location">${esc(root)}</p>${keepHere}`}
       </section>
     </div>`;
   $(".content-step-title").focus({ preventScroll: true });
@@ -153,9 +152,9 @@ function chooseContentStorage() {
       if (!live()) return;
       const drives = result.volumes.filter(v => v.removable);
       volumes.innerHTML = drives.length ? drives.map(({ disk: d, hasArk, largeFiles }, i) => `<div class="setup-volume row wrap">
-        <div><b>${esc(d.name)}</b><div class="muted small">${esc(driveSummary(d))}${d.readOnly ? " · Read-only" : largeFiles ? " · Large files supported with a Mac disk image" : d.maxFileSize ? ` · File limit ${fmtBytes(d.maxFileSize)}` : ""}</div></div><span class="spacer"></span>
+        <div><b>${esc(d.name)}</b><div class="muted small">${esc(driveSummary(d))}${d.readOnly ? " · Ark can’t save files here" : !largeFiles && d.maxFileSize ? ` · Files over ${esc(fmtBytes(d.maxFileSize))} won’t fit` : ""}</div></div><span class="spacer"></span>
         <button class="btn small" data-drive="${i}" ${d.readOnly || (!hasArk && !app) ? "disabled" : ""}>${hasArk ? "Open Ark" : "Set up Ark"}</button></div>`).join("")
-        : `<p class="muted">Plug in a removable drive, then refresh the list.</p>`;
+        : floating ? "" : `<p class="muted">No drives found. Connect a drive and refresh.</p>`;
       if (!app && drives.some(v => !v.hasArk)) volumes.insertAdjacentHTML("beforeend", `<p class="small muted">Open Ark.app to set up a new copy on a drive.</p>`);
       volumes.onclick = async e => {
         const choice = e.target.closest("[data-drive]");
@@ -196,19 +195,23 @@ const placePriority = place => placePriorities.find(p => p.id === place.priority
 
 function presetPlacesHTML(setup) {
   return `<section class="card preset-setup" ${setup ? "inert" : ""}>
-      <h2 class="ttl">${ic("pin", "lg")}Which places matter most to you?</h2>
-      <p class="muted">Add a US ZIP code or town. Primary places get the widest local coverage, followed by Secondary and Occasional places.${setup ? " Ark adjusts an unedited recommendation to fit these places. After manual changes, only suggested regions update." : ""}</p>
-      <form class="row"><input type="search" required autocomplete="off" minlength="2" aria-label="US ZIP code or town" placeholder="US ZIP code or town, e.g. 02139 or Boulder, CO">
+      ${setup ? `<h3 class="ttl">${ic("pin")}Directions and addresses</h3>
+      <p class="muted">Enter a town or US ZIP code to see what’s available nearby. Ark may adjust your preset to make room.</p>`
+        : `<h2 class="ttl">${ic("pin", "lg")}Which places matter most to you?</h2>
+      <p class="muted">Add a US ZIP code or town. Primary places get the widest local coverage, followed by Secondary and Occasional places.</p>`}
+      <form class="row"><input type="search" required autocomplete="off" minlength="2" aria-label="US ZIP code or town" placeholder="Town or US ZIP code">
         <button class="btn">Find</button></form>
       <div id="place-results" aria-live="polite"></div>
       <ul id="place-list"></ul>
-      <p class="small muted">Search works offline. Choices stay in this profile on this device. Approximate locations from GeoNames and Natural Earth.</p>
+      ${setup ? '<div id="local-maps" class="small" role="status"></div>' : ""}
+      <p class="small muted">Your places stay on this device. ${setup ? "" : "Search works offline. "}Locations from GeoNames and Natural Earth.</p>
       ${setup ? "" : `<div class="row wrap"><button class="btn primary" id="build-presets"></button>
         <button class="btn" id="skip-places">Cancel</button></div>`}
     </section>`;
 }
 
 function choosePresetPlaces(onChange) {
+  const areaLabels = { primary: "Wider area", secondary: "Medium area", occasional: "Smaller area" };
   const places = state.presetPlaces.map(p => ({ ...p, priority: placePriority(p).id }));
   function save() {
     profileLocal.setItem("ark.presetPlaces", JSON.stringify(places));
@@ -220,8 +223,8 @@ function choosePresetPlaces(onChange) {
   function draw() {
     list.innerHTML = places.map((p, i) => `<li class="row wrap">
       <b class="grow">${esc(p.name)}</b>
-      <select data-priority="${i}" aria-label="Importance of ${esc(p.name)}">
-        ${placePriorities.map(({ id, label }) => `<option value="${esc(id)}" ${p.priority === id ? "selected" : ""}>${esc(label)}</option>`).join("")}
+      <select data-priority="${i}" aria-label="${onChange ? "Area around" : "Importance of"} ${esc(p.name)}">
+        ${placePriorities.map(({ id, label }) => `<option value="${esc(id)}" ${p.priority === id ? "selected" : ""}>${esc(onChange ? areaLabels[id] : label)}</option>`).join("")}
       </select>
       <button class="btn small" data-drop="${i}" aria-label="Remove ${esc(p.name)}">${ic("x", "sm")}</button></li>`).join("");
     if (!onChange) {
@@ -285,7 +288,35 @@ const presetSizeKey = () => "ark.presetTarget:" + state.status.root;
 const presetLabel = bytes => bytes === 1e12 ? "1 TB" : bytes / presetGB + " GB";
 function savedPresetBudget() {
   const saved = Number(profileSession.getItem(presetSizeKey()));
-  return presetTargets.includes(saved) ? saved : 64 * presetGB;
+  return Number.isInteger(saved / presetGB) && saved >= presetTargets[0] && saved <= presetTargets.at(-1) ? saved : 64 * presetGB;
+}
+
+// Space the labeled sizes evenly and interpolate in whole GB between them.
+function presetBudget(position) {
+  const i = Math.min(Math.floor(position), presetTargets.length - 2);
+  const bytes = presetTargets[i] + (position - i) * (presetTargets[i + 1] - presetTargets[i]);
+  return Math.round(bytes / presetGB) * presetGB;
+}
+function presetPosition(bytes) {
+  const i = presetTargets.findIndex(target => target >= bytes);
+  return i === 0 ? 0 : i - 1 + (bytes - presetTargets[i - 1]) / (presetTargets[i] - presetTargets[i - 1]);
+}
+
+// Lead with recognizable collections and reveal only the remaining picks.
+function presetContents(items, byId, open) {
+  if (!items.length) return "";
+  const wiki = items.find(id => id.startsWith("wikipedia-"));
+  const street = items.find(id => streetMaps.includes(id));
+  const picks = [...new Set([wiki, street, ...items].filter(Boolean))];
+  const more = picks.slice(3);
+  const list = ids => `<ul class="preset-items small">${ids.map(id => {
+    const item = byId[id];
+    const icon = id === wiki ? "book" : id === street ? "map" : catInfo(item.category).icon;
+    return `<li class="row">${ic(esc(icon), "sm")}<span class="grow">${esc(item.title)}</span><span class="muted">${esc(fmtBytes(item.size))}</span></li>`;
+  }).join("")}</ul>`;
+  return list(picks.slice(0, 3)) + (more.length ? `<details ${open ? "open" : ""}>
+    <summary>${ic("chevron", "sm")}<span>Show ${more.length} more collection${more.length === 1 ? "" : "s"}</span><span>Show fewer</span></summary>
+    ${list(more)}</details>` : "");
 }
 
 // Start with inexpensive field references on every drive. Spend the next

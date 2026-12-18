@@ -340,6 +340,33 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     }
     overlay.innerHTML = html;
   }
+  function drawSetupMaps() {
+    const select = $("#street-map");
+    const { pending, toInstall } = selectionInfo();
+    const maps = geographicItems().filter(i => streetMaps.includes(i.id));
+    const adding = maps.find(i => toInstall.includes(i.id));
+    const kept = maps.filter(i => i.installed || pending.has(i.id));
+    select.innerHTML = `<option value="">${kept.length ? esc(kept.map(i => i.title).join(", ")) + " (already added)" : "No street map"}</option>` +
+      maps.filter(i => !kept.some(k => k === i || k.covers?.includes(i.id))).map(i =>
+        `<option value="${esc(i.id)}">${esc(i.title)} · ${esc(fmtBytes(i.size))}</option>`).join("");
+    select.value = adding?.id || "";
+    select.disabled = saving || select.options.length === 1;
+    select.onchange = async () => {
+      if (select.value) toggleItem(select.value, true);
+      else if (adding) toggleItem(adding.id, false);
+      render();
+      if (preset) await load();
+    };
+
+    const features = { rd5: "Walking and cycling directions", roads: "Driving directions", places: "Address search" };
+    const included = Object.entries(features).filter(([key]) => picked.some(t => t.layer === key)).map(([, label]) => label);
+    const unavailable = state.presetPlaces.filter(p => !picked.some(({ bounds: [s, w, n, e] }) =>
+      p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e));
+    $("#local-maps").textContent = [
+      included.length ? included.join(" · ") : "",
+      unavailable.length ? "No local details selected for " + unavailable.map(p => p.name).join(", ") + "." : "",
+    ].filter(Boolean).join(". ");
+  }
   function drawGrid(estimate, sliding = false) {
     for (const input of grid.querySelectorAll("input[type=range]")) {
       input.value = plan[input.id];
@@ -354,8 +381,10 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
       packs.innerHTML = geographicPacks(saving, setup);
       packs.querySelector(".geo-scroll").scrollLeft = scroll;
     }
-    if (setup) drawStorage(estimate.pending);
-    else drawInstall(estimate);
+    if (setup) {
+      drawSetupMaps();
+      drawStorage(estimate.pending);
+    } else drawInstall(estimate);
     if (focused) grid.querySelector(`[data-geo="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
   }
   function drawInstall(estimate) {
@@ -376,6 +405,10 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
       <div class="small ${tooLarge || over ? "warn-text" : "muted"}">${esc(note)}${order.waiting && ready ? " " + downloadSize(order.readyBytes) + " ready." : ""}</div></div>
       <span class="spacer"></span>${order.waiting && !state.status.offline ? '<button class="btn small" data-action="retry-online">Recheck</button>' : '<a class="small" href="#/downloads">Downloads</a>'}
       <button class="btn primary" data-action="install" ${disabled ? "disabled" : ""}>${esc(button)}</button>`;
+  }
+  if (setup) {
+    const options = grid.closest("details");
+    options.ontoggle = () => { if (options.open && choices) showAll(); };
   }
   if (grid) {
     grid.hidden = true;
@@ -660,6 +693,10 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     await load();
     if (!data) {
       if (inlinePanel) {
+        if (setup) {
+          grid.closest("details").open = true;
+          $("#street-map").options[0].textContent = "Maps unavailable";
+        }
         panel.innerHTML = `<div class="notice error">${esc(info)}</div><button class="btn small" data-action="retry">Try again</button>`;
         return;
       }

@@ -113,9 +113,9 @@ function geographicPacks(saving, setup) {
   }
   const streets = ["maps-world", "maps-north-america", "maps-usa"].map((id) => items.find((i) => i.id === id));
   const other = items.filter((i) => !streets.includes(i)).sort((a, b) => Number(b.kind === "terrain") - Number(a.kind === "terrain"));
-  return `<h2>Whole collections</h2>
-    <p class="small muted">Street maps, terrain and place lists come in fixed areas. The North America street map covers the US, Canada and Mexico.${setup ? "" : ' <a href="#/manage?cat=maps">View details and manage installed files</a>'}</p>
+  return `<h2>${setup ? "Other maps and places" : "Whole collections"}</h2>
+    <p class="small muted">${setup ? "Terrain and place lists cover the areas shown below." : 'Street maps, terrain and place lists come in fixed areas. The North America street map covers the US, Canada and Mexico. <a href="#/manage?cat=maps">View details and manage installed files</a>'}</p>
     <div class="geo-scroll"><table>${head("Data type", areas)}
-      <tbody>${packRow("Street maps", streets, "Display & search")}
+      <tbody>${setup ? "" : packRow("Street maps", streets, "Display & search")}
       ${other.map((i) => packRow(i.title, i.group === "osm-wiki-maxi" ? [i, null, null] : [null, null, i])).join("")}</tbody></table></div>`;
 }

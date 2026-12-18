@@ -7,6 +7,7 @@ const ctx = vm.createContext({
   document: { addEventListener() {} }, usesMiles: false,
   api: async path => JSON.parse(fs.readFileSync("web" + path, "utf8")),
   state: {}, esc: String, ic: () => "", profileLocal: { setItem() {}, removeItem() {} },
+  catInfo: () => ({ icon: "folder" }), fmtBytes: String,
 });
 for (const file of ["maptools", "coverage", "geography", "presets"]) {
   vm.runInContext(fs.readFileSync("web/" + file + ".js", "utf8"), ctx);
@@ -51,7 +52,7 @@ const catalog = { presets, items: [
 const planFor = (gb, { cat = catalog, places = [], coverage = {}, status = {} } = {}) =>
   ctx.recommendContent(cat, places, coverage, { disk: { free: 1e12 }, ...status }, gb * GB);
 
-test("every setup heading links to each step in order, with Maps after base setup", () => {
+test("every setup heading links to each step in order, with Maps after library size", () => {
   const steps = ["storage", "preset", "maps", "individual", "review"];
   for (const step of steps) {
     const html = ctx.contentSetupHeading(step).split("<ol")[1];
@@ -60,6 +61,43 @@ test("every setup heading links to each step in order, with Maps after base setu
   }
   assert.doesNotMatch(ctx.geographyControls(true), /actionbar/);
   assert.match(ctx.geographyControls(false), /actionbar/);
+});
+
+test("the library size slider reaches every whole GB between its labeled sizes", () => {
+  for (const [position, gb] of [16, 32, 64, 128, 256, 512, 1000].entries()) {
+    assert.equal(ctx.presetBudget(position), gb * GB);
+  }
+  assert.equal(ctx.presetBudget(2.5), 96 * GB);
+  for (let gb = 16; gb <= 1000; gb++) {
+    assert.equal(ctx.presetBudget(ctx.presetPosition(gb * GB)), gb * GB);
+  }
+});
+
+test("preset preview leads with Wikipedia and maps and reveals only the remaining collections", () => {
+  const ids = ["water", "books", "repair", "maps-usa", "wikipedia-top"];
+  const byId = Object.fromEntries(ids.map(id => [id, { title: id, size: GB }]));
+  const [preview, rest] = ctx.presetContents(ids, byId, true).split("<details");
+  const titles = html => [...html.matchAll(/<span class="grow">([^<]+)<\/span>/g)].map(m => m[1]);
+  assert.deepEqual(titles(preview), ["wikipedia-top", "maps-usa", "water"]);
+  assert.match(rest, /^ open>.*Show 2 more collections.*Show fewer/s);
+  assert.deepEqual(titles(rest), ["books", "repair"]);
+  assert.match(ctx.presetContents(ids.slice(0, 4), byId), /Show 1 more collection</);
+  assert.doesNotMatch(ctx.presetContents(ids.slice(0, 3), byId), /<details/);
+  assert.equal(ctx.presetContents([], byId), "");
+});
+
+test("setup restores intermediate sizes and falls back to 64 GB for invalid values", () => {
+  let saved;
+  const ui = vm.createContext({
+    state: { status: { root: "library" } },
+    profileSession: { getItem: key => key === "ark.presetTarget:library" ? saved : null },
+  });
+  vm.runInContext(fs.readFileSync("web/presets.js", "utf8"), ui);
+  saved = String(91 * GB);
+  assert.equal(ui.savedPresetBudget(), 91 * GB);
+  for (saved of [null, "bad", "Infinity", 15 * GB, 91.5 * GB, 1001 * GB]) {
+    assert.equal(ui.savedPresetBudget(), 64 * GB);
+  }
 });
 
 // Resolve the bundled sources as in catalog.Resolve and include the default
@@ -278,6 +316,8 @@ test("Maps shows both OpenStreetMap Wiki editions under World", () => {
   });
   vm.runInContext(fs.readFileSync("web/geography.js", "utf8"), ui);
   const packs = ui.geographicPacks(false, true);
+  assert.doesNotMatch(packs, /data-geo="maps-usa"/);
+  assert.match(ui.geographicPacks(false, false), /data-geo="maps-usa"/);
   for (const id of ["osm-wiki", "osm-wiki-maxi"]) {
     assert.match(packs, new RegExp(`<td data-area="World"[^>]*><button data-geo="${id}"`));
   }
