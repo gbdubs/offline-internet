@@ -499,6 +499,7 @@ async function currentStatus() {
   if (state.status && Date.now() - statusAt < 15000) return;
   await loadStatus();
 }
+const contentLabel = () => state.status?.hasContent === false ? "Setup" : "Get Content";
 async function loadStatus() {
   try {
     const change = offlineChange;
@@ -508,6 +509,12 @@ async function loadStatus() {
     const changed = status.offline !== state.status?.offline;
     offlineMode.disabled = false;
     state.status = status;
+    const label = contentLabel();
+    for (const el of $$("[data-content-label]")) {
+      if (el.textContent === label) continue;
+      el.textContent = label;
+      if (currentRoute === "manage" && el.matches("h1")) pageTitle(label);
+    }
     if (changed) {
       offlineMode.checked = status.offline;
       updateInternetControls();
@@ -3134,9 +3141,6 @@ async function manage(params, returning) {
   else await currentStatus();
   if (!live()) return;
   const coverage = params.get("tab") === "coverage";
-  const heading = `<h1>Get Content</h1><nav class="tabs content-tabs" aria-label="Get Content">
-    <a class="chip ${coverage ? "" : "active"}" ${coverage ? "" : 'aria-current="page"'} href="#/manage">${ic("library", "sm")}Catalog</a>
-    <a class="chip ${coverage ? "active" : ""}" ${coverage ? 'aria-current="page"' : ""} href="#/manage?tab=coverage">${ic("map", "sm")}Offline map coverage</a></nav>`;
   await loadCatalog(true);
   if (!live()) return;
   const cat = state.catalog;
@@ -3151,10 +3155,6 @@ async function manage(params, returning) {
     setup = "individual";
     history.replaceState(null, "", "#/manage?setup=individual");
   }
-  if (setup === "catalog") {
-    profileLocal.setItem(contentSetupDoneKey(), "1");
-    history.replaceState(null, "", "#/manage");
-  }
   const setupDone = profileLocal.getItem(contentSetupDoneKey());
   if (!contentSetupSteps.some(([id]) => id === setup) || params.has("cat") || setupDone) {
     setup = null;
@@ -3163,12 +3163,16 @@ async function manage(params, returning) {
     setup = "storage";
     history.replaceState(null, "", "#/manage?setup=storage");
   }
+  pageTitle(setup ? "Setup" : contentLabel());
+  const heading = () => `<h1 data-content-label>${esc(contentLabel())}</h1><nav class="tabs content-tabs" aria-label="Content views">
+    <a class="chip ${coverage ? "" : "active"}" ${coverage ? "" : 'aria-current="page"'} href="#/manage">${ic("library", "sm")}Catalog</a>
+    <a class="chip ${coverage ? "active" : ""}" ${coverage ? 'aria-current="page"' : ""} href="#/manage?tab=coverage">${ic("map", "sm")}Offline map coverage</a></nav>`;
   if (setup === "storage") return chooseContentStorage();
   if (coverage || setup === "maps") {
     const wizard = setup === "maps";
     main.innerHTML = `${wizard ? contentSetupHeading(setup) + `
       <h2 class="content-step-title" tabindex="-1">Maps</h2>
-      ${presetPlacesHTML(true)}` : heading + floatingBanner()}
+      ${presetPlacesHTML(true)}` : heading() + floatingBanner()}
       <p class="muted">Choose one area per data type for <b>${esc(state.status.name)}</b>. Select a size again to clear it. Installed files stay on the drive.</p>
       <div class="coverage-layout">
         <div class="atlas"></div>
@@ -3211,7 +3215,7 @@ async function manage(params, returning) {
     <p class="muted small">Thousands more archives in many languages: other Wikipedias, Stack Exchange sites, TED talks, textbooks, and more.</p>
     <input type="search" id="kq" aria-label="Search the Kiwix library" autocomplete="off" placeholder="Search the Kiwix library (e.g. ${esc(arkIdeas.pick("kiwix", 3).join(", "))})">
     <div id="kres" aria-live="polite"></div>`;
-  main.innerHTML = `${setup ? contentSetupHeading(setup) : heading}
+  main.innerHTML = `${setup ? contentSetupHeading(setup) : heading()}
     ${setup ? `<h2 class="content-step-title" tabindex="-1">${review ? "Review your downloads" : "Choose individually"}</h2>` : `<p class="muted">Pick what you want on <b>${esc(state.status.name)}</b>. Start with a preset, then add or remove anything. <span class="internet-only">Downloads resume automatically if your connection drops.</span></p>`}
     ${individual ? '<p class="muted">Add collections from the catalog or remove anything you don’t need.</p>' : ""}
     ${setup ? "" : floatingBanner()}${individual ? "" : '<div id="online"></div><div class="card" id="storage"></div>'}
@@ -3225,7 +3229,7 @@ async function manage(params, returning) {
   if (setup) $(".content-step-title").focus({ preventScroll: true });
   else $("#edit-places").onclick = () => {
     stopPolling();
-    main.innerHTML = heading + floatingBanner() + presetPlacesHTML(false);
+    main.innerHTML = heading() + floatingBanner() + presetPlacesHTML(false);
     choosePresetPlaces();
   };
   drawPresets();
@@ -3767,7 +3771,7 @@ async function drawDownloads() {
   if (currentRoute !== "downloads") return;
   let d; try { d = await api("/api/downloads"); } catch (e) { return; }
   const box = $("#dm"); if (!box) return;
-  if (!d.queue.length) { box.innerHTML = `<div class="card"><h3>Nothing in the queue</h3><p class="muted">Choose sources to download and they'll appear here.</p><a class="btn primary" href="#/manage">Get Content</a></div>`; return; }
+  if (!d.queue.length) { box.innerHTML = `<div class="card"><h3>Nothing in the queue</h3><p class="muted">Choose sources to download and they'll appear here.</p><a class="btn primary" href="#/manage" data-content-label>${esc(contentLabel())}</a></div>`; return; }
   const p = d.projection, n = d.now, pct = d.totalBytes ? 100 * d.doneBytes / d.totalBytes : 0;
   const paused = d.queue.filter(q => q.state === "canceled" || q.state === "failed").length;
   const why = { drive: `The drive is the limit: data arrives faster than it can be written.`, network: `The network is the limit: the drive is keeping up.`, waiting: `Waiting for data to arrive.` }[n.limitedBy];
@@ -3879,7 +3883,7 @@ async function storage(params) {
   const total = data.items.reduce((a, u) => a + u.size, 0), dup = data.items.filter(usageSafe).reduce((a, u) => a + u.size, 0);
   const tile = (label, value, sub) => `<div class="card stat"><div class="small muted">${label}</div><div class="stat-v">${value}</div><div class="small muted">${sub}</div></div>`;
   const ix = data.index || {};
-  main.innerHTML = `<div class="usage"><div class="row split"><h1>Storage</h1><a class="btn small" href="#/manage">Get Content</a></div>
+  main.innerHTML = `<div class="usage"><div class="row split"><h1>Storage</h1><a class="btn small" href="#/manage" data-content-label>${esc(contentLabel())}</a></div>
     <p class="muted">What each source takes on <b>${esc(state.status.name)}</b> and adds to search, so you can see what to remove.</p>
     <div class="stats">${tile("Ark content", fmtBytes(total), `${data.items.length} source${data.items.length === 1 ? "" : "s"}`)}
       ${tile("Search index", fmtBytes(ix.bytes), `${(ix.docs || 0).toLocaleString()} names · ${ix.ready || 0} of ${ix.archives || 0} collections ready`)}
@@ -4595,7 +4599,7 @@ async function topicView(topic, guides) {
     ${match.map(g => `<div class="notice notice-row"><span>There's a full guided path for this: <b>${esc(g.title)}</b></span><a class="btn small primary" href="#/learn?g=${g.id}">Open it</a></div>`).join("")}
     ${hasAI ? askOptions("Ask for a study plan", arkIdeas.pick("plan", 2), `Make a study plan for “${topic}” using my offline library. Include a first reading and a practice exercise.`) : ""}
     ${r.sections.length ? r.sections.map((sec, i) => `<div class="card stage"><h2 style="margin:0"><span class="stage-num">${i + 1}</span>${esc(sec.title)}</h2><p class="muted" style="margin-top:6px">${esc(sec.why)}</p>
-      ${sec.items.map(x => `<div class="res"><div><a href="${esc(x.link)}"><b>${esc(x.title)}</b></a><div class="small muted">${esc(x.source)}</div></div></div>`).join("")}</div>`).join("") : `<div class="notice">Nothing in this library matches yet. Try a broader word, or add sources under <a href="#/manage">Get Content</a>.</div>`}`;
+      ${sec.items.map(x => `<div class="res"><div><a href="${esc(x.link)}"><b>${esc(x.title)}</b></a><div class="small muted">${esc(x.source)}</div></div></div>`).join("")}</div>`).join("") : `<div class="notice">Nothing in this library matches yet. Try a broader word, or add sources under <a href="#/manage" data-content-label>${esc(contentLabel())}</a>.</div>`}`;
 }
 
 // ---------- Care & Updates ----------

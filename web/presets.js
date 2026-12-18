@@ -50,7 +50,7 @@ const contentSetupDoneKey = () => "ark.contentSetupDone:" + state.status.root;
 
 function contentSetupHeading(step) {
   const current = contentSetupSteps.findIndex(([id]) => id === step);
-  return `<div class="row split wrap"><h1>Get Content</h1><a class="btn small" href="#/manage?setup=catalog">Browse catalog instead</a></div>
+  return `<h1>Setup</h1>
     <ol class="content-steps" aria-label="Content setup">
       ${contentSetupSteps.map(([id, label], i) => `<li${i < current ? ' class="done"' : ""}${i === current ? ' aria-current="step"' : ""}>
         <a href="#/manage?setup=${esc(id)}"><span aria-hidden="true">${i < current ? ic("check", "sm") : i + 1}</span>${esc(label)}</a></li>`).join("")}
