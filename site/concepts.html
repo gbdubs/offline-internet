@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Ark — Choose a landing page</title>
+  <link rel="icon" href="assets/icon.svg">
+  <link rel="stylesheet" href="site.css">
+  <style>
+    body { background: #f7f6f1; min-height: 100svh; font-size: 16px }
+    main { width: min(93%, 1700px); margin: auto; padding-block: 32px }
+    header, .tools, .devices, .choices label { display: flex; align-items: center }
+    header { gap: 14px; margin-bottom: 33px }
+    header img { width: 45px }
+    header strong { font-size: 20px; letter-spacing: -.035em }
+    header span { color: #52656a; margin-left: auto }
+    .board { display: grid; grid-template-columns: 292px minmax(0, 1fr); gap: 3.4vw }
+    h1 { font-size: 48px; letter-spacing: -.045em; line-height: 1.05 }
+    h1 + p { margin-block: 10px 25px; line-height: 1.45 }
+    fieldset { border: none; padding: 0; margin: 0 }
+    .choices { display: grid; gap: 9px }
+    .choices label {
+      gap: 14px;
+      border: 1px solid #c4cdca;
+      border-radius: 12px;
+      padding: 14px;
+      line-height: 1.3;
+      cursor: pointer;
+      background: #fff9;
+      position: relative;
+    }
+    .choices strong { display: block; font-size: 17px; margin-bottom: 4px; letter-spacing: -.03em }
+    .choices input { opacity: 0; position: absolute; width: 1px }
+    .choices label:has(:focus-visible) { outline: 3px solid #1777db; outline-offset: 2px }
+    .choices label:has(:checked) { background: #fff; border-color: var(--ink); box-shadow: inset 0 0 0 1px }
+    .choices label:hover { border-color: var(--ink) }
+    .choices b { display: grid; place-items: center; width: 44px; height: 50px; font-size: 22px; border-radius: 5px; background: #c7e3eb; flex-shrink: 0 }
+    .choices label:nth-child(2) b { background: #ffda54 }
+    .choices label:nth-child(3) b { background: #f3debb; color: #9d3210 }
+    .choices span { font-size: 14px }
+    .line { display: block; font-weight: 650; margin: 24px 0 8px }
+    select { width: 100%; background: white; border: 1px solid #a5b4b5; padding: 11px; font: inherit; color: inherit; border-radius: 8px }
+    .tools { justify-content: space-between; margin-bottom: 16px; gap: 10px }
+    .devices { border-radius: 30px; background: #e5e8e5; padding: 4px }
+    .devices button { padding: 7px 16px; font-size: 14px; font-weight: 600; border-radius: inherit }
+    .devices [aria-pressed="true"] { background: white; box-shadow: 0 1px 4px #1232 }
+    .tools a { font-size: 14px; font-weight: 650; border-bottom: 1px solid }
+    .studio { display: grid; align-content: center; justify-items: center; background: #e6e9e7; border: 1px solid #d0d9d5; border-radius: 12px; overflow: hidden }
+    .frame { overflow: hidden }
+    .phone .frame { margin: 15px; border-radius: 18px; box-shadow: 0 2px 14px #1231 }
+    iframe { display: block; border: none; transform-origin: top left; background: #fff }
+    .note { margin-top: 22px; max-width: 74ch; font-size: 16px; line-height: 1.55 }
+    .note strong { display: block; font-size: 18px; letter-spacing: -.02em; margin-bottom: 4px }
+    .pick { border-top: 1px solid #c4cdca; padding-top: 20px; margin-top: 26px; font-size: 14px; color: #39525b }
+    @media (max-width: 980px) {
+      .board { grid-template-columns: 1fr; gap: 20px }
+      .choices { grid-template-columns: repeat(3,1fr) }
+      h1 { font-size: 41px }
+      .line { margin-top: 16px }
+      .pick { margin-top: 16px; padding-top: 14px }
+      header { margin-bottom: 24px }
+    }
+    @media (max-width: 740px) {
+      main { padding-top: 16px }
+      header span, .choices span { display: none }
+      .choices label { display: grid; justify-items: center; text-align: center; padding: 8px 3px; gap: 6px }
+      .choices b { width: 36px; height: 32px; font-size: 17px }
+      .choices strong { font-size: 14px; margin: 0 }
+      .tools a, .devices button { font-size: 13px }
+      .devices button { padding: 6px 12px }
+      .pick { display: none }
+      h1 + p { font-size: 15px; margin-bottom: 16px }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="assets/icon.svg" alt="Ark app icon">
+      <strong>Ark / Landing page concepts</strong>
+      <span>ark.grady.dev</span>
+    </header>
+    <div class="board">
+      <div>
+        <h1>First impressions</h1>
+        <p>Give each page 20 seconds. Can you explain what Ark saves, when you’d use it, and how to get it?</p>
+        <fieldset class="choices" aria-label="Choose an opening">
+          <label>
+            <input type="radio" name="design" value="lake" checked>
+            <b>A</b>
+            <div><strong>The lake</strong><span>Picture going out of range.</span></div>
+          </label>
+          <label>
+            <input type="radio" name="design" value="demo">
+            <b>B</b>
+            <div><strong>The switch</strong><span>Try it with the Wi-Fi off.</span></div>
+          </label>
+          <label>
+            <input type="radio" name="design" value="books">
+            <b>C</b>
+            <div><strong>The shelf</strong><span>See what’s worth keeping.</span></div>
+          </label>
+        </fieldset>
+        <label for="line" class="line">Swap the headline</label>
+        <select id="line">
+          <option value="lake">1. The internet, offline.</option>
+          <option value="demo">2. Go offline. Stay curious.</option>
+          <option value="books">3. Keep the good parts.</option>
+        </select>
+        <p class="pick"><strong>My pick is A1.</strong> The lake gives Ark a recognizable image. Scroll once to prove the promise with B’s search, then open C’s covers to see what you can save.</p>
+      </div>
+      <div>
+        <div class="tools">
+          <div class="devices">
+            <button type="button" aria-pressed="true">Desktop</button>
+            <button type="button" aria-pressed="false">Phone</button>
+          </div>
+          <a target="_blank" rel="noopener">Open <span id="selection"></span> full size</a>
+        </div>
+        <div class="studio">
+          <div class="frame"><iframe title="Interactive Ark landing page preview"></iframe></div>
+        </div>
+        <div class="note" aria-live="polite">
+          <strong></strong>
+          <p></p>
+        </div>
+      </div>
+    </div>
+  </main>
+  <script>
+    const notes = {
+      lake: ['Lead with the feeling of leaving Wi-Fi behind.',
+        'The cabin’s signal fades while the book keeps sailing. The app icon becomes the story. The risk is looking like an outdoor app, so the first sentence names familiar things anyone might save.'],
+      demo: ['Give the skeptic a switch.',
+        'Turn off the simulated connection and try Yosemite, Power outage, or Novels. One small demo shows a hiker, a household, and a reader why local search matters. The tradeoff is a busier first screen.'],
+      books: ['Make disconnecting feel like a choice.',
+        'Open a cover to see what you could keep. The mix of books, maps, and manuals makes the case for quieter evenings as well as emergencies. The search demo comes next so visitors can see how these collections work together.']
+    };
+    const choices = document.querySelector('.choices');
+    const line = document.querySelector('#line');
+    const studio = document.querySelector('.studio');
+    const frame = studio.querySelector('.frame');
+    const preview = frame.querySelector('iframe');
+    const devices = document.querySelectorAll('.devices button');
+    const url = new URL(location.href);
+    function selectPage(resetHeadline) {
+      const design = choices.querySelector(':checked').value;
+      if (resetHeadline) line.value = design;
+      const target = new URL('index.html', location.href);
+      target.searchParams.set('design', design);
+      target.searchParams.set('headline', line.value);
+      document.querySelector('.tools a').href = target.href;
+      document.querySelector('#selection').textContent = 'ABC'[Object.keys(notes).indexOf(design)] + (line.selectedIndex + 1);
+      document.querySelector('.note strong').textContent = notes[design][0];
+      document.querySelector('.note p').textContent = notes[design][1];
+      preview.src = target.href;
+      url.search = target.search;
+      history.replaceState(null, '', url);
+    }
+    function resize() {
+      const phone = studio.classList.contains('phone');
+      const width = phone ? 390 : 1440;
+      const height = phone ? 844 : 900;
+      const scale = phone ? Math.min((studio.clientWidth - 30) / width, .86) : studio.clientWidth / width;
+      preview.width = width;
+      preview.height = height;
+      preview.style.transform = 'scale(' + scale + ')';
+      frame.style.width = width * scale + 'px';
+      frame.style.height = height * scale + 'px';
+    }
+    function showDevice(phone) {
+      studio.classList.toggle('phone', phone);
+      devices.forEach((button, index) => button.setAttribute('aria-pressed', index === Number(phone)));
+      resize();
+    }
+    devices.forEach((button, index) => button.addEventListener('click', () => showDevice(index === 1)));
+    choices.addEventListener('change', () => selectPage(true));
+    line.addEventListener('change', () => selectPage(false));
+    for (const radio of choices.querySelectorAll('input')) {
+      if (radio.value === url.searchParams.get('design')) radio.checked = true;
+    }
+    line.value = url.searchParams.get('headline');
+    showDevice(matchMedia('(max-width: 740px)').matches);
+    new ResizeObserver(resize).observe(studio);
+    selectPage(line.selectedIndex === -1);
+  </script>
+</body>
+</html>

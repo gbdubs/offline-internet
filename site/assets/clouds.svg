@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 146">
+  <defs>
+    <path id="cloud" d="M0 79 111 74Q139 53 171 59Q187 36 219 41C232 22 255 24 266 25Q303-11 350 13Q374 18 383 41Q412 22 446 48Q485 47 510 68L605 71 539 73 500 77 402 76 349 79 261 78 177 80Z"/>
+    <g id="bank" fill="#fff4d5">
+      <use href="#cloud" y="2"/>
+      <path d="M111 85 221 82 383 84 192 86ZM351 90 468 87 577 89ZM472 82 542 79 648 82ZM85 65 208 65 113 67Z"/>
+    </g>
+  </defs>
+  <use href="#bank" opacity=".41" transform="translate(-240 17) scale(1.05 .83)"/>
+  <use href="#bank" opacity=".66" transform="translate(-140 56) scale(.77 .7)"/>
+  <use href="#bank" opacity=".56" transform="translate(1154 41) scale(1 .91)"/>
+  <use href="#bank" opacity=".7" transform="translate(1005 96) scale(.52 .37)"/>
+  <use href="#bank" opacity=".39" transform="translate(341 106) scale(.47 .22)"/>
+</svg>
