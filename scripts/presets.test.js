@@ -473,8 +473,13 @@ test("Maps setup starts with broad choices and reveals local sizes on request", 
   for (const id of ["maps-world", "maps-north-america", "maps-usa"]) assert.ok(packs.includes(`data-geo="${id}"`));
   assert.match(packs, /data-geo="maps-usa"[^>]*aria-pressed="true"/);
   assert.equal(packs.match(/data-action="regions"/g).length, 1);
+  assert.match(packs, /class="geo-with-regions"><table>.*<\/table>\s*<div class="geo-region-action">.*data-action="regions" aria-controls="setup-regions"/s);
+  assert.doesNotMatch(packs, /<th scope="col">My regions/);
+  assert.match(packs, /class="geo-radii" hidden><tr><td colspan="4"/);
   assert.doesNotMatch(packs, /data-regional|data-group="regional"|Draw a circle/);
   const custom = ui.geographicPacks(false, true, [], null, false, true);
+  assert.match(custom, /<th scope="col">My regions/);
+  assert.match(custom, /class="geo-radii" hidden><tr><td colspan="5"/);
   assert.match(custom, /data-geo="maps-usa" data-regional/);
   assert.match(custom, /data-group="regional"/);
   assert.doesNotMatch(custom, /data-action="regions"/);
@@ -509,6 +514,7 @@ test("the coverage picker shows only available layers and prices the selected re
   const render = (tiles, changed = () => true) => ctx.geographicTiles(ctx.coverageChoices([region], tiles, plan), plan, changed, false);
   const broad = ctx.geographicTiles(ctx.coverageChoices([], files, plan), plan, () => true, false, false);
   assert.match(broad, /data-route="rd5" value="world"/);
+  for (const row of broad.split("</tr>").filter(Boolean)) assert.equal(row.match(/<td/g).length, 3);
   assert.doesNotMatch(broad, /value="custom"|data-scope=/);
   const html = render(files.slice(0, 1));
   assert.match(html, /<tr><th scope="row">Walking, cycling & trails/);
@@ -581,6 +587,45 @@ test("major streets and regional street maps share one download and keep both ch
   major.installed = true;
   assert.match(render(), /data-major .*disabled>Installed/);
   assert.match(render(), /data-geo="maps-usa" data-regional [^>]*aria-pressed="true"/);
+});
+
+test("setup counts the retained map sizes toward the target and checks space for the source", () => {
+  const map = { id: "maps-usa", category: "maps", size: 16.6 * GB, indexBytes: 200e6 };
+  const major = { ...map, id: "major-maps-usa", majorOf: map.id, indexBytes: 100e6 };
+  const items = [map, major];
+  const zones = [{ type: "circle", points: [[40, -105]], km: 100 }];
+  const bar = { classList: { contains: () => true } };
+  const ui = vm.createContext({
+    state: {
+      catalog: { items, bundledRuntime: true }, selection: new Set([major.id]),
+      status: { disk: { free: 100 * GB }, downloads: { availableForContent: 100 * GB } },
+    },
+    $: selector => selector === "#actionbar" ? bar : null, onScreen: () => () => true,
+    document: { addEventListener() {} },
+    profileSession: { getItem: () => String(16 * GB) },
+  });
+  for (const file of ["maptools", "geography", "presets"]) {
+    vm.runInContext(fs.readFileSync(`web/${file}.js`, "utf8"), ui);
+  }
+  const app = fs.readFileSync("web/app.js", "utf8");
+  for (const [start, end] of [["function ic(", "function fmtDuration("],
+    ["function itemsById(", "// The item that already provides"], ["function selectionSpace(", "async function drawJobs("]]) {
+    vm.runInContext(app.slice(app.indexOf(start), app.indexOf(end)), ui);
+  }
+  ui.drawStorage();
+  assert.match(bar.innerHTML, /14\.2 GB left to use/);
+  assert.match(bar.innerHTML, /About 1\.8 GB selected/);
+
+  ui.state.selection.add(map.id);
+  ui.state.geographicDraft = JSON.stringify({ regional: [map.id], zones });
+  const kept = ui.retainedBytes(major) + ui.regionalProjection(zones, items).bytes(map) + 300e6;
+  ui.drawStorage();
+  assert.ok(bar.innerHTML.includes(`About ${ui.fmtBytes(kept)} selected`));
+  assert.ok(bar.innerHTML.includes(`${ui.fmtBytes(16 * GB - kept)} left to use`));
+
+  ui.state.status.downloads.availableForContent = 15 * GB;
+  ui.drawStorage();
+  assert.match(bar.innerHTML, /1\.9 GB more than fits on this drive/);
 });
 
 test("saved major street plans get the independent map ID", () => {

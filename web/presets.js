@@ -152,9 +152,10 @@ function chooseSetupModel() {
   const hardware = setupHardware();
   const { selected, pending } = selectionInfo();
   const content = selected.filter(i => !isAssistant(i));
-  const { needed } = selectionSpace(content, selectedCoverage().files, pending, true);
+  const { files, draft } = selectedCoverage();
+  const { needed, stored } = selectionSpace(content, files, pending, draft, true);
   const { used, available, target } = contentTargetSpace(state.status, state.coverageData || {}, savedPresetBudget(), state.catalog);
-  const room = { available: available - needed, target: target - used - needed };
+  const room = { available: available - needed, target: target - used - stored };
   main.innerHTML = `${contentSetupHeading("model")}
     <h2 class="content-step-title" tabindex="-1">Find answers in your library</h2>
     <p>${esc(setupModelIntro(content))}</p>

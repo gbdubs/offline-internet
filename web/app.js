@@ -3687,13 +3687,20 @@ function drawCats() {
   };
 }
 
-// Model recommendations and Review must leave room for the same files.
-function selectionSpace(items, files, pending, includeTools = items.length > 0) {
+// The drive needs room for the source download. The storage target counts
+// both copies of a shared map at their estimated sizes after trimming.
+function selectionSpace(items, files, pending, draft, includeTools = items.length > 0) {
   const tools = !includeTools || state.catalog.bundledRuntime ? [] : state.catalog.items.filter(i => i.required && !i.installed && !pending.has(i.id));
   const all = [...items, ...files, ...tools];
   const download = presetBytes(all) - sharedMapBytes(items), indexBytes = presetIndexBytes(items);
   const overhead = presetOverhead(all, state.status.disk?.allocationBlockSize);
-  return { download, indexBytes, overhead, needed: download + indexBytes + overhead };
+  const trimmed = items.filter(i => draft?.regional?.includes(i.id));
+  const projection = trimmed.length ? regionalProjection(draft.zones, geographicItems()) : null;
+  const areaWarning = regionalWarning(trimmed, projection);
+  const retained = items.reduce((sum, i) => sum + retainedBytes(i, !areaWarning && trimmed.includes(i) ? projection : null),
+    presetBytes(files) + presetBytes(tools));
+  return { download, indexBytes, overhead, needed: download + indexBytes + overhead,
+    stored: retained + indexBytes + overhead, trimmed, projection, areaWarning };
 }
 
 function drawStorage(mapPreview) {
@@ -3706,21 +3713,21 @@ function drawStorage(mapPreview) {
   const { toInstall, pending, selected } = selectionInfo();
   const { draft, ids, files, missing } = selectedCoverage();
   const byId = itemsById();
-  const { download, indexBytes, overhead, needed } = selectionSpace(selected, mapPreview || files, pending);
+  const { download, indexBytes, overhead, needed, stored, trimmed, projection, areaWarning } = selectionSpace(selected, mapPreview || files, pending, draft);
   if (choosing) {
     const [back, next, nextLabel] = $(".geography[data-setup]") ? ["preset", "individual", "Continue"]
       : $("#model-options") ? ["individual", "review", setupModelPicks().length ? "Review downloads" : "Skip AI"]
       : ["maps", "model", "Continue"];
     const budget = savedPresetBudget();
     const { used, available, target } = contentTargetSpace(s, state.coverageData || {}, budget, state.catalog);
-    const remaining = target - used - needed;
+    const remaining = target - used - stored;
     const over = disk.readOnly || needed > available || remaining < 0;
     const summary = disk.readOnly ? "This drive is read-only"
       : needed > available ? `${fmtBytes(needed - available)} more than fits on this drive`
       : remaining < 0 ? `${fmtBytes(-remaining)} over your target`
       : remaining ? `${fmtBytes(remaining)} left to use`
       : target < budget ? "No space left for more downloads" : "Storage target reached";
-    const selectionLabel = needed ? `About ${fmtBytes(needed)} selected` : "Nothing selected yet";
+    const selectionLabel = stored ? `About ${fmtBytes(stored)} selected` : "Nothing selected yet";
     const size = target < budget ? `${fmtBytes(target)} fits on this drive` : `${presetLabel(budget)} storage target`;
     bar.innerHTML = `<div class="setup-pick-summary" aria-live="polite"><b class="${over ? "setup-over-target" : ""}">${esc(summary)}</b>
       <div class="small muted">${esc(selectionLabel)} · ${esc(size)}</div></div>
@@ -3729,9 +3736,6 @@ function drawStorage(mapPreview) {
     return;
   }
   const review = $("#setup-selection");
-  const trimmed = toInstall.filter(id => draft?.regional?.includes(id)).map(id => byId[id]);
-  const projection = trimmed.length && regionalProjection(draft.zones, geographicItems());
-  const areaWarning = regionalWarning(trimmed, projection);
   const routing = $("#preset-routing");
   if (ids.size) {
     const regions = draft.zones.filter(z => !z.exclude).map(z => z.name).filter(Boolean).join(" · ");
@@ -3762,11 +3766,11 @@ function drawStorage(mapPreview) {
   const storageNote = s.libraryImage ? '<div class="small muted">Ark stores large files in Ark Library.sparsebundle on this drive. Eject the drive in Ark before unplugging it.</div>'
     : disk.maxFileSize ? `<div class="notice warn">Individual files on this drive must be smaller than ${fmtBytes(disk.maxFileSize)}.</div>` : "";
   const budget = review && savedPresetBudget();
-  const overBudget = review && contentTargetSpace(s, state.coverageData || {}, budget, state.catalog).used + needed > budget;
+  const overBudget = review && contentTargetSpace(s, state.coverageData || {}, budget, state.catalog).used + stored > budget;
   storage.innerHTML = review ? `<div class="row wrap">${ic(s.mode?.state === "floating" ? "drive" : "laptop")}
       <b>Save to ${esc(s.mode?.state === "floating" ? s.mode.volume || s.name : "this Mac")}</b>
       <span class="muted small">${esc(driveSummary(disk))}</span></div>
-      ${needed ? `<div class="small muted">Your choices will use about ${esc(fmtBytes(needed))}${indexBytes ? ", including space for search" : ""}.</div>` : ""}
+      ${stored ? `<div class="small muted">Your choices will use about ${esc(fmtBytes(stored))}${indexBytes ? ", including space for search" : ""}.</div>` : ""}
       ${overBudget ? `<div class="notice warn">These choices take your library over the ${esc(presetLabel(budget))} you chose. You can edit your selection before downloading.</div>` : ""}
       ${s.libraryImage ? '<div class="small muted">Eject the drive in Ark before unplugging it.</div>' : storageNote}`
     : `<div class="row"><b>${esc(s.name)}</b><span class="muted small">${esc(disk.fsType || "")} · ${fmtBytes(disk.total)}</span>
