@@ -6,12 +6,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 RES="${1:?usage: fetch-workshop.sh RESOURCES_DIR ARK_BINARY}"; ARK="${2:?usage: fetch-workshop.sh RESOURCES_DIR ARK_BINARY}"
-source scripts/runtime.lock
-CACHE=.cache/runtime; OUT="$RES/workshop"; mkdir -p "$CACHE" "$OUT"
+source scripts/runtime.lock; source scripts/build-cache.sh
+CACHE=$CACHE_ROOT/runtime; OUT="$RES/workshop"; mkdir -p "$CACHE" "$OUT"
 WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
 fetch() {
   local url=$1 sha=$2 file="$CACHE/$(basename "$1")"
-  if [ ! -f "$file" ] || [ "$(shasum -a 256 "$file" | cut -d' ' -f1)" != "$sha" ]; then curl -fsSL --retry 3 -o "$file.tmp" "$url"; mv "$file.tmp" "$file"; fi
+  if [ ! -f "$file" ] || [ "$(shasum -a 256 "$file" | cut -d' ' -f1)" != "$sha" ]; then curl -fsSL --retry 3 -o "$file.$$.tmp" "$url"; mv "$file.$$.tmp" "$file"; fi
   [ "$(shasum -a 256 "$file" | cut -d' ' -f1)" = "$sha" ] || { echo "Checksum mismatch for $file" >&2; rm -f "$file"; exit 1; }
   echo "$file"
 }

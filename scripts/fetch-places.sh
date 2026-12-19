@@ -1,21 +1,23 @@
 #!/bin/bash
 # Distills public map data into places sets and copies them into the app.
 #   scripts/fetch-places.sh RESOURCES_DIR ARK_BINARY
-# Downloads are cached in .cache/places-raw for a month. If a source can't be
-# reached, the last good set is kept, so builds still work offline.
+# Downloads are cached in .cache/places-raw for a month (or under
+# $ARK_BUILD_CACHE, see scripts/build-cache.sh). If a source can't be reached,
+# the last good set is kept, so builds still work offline.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 RES="${1:?usage: fetch-places.sh RESOURCES_DIR ARK_BINARY}"; ARK="${2:?usage: fetch-places.sh RESOURCES_DIR ARK_BINARY}"
-OUT=.cache/places
-mkdir -p "$OUT" .cache/places-raw "$RES/places"
+source scripts/build-cache.sh
+OUT=$CACHE_ROOT/places
+mkdir -p "$OUT" "$CACHE_ROOT/places-raw" "$RES/places"
 # Ship a complete drinking-water snapshot on a first build without internet.
 if [ ! -f "$OUT/places-drinking-water.places" ]; then
   cp catalog/places/places-drinking-water.places "$OUT/"
 fi
-"$ARK" places "$OUT" .cache/places-raw || echo "  Some places sets couldn't be refreshed; using the last good copies." >&2
+"$ARK" places "$OUT" "$CACHE_ROOT/places-raw" || echo "  Some places sets couldn't be refreshed; using the last good copies." >&2
 # Public land outlines: the downloads are large, so they are kept in their own cache.
-mkdir -p .cache/lands-raw
-"$ARK" lands "$OUT/places-lands.lands" .cache/lands-raw || echo "  Public land outlines couldn't be refreshed; using the last good copy." >&2
+mkdir -p "$CACHE_ROOT/lands-raw"
+"$ARK" lands "$OUT/places-lands.lands" "$CACHE_ROOT/lands-raw" || echo "  Public land outlines couldn't be refreshed; using the last good copy." >&2
 shopt -s nullglob
 sets=("$OUT"/*.places "$OUT"/*.lands)
 if [ ${#sets[@]} -eq 0 ]; then
