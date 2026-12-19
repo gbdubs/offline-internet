@@ -271,6 +271,10 @@ private enum TabColors {
 // Paint the tabs on a common surface. The concave corners extend into the
 // adjacent tabs without overlapping their hit areas or clipping their icons.
 private final class TabRow: NSView {
+    static let sideInset: CGFloat = 3
+    static let topInset: CGFloat = 6
+    static let topRadius: CGFloat = 10
+    static let bottomRadius: CGFloat = 12
     var buttons: [TabButton] = []
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
@@ -278,19 +282,17 @@ private final class TabRow: NSView {
     }
     override func draw(_ dirtyRect: NSRect) {
         // Only the selected tab shares the toolbar's pattern and background.
-        for (i, button) in buttons.enumerated() where button.frame.insetBy(dx: -12, dy: 0).intersects(dirtyRect) {
+        for (i, button) in buttons.enumerated() where button.frame.insetBy(dx: -Self.bottomRadius, dy: 0).intersects(dirtyRect) {
             let f = button.frame
-            let x = f.minX + 3, y = f.maxY - 6, right = f.maxX - 3
+            let x = f.minX + Self.sideInset, y = f.maxY - Self.topInset, right = f.maxX - Self.sideInset
             if button.active {
+                let top = Self.topRadius, bottom = Self.bottomRadius
                 let path = NSBezierPath()
-                path.move(to: NSPoint(x: x - 12, y: 0))
-                path.curve(to: NSPoint(x: x, y: 12), controlPoint1: NSPoint(x: x - 5.4, y: 0), controlPoint2: NSPoint(x: x, y: 5.4))
-                path.line(to: NSPoint(x: x, y: y - 10))
-                path.curve(to: NSPoint(x: x + 10, y: y), controlPoint1: NSPoint(x: x, y: y - 4.5), controlPoint2: NSPoint(x: x + 4.5, y: y))
-                path.line(to: NSPoint(x: right - 10, y: y))
-                path.curve(to: NSPoint(x: right, y: y - 10), controlPoint1: NSPoint(x: right - 4.5, y: y), controlPoint2: NSPoint(x: right, y: y - 4.5))
-                path.line(to: NSPoint(x: right, y: 12))
-                path.curve(to: NSPoint(x: right + 12, y: 0), controlPoint1: NSPoint(x: right, y: 5.4), controlPoint2: NSPoint(x: right + 5.4, y: 0))
+                path.move(to: NSPoint(x: x - bottom, y: 0))
+                path.appendArc(withCenter: NSPoint(x: x - bottom, y: bottom), radius: bottom, startAngle: -90, endAngle: 0, clockwise: false)
+                path.appendArc(withCenter: NSPoint(x: x + top, y: y - top), radius: top, startAngle: 180, endAngle: 90, clockwise: true)
+                path.appendArc(withCenter: NSPoint(x: right - top, y: y - top), radius: top, startAngle: 90, endAngle: 0, clockwise: true)
+                path.appendArc(withCenter: NSPoint(x: right + bottom, y: bottom), radius: bottom, startAngle: 180, endAngle: 270, clockwise: false)
                 TabColors.panel.setFill()
                 path.fill()
                 if let tile = button.host.profile.tile {
@@ -316,7 +318,7 @@ private final class TabRow: NSView {
                 }
             } else if button.hovered && !button.header {
                 TabColors.hover.setFill()
-                NSBezierPath(roundedRect: f.insetBy(dx: 3, dy: 6), xRadius: 10, yRadius: 10).fill()
+                NSBezierPath(roundedRect: f.insetBy(dx: Self.sideInset, dy: Self.topInset), xRadius: Self.topRadius, yRadius: Self.topRadius).fill()
             }
             let next = i + 1 < buttons.count ? buttons[i + 1] : nil
             let groupBoundary = next != nil && button.group !== next?.group
@@ -613,6 +615,7 @@ private final class TabScrollView: NSScrollView {
 
 final class TabStrip: NSView {
     static let height: CGFloat = 40
+    private static let tabGap: CGFloat = 7
     fileprivate let edge = BindingEdge()
     private var bindingEnd: CGFloat = 121
     private static let incognitoIcon: NSImage? = {
@@ -780,15 +783,14 @@ final class TabStrip: NSView {
             NSRect(x: 0, y: 0, width: bounds.width, height: 1).fill()
         }
 
-        // The tab strip curves into the top edge, then rounds back into the toolbar.
-        let x = bindingEnd, h = bounds.height
+        // The upper curves share a center. The lower curves share a radius and meet the toolbar at the same height.
+        let x = bindingEnd + Self.tabGap + TabRow.sideInset - TabRow.topInset
+        let h = bounds.height, top = TabRow.topRadius + TabRow.topInset, bottom = TabRow.bottomRadius
         let path = NSBezierPath()
         path.move(to: .zero)
         path.line(to: NSPoint(x: 0, y: h))
-        path.line(to: NSPoint(x: x + 17, y: h))
-        path.curve(to: NSPoint(x: x, y: h - 17), controlPoint1: NSPoint(x: x + 17/3, y: h),
-                   controlPoint2: NSPoint(x: x, y: h - 17/3))
-        path.appendArc(withCenter: NSPoint(x: x - 14, y: 14), radius: 14, startAngle: 0, endAngle: -90, clockwise: true)
+        path.appendArc(withCenter: NSPoint(x: x + top, y: h - top), radius: top, startAngle: 90, endAngle: 180, clockwise: false)
+        path.appendArc(withCenter: NSPoint(x: x - bottom, y: bottom), radius: bottom, startAngle: 0, endAngle: -90, clockwise: true)
         path.close()
         edge.color.setFill()
         path.fill()
@@ -801,10 +803,10 @@ final class TabStrip: NSView {
         profile.frame = NSRect(x: start - 4, y: 5, width: 37 + profile.labelWidth, height: 30)
         bindingEnd = profile.isHidden ? ark.frame.maxX + 11 : profile.frame.maxX + 9
         needsDisplay = true
-        home.frame = NSRect(x: bindingEnd + 7, y: 5, width: 30, height: 30)
+        home.frame = NSRect(x: bindingEnd + Self.tabGap, y: 5, width: 30, height: 30)
         // Each tab owns half of the 6pt gap on either side. Leave space at
         // the trailing edge for the plus button and a window drag target.
-        let left = home.isHidden ? bindingEnd + 7 : home.frame.maxX + 3
+        let left = home.isHidden ? home.frame.minX : home.frame.maxX + 3
         let available = max(0, bounds.width - left - 85)
         let fixed = buttons.filter(\.header).reduce(CGFloat(0)) { $0 + $1.headerWidth }
         var widths = TabWidths(space: available - fixed, count: buttons.filter { !$0.header }.count,

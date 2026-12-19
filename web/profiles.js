@@ -156,9 +156,9 @@ function showProfile(current, saved = false) {
 function windowPreview(mode) {
   const dot = multipleProfiles ? '<span class="profile-dot"></span>' : "";
   const width = multipleProfiles ? 90 : 36;
-  const binding = `M0 0 H${width + 13} q-13 0 -13 13 v8 a11 11 0 0 1 -11 11 H22 Q7 32 7 47 V72 H0Z`;
+  const binding = `M0 0 H${width + 19} a12 12 0 0 0 -12 12 V23.5 a8 8 0 0 1 -8 8 H22 Q7 31.5 7 47 V72 H0Z`;
   // The open edge outlines the selected tab and clips its shared toolbar surface.
-  const edge = `M0 31.5 H${width + 4} q8 0 8 -8 V12 q0 -7 7 -7 h58 q7 0 7 7 V23.5 q0 8 8 8 H460`;
+  const edge = `M0 31.5 H${width + 4} a8 8 0 0 0 8 -8 V12 a7 7 0 0 1 7 -7 h58 a7 7 0 0 1 7 7 V23.5 a8 8 0 0 0 8 8 H460`;
   return `<div class="fld">${esc(mode)}
     <div class="window-sample ${esc(mode.toLowerCase())}" style="--binding-width:${esc(width)}px" aria-hidden="true">
       <div class="sample-panel" ${window.arkWindowControls ? `style="clip-path:path('${esc(edge)} V72 H0 Z')"` : ""}></div>
