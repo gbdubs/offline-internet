@@ -703,7 +703,8 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
   }
   function updatePlaces(places) {
     const target = savedPresetBudget();
-    const suggest = list => recommendContent(state.catalog, list, data, state.status, target, setup ? setupModelPicks() : null);
+    const suggest = list => setup ? setupPresetPlan(list, data, target)
+      : recommendContent(state.catalog, list, data, state.status, target);
     const previous = suggest(state.presetPlaces);
     const previousFiles = new Set(previous.files);
     const current = selectionInfo().toInstall;
@@ -716,6 +717,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     const next = suggest(places);
     if (automatic) {
       state.selection = new Set([...state.selection].filter(id => !current.includes(id)).concat(next.items));
+      if (setup) markSetupPresetPassages(next);
       saveSelection();
       plan.scopes = presetCoverage(next).plan.scopes;
       undo.length = 0;

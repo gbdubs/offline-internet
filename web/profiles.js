@@ -151,6 +151,24 @@ function hidesTabOutline(current) {
   return current.window?.hideOutline ?? (profileID === "default");
 }
 
+function profileColors(color, windowColor, ink) {
+  return {
+    profileColor: color, profileDarkInk: ink === "black",
+    bindingLight: bindingColor(windowColor || color, false),
+    bindingDark: bindingColor(windowColor || color, true),
+  };
+}
+
+function previewProfileColor(color) {
+  const shown = color || activeProfile.color || "";
+  applyProfileColor(shown);
+  const ink = paintProfileDot($("#profile"), activeProfile.name, shown);
+  if (window.arkWindowControls) window.webkit.messageHandlers.ark.postMessage({
+    profileID, profilePreview: true,
+    ...(color ? profileColors(color, activeProfile.window?.color, ink) : {}),
+  });
+}
+
 function showProfile(current, saved = false) {
   const windowColor = /^#[0-9a-f]{6}$/i.test(current.window?.color) ? current.window.color : "";
   const tile = windowColor ? windowTile(current.window) : "";
@@ -159,18 +177,16 @@ function showProfile(current, saved = false) {
   activeProfile = current;
   const color = current.color || "";
   applyProfileColor(color);
-  $("#setup-colors")?.refreshColor?.();
   button.hidden = !multipleProfiles;
   const ink = paintProfileDot(button, current.name, color);
   button.title = `Switch profile · ${current.name}`;
   button.setAttribute("aria-label", button.title);
   if (window.arkWindowControls) window.webkit.messageHandlers.ark.postMessage({
-    multipleProfiles, bindingLight: bindingColor(windowColor || color, false),
-    bindingDark: bindingColor(windowColor || color, true),
-    profileID, profileName: current.name, profileColor: color, profileDarkInk: ink === "black",
+    multipleProfiles, profileID, profileName: current.name, ...profileColors(color, windowColor, ink),
     profileTile: tile.split(",")[1] || "", profileHideOutline: hidesTabOutline(current), profileSaved: saved,
   });
   else if (saved) profileLocal.setItem("ark.profileUpdated", Date.now());
+  $("#setup-colors")?.refreshColor?.();
 }
 
 // Both samples use the draft settings without switching the page's theme.
