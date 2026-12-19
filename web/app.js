@@ -348,13 +348,57 @@ async function render() {
   if (seq !== navSeq) return; // another screen has taken over
   if (route !== "read" && route !== "translate") arkTranslate.bind();
   updatePageContext();
-  if (main.className !== "full") main.insertAdjacentHTML("afterbegin", noticesHTML());
+  if (main.className !== "full") {
+    main.insertAdjacentHTML("afterbegin", '<div id="ark-notices" aria-live="polite"></div>');
+    drawNotices();
+  }
   if (returning) { const s = savedScroll(); document.scrollingElement.scrollTop = s.y || 0; main.scrollTop = s.m || 0; }
   else if (!returning) { document.scrollingElement.scrollTop = 0; main.scrollTop = 0; }
   arkLinks.recordOpened();
 }
-function noticesHTML() {
-  return (state.status?.notices || []).filter(n => !state.status.driveMissing).map(n => `<div class="notice notice-row ${n.level === "error" ? "error" : "warn"}"><span>${esc(n.text)}</span>${n.link ? `<a class="btn small" href="${esc(n.link)}">${esc(n.label)}</a>` : ""}</div>`).join("");
+const fileCheck = { running: null, error: "", clear: false };
+function drawNotices() {
+  const box = $("#ark-notices");
+  if (!box) return;
+  if (state.status?.driveMissing) { box.innerHTML = ""; return; }
+  const notices = state.status?.notices || [];
+  const warning = fileCheck.running || notices.find(n => n.action === "check-files");
+  const other = notices.filter(n => n.action !== "check-files");
+  box.innerHTML = (fileCheck.clear ? `<div class="notice notice-all-clear"><span class="row">${ic("check", "sm")}All clear. Your library files are intact.</span></div>`
+    : fileCheck.running ? `<div class="notice warn"><span class="row notice-checking">${ic("refresh", "sm")}Checking your library files…</span></div>`
+    : warning ? `<div class="notice notice-row ${fileCheck.error ? "error" : "warn"}"><span>${esc(fileCheck.error || warning.text)}</span><button class="btn small" id="notice-check-files">${esc(fileCheck.error ? "Retry" : warning.label)}</button></div>`
+    : "") + other.map(n => `<div class="notice notice-row ${n.level === "error" ? "error" : "warn"}"><span>${esc(n.text)}</span>${n.link ? `<a class="btn small" href="${esc(n.link)}">${esc(n.label)}</a>` : ""}</div>`).join("");
+  const button = $("#notice-check-files", box);
+  if (button) button.onclick = () => checkFilesFromNotice(warning);
+}
+async function checkFilesFromNotice(warning) {
+  if (fileCheck.running) return;
+  fileCheck.running = warning;
+  fileCheck.error = "";
+  drawNotices();
+  try {
+    const { jobId } = await api("/api/health/check", {});
+    let job;
+    do {
+      await new Promise(resolve => setTimeout(resolve, 750));
+      const { jobs } = await api("/api/jobs");
+      job = jobs.find(j => j.id === jobId);
+    } while (job?.state === "queued" || job?.state === "running");
+    if (job?.state === "canceled") throw new Error("The file check was paused.");
+    if (job?.state === "failed") throw new Error(job.error || "The file check failed.");
+    if (!job) {
+      // Downloads can clear a finished job before the next poll.
+      const { report, unclean } = await api("/api/health");
+      if (unclean || !report?.full) throw new Error("Ark couldn't confirm the file check.");
+    }
+    const status = await loadStatus();
+    if (!status) throw new Error("Ark couldn't refresh the file check result.");
+    if (!status.driveMissing && !status.problems && !status.notices.some(n => n.action === "check-files")) {
+      fileCheck.clear = true;
+      setTimeout(() => { fileCheck.clear = false; drawNotices(); }, 3000);
+    }
+  } catch (e) { fileCheck.error = e.message || "The file check failed."; }
+  finally { fileCheck.running = null; drawNotices(); }
 }
 window.addEventListener("hashchange", render);
 
@@ -511,6 +555,7 @@ async function loadStatus() {
     // Ignore polls that overlapped a local change.
     if (change !== offlineChange || state.status && offlineMode.disabled) return;
     const changed = status.offline !== state.status?.offline;
+    const noticesChanged = status.driveMissing !== state.status?.driveMissing || JSON.stringify(status.notices) !== JSON.stringify(state.status?.notices);
     offlineMode.disabled = false;
     state.status = status;
     const label = contentLabel();
@@ -537,6 +582,8 @@ async function loadStatus() {
       <button class="more-mode${floating ? " floating" : ""}" data-mode title="What does this mean?">${ic(floating ? "sailboat" : "anchor", "sm")}${floating ? "Floating" : "Landed"}</button>
       ${floating ? `<button class="btn small" data-eject>${ic("eject", "sm")}Eject drive</button>` : ""}</div>
       <div>${fmtBytes(s.installedBytes)} of content · ${fmtBytes(s.disk?.free)} free</div>`;
+    if (noticesChanged && !fileCheck.running) drawNotices();
+    return status;
   } catch (e) { /* server restarting */ }
 }
 async function loadCatalog(force) {

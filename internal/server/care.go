@@ -423,7 +423,7 @@ func (s *Server) isUnclean() bool {
 
 func (s *Server) apiHealthCheck(w http.ResponseWriter, r *http.Request) (any, error) {
 	since := time.Now()
-	s.Land.Submit("verify", "verify", "Checking every file", func(ctx context.Context, j *jobs.Job) error {
+	j := s.Land.Submit("verify", "verify", "Checking every file", func(ctx context.Context, j *jobs.Job) error {
 		rep, err := s.Lib.FullCheck(ctx, since, func(done, total int64, cur string) {
 			j.Update(done, total, "verifying")
 			j.SetMessage(cur)
@@ -436,12 +436,15 @@ func (s *Server) apiHealthCheck(w http.ResponseWriter, r *http.Request) (any, er
 				rep.Problems = append(rep.Problems, library.Problem{ItemID: "app", Title: "Ark app", Path: clone.AppName, Kind: library.ProblemChecksum})
 			}
 		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		s.storeHealth(rep)
 		s.setUnclean(false)
 		j.SetMessage(fmt.Sprintf("Checked %d items; %d problem(s) found", rep.Items, len(rep.Problems)))
 		return nil
 	})
-	return map[string]bool{"ok": true}, nil
+	return map[string]any{"ok": true, "jobId": j.ID}, nil
 }
 
 // goodCopy finds another Ark holding intact-looking copies of the given files.
@@ -609,10 +612,11 @@ func (s *Server) apiRestart(w http.ResponseWriter, r *http.Request) (any, error)
 // --- notices shown across the app ---
 
 type Notice struct {
-	Level string `json:"level"` // "warn" or "error"
-	Text  string `json:"text"`
-	Link  string `json:"link,omitempty"`
-	Label string `json:"label,omitempty"`
+	Level  string `json:"level"` // "warn" or "error"
+	Text   string `json:"text"`
+	Link   string `json:"link,omitempty"`
+	Label  string `json:"label,omitempty"`
+	Action string `json:"action,omitempty"`
 }
 
 func (s *Server) notices(disk sysinfo.Disk) []Notice {
@@ -637,12 +641,12 @@ func (s *Server) notices(disk sysinfo.Disk) []Notice {
 		out = append(out, Notice{Level: "warn", Text: "This drive is read-only. Reading, search and the assistant still work, but nothing can be saved. If that's unexpected, the drive may need First Aid in Disk Utility."})
 	}
 	if rep := s.healthReport(); rep != nil && len(rep.Problems) > 0 {
-		out = append(out, Notice{"error", fmt.Sprintf("%d file(s) in this library are missing or damaged.", len(rep.Problems)), "#/care", "Review and repair"})
+		out = append(out, Notice{Level: "error", Text: fmt.Sprintf("%d file(s) in this library are missing or damaged.", len(rep.Problems)), Link: "#/care", Label: "Review and repair"})
 	} else if unclean {
-		out = append(out, Notice{"warn", "Ark wasn't closed properly last time, perhaps because the drive was unplugged. Files are present; a full check will confirm they're intact.", "#/care", "Check files"})
+		out = append(out, Notice{Level: "warn", Text: "Ark wasn't closed properly last time, perhaps because the drive was unplugged. Files are present; a full check will confirm they're intact.", Label: "Check files", Action: "check-files"})
 	}
 	if restart {
-		out = append(out, Notice{"warn", "An Ark update is installed.", "#/care", "Restart to finish"})
+		out = append(out, Notice{Level: "warn", Text: "An Ark update is installed.", Link: "#/care", Label: "Restart to finish"})
 	}
 	return out
 }
