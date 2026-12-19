@@ -47,7 +47,7 @@ function placeKey(s) {
 }
 
 const contentSetupSteps = [
-  ["storage", "Storage"], ["preset", "Library size"], ["maps", "Maps"],
+  ["color", "Color"], ["storage", "Storage"], ["preset", "Preset"], ["maps", "Maps"],
   ["individual", "Collections"], ["model", "AI model"], ["review", "Review"],
 ];
 const contentSetupDoneKey = () => "ark.contentSetupDone:" + state.status.root;
@@ -229,6 +229,70 @@ function driveSummary(disk) {
   return fmtBytes(disk.free) + " free";
 }
 
+async function chooseSetupColor() {
+  const live = onScreen();
+  if (!activeProfile) await refreshProfileAppearance();
+  if (!live()) return;
+  const colors = [
+    ["Forest", defaultProfileColor], ["Teal", "#08676e"], ["Blue", "#285fa8"],
+    ["Indigo", "#554ba9"], ["Plum", "#864291"], ["Rose", "#ab385f"], ["Copper", "#ad5022"],
+  ];
+  main.innerHTML = `${contentSetupHeading("color")}
+    <h2 class="content-step-title" tabindex="-1">Choose your color</h2>
+    <p class="muted">Ark uses this color for your profile, buttons, links and highlights. You can change it later in More → Profiles.</p>
+    <section class="card">
+      <div id="setup-colors" role="group" aria-label="Profile color">
+        ${colors.map(([name, color]) => `<label><input type="radio" name="setup-color" value="${esc(color)}">
+          <span style="--swatch:${esc(color)}">${ic("check", "lg")}</span>${esc(name)}</label>`).join("")}
+        <label><input type="color" aria-label="Custom color"><span>${ic("check", "lg")}</span>Custom</label>
+      </div>
+      <div class="row setup-color-footer">
+        <span class="profile-dot" aria-hidden="true"></span><b class="grow"></b>
+        <button class="btn primary">Continue ${ic("arrow-right", "sm")}</button>
+      </div>
+    </section>`;
+  $(".content-step-title").focus({ preventScroll: true });
+  const choices = $("#setup-colors"), custom = $("input[type=color]", choices);
+  const next = $(".setup-color-footer button");
+  function preview(color) {
+    applyProfileColor(color);
+    $(".setup-color-footer b").textContent = activeProfile.name;
+    const ink = paintProfileDot($(".setup-color-footer .profile-dot"), activeProfile.name, color);
+    const other = !colors.some(([, value]) => value === color);
+    custom.value = color;
+    custom.nextElementSibling.style.setProperty("--swatch", other ? color : "");
+    custom.nextElementSibling.style.color = ink;
+    for (const input of $$("input", choices)) {
+      const selected = input === custom ? other : input.value === color;
+      if (input !== custom) input.checked = selected;
+      input.parentElement.classList.toggle("selected", selected);
+    }
+  }
+  choices.refreshColor = () => preview(activeProfile.color || defaultProfileColor);
+  choices.refreshColor();
+  // Serialize changes so quick swatch clicks finish in the order chosen.
+  let saving = Promise.resolve();
+  function save(color) {
+    saving = saving.then(async () => {
+      if (color === activeProfile.color) return;
+      await api("/api/saved/profiles", { name: activeProfile.name, color, rename: true });
+      showProfile({ ...activeProfile, color }, true);
+    }).catch(err => {
+      if (live()) choices.refreshColor();
+      toast(err.message, 6000);
+    });
+    return saving;
+  }
+  choices.oninput = e => preview(e.target.value);
+  choices.onchange = e => save(e.target.value);
+  next.onclick = async () => {
+    next.disabled = true;
+    await saving;
+    if (!activeProfile.color && !state.status.disk?.readOnly) await save(defaultProfileColor);
+    if (live()) location.hash = "#/manage?setup=storage";
+  };
+}
+
 function chooseContentStorage() {
   const live = onScreen();
   const { root, app, mode, disk } = state.status;
@@ -254,7 +318,8 @@ function chooseContentStorage() {
         <button class="btn small" id="setup-scan">${ic("refresh", "sm")}Refresh drives</button>
         <div id="setup-drive-job" aria-live="polite"></div>
       </section>
-    </div>`;
+    </div>
+    <div class="content-step-actions"><a class="btn" href="#/manage?setup=color">${ic("arrow-left", "sm")}Back</a></div>`;
   $(".content-step-title").focus({ preventScroll: true });
   const volumes = $("#setup-volumes"), progress = $("#setup-drive-job");
   async function openDrive(dest, name, button) {
@@ -363,8 +428,9 @@ const placePriority = place => placePriorities.find(p => p.id === place.priority
 
 function presetPlacesHTML(setup) {
   return `<section class="card preset-setup" ${setup ? "inert" : ""}>
-      ${setup ? `<h3 class="ttl">${ic("pin")}Directions and addresses</h3>
-      <p class="muted">Enter a town or US ZIP code to see what’s available nearby. Ark may adjust your preset to make room.</p>`
+      ${setup ? `<div class="row split wrap"><h3 class="ttl">${ic("pin")}Custom regions</h3>
+        <button class="linkish" id="map-choices">Back to map choices</button></div>
+      <p class="muted">Add a place or draw on the map, then choose sizes under My regions. Ark may adjust your preset to fit.</p>`
         : `<h2 class="ttl">${ic("pin", "lg")}Which places matter most to you?</h2>
       <p class="muted">Add a US ZIP code or town. Primary places get the widest local coverage, followed by Secondary and Occasional places.</p>`}
       <form class="row"><input type="search" required autocomplete="off" minlength="2" aria-label="US ZIP code or town" placeholder="Town or US ZIP code">

@@ -53,7 +53,7 @@ const planFor = (gb, { cat = catalog, places = [], coverage = {}, status = {} } 
   ctx.recommendContent(cat, places, coverage, { disk: { free: 1e12 }, ...status }, gb * GB);
 
 test("every setup heading links to each step in order, with AI after individual picks", () => {
-  const steps = ["storage", "preset", "maps", "individual", "model", "review"];
+  const steps = ["color", "storage", "preset", "maps", "individual", "model", "review"];
   for (const step of steps) {
     const html = ctx.contentSetupHeading(step).split("<ol")[1];
     assert.deepEqual([...html.matchAll(/href="#\/manage\?setup=(\w+)"/g)].map(m => m[1]), steps);
@@ -452,8 +452,6 @@ test("Computing groups both OpenStreetMap Wiki editions outside Maps", () => {
   vm.runInContext(fs.readFileSync("web/geography.js", "utf8"), ui);
   const packs = ui.geographicPacks(false, true);
   assert.doesNotMatch(packs, /osm-wiki|OpenStreetMap Wiki/);
-  // More map options keeps both detail levels and regional choices in setup.
-  assert.match(packs, /data-geo="maps-usa" data-regional/);
   assert.match(packs, /Major streets/);
   for (const id of ["osm-wiki", "osm-wiki-maxi"]) {
     const item = ui.state.catalog.items.find(i => i.id === id);
@@ -461,6 +459,25 @@ test("Computing groups both OpenStreetMap Wiki editions outside Maps", () => {
     assert.equal(item.group, "osm-wiki-maxi");
     assert.ok(item.edition);
   }
+});
+
+test("Maps setup starts with broad choices and reveals local sizes on request", () => {
+  const ui = vm.createContext({
+    state: { catalog: bundledCatalog(131072) },
+    selectionInfo: () => ({ pending: new Set() }),
+    manageChosen: () => new Set(["maps-usa"]), includedBy: () => null,
+    ic: () => "", esc: String, fmtBytes: String, downloadSize: String,
+  });
+  vm.runInContext(fs.readFileSync("web/geography.js", "utf8"), ui);
+  const packs = ui.geographicPacks(false, true);
+  for (const id of ["maps-world", "maps-north-america", "maps-usa"]) assert.ok(packs.includes(`data-geo="${id}"`));
+  assert.match(packs, /data-geo="maps-usa"[^>]*aria-pressed="true"/);
+  assert.equal(packs.match(/data-action="regions"/g).length, 1);
+  assert.doesNotMatch(packs, /data-regional|data-group="regional"|Draw a circle/);
+  const custom = ui.geographicPacks(false, true, [], null, false, true);
+  assert.match(custom, /data-geo="maps-usa" data-regional/);
+  assert.match(custom, /data-group="regional"/);
+  assert.doesNotMatch(custom, /data-action="regions"/);
 });
 
 test("PaperGames has its own Games category and is included in every preset", () => {
@@ -490,6 +507,9 @@ test("the coverage picker shows only available layers and prices the selected re
   ctx.fmtBytes = n => n + " bytes";
   ctx.downloadSize = ctx.fmtBytes;
   const render = (tiles, changed = () => true) => ctx.geographicTiles(ctx.coverageChoices([region], tiles, plan), plan, changed, false);
+  const broad = ctx.geographicTiles(ctx.coverageChoices([], files, plan), plan, () => true, false, false);
+  assert.match(broad, /data-route="rd5" value="world"/);
+  assert.doesNotMatch(broad, /value="custom"|data-scope=/);
   const html = render(files.slice(0, 1));
   assert.match(html, /<tr><th scope="row">Walking, cycling & trails/);
   assert.equal(html.match(/data-route="rd5"/g).length, 4);

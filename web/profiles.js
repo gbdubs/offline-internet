@@ -45,7 +45,7 @@ async function switchProfile(id, recover = false) {
   location.reload();
 }
 
-let multipleProfiles = false;
+let multipleProfiles = false, activeProfile;
 
 function relativeLuminance(rgb) {
   const [r, g, b] = rgb.map(c => {
@@ -57,6 +57,24 @@ function relativeLuminance(rgb) {
 
 function profileRGB(color) {
   return color.slice(1).match(/../g).map(hex => parseInt(hex, 16));
+}
+
+const defaultProfileColor = "#2f6b4f";
+
+// Keep a custom color on the dot. Adjust the same hue for text and buttons
+// on light and dark surfaces, including the tinted selection background.
+function profileAccent(color, dark) {
+  let rgb = profileRGB(color);
+  while (dark ? relativeLuminance(rgb) < .4 : relativeLuminance(rgb) > .13) {
+    rgb = rgb.map(c => dark ? Math.ceil(c + (255 - c) * .08) : Math.floor(c * .95));
+  }
+  return "#" + rgb.map(c => c.toString(16).padStart(2, "0")).join("");
+}
+
+function applyProfileColor(color) {
+  const style = document.documentElement.style;
+  style.setProperty("--profile-light", color ? profileAccent(color, false) : "");
+  style.setProperty("--profile-dark", color ? profileAccent(color, true) : "");
 }
 
 function paintProfileDot(dot, name, color) {
@@ -138,14 +156,17 @@ function showProfile(current, saved = false) {
   const tile = windowColor ? windowTile(current.window) : "";
   $("#top").style.setProperty("--window-pattern", tile ? `url(${tile})` : "");
   const button = $("#profile");
+  activeProfile = current;
   const color = current.color || "";
+  applyProfileColor(color);
+  $("#setup-colors")?.refreshColor?.();
   button.hidden = !multipleProfiles;
   const ink = paintProfileDot(button, current.name, color);
   button.title = `Switch profile · ${current.name}`;
   button.setAttribute("aria-label", button.title);
   if (window.arkWindowControls) window.webkit.messageHandlers.ark.postMessage({
-    multipleProfiles, bindingLight: bindingColor(windowColor, false),
-    bindingDark: bindingColor(windowColor, true),
+    multipleProfiles, bindingLight: bindingColor(windowColor || color, false),
+    bindingDark: bindingColor(windowColor || color, true),
     profileID, profileName: current.name, profileColor: color, profileDarkInk: ink === "black",
     profileTile: tile.split(",")[1] || "", profileHideOutline: hidesTabOutline(current), profileSaved: saved,
   });
@@ -179,23 +200,21 @@ function windowPreview(mode) {
 }
 
 async function editProfile(current) {
-  const defaultColor = getComputedStyle(document.documentElement).getPropertyValue("--accent-2").trim();
   let color = current.color || "";
   const patterns = ["Default", "Solid", "Stripes", "Dots", "Checks", "Waves"];
-  const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
   let pattern = current.window?.pattern || "default";
   let name;
   const done = modal({ title: "Edit profile", ok: "Save", body: `
     <label class="fld">Name<input id="profile-name" value="${esc(current.name)}" required></label>
-    <div class="fld"><label for="profile-color">Profile dot color</label>
+    <div class="fld"><label for="profile-color">Profile and accent color</label>
       <div class="profile-fields">
-        <input type="color" id="profile-color" value="${esc(color || defaultColor)}">
+        <input type="color" id="profile-color" value="${esc(color || defaultProfileColor)}">
         <button class="btn small" id="profile-color-reset">Use default</button>
         <span class="profile-dot" id="profile-preview" aria-hidden="true"></span>
       </div>
     </div>
     <div class="profile-fields window-fields">
-      <label class="fld">Window color<input type="color" id="window-color" value="${esc(current.window?.color || color || accent)}"></label>
+      <label class="fld">Window color<input type="color" id="window-color" value="${esc(current.window?.color || color || defaultProfileColor)}"></label>
       <label class="fld">Shade<select id="window-shade">
         ${["Soft", "Medium", "Bold"].map(s => `<option value="${esc(s.toLowerCase())}">${esc(s)}</option>`).join("")}
       </select></label>
@@ -225,7 +244,7 @@ async function editProfile(current) {
     const tile = $(".window-patterns input:checked + span")?.style.backgroundImage || "";
     previews.style.setProperty("--window-pattern", tile);
     for (const sample of $$(".window-sample", previews)) {
-      sample.style.setProperty("--binding", bindingColor(tile && tint.value, sample.classList.contains("dark")));
+      sample.style.setProperty("--binding", bindingColor(tile ? tint.value : color, sample.classList.contains("dark")));
     }
     previews.classList.toggle("patterned", !!tile);
     previews.classList.toggle("no-outline", !!outline && !outline.checked);
@@ -248,8 +267,16 @@ async function editProfile(current) {
   };
   paintPatterns();
   input.oninput = updatePreview;
-  picker.oninput = picker.onchange = () => { color = picker.value; updatePreview(); };
-  reset.onclick = () => { color = ""; picker.value = defaultColor; updatePreview(); picker.focus(); };
+  function setColor(value) {
+    color = value;
+    updatePreview();
+    if (pattern === "default") {
+      tint.value = color || defaultProfileColor;
+      paintPatterns();
+    }
+  }
+  picker.oninput = picker.onchange = () => setColor(picker.value);
+  reset.onclick = () => { picker.value = defaultProfileColor; setColor(""); picker.focus(); };
   input.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $('#modal-root [data-a="1"]').click(); } };
   updatePreview();
   input.focus(); input.select();

@@ -36,17 +36,24 @@ Everything in a preset can be added or removed individually, and the **full
 Kiwix library** (3,600+ archives in many languages) is searchable from the app.
 These are default download estimates. Sizes change as sources update.
 
-On first opening **Get Content** with an empty library, choose where to store
-your downloads. Use the current Ark or set up a copy on a removable drive such
+On first opening **Get Content** with an empty library, choose a **Color**
+for your profile, buttons, links and highlights. Pick a swatch or choose
+**Custom**. You can change the color later in **More → Profiles**.
+
+In **Storage**, choose where to store your downloads.
+Use the current Ark or set up a copy on a removable drive such
 as an external SSD, then open that copy to download directly to the drive.
 
-In **Library size**, set a storage target. Ark counts installed and queued
-content and search indexes when recommending downloads.
-It aims to leave 10% of the target for your own picks.
+In **Preset**, adjust the storage target to preview Ark’s suggested collections.
+Choose **Use this preset** to start with those collections or **Skip preset** to
+pick your own. Ark counts installed and queued content and search indexes
+and aims to leave 10% of the target for your own picks.
 
-In **Maps**, add places by US ZIP code or town. The lookup works offline.
-Choose wider coverage for places that matter most. Ark counts overlapping
-files once. Use **Collections** to edit the other selections.
+In **Maps**, click a size in **Offline maps & places** to choose coverage
+for each row. Click it again to clear it. For local coverage, choose
+**Select custom regions to download**. Look up a town or US ZIP code offline
+or draw on the map, then choose sizes under **My regions**. Ark counts
+overlapping files once. Use **Collections** to edit the other selections.
 
 In **AI model**, choose which Macs will run the assistant. Ark checks this
 Mac automatically. For other Macs, check **Apple menu → About This Mac**

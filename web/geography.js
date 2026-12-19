@@ -82,7 +82,7 @@ function geographicTable(saving) {
   return { button, head };
 }
 
-function geographicTiles(choices, plan, changed, saving) {
+function geographicTiles(choices, plan, changed, saving, showRegions = true) {
   const { button } = geographicTable(saving);
   const scopes = { world: "World", na: "North America", usa: "Lower 48", custom: "My regions" };
   const radii = { custom: "As drawn", small: "Small radius", large: "Large radius" };
@@ -96,6 +96,7 @@ function geographicTiles(choices, plan, changed, saving) {
     const [title, hint] = descriptions[layer], chosen = plan.scopes[layer] || "";
     const shared = chosen === "small" || chosen === "large";
     const cells = Object.entries(scopes).map(([key, area]) => {
+      if (key === "custom" && !showRegions) return '<td class="muted"></td>';
       const scope = key === "custom" && shared ? chosen : key;
       const files = row[scope], on = scope === chosen;
       const price = files.length ? size(files) || "Installed" : on ? "Clear" : "—";
@@ -224,7 +225,7 @@ function retainedBytes(item, projection) {
   return item.majorOf ? Math.min(bytes, Math.round(80e6 + .1 * (bytes - 80e6))) : bytes;
 }
 
-function geographicPacks(saving, setup, regional = [], projection = null, expanded = false) {
+function geographicPacks(saving, setup, regional = [], projection = null, expanded = false, showRegions = !setup) {
   const { button, head } = geographicTable(saving);
   const slider = (id, label, min, max) => `<label>${label} <output for="${id}"></output>
     <input type="range" id="${id}" min="${min}" max="${max}" step="1"></label>`;
@@ -261,12 +262,15 @@ function geographicPacks(saving, setup, regional = [], projection = null, expand
       const picked = current(options);
       area = picked && local(picked) ? picked : options[streets.indexOf(projection?.map || streets[2])];
     }
+    const custom = showRegions ? cell(area, 3, true) : options === streets
+      ? '<td><button data-action="regions" aria-controls="setup-regions">Select custom regions to download</button></td>'
+      : '<td class="muted"></td>';
     return `<tr><th scope="row">${esc(title)}${hint ? `<small>${esc(hint)}</small>` : ""}</th>
-      ${options.map((i, index) => cell(i, index)).join("")}${cell(area, 3, true)}</tr>`;
+      ${options.map((i, index) => cell(i, index)).join("")}${custom}</tr>`;
   }
   const other = items.filter(i => !streets.includes(i) && !i.majorOf).sort((a, b) => Number(b.kind === "terrain") - Number(a.kind === "terrain"));
   const hints = {
-    "terrain-us": "See relief, contours and climbs. With My regions, only overlapping tiles download.",
+    "terrain-us": "See relief, contours and climbs." + (showRegions ? " With My regions, only overlapping tiles download." : ""),
     "places-trails": "Find named trails and points along longer trails.",
     "places-mtb": "Find trails open to bikes and mapped mountain bike routes.",
     "places-offroad": "Find off-highway routes, riding areas and staging points.",
@@ -276,6 +280,7 @@ function geographicPacks(saving, setup, regional = [], projection = null, expand
   const available = places.filter(i => !locked(i));
   const selected = places.filter(i => chosen.has(i.id));
   function group(trim) {
+    if (trim && !showRegions) return '<td class="muted"></td>';
     const all = !!available.length && available.every(i => chosen.has(i.id) && local(i) === trim);
     const scope = trim ? "My regions" : "United States";
     const label = `${all ? "Clear" : "Select"} all US place lists and boundaries, ${scope}`;
@@ -285,14 +290,18 @@ function geographicPacks(saving, setup, regional = [], projection = null, expand
   }
   const view = map && majorMap
     ? "Maps shows neighborhood detail wherever you save Street maps and major roads everywhere else you cover." + (paired ? " Ark downloads the source once and keeps both copies." : "")
-    : majorMap ? "Major streets shows an overview. Add Street maps for neighborhood detail in My regions."
+    : majorMap ? "Major streets shows an overview. Add Street maps for neighborhood detail" + (showRegions ? " in My regions." : ".")
     : map && local(map) ? "Ark picks the source map automatically. Add Major streets for broader coverage."
-    : map ? "Street maps include street-level detail and place search."
+    : map ? (setup ? "" : "Street maps include street-level detail and place search.")
     : "Without a street map, you’ll see towns, borders and route lines on a basic overview.";
-  return `<h2>Offline maps & places</h2>
-    <p class="small muted">${esc(view)}${setup ? "" : ' <a href="#/manage?cat=maps">Manage installed maps</a>'}</p>
-    <p class="small">Choose one area per row. Sizes marked ≈ estimate what you’ll keep. ${projection ? "Estimates use the area you draw. Dense cities and whole tiles can take more space." : "Draw a circle or polygon to see sizes for My regions."}${(majorMap && !locked(majorMap)) || (map && local(map) && !locked(map)) ? " Leave room for the download and the maps you’ll keep." : ""}${projection && !projection.us && projection.area ? " US data needs a region in the United States." : ""}</p>
+  const estimates = projection ? " Estimates use the area you draw. Dense cities and whole tiles can take more space."
+    : setup ? "" : " Draw a circle or polygon to see sizes for My regions.";
+  const notes = `
+    ${view ? `<p class="small muted">${esc(view)}${setup ? "" : ' <a href="#/manage?cat=maps">Manage installed maps</a>'}</p>` : ""}
+    <p class="small">${setup ? "" : "Choose one area per row. "}Sizes marked ≈ estimate what you’ll keep.${estimates}${(majorMap && !locked(majorMap)) || (map && local(map) && !locked(map)) ? " Leave room for the download and the maps you’ll keep." : ""}${projection && !projection.us && projection.area ? " US data needs a region in the United States." : ""}</p>
     ${items.some(i => i.regional || i.majorStreets) ? '<p class="small muted">Updates keep the original area and street detail. To change either, remove it in Catalog and add it again.</p>' : ""}
+  `;
+  return `${setup ? "" : "<h2>Offline maps & places</h2>" + notes}
     <div class="geo-scroll"><table>${head("Data type", [...areas, "My regions"])}
       <tbody>${packRow("Street maps", streets, "See neighborhood streets and buildings, search by name and estimate routes.")}
       ${packRow("Major streets", majors, "Highways, connecting roads and towns. Fewer labels and search results. Zooming in adds no local streets or buildings.")}
@@ -306,5 +315,6 @@ function geographicPacks(saving, setup, regional = [], projection = null, expand
       <tbody><tr><th scope="row"><button data-action="places" aria-controls="geo-lists" aria-expanded="${expanded}">US place lists &amp; boundaries${ic("chevron","sm")}</button>
         <small>${selected.length} of ${places.length} selected · Pick a size for all or expand for individual lists.</small></th>
         ${cell(null)}${cell(null)}${group(false)}${group(true)}</tr></tbody>
-      <tbody id="geo-lists" ${expanded ? "" : "hidden"}>${places.map(i => packRow(i.title, [null, null, i], hints[i.id])).join("")}</tbody></table></div>`;
+      <tbody id="geo-lists" ${expanded ? "" : "hidden"}>${places.map(i => packRow(i.title, [null, null, i], hints[i.id])).join("")}</tbody></table></div>
+    ${setup ? notes : ""}`;
 }

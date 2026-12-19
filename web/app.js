@@ -3215,9 +3215,9 @@ function welcome() {
     <p>Ark is your personal offline library. Save books, articles, guides and maps now, then use them without an internet connection.</p>
     <p class="muted">Find a trail far from home, look up a repair during an outage, or settle in with a good book.</p>
     <div class="welcome-next">
-      ${ready ? "This Ark already has a library to explore." : "First, choose whether to save your library on this Mac or on an external drive."}
+      ${ready ? "This Ark already has a library to explore." : "Start by choosing a color for Ark, then decide where to save your library."}
     </div>
-    <a class="btn primary big" href="${ready ? "#/library" : "#/manage?setup=storage"}">${ready ? "Explore your library" : "Get started"} ${ic("arrow-right", "sm")}</a>
+    <a class="btn primary big" href="${ready ? "#/library" : "#/manage?setup=color"}">${ready ? "Explore your library" : "Get started"} ${ic("arrow-right", "sm")}</a>
   </section>`;
   $(".welcome h1").focus({ preventScroll: true });
 }
@@ -3247,13 +3247,14 @@ async function manage(params, returning) {
     setup = null;
   }
   if (!coverage && !setup && empty && !params.has("cat") && !setupDone) {
-    setup = "storage";
-    history.replaceState(null, "", "#/manage?setup=storage");
+    setup = "color";
+    history.replaceState(null, "", "#/manage?setup=color");
   }
   pageTitle(setup ? "Setup" : contentLabel());
   const heading = () => `<h1 data-content-label>${esc(contentLabel())}</h1><nav class="tabs content-tabs" aria-label="Content views">
     <a class="chip ${coverage ? "" : "active"}" ${coverage ? "" : 'aria-current="page"'} href="#/manage">${ic("library", "sm")}Catalog</a>
     <a class="chip ${coverage ? "active" : ""}" ${coverage ? 'aria-current="page"' : ""} href="#/manage?tab=coverage">${ic("map", "sm")}Offline map coverage</a></nav>`;
+  if (setup === "color") return chooseSetupColor();
   if (setup === "storage") return chooseContentStorage();
   if (setup && setup !== "model") checkSetupModels();
   // A saved empty selection is an explicit choice to skip the defaults.
@@ -3262,27 +3263,29 @@ async function manage(params, returning) {
   }
   if (coverage || setup === "maps") {
     const wizard = setup === "maps";
-    main.innerHTML = `${wizard ? contentSetupHeading(setup) + `
-      <h2 class="content-step-title" tabindex="-1">Where would you like to use maps offline?</h2>
-      <p class="muted">Maps are optional. Choose a street map, add places for directions, or continue to pick your collections.</p>
-      <section class="card setup-streets">
-        <label class="ttl" for="street-map">${ic("map")}Detailed street map</label>
-        <select id="street-map" disabled><option>Loading maps…</option></select>
-        <span class="small muted" id="major-map"></span>
+    const layout = `<div class="coverage-layout">
+      <div class="atlas"></div>
+      <section class="coverage small" aria-label="Offline coverage"></section>
+    </div>`;
+    const grid = `<section class="geography" aria-label="Geographic data" ${wizard ? "data-setup" : ""}></section>`;
+    const regions = params.has("coverage") || params.has("regions") || params.get("setup") === "places";
+    main.innerHTML = wizard ? `${contentSetupHeading(setup)}
+      <h2 class="content-step-title" tabindex="-1">Offline maps &amp; places</h2>
+      <p class="muted">Maps are optional. Click a size to choose an area for that row. Click it again to clear it.</p>
+      ${grid}
+      <section id="setup-regions" ${regions ? "" : "hidden"}>
+        ${presetPlacesHTML(true)}
+        ${layout}
       </section>
-      ${presetPlacesHTML(true)}
-      <details class="setup-map-options" ${params.has("item") || params.has("coverage") || params.has("regions") ? "open" : ""}>
-        <summary>More map options</summary>
-        <p class="muted">Draw a region to save just that area, or choose a larger map. Click a size to select it and click again to clear it.</p>`
-      : heading() + floatingBanner() + `<p class="muted">Draw regions for offline routes, street maps, elevation and places.</p>`}
-      <div class="coverage-layout">
-        <div class="atlas"></div>
-        <section class="coverage small" aria-label="Offline coverage"></section>
-      </div>
-      <section class="geography" aria-label="Geographic data" ${wizard ? "data-setup" : ""}></section>
-      ${wizard ? '</details><div class="actionbar setup-pick-actions" id="actionbar"></div>' : ""}`;
+      <div class="actionbar setup-pick-actions" id="actionbar"></div>`
+      : heading() + floatingBanner() + `<p class="muted">Draw regions for offline routes, street maps, elevation and places.</p>${layout}${grid}`;
     if (wizard) {
-      $(".content-step-title").focus({ preventScroll: true });
+      const title = $(".content-step-title");
+      title.focus({ preventScroll: true });
+      $("#map-choices").onclick = () => {
+        title.focus({ preventScroll: true });
+        title.scrollIntoView({ block: "start" });
+      };
       drawStorage();
     }
     await routeAtlas($(".coverage-layout .atlas"), params, $(".coverage-layout .coverage"));
@@ -3296,8 +3299,8 @@ async function manage(params, returning) {
   if (setup === "model") return chooseSetupModel();
   if (setup === "preset") {
     main.innerHTML = `${contentSetupHeading(setup)}
-      <h2 class="content-step-title" tabindex="-1">How much space would you like to use for Ark?</h2>
-      <p class="muted">Start with a preset that fits your space or pick your own collections. You can make changes before downloading.</p>
+      <h2 class="content-step-title" tabindex="-1">Choose a preset</h2>
+      <p class="muted">Adjust the storage target to see which collections Ark suggests. You can add or remove collections before downloading.</p>
       <div id="presets"></div>
       <div class="content-step-actions"><a class="btn" href="#/manage?setup=storage">${ic("arrow-left", "sm")}Back</a></div>`;
     drawPresets(() => { location.hash = "#/manage?setup=maps"; });
@@ -3366,18 +3369,18 @@ function drawPresets(onChoose) {
   const position = presetPosition(savedPresetBudget());
   const hasSelection = selectionInfo().toInstall.length || ids.size;
   box.innerHTML = `<section class="card stack preset-planner">
-    <div class="row split wrap"><label for="preset-size"><b>Library size</b></label>
+    <div class="row split wrap"><label for="preset-size"><b>Storage target</b></label>
       <output id="preset-limit" for="preset-size"></output></div>
     <div class="preset-scale">
       <input id="preset-size" type="range" min="0" max="${presetTargets.length - 1}" step="any" value="${position}" aria-describedby="preset-space">
-      <div class="preset-marks" role="group" aria-label="Library sizes">
+      <div class="preset-marks" role="group" aria-label="Storage targets">
         ${presetTargets.map((bytes, i) => `<button data-size="${i}" type="button">${esc(presetLabel(bytes))}</button>`).join("")}
       </div>
     </div>
-    <p class="small muted" id="preset-space">Drag the slider or choose a size. ${esc(fmtBytes(free))} available for new downloads.${onChoose ? "" : " Installed and queued content counts toward the target."}</p>
+    <p class="small muted" id="preset-space">${esc(fmtBytes(free))} available for new downloads.${onChoose ? "" : " Installed and queued content counts toward the target."}</p>
     <div id="preset-preview"></div>
     <div class="row wrap"><button class="btn primary" id="apply-preset"></button>
-      ${onChoose ? `<a class="btn" href="#/manage?setup=maps">${hasSelection ? "Keep my choices" : "Continue without preset"}</a>` : ""}
+      ${onChoose ? `<a class="btn" href="#/manage?setup=maps">${hasSelection ? "Keep my choices" : "Skip preset"}</a>` : ""}
     </div>
   </section>`;
   const slider = $("#preset-size", box), preview = $("#preset-preview", box), button = $("#apply-preset", box);
@@ -3406,10 +3409,11 @@ function drawPresets(onChoose) {
     const applied = plan.bytes && !missing && count === current.size && plan.items.every(id => current.has(id)) &&
       newFiles.length === currentFiles.size && newFiles.every(t => currentFiles.has(t.id));
     button.disabled = !plan.bytes || over || (applied && !onChoose);
-    button.textContent = onChoose ? "Continue with preset" : applied ? "Recommendation selected" : "Use this recommendation";
+    button.textContent = onChoose ? "Use this preset" : applied ? "Recommendation selected" : "Use this recommendation";
     const estimate = plan.bytes + plan.indexBytes + plan.overheadBytes;
     const forPicks = Math.max(0, plan.target - plan.used - estimate);
-    const details = onChoose ? `<div class="row split wrap"><b>What’s included in this preset</b><strong>About ${esc(fmtBytes(estimate))}</strong></div>`
+    const details = onChoose ? `<div class="row split wrap"><b>Included in this preset</b><strong>About ${esc(fmtBytes(estimate))}</strong></div>
+        ${forPicks ? `<p class="small muted">${esc(fmtBytes(forPicks))} left for your own picks.</p>` : ""}`
       : `<div class="row split wrap"><b>Recommended downloads</b><strong>${downloadSize(plan.bytes)}</strong></div>
         ${plan.indexBytes ? `<div class="row split wrap"><span>Estimated search index space</span><b>${downloadSize(plan.indexBytes)}</b></div>` : ""}
         ${plan.overheadBytes ? `<div class="row split wrap"><span>Estimated filesystem overhead</span><b>${downloadSize(plan.overheadBytes)}</b></div>` : ""}
@@ -3453,8 +3457,8 @@ function drawPresets(onChoose) {
     const priorFiles = draft?.catalogTiles?.filter(id => !installed.has(id)) || [];
     const replace = draft && !draft.example && (files.length || draft.catalogTiles || draft.regional?.length) &&
       (draft.planFile || draft.zones.some(z => !z.suggested) || priorFiles.some(id => !filesToAdd.includes(id)) || !draft.catalogTiles);
-    if ((extra || replace) && !(await modal({ title: "Use these recommended downloads?",
-      body: `This replaces your current download choices${replace ? " and map coverage draft" : ""}. Installed content and saved plans are kept.`, ok: "Use recommendation" }))) return;
+    if ((extra || replace) && !(await modal({ title: onChoose ? "Use this preset?" : "Use these recommended downloads?",
+      body: `This replaces your current download choices${replace ? " and map coverage draft" : ""}. Installed content and saved plans are kept.`, ok: onChoose ? "Use this preset" : "Use recommendation" }))) return;
     if (!live()) return;
     if (files.length || draft?.catalogTiles || draft?.regional?.length) saveCoverageDraft(files.length ? presetCoverage({ zones, files }) : null);
     const pending = new Set(state.status.downloads?.pending);
@@ -3717,7 +3721,7 @@ function drawStorage(mapPreview) {
       : remaining ? `${fmtBytes(remaining)} left to use`
       : target < budget ? "No space left for more downloads" : "Storage target reached";
     const selectionLabel = needed ? `About ${fmtBytes(needed)} selected` : "Nothing selected yet";
-    const size = target < budget ? `${fmtBytes(target)} fits on this drive` : `${presetLabel(budget)} library size`;
+    const size = target < budget ? `${fmtBytes(target)} fits on this drive` : `${presetLabel(budget)} storage target`;
     bar.innerHTML = `<div class="setup-pick-summary" aria-live="polite"><b class="${over ? "setup-over-target" : ""}">${esc(summary)}</b>
       <div class="small muted">${esc(selectionLabel)} · ${esc(size)}</div></div>
       <span class="spacer"></span><a class="btn" href="#/manage?setup=${esc(back)}">${ic("arrow-left", "sm")}Back</a>
