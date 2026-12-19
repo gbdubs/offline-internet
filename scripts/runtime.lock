@@ -5,9 +5,7 @@ LLAMA_BUILD=b13171
 # Optional disk explorer, built from DAHLIA_SRC when that checkout is available.
 DAHLIA_COMMIT=7e42b196b13e1b3a34b34299570f130dd36a0702
 LLAMA_ARM64_SHA256=2aabc6be47f7287c30c734c6af2118a765b8e1db17bde84af3a34c134561d84b
-LLAMA_AMD64_SHA256=bae9cd399cb4d676a85c736edbc7c0ef4e186a5be615efd0b8d17bdaaff04b86
 KIWIX_ARM64_SHA256=5c64d43176627e558a117146b02ea36b7da2b0cd3a332cbff075cde05d9585f9
-KIWIX_AMD64_SHA256=ae341280e97ad5902e7a4282a24340eac7d7061c267661c0ef2a88a34547f247
 # sherpa-onnx runs the speech models. Stay on 1.13: 2.0 dropped espeak-ng, so
 # its voices silently skip numbers and words missing from their word lists.
 # 1.13.8 links ONNX Runtime 1.28.2, which sherpa-onnx's author built from source
@@ -19,8 +17,7 @@ KIWIX_AMD64_SHA256=ae341280e97ad5902e7a4282a24340eac7d7061c267661c0ef2a88a34547f
 # in catalog.json.
 SHERPA_VERSION=1.13.8
 SHERPA_ARM64_SHA256=d97d56f677168b0a35cf96e587f65e4f036fe5776e40476e4f84e3f47cd4d978
-SHERPA_AMD64_SHA256=74dccfe7e35c6d0cc63021d4e85e4c83d73d93a30de336f358046eb7f41f36d8
-# Tools for the Workshop (Apple Silicon).
+# Tools for the Workshop.
 GO_VERSION=1.27.4
 GO_ARM64_SHA256=91a44a2b8a716600ad94a4f143e156116620db8828086a6e3602291be9bd0bb4
 PI_VERSION=1.5.2

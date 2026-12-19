@@ -1,6 +1,7 @@
 #!/bin/bash
-# Builds dist/Ark.app: a universal (Apple Silicon + Intel) macOS app containing
-# the Swift window wrapper and the Go server.
+# Builds dist/Ark.app: an Apple Silicon macOS app containing the Swift window
+# wrapper and the Go server. Ark needs Apple Silicon: its AI and speech models
+# need it, so there is no Intel build.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -21,11 +22,9 @@ else
 fi
 mkdir -p "$BUILD" "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
-echo "› Go server (arm64 + amd64)"
+echo "› Go server (arm64)"
 LDFLAGS="-s -w -X github.com/gbdubs/offline-internet/internal/server.Version=$VERSION -X github.com/gbdubs/offline-internet/internal/update.PublicKey=$PUBLIC_KEY"
-CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -ldflags "$LDFLAGS" -o "$BUILD/ark-arm64" ./cmd/ark
-CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -trimpath -ldflags "$LDFLAGS" -o "$BUILD/ark-amd64" ./cmd/ark
-lipo -create -output "$APP/Contents/Resources/ark-server" "$BUILD/ark-arm64" "$BUILD/ark-amd64"
+CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -ldflags "$LDFLAGS" -o "$APP/Contents/Resources/ark-server" ./cmd/ark
 
 # The Swift wrapper and Info.plist must support the same macOS versions as
 # the Go server. Go 1.26 targets macOS 12 and Go 1.27 targets macOS 13.
@@ -59,28 +58,26 @@ for name in ("Incognito", "Ark"):
     ET.ElementTree(icon).write(f"{sys.argv[1]}/{name}.svg", encoding="utf-8")
 PY
   swiftc -O -target arm64-apple-macos${APP_MIN_MACOS} app/macos/main.swift app/macos/tabs.swift -o "$BUILD/Ark-arm64"
-  swiftc -O -target x86_64-apple-macos${APP_MIN_MACOS} app/macos/main.swift app/macos/tabs.swift -o "$BUILD/Ark-x86_64"
   # Check the window without showing one: header clicks reach the page, new windows open.
   if [ "$(uname -m)" = arm64 ]; then ARK_UI_SELFTEST=1 "$BUILD/Ark-arm64" || { echo "The app's window self-test failed" >&2; exit 1; }; fi
-  lipo -create -output "$APP/Contents/MacOS/Ark" "$BUILD/Ark-arm64" "$BUILD/Ark-x86_64"
+  cp "$BUILD/Ark-arm64" "$APP/Contents/MacOS/Ark"
 else
   # Fallback without Xcode tools: run the server and open the default browser.
   printf '#!/bin/sh\nexec "$(dirname "$0")/../Resources/ark-server" "$@"\n' > "$APP/Contents/MacOS/Ark"
   chmod +x "$APP/Contents/MacOS/Ark"
 fi
 
-echo "› Search server, AI and speech runtime (arm64 + amd64)"
+echo "› Search server, AI and speech runtime (arm64)"
 scripts/fetch-runtime.sh "$APP/Contents/Resources/runtime"
 # pdftext lets the assistant read inside PDF documents (internal/rag).
 if command -v swiftc >/dev/null; then
   swiftc -O -target arm64-apple-macos${APP_MIN_MACOS} app/macos/pdftext.swift -o "$APP/Contents/Resources/runtime/darwin-arm64/pdftext"
-  swiftc -O -target x86_64-apple-macos${APP_MIN_MACOS} app/macos/pdftext.swift -o "$APP/Contents/Resources/runtime/darwin-amd64/pdftext"
 fi
 python3 - "$APP/Contents/Resources/runtime" "$APP_MIN_MACOS" <<'PY'
 import json, sys
 root, app_min = sys.argv[1:]
 key = lambda v: [int(x) for x in v.split(".")]
-for platform in ("darwin-arm64", "darwin-amd64"):
+for platform in ("darwin-arm64",):
     m = json.load(open(f"{root}/{platform}/manifest.json"))
     if key(m["kiwixMinMacOS"]) > key(app_min):
         sys.exit(f"{platform}: kiwix-serve needs macOS {m['kiwixMinMacOS']}, but Ark promises {app_min}")

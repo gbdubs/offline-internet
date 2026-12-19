@@ -69,7 +69,6 @@ JSON
 rm -rf "$OUT"
 mkdir -p "$OUT"
 assemble darwin-arm64 arm64  "$KIWIX_ARM64_SHA256" arm64 "$LLAMA_ARM64_SHA256" arm64 "$SHERPA_ARM64_SHA256"
-assemble darwin-amd64 x86_64 "$KIWIX_AMD64_SHA256" x64   "$LLAMA_AMD64_SHA256" x64   "$SHERPA_AMD64_SHA256"
 
 curl -fsSL --retry 3 -o "$OUT/KIWIX-LICENSE.txt" "https://raw.githubusercontent.com/kiwix/kiwix-tools/$KIWIX_VERSION/COPYING"
 curl -fsSL --retry 3 -o "$OUT/SHERPA-ONNX-LICENSE.txt" "https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/v$SHERPA_VERSION/LICENSE"

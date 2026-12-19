@@ -414,6 +414,8 @@ private assistant called Ask. It uses an AI model that runs on the Mac.
 Nothing here needs an internet connection.
 
 ON A MAC
+Ark needs a Mac with Apple Silicon (M1 or newer). It doesn't run on Intel Macs.
+
 1. Double-click "Ark.app" on this drive.
 2. If macOS says it can't verify the app, right-click (or Control-click)
    Ark.app, choose "Open", then "Open" again. On newer macOS versions you may
