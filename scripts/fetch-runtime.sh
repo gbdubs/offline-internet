@@ -4,13 +4,15 @@
 #   <output>/<platform>/llama/llama-server + only the libraries it loads
 #   <output>/<platform>/speech/sherpa-onnx-offline(-tts), for dictation and reading aloud
 #   <output>/<platform>/manifest.json
-# Archives are cached in .cache/runtime and verified against scripts/runtime.lock.
+# Archives are cached in .cache/runtime (or $ARK_BUILD_CACHE/runtime, see
+# scripts/build-cache.sh) and verified against scripts/runtime.lock.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT="${1:?usage: fetch-runtime.sh OUTPUT_DIR}"
 source scripts/runtime.lock
+source scripts/build-cache.sh
 
-CACHE=.cache/runtime
+CACHE=$CACHE_ROOT/runtime
 mkdir -p "$CACHE"
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
@@ -18,8 +20,8 @@ trap 'rm -rf "$WORK"' EXIT
 fetch() { # url sha256 -> prints the cached path
   local url=$1 sha=$2 file="$CACHE/$(basename "$1")"
   if [ ! -f "$file" ] || [ "$(shasum -a 256 "$file" | cut -d' ' -f1)" != "$sha" ]; then
-    curl -fsSL --retry 3 -o "$file.tmp" "$url"
-    mv "$file.tmp" "$file"
+    curl -fsSL --retry 3 -o "$file.$$.tmp" "$url"
+    mv "$file.$$.tmp" "$file"
   fi
   local got
   got=$(shasum -a 256 "$file" | cut -d' ' -f1)

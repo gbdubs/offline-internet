@@ -420,6 +420,10 @@ the library stays in a plain folder. Opening a sparse bundle requires macOS.
 Requires Go 1.26+ and Xcode command-line tools (for the Swift window wrapper).
 The first build needs internet: it downloads the helper programs pinned and
 checksummed in `scripts/runtime.lock` and caches them in `.cache/runtime`.
+Map places data is cached in `.cache` too. To share one cache between
+checkouts, so a new checkout doesn't download everything again, set
+`ARK_BUILD_CACHE` (for example `export ARK_BUILD_CACHE=/Volumes/MYDRIVE/ark-build-cache`).
+If that drive isn't attached, the build uses `.cache`.
 
 ```sh
 scripts/build-app.sh                       # → dist/Ark.app (universal: Apple Silicon + Intel)
