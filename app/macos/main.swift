@@ -14,6 +14,7 @@ final class ArkWebView: WKWebView {
     var pageAppearance: NSAppearance?
     var titleObservation: NSKeyValueObservation?
     var favicon: NSImage?
+    var profilePreview: ArkWindow.Profile?
     var caption: String {
         guard let title, !title.isEmpty else { return "Ark" }
         return title
@@ -267,15 +268,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         guard let wv = message.webView as? ArkWebView, let w = wv.window as? ArkWindow else { return }
         if message.frameInfo.isMainFrame, let body = message.body as? [String: Any],
            let serverURL, isArkShell(message.frameInfo.request.url) {
+            func color(_ key: String) -> NSColor? {
+                guard let hex = body[key] as? String, hex.utf8.count == 7, hex.hasPrefix("#"),
+                      let rgb = UInt32(hex.dropFirst(), radix: 16), rgb <= 0xffffff else { return nil }
+                return NSColor(srgbRed: CGFloat((rgb >> 16) & 0xff) / 255,
+                               green: CGFloat((rgb >> 8) & 0xff) / 255,
+                               blue: CGFloat(rgb & 0xff) / 255, alpha: 1)
+            }
+            if body["profileID"] as? String == w.profile.id, body["profilePreview"] as? Bool == true {
+                wv.profilePreview = nil
+                if let fill = color("profileColor") {
+                    var preview = w.profile
+                    preview.color = fill
+                    preview.bindingLight = color("bindingLight")
+                    preview.bindingDark = color("bindingDark")
+                    preview.darkInk = body["profileDarkInk"] as? Bool == true
+                    wv.profilePreview = preview
+                }
+                if w.selected === wv { w.strip.updateControls() }
+                return
+            }
             if body["profileID"] as? String == w.profile.id, let name = body["profileName"] as? String {
                 w.profile.name = name
-                func color(_ key: String) -> NSColor? {
-                    guard let hex = body[key] as? String, hex.utf8.count == 7, hex.hasPrefix("#"),
-                          let rgb = UInt32(hex.dropFirst(), radix: 16), rgb <= 0xffffff else { return nil }
-                    return NSColor(srgbRed: CGFloat((rgb >> 16) & 0xff) / 255,
-                                   green: CGFloat((rgb >> 8) & 0xff) / 255,
-                                   blue: CGFloat(rgb & 0xff) / 255, alpha: 1)
-                }
                 w.profile.color = color("profileColor")
                 w.profile.multiple = body["multipleProfiles"] as? Bool == true
                 w.profile.bindingLight = color("bindingLight")
@@ -374,6 +388,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         default:
             break
         }
+    }
+
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        guard let page = webView as? ArkWebView, page.profilePreview != nil else { return }
+        page.profilePreview = nil
+        if let w = page.window as? ArkWindow, w.selected === page { w.strip.updateControls() }
     }
 
     @objc func printFinished(_ operation: NSPrintOperation, success: Bool, context: UnsafeMutableRawPointer?) {

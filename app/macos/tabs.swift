@@ -704,7 +704,8 @@ final class TabStrip: NSView {
     private func updateBinding() {
         guard let window = window as? ArkWindow else { return }
         let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        if let color = dark ? window.profile.bindingDark : window.profile.bindingLight { edge.color = color }
+        let profile = window.selected?.profilePreview ?? window.profile
+        if let color = dark ? profile.bindingDark : profile.bindingLight { edge.color = color }
         needsDisplay = true
     }
 
@@ -717,8 +718,9 @@ final class TabStrip: NSView {
         profile.isHidden = !host.profile.multiple || name.isEmpty
         ark.isHidden = !profile.isHidden
         profile.name = name
-        profile.fillColor = host.profile.color
-        let customInk: NSColor = host.profile.darkInk ? .black : .white
+        let colors = host.selected?.profilePreview ?? host.profile
+        profile.fillColor = colors.color
+        let customInk: NSColor = colors.darkInk ? .black : .white
         let ink = profile.fillColor == nil ? NSColor.white : customInk
         profile.attributedTitle = NSAttributedString(string: String(name.prefix(1)).uppercased(),
                                                      attributes: [.foregroundColor: ink, .font: NSFont.systemFont(ofSize: 12, weight: .semibold)])

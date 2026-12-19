@@ -76,6 +76,63 @@ test("the profile sets both accent shades and the default Mac window binding", a
   assert.equal(style["--profile-dark"], "");
 });
 
+test("setup previews the newest color in the page and Mac window while saves are pending", async () => {
+  const { $, rows, messages, ctx } = profiles();
+  const style = $("root").style;
+  const choices = $("#setup-colors"), custom = $("input[type=color]");
+  const input = value => ({ value, parentElement: { classList: { toggle() {} } } });
+  Object.assign(custom, input("#000000"), { nextElementSibling: $("#custom-swatch") });
+  const blue = input("#285fa8");
+  const writes = [], errors = [];
+  Object.assign(ctx, {
+    $$: () => [blue, custom], main: {}, onScreen: () => () => true,
+    contentSetupHeading: () => "", toast: message => errors.push(message),
+    api: async (_, body) => body
+      ? new Promise((resolve, reject) => writes.push({ color: body.color, resolve, reject }))
+      : rows,
+  });
+  vm.runInContext(fs.readFileSync("web/presets.js", "utf8"), ctx);
+  await ctx.chooseSetupColor();
+  const expectPreview = color => {
+    assert.equal(style["--profile-light"], ctx.profileAccent(color, false));
+    assert.equal(style["--profile-dark"], ctx.profileAccent(color, true));
+    assert.equal($("#profile").style["--profile-fill"], color);
+    assert.equal(messages.at(-1).profilePreview, true);
+    assert.equal(messages.at(-1).bindingLight, ctx.bindingColor(color, false));
+    assert.equal(messages.at(-1).bindingDark, ctx.bindingColor(color, true));
+  };
+  const nextTick = () => new Promise(resolve => setImmediate(resolve));
+
+  choices.oninput({ target: blue });
+  expectPreview(blue.value);
+  const first = choices.onchange({ target: blue });
+  await nextTick();
+  custom.value = "#ab385f";
+  choices.oninput({ target: custom });
+  expectPreview(custom.value);
+  writes[0].resolve();
+  await first;
+  assert.equal(custom.value, "#ab385f");
+  expectPreview(custom.value);
+
+  const second = choices.onchange({ target: custom });
+  await nextTick();
+  assert.deepEqual(writes.map(write => write.color), [blue.value, "#ab385f"]);
+  writes[1].resolve();
+  await second;
+  assert.equal(style["--profile-light"], ctx.profileAccent("#ab385f", false));
+  assert.equal(messages.filter(message => message.profileSaved).at(-1).profileColor, "#ab385f");
+  assert.equal(messages.at(-1).profileColor, undefined);
+
+  const failed = choices.onchange({ target: blue });
+  expectPreview(blue.value);
+  await nextTick();
+  writes[2].reject(Error("Couldn't save the color"));
+  await failed;
+  assert.equal(style["--profile-light"], ctx.profileAccent("#ab385f", false));
+  assert.deepEqual(errors, ["Couldn't save the color"]);
+});
+
 test("custom accents contrast with buttons and selected rows in both themes", () => {
   const { ctx } = profiles();
   for (const color of ["#ffffff", "#000000", "#ffff00", "#0000ff", "#ff0000", "#00ff00", "#2f6b4f", "#ab385f"]) {

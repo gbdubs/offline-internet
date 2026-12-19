@@ -67,6 +67,9 @@ function isAssistant(item) {
 }
 const setupHardwareKey = () => "ark.setupHardware:" + state.status.root;
 const setupHardware = () => JSON.parse(profileLocal.getItem(setupHardwareKey()) || '{"scope":"here"}');
+const setupSkipAIKey = () => "ark.setupSkipAI:" + state.status.root;
+const setupPassagesKey = () => "ark.setupPresetPassages:" + state.status.root;
+const passageFinderID = "passage-models";
 function setupModelPicks() {
   return state.catalog.items.filter(i => isAssistant(i) && state.selection.has(i.id) &&
     !i.installed && !state.status.downloads?.pending?.includes(i.id));
@@ -81,7 +84,7 @@ function setupModelOptions(items, status, hardware, room = {}) {
   const here = status.ramGB || hardware.hereGB;
   const ram = local && others ? Math.min(here, hardware.otherGB) : local ? here : hardware.otherGB;
   const unsupported = local && status.llm?.unsupported;
-  const issue = unsupported || (others && (!hardware.confirmedOS || hardware.confirmedOS !== status.llm.minMacOS)
+  const issue = unsupported || (others && (!hardware.confirmedOS || hardware.confirmedOS !== status.llm?.minMacOS)
     ? "Check the macOS version on the other Macs before choosing a model."
     : !ram ? "Enter the memory for the Macs you’ll use, or skip AI for now." : "");
   const max = status.disk?.maxFileSize || Infinity;
@@ -98,6 +101,22 @@ function setupModelOptions(items, status, hardware, room = {}) {
   const recommended = fits.find(o => o.kept) || fits.sort((a, b) => b.item.model.minRamGB - a.item.model.minRamGB)[0];
   options.sort((a, b) => Number(b === recommended) - Number(a === recommended) || a.item.model.minRamGB - b.item.model.minRamGB);
   return { ram, issue, options, recommended };
+}
+
+function setupHasModel() {
+  return setupModelPicks().length || setupModelOptions(state.catalog.items, state.status, setupHardware())
+    .options.some(o => o.kept && !o.reason);
+}
+
+function setupPresetPlan(places, coverage, budget) {
+  return recommendContent(state.catalog, places, coverage, state.status, budget, setupModelPicks(), {
+    hardware: setupHardware(), skipAI: profileLocal.getItem(setupSkipAIKey()) === "1",
+  });
+}
+
+function markSetupPresetPassages(plan) {
+  if (plan.items.includes(passageFinderID)) profileLocal.setItem(setupPassagesKey(), "1");
+  else profileLocal.removeItem(setupPassagesKey());
 }
 
 // Recheck saved choices even when a step link goes straight to Review.
@@ -126,23 +145,34 @@ function setupModelIntro(items) {
 async function offerSetupModel(event, hardware, room) {
   const link = event.target.closest('a[href="#/manage?setup=review"]');
   if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || setupModelPicks().length) return;
-  const { recommended } = setupModelOptions(state.catalog.items, state.status, hardware, room);
-  if (!recommended || recommended.kept) return;
+  const { recommended, options } = setupModelOptions(state.catalog.items, state.status, hardware, room);
+  if (options.some(o => o.kept && !o.reason)) return;
   event.preventDefault();
   const live = onScreen();
-  const { item } = recommended;
+  const item = recommended?.item;
   const choice = modal({
-    title: "Want help finding answers offline?",
-    body: `<p>When you don’t know which words to search for, ask a question in your own words. The assistant searches your library and links you to the pages behind its answer.</p>
-      <p><b>${esc(item.title)}</b> · ${downloadSize(item.size)}</p>
-      <p class="small">Keyword search still works if you skip AI. You can add an assistant later in Get Content.</p>`,
-    ok: "Add assistant", cancel: "Back", extra: "Skip AI", extraStyle: "",
+    title: "Add an offline assistant?",
+    body: `<p>Ask questions in your own words, find answers in downloaded manuals with links to the sources, and translate text while offline.</p>
+      ${item ? `<p><b>${esc(item.title)}</b> fits your Mac settings and storage target · ${downloadSize(item.size)}</p>`
+      : '<p>Check your Mac settings or make room in your storage target to see which models you can use.</p>'}`,
+    ok: item ? "Add assistant" : "Review AI setup", cancel: item ? "Compare models" : "Back", extra: "Skip AI", extraStyle: "",
   });
-  $('#modal-root [data-a="0"]').focus();
+  $('#modal-root [data-a="1"]').focus();
   const answer = await choice;
   if (!live()) return;
-  if (!answer) return link.focus();
-  if (answer === true) toggleItem(item.id, true);
+  if (!answer || answer === true && !item) {
+    const first = $("#model-options input:enabled") || $('input[name="scope"]:checked');
+    return (first || link).focus();
+  }
+  if (answer === true) {
+    profileLocal.removeItem(setupSkipAIKey());
+    toggleItem(item.id, true);
+  } else {
+    profileLocal.setItem(setupSkipAIKey(), "1");
+    const passageFinder = state.catalog.items.find(i => i.id === passageFinderID);
+    if (profileLocal.getItem(setupPassagesKey()) && passageFinder && !passageFinder.installed &&
+        !state.status.downloads?.pending?.includes(passageFinderID)) toggleItem(passageFinderID, false);
+  }
   location.hash = link.hash;
 }
 
@@ -156,12 +186,17 @@ function chooseSetupModel() {
   const { needed, stored } = selectionSpace(content, files, pending, draft, true);
   const { used, available, target } = contentTargetSpace(state.status, state.coverageData || {}, savedPresetBudget(), state.catalog);
   const room = { available: available - needed, target: target - used - stored };
+  const modeKey = "ark.setupMultipleModels:" + state.status.root;
+  let multiple = setupModelPicks().length > 1 || profileSession.getItem(modeKey) === "1";
   main.innerHTML = `${contentSetupHeading("model")}
-    <h2 class="content-step-title" tabindex="-1">Find answers in your library</h2>
-    <p>${esc(setupModelIntro(content))}</p>
+    <header class="model-intro">
+      <span class="model-icon">${ic("message", "lg")}</span>
+      <div><h2 class="content-step-title" tabindex="-1">Choose an offline assistant</h2>
+        <p>${esc(setupModelIntro(content))}</p></div>
+    </header>
     <section class="card stack model-hardware">
-      <h3>Where will you use the AI assistant?</h3>
-      <div class="row wrap">${ic("laptop")}<b>${esc(ramGB ? "This Mac has " + ramGB + " GB of RAM" : "Ark couldn’t read this Mac’s memory")}</b>
+      <h3 class="ttl">${ic("laptop")}Macs that will run the assistant</h3>
+      <div class="row wrap"><b>${esc(ramGB ? "This Mac has " + ramGB + " GB of RAM" : "Ark couldn’t read this Mac’s memory")}</b>
         <span class="small muted">Check Memory and macOS in Apple menu → About This Mac.</span></div>
       <div class="row wrap" role="radiogroup" aria-label="Macs that will run the assistant">
         ${[["here", "Just this Mac"], ["both", "This Mac and others"], ["other", "Other Macs only"]].map(([id, label]) =>
@@ -173,33 +208,47 @@ function chooseSetupModel() {
         <label class="check"><input type="checkbox" id="other-os" ${hardware.confirmedOS === llm.minMacOS ? "checked" : ""}>All other Macs run macOS ${esc(llm.minMacOS)} or later</label>
       </div></div>
     </section>
-    <p id="model-advice" aria-live="polite"></p>
-    <div id="model-options"></div>
+    <section class="model-picker" aria-labelledby="model-picker-title">
+      <div class="row split wrap"><h3 id="model-picker-title">Assistant model</h3>
+        <div class="row wrap"><button type="button" class="btn small" id="model-clear" hidden>Clear selection</button>
+          <button type="button" class="btn small" id="model-multiple" aria-controls="model-options"></button></div></div>
+      <p id="model-advice" class="small muted" aria-live="polite"></p>
+      <div id="model-options" aria-labelledby="model-picker-title"></div>
+    </section>
     <div class="actionbar setup-pick-actions" id="actionbar"></div>`;
   $(".content-step-title").focus({ preventScroll: true });
   // Both the step list and the action bar can take the user to Review.
   $(".content-steps").onclick = $("#actionbar").onclick = e => offerSetupModel(e, hardware, room);
-  const box = $("#model-options");
+  const box = $("#model-options"), modeButton = $("#model-multiple"), clear = $("#model-clear");
   function draw() {
     const plan = setupModelOptions(state.catalog.items, state.status, hardware, room);
     $("#model-here").hidden = !!ramGB || hardware.scope === "other";
     $("#model-others").hidden = hardware.scope === "here";
     const { ram, issue, options, recommended } = plan;
+    clear.hidden = !setupModelPicks().length;
+    modeButton.textContent = multiple ? "Choose one model" : "Choose multiple models";
+    box.setAttribute("role", multiple ? "group" : "radiogroup");
     $("#model-advice").textContent = issue || (recommended
       ? `With ${ram} GB of RAM and the space left in your target, we recommend ${recommended.item.title}.`
       : options.some(o => !o.reason) ? "A model would put you over your storage target. You can increase the target, edit your picks or skip AI."
       : "No model fits these Macs and the remaining drive space. You can still search and read offline.");
     box.innerHTML = options.map(({ item, kept, reason, over }) => {
-      const selected = kept || state.selection.has(item.id);
+      const selected = !kept && state.selection.has(item.id);
       const warning = reason || (over ? "Over target" : "");
-      return `<label class="item ${selected ? "selected" : ""} ${reason ? "included" : ""}">
-        <input type="checkbox" value="${esc(item.id)}" ${selected ? "checked" : ""} ${kept || reason && !selected ? "disabled" : ""}>
-        <div class="main"><div class="row"><h3>${esc(item.title)}</h3>
-          <span class="pill">${esc(item.model.minRamGB)} GB RAM minimum</span>
-          ${kept ? `<span class="pill">${esc(kept)}</span>` : ""}
-          ${warning ? `<span class="pill warn">${esc(warning)}</span>` : item === recommended?.item ? '<span class="pill ok">Recommended</span>' : ""}
-          <span class="sz">${downloadSize(item.size)}</span></div>
-          <div class="desc">${esc(item.description)}</div></div></label>`;
+      return `<label class="model-choice${item === recommended?.item && !kept ? " recommended" : ""}">
+        ${kept ? ic("check") : `<input type="${multiple ? "checkbox" : "radio"}" name="assistant-model" value="${esc(item.id)}"
+          aria-labelledby="model-${esc(item.id)}" aria-describedby="model-details-${esc(item.id)}"
+          ${selected ? "checked" : ""} ${reason && !selected ? "disabled" : ""}>`}
+        <span class="model-choice-body">
+          <span class="row split wrap"><strong id="model-${esc(item.id)}">${esc(item.title)}</strong>
+            ${kept ? `<span class="pill ok">${esc(kept)}</span>` : item === recommended?.item ? '<span class="pill ok">Recommended</span>' : ""}</span>
+          <span id="model-details-${esc(item.id)}" class="model-choice-details">
+            <span class="row wrap"><span>${esc(item.model.minRamGB)} GB RAM minimum</span>${downloadSize(item.size)}
+              ${warning ? `<span class="pill warn">${esc(warning)}</span>` : ""}</span>
+            <span>${esc(item.description)}</span>
+          </span>
+        </span>
+      </label>`;
     }).join("");
     drawStorage();
   }
@@ -216,11 +265,28 @@ function chooseSetupModel() {
   $(".model-hardware").onchange = () => {
     if (checkSetupModels()) draw();
   };
-  box.onchange = e => {
-    toggleItem(e.target.value, e.target.checked);
-    const row = e.target.closest(".item");
-    row.classList.toggle("selected", e.target.checked);
-    if (row.classList.contains("included")) e.target.disabled = true;
+  modeButton.onclick = () => {
+    multiple = !multiple;
+    profileSession.setItem(modeKey, multiple ? "1" : "0");
+    if (!multiple) {
+      const picks = new Set(setupModelPicks().map(item => item.id));
+      const ordered = [...state.selection].filter(id => picks.has(id));
+      for (const id of ordered.slice(0, -1)) state.selection.delete(id);
+      if (ordered.length > 1) saveSelection();
+    }
+    draw();
+  };
+  clear.onclick = () => {
+    for (const item of setupModelPicks()) state.selection.delete(item.id);
+    saveSelection();
+    draw();
+    ($("input:enabled", box) || modeButton).focus({ preventScroll: true });
+  };
+  box.onchange = ({ target: input }) => {
+    if (!multiple) for (const item of setupModelPicks()) state.selection.delete(item.id);
+    if (input.checked) profileLocal.removeItem(setupSkipAIKey());
+    toggleItem(input.value, input.checked);
+    clear.hidden = !setupModelPicks().length;
     drawStorage();
   };
   draw();
@@ -230,6 +296,7 @@ function driveSummary(disk) {
   return fmtBytes(disk.free) + " free";
 }
 
+let setupColorSaving = Promise.resolve();
 async function chooseSetupColor() {
   const live = onScreen();
   if (!activeProfile) await refreshProfileAppearance();
@@ -255,12 +322,16 @@ async function chooseSetupColor() {
   $(".content-step-title").focus({ preventScroll: true });
   const choices = $("#setup-colors"), custom = $("input[type=color]", choices);
   const next = $(".setup-color-footer button");
-  function preview(color) {
-    applyProfileColor(color);
+  let draft;
+  choices.refreshColor = () => {
+    if (!live()) return;
+    const color = draft?.color || activeProfile.color || defaultProfileColor;
+    if (draft) previewProfileColor(color);
+    else applyProfileColor(color);
     $(".setup-color-footer b").textContent = activeProfile.name;
     const ink = paintProfileDot($(".setup-color-footer .profile-dot"), activeProfile.name, color);
     const other = !colors.some(([, value]) => value === color);
-    custom.value = color;
+    if (custom.value !== color) custom.value = color;
     custom.nextElementSibling.style.setProperty("--swatch", other ? color : "");
     custom.nextElementSibling.style.color = ink;
     for (const input of $$("input", choices)) {
@@ -268,28 +339,44 @@ async function chooseSetupColor() {
       if (input !== custom) input.checked = selected;
       input.parentElement.classList.toggle("selected", selected);
     }
-  }
-  choices.refreshColor = () => preview(activeProfile.color || defaultProfileColor);
+  };
+  choices.clearPreview = () => {
+    if (!draft) return;
+    draft = undefined;
+    previewProfileColor("");
+  };
   choices.refreshColor();
-  // Serialize changes so quick swatch clicks finish in the order chosen.
-  let saving = Promise.resolve();
-  function save(color) {
-    saving = saving.then(async () => {
+  function selectColor(color) {
+    draft = { color };
+    choices.refreshColor();
+    return draft;
+  }
+  // Serialize writes even if the user leaves and returns to Color.
+  function save(selection) {
+    const { color } = selection;
+    setupColorSaving = setupColorSaving.then(async () => {
       if (color === activeProfile.color) return;
       await api("/api/saved/profiles", { name: activeProfile.name, color, rename: true });
       showProfile({ ...activeProfile, color }, true);
     }).catch(err => {
-      if (live()) choices.refreshColor();
       toast(err.message, 6000);
+    }).finally(() => {
+      if (live() && draft === selection) {
+        choices.clearPreview();
+        choices.refreshColor();
+      }
     });
-    return saving;
+    return setupColorSaving;
   }
-  choices.oninput = e => preview(e.target.value);
-  choices.onchange = e => save(e.target.value);
+  choices.oninput = e => selectColor(e.target.value);
+  choices.onchange = e => {
+    const color = e.target.value;
+    return save(draft?.color === color ? draft : selectColor(color));
+  };
   next.onclick = async () => {
     next.disabled = true;
-    await saving;
-    if (!activeProfile.color && !state.status.disk?.readOnly) await save(defaultProfileColor);
+    await setupColorSaving;
+    if (live() && !activeProfile.color && !state.status.disk?.readOnly) await save({ color: defaultProfileColor });
     if (live()) location.hash = "#/manage?setup=storage";
   };
 }
@@ -635,9 +722,8 @@ function contentTargetSpace(status, coverage, budget, catalog) {
   return { used, available, target: Math.min(budget, used + available) };
 }
 
-// Setup reserves the user's model picks first. Outside Setup the catalog
-// still suggests an assistant automatically for the current Mac.
-function recommendContent(catalog, places, coverage, status, budget, models = null) {
+// Setup budgets for the model before filling the target with collections.
+function recommendContent(catalog, places, coverage, status, budget, models = null, { hardware, skipAI = false } = {}) {
   const byId = new Map(catalog.items.map(i => [i.id, i]));
   const pending = new Set(status.downloads?.pending);
   const kept = catalog.items.filter(i => i.installed || pending.has(i.id));
@@ -651,9 +737,17 @@ function recommendContent(catalog, places, coverage, status, budget, models = nu
   const gb = target / presetGB;
   const tier = gb >= 400 ? 2 : gb >= 100 ? 1 : 0;
   const picks = models || [];
+  const existingAssistant = kept.some(isAssistant);
+  const assistantRoom = Math.max(0, limit - toolBytes - toolOverhead);
+  // Keep at least half the usable target for collections when guessing a model.
+  const modelPlan = hardware && setupModelOptions(catalog.items, status, hardware, { target: assistantRoom / 2, available: assistantRoom });
+  const likely = modelPlan?.recommended;
+  const assistant = !skipAI && !picks.length && likely && !likely.kept ? likely.item : null;
+  const assistantBytes = assistant ? assistant.size + presetIndexBytes([assistant]) + presetOverhead([assistant], block) : 0;
+  const contentLimit = limit - assistantBytes;
   const planned = new Map(picks.map(i => [i.id, i]));
   let bytes = presetBytes(picks), indexBytes = presetIndexBytes(picks), overhead = presetOverhead(picks, block);
-  const room = Math.max(0, limit - bytes - indexBytes - overhead);
+  const room = Math.max(0, contentLimit - bytes - indexBytes - overhead);
   const { zones, files, tileBytes, tileOverhead } = suggestedCoverage(places, coverage, tier, room / 5, maxFileSize, block);
   const fixed = toolBytes + toolOverhead + tileBytes + tileOverhead;
 
@@ -661,7 +755,8 @@ function recommendContent(catalog, places, coverage, status, budget, models = nu
     const item = byId.get(id);
     if (!item?.size || item.installed || pending.has(id) || planned.has(id)) return;
     if (models && isAssistant(item)) return;
-    if (item.model && (status.llm?.unsupported || status.ramGB < item.model.minRamGB)) return;
+    if (item.model && (hardware ? modelPlan.issue || modelPlan.ram < item.model.minRamGB
+      : status.llm?.unsupported || !status.ramGB || status.ramGB < item.model.minRamGB)) return;
     if (!fitsFileLimit(item, maxFileSize)) return;
     // Consider editions and collections already on the drive or in the queue.
     // An upgrade can replace proposed files, but existing files still use space.
@@ -672,7 +767,7 @@ function recommendContent(catalog, places, coverage, status, budget, models = nu
     const next = bytes + item.size - presetBytes(replaces);
     const nextIndex = indexBytes + presetIndexBytes([item]) - presetIndexBytes(replaces);
     const nextOverhead = overhead + presetOverhead([item], block) - presetOverhead(replaces, block);
-    if (next + nextIndex + nextOverhead + fixed > limit) return;
+    if (next + nextIndex + nextOverhead + fixed > contentLimit) return;
     for (const other of replaces) planned.delete(other.id);
     planned.set(id, item);
     bytes = next;
@@ -690,6 +785,7 @@ function recommendContent(catalog, places, coverage, status, budget, models = nu
     add("wikipedia-top");
     add("wikimed-maxi");
   }
+  if (assistant || picks.length || existingAssistant) add(passageFinderID);
   const maps = preferredStreetMaps(places, tier);
   if (!places.length && gb >= 800) maps.unshift("maps-world");
   for (const id of maps) {
@@ -711,26 +807,26 @@ function recommendContent(catalog, places, coverage, status, budget, models = nu
     add("survivor-library");
     add("stackoverflow");
   }
-  if (!models && !kept.some(isAssistant)) {
+  if (!models && !existingAssistant) {
     // Use the same ordering as Setup, limiting smaller targets to lighter models.
     const maxRAM = gb >= 400 ? Infinity : gb >= 100 ? 16 : 8;
     const assistants = catalog.items.filter(i => isAssistant(i) && i.model.minRamGB <= maxRAM)
       .sort((a, b) => b.model.minRamGB - a.model.minRamGB);
     for (const { id } of assistants) {
       add(id);
-      if (planned.has(id)) break;
+      if (planned.has(id)) { add(passageFinderID); break; }
     }
   }
   // Fill gaps with useful smaller collections from the curated catalog.
   // Keep the chosen encyclopedia, assistant and map editions intact.
   for (const id of new Set([...presetExtras, ...(catalog.presets || []).flatMap(p => p.items)])) {
-    if (used + bytes + indexBytes + overhead + fixed >= target * .88) break;
-    if (streetMaps.includes(id) || wiki.includes(id) || id.startsWith("llm-")) continue;
+    if (used + assistantBytes + bytes + indexBytes + overhead + fixed >= target * .88) break;
+    if (streetMaps.includes(id) || wiki.includes(id) || id.startsWith("llm-") || id === passageFinderID) continue;
     if (!us && (id.startsWith("places-") || id === "terrain-us")) continue;
     add(id);
   }
   const street = [...planned.values(), ...kept].find(i => streetMaps.includes(i.id));
-  return { items: [...planned.keys()], zones, files, tileBytes, indexBytes, used, target, reserved, street,
+  return { items: [...planned.keys()], zones, files, tileBytes, indexBytes, used, target, reserved, street, assistant, assistantBytes,
     overheadBytes: overhead + tileOverhead + (planned.size ? toolOverhead : 0),
     bytes: bytes + tileBytes + (planned.size ? toolBytes : 0) };
 }

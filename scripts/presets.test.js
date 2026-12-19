@@ -151,11 +151,13 @@ test("AI setup recommends within the remaining target and distinguishes the driv
 test("Skip AI offers a fitting model and only adds it with explicit consent", async () => {
   const state = { catalog: bundledCatalog(4096), selection: new Set(), status: { ramGB: 16, disk: { free: 100 * GB } } };
   const location = { hash: "" }, link = { hash: "#/manage?setup=review", focus() {} };
+  const saved = new Map();
   let answer, prompts = 0;
   const ui = vm.createContext({
     state, location, onScreen: () => () => true, $: () => link, esc: String, downloadSize: String,
     modal: () => { prompts++; return answer; },
-    toggleItem: id => state.selection.add(id),
+    toggleItem: (id, checked) => checked ? state.selection.add(id) : state.selection.delete(id),
+    profileLocal: { getItem: key => saved.get(key), setItem: (key, value) => saved.set(key, value), removeItem: key => saved.delete(key) },
   });
   vm.runInContext(fs.readFileSync("web/presets.js", "utf8"), ui);
   const event = { target: { closest: () => link }, preventDefault() {} };
@@ -164,6 +166,8 @@ test("Skip AI offers a fitting model and only adds it with explicit consent", as
   await skip();
   assert.equal(location.hash, "");
   answer = "extra";
+  state.selection.add("passage-models");
+  ui.markSetupPresetPassages({ items: ["passage-models"] });
   await skip();
   assert.equal(location.hash, link.hash);
   assert.equal(state.selection.size, 0);
@@ -172,10 +176,19 @@ test("Skip AI offers a fitting model and only adds it with explicit consent", as
   assert.deepEqual([...state.selection], ["llm-small"]);
   await skip(); // Already selected.
   state.selection.clear();
+  location.hash = "";
   await skip(GB); // Nothing fits the target.
+  assert.equal(location.hash, "");
+  assert.equal(state.selection.size, 0);
+  answer = "extra";
+  state.selection.add("passage-models");
+  ui.markSetupPresetPassages({ items: [] });
+  await skip(GB);
+  assert.equal(location.hash, link.hash);
+  assert.deepEqual([...state.selection], ["passage-models"]);
   state.status.downloads = { pending: ["llm-small"] };
   await skip();
-  assert.equal(prompts, 3);
+  assert.equal(prompts, 5);
 });
 
 test("AI setup uses catalog RAM thresholds and only offers answer models", () => {
@@ -259,6 +272,56 @@ test("setup recommendations reserve explicit model picks and respect Skip AI acr
     assert.equal(withModel.bytes, selected.reduce((n, i) => n + i.size, 0));
     assert.ok(withModel.bytes + withModel.overheadBytes + withModel.indexBytes <= .9 * 64 * GB);
   }
+});
+
+test("Setup sets aside space for a compatible assistant and prioritizes Passage finder", () => {
+  const cat = bundledCatalog(4096);
+  const status = { ramGB: 48, disk: { free: 200 * GB, allocationBlockSize: 4096 }, llm: { minMacOS: "13.3" } };
+  const plan = (gb, hardware, { mac = status, skip = false } = {}) =>
+    ctx.recommendContent(cat, [west], {}, mac, gb * GB, [], { hardware, skipAI: skip });
+  const roomy = plan(128, { scope: "here" });
+  assert.equal(roomy.assistant.id, "llm-qwen4-35b");
+  assert.ok(roomy.assistantBytes >= roomy.assistant.size);
+  assert.ok(!roomy.items.includes(roomy.assistant.id));
+  assert.ok(roomy.items.includes("passage-models"));
+  assert.ok(roomy.used + roomy.bytes + roomy.indexBytes + roomy.overheadBytes + roomy.assistantBytes <= roomy.target - roomy.reserved);
+  const portable = plan(128, { scope: "other", otherGB: 8, confirmedOS: "13.3" });
+  assert.equal(portable.assistant.id, "llm-small");
+  assert.ok(portable.items.includes("passage-models"));
+  assert.equal(plan(32, { scope: "here" }).assistant.id, "llm-medium");
+  for (const noAI of [
+    plan(128, { scope: "here" }, { skip: true }),
+    plan(128, { scope: "here" }, { mac: { ...status, ramGB: 4 } }),
+    plan(128, { scope: "other", otherGB: 8 }),
+  ]) {
+    assert.equal(noAI.assistantBytes, 0);
+    assert.ok(!noAI.items.includes("passage-models"));
+  }
+});
+
+test("Review allocation reconciles with the download and disk space totals", () => {
+  const app = fs.readFileSync("web/app.js", "utf8");
+  const state = { status: { disk: {} }, catalog: { items: [{ id: "tools", required: true, size: 50 }] } };
+  const ui = vm.createContext({ state, sharedMapBytes: ctx.sharedMapBytes,
+    regionalWarning: ctx.regionalWarning, retainedBytes: ctx.retainedBytes });
+  vm.runInContext(fs.readFileSync("web/presets.js", "utf8"), ui);
+  vm.runInContext(app.slice(app.indexOf("function selectionSpace("), app.indexOf("function drawStorage(")), ui);
+  const items = [
+    { id: "books", size: 300, indexBytes: 40, overheadBytes: 8 },
+    { id: "full-map", category: "maps", size: 150 },
+    { id: "main-map", category: "maps", majorOf: "full-map", size: 150 },
+    { id: "llm", kind: "model", model: {}, size: 400 },
+    { id: "passage-models", kind: "model", model: { role: "passages" }, size: 100 },
+  ];
+  const files = [{ id: "routing", size: 60 }];
+  const space = ui.selectionSpace(items, files, new Set());
+  const allocation = ui.reviewAllocation(items, files, space);
+  assert.deepEqual(Object.fromEntries(allocation), {
+    Collections: 300, "Maps and routing": 360, "AI models and Passage finder": 500, "Required tools": 50,
+    "Search index": 40, "Filesystem overhead": 8,
+  });
+  assert.equal(allocation.reduce((sum, [, bytes]) => sum + bytes, 0), space.stored);
+  assert.equal(space.stored - space.needed, 150);
 });
 
 test("all seven targets fill 80–90% with useful, compatible, non-overlapping collections", () => {
