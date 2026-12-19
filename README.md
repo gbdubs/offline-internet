@@ -426,7 +426,7 @@ checkouts, so a new checkout doesn't download everything again, set
 If that drive isn't attached, the build uses `.cache`.
 
 ```sh
-scripts/build-app.sh                       # → dist/Ark.app (universal: Apple Silicon + Intel)
+scripts/build-app.sh                       # → dist/Ark.app (Apple Silicon)
 scripts/make-drive.sh /Volumes/USB         # copy the app to a drive; choose content in the UI
 scripts/make-drive.sh /Volumes/USB pocket  # …or also download a preset from the command line
 
@@ -441,7 +441,7 @@ go test ./...
 ```
 /Volumes/USB/
 ├── Ark.app/                    Swift window, ark-server (Go), and runtime/:
-│                               kiwix-serve + llama-server for arm64 and x86_64
+│                               kiwix-serve + llama-server for Apple Silicon
 ├── Start Here.txt
 └── ark/
     ├── state.json              what's installed (and each file's SHA-256)
@@ -452,9 +452,10 @@ go test ./...
 ```
 
 - **Nothing is assumed to be installed.** `Ark.app` carries the search server
-  and AI runtime for Apple Silicon and Intel, using only libraries that ship
-  with macOS. The 0.3.0 release needs macOS 13 or newer. The assistant needs macOS 13.3 or
-  newer and says so on older systems.
+  and AI runtime, using only libraries that ship with macOS. Ark runs only on
+  Apple Silicon Macs: its AI and speech models need Apple Silicon. The 0.3.0
+  release needs macOS 13 or newer. The assistant needs macOS 13.3 or newer and
+  says so on older systems.
 - **Content** is mostly [Kiwix](https://kiwix.org) ZIM files: compressed,
   self-contained website archives with built-in full-text indexes. The Go
   server runs `kiwix-serve` over all installed archives and proxies it under

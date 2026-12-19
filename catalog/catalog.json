@@ -3894,7 +3894,7 @@
    "id": "voice-kokoro",
    "title": "Natural voices (Kokoro)",
    "category": "speech",
-   "description": "Lifelike voices for reading pages and answers aloud, in English, Spanish, French, Italian, Portuguese and Hindi. Comfortable on Apple Silicon; slower on older Intel Macs.",
+   "description": "Lifelike voices for reading pages and answers aloud, in English, Spanish, French, Italian, Portuguese and Hindi. Comfortable on any Apple Silicon Mac.",
    "kind": "model",
    "license": "Apache-2.0",
    "sources": [
@@ -4198,12 +4198,6 @@
      "asset": "^kiwix-tools_macos-arm64-[0-9.]+\\.tar\\.gz$",
      "platform": "darwin-arm64",
      "size": 10300000
-    },
-    {
-     "dirlist": "https://download.kiwix.org/release/kiwix-tools/",
-     "asset": "^kiwix-tools_macos-x86_64-[0-9.]+\\.tar\\.gz$",
-     "platform": "darwin-amd64",
-     "size": 11000000
     }
    ]
   },
@@ -4220,12 +4214,6 @@
      "github": "ggml-org/llama.cpp",
      "asset": "^llama-b[0-9]+-bin-macos-arm64\\.tar\\.gz$",
      "platform": "darwin-arm64",
-     "size": 30000000
-    },
-    {
-     "github": "ggml-org/llama.cpp",
-     "asset": "^llama-b[0-9]+-bin-macos-x64\\.tar\\.gz$",
-     "platform": "darwin-amd64",
      "size": 30000000
     }
    ]

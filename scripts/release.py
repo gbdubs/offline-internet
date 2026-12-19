@@ -197,7 +197,7 @@ def package(app, server, signer, version, tmp, out):
     run("ditto", "-x", "-k", zipfile, unpacked)
     run("/usr/bin/codesign", "--verify", "--deep", "--strict", unpacked / "Ark.app")
     run("xcrun", "stapler", "validate", unpacked / "Ark.app")
-    image = out / f"v{version}-Ark-macos-universal.dmg"
+    image = out / f"v{version}-Ark-macos-apple-silicon.dmg"
     run("hdiutil", "create", "-volname", f"Ark {version}", "-srcfolder", unpacked,
         "-format", "ULMO", image)
     sign(image, signer, image=True)
@@ -230,8 +230,8 @@ def release(version):
                 or output(server, "version") != version):
             raise ValueError("App and server versions must match the release.")
         for binary in (app / "Contents/MacOS/Ark", server):
-            if set(output("lipo", "-archs", binary).split()) != {"arm64", "x86_64"}:
-                raise ValueError(f"Expected a universal binary at {binary}")
+            if set(output("lipo", "-archs", binary).split()) != {"arm64"}:
+                raise ValueError(f"Expected an Apple Silicon binary at {binary}")
         if check_source(version) != commit:
             raise ValueError("The checkout changed during the build.")
         with keys.session():

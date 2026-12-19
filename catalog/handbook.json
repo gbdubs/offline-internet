@@ -731,12 +731,12 @@
   {
    "id": "requirements",
    "title": "What Ark needs",
-   "summary": "A Mac. Nothing else has to be installed.",
+   "summary": "A Mac with Apple Silicon. Nothing else has to be installed.",
    "keywords": "requirements require need needs mac macos windows linux intel apple silicon memory ram open security unverified developer install installation",
    "link": "#/about",
    "linkLabel": "See this computer in About",
    "text": [
-    "Ark runs on Macs and carries the programs it needs. Ark 0.3.0 needs macOS 13 or newer and the assistant needs macOS 13.3 or newer. The Workshop's tools need Apple Silicon. Ark doesn't have Windows or Linux versions yet.",
+    "Ark runs on Macs with Apple Silicon (M1 or newer) and carries the programs it needs. Its AI and speech models need Apple Silicon, so Ark doesn't run on Intel Macs. Ark 0.3.0 needs macOS 13 or newer and the assistant needs macOS 13.3 or newer. Ark doesn't have Windows or Linux versions yet.",
     "If you downloaded a release disk image, open it and drag Ark.app to a writable drive. Double-click Ark.app there to start it. Official release builds are signed and notarized. If macOS can't verify a download, check where it came from before opening it."
    ]
   }
