@@ -6,15 +6,19 @@
   <title>Ark — An offline library for Mac</title>
   <meta name="description" content="Save Wikipedia, maps, books and practical guides to your Mac or an external drive. Search your own library anywhere, even without Wi-Fi. Free and open source.">
   <link rel="icon" href="assets/icon.svg">
-  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="site.css?v=2">
+  <link rel="preload" href="assets/newsreader-regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/newsreader-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
   <noscript><style>.try, .collection { display: none } nav a:first-child, .examples { display: none }</style></noscript>
   <script>
+    if ('IntersectionObserver' in window) document.documentElement.classList.add('defer-art');
     const params = new URLSearchParams(location.search);
     const design = params.get('design');
     if (['lake', 'demo', 'books'].includes(design)) delete document.documentElement.dataset.scene;
     if (['demo', 'books'].includes(design)) document.documentElement.dataset.design = design;
   </script>
-  <script defer src="site.js"></script>
+  <script defer src="site.js?v=2"></script>
 </head>
 <body>
   <!-- Ark symbols from web/icons.svg, inline so the preview works from disk. -->
@@ -28,9 +32,82 @@
     <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4.5h5.5V10"/><path d="M19.5 4.5L11 13"/><path d="M17.5 14v4.5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1H10"/></symbol>
     <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3L5 13.5h6L10.5 21 19 10.5h-6.5z"/></symbol>
     <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7.5 4.5 3.5 4.5v14c4 0 6.5.5 8.5 2 2-1.5 4.5-2 8.5-2v-14c-4 0-6.5.5-8.5 2z"/><path d="M12 6.5v14"/></symbol>
+    <symbol id="sloop" viewBox="0 0 260 300" fill="#102f3c">
+      <defs>
+        <linearGradient id="linen" x1=".07" y1="0" x2=".73" y2="1">
+          <stop stop-color="#fff8d3"/>
+          <stop offset=".52" stop-color="#ffdf95"/>
+          <stop offset="1" stop-color="#e79340"/>
+        </linearGradient>
+        <linearGradient id="jib" x1="1" y1=".4" x2="0" y2=".7">
+          <stop stop-color="#fff8d3"/>
+          <stop offset=".55" stop-color="#ffedb6"/>
+          <stop offset="1" stop-color="#f6af57"/>
+        </linearGradient>
+        <filter id="paper" color-interpolation-filters="sRGB">
+          <feTurbulence baseFrequency=".68" numOctaves="3"/>
+          <feColorMatrix type="saturate" values="0"/>
+          <feComponentTransfer><feFuncA type="linear" slope=".31"/></feComponentTransfer>
+          <feComposite in2="SourceGraphic" operator="in"/>
+          <feBlend in2="SourceGraphic" mode="multiply"/>
+        </filter>
+      </defs>
+      <!-- Broken bands of reflected hull, canvas and sky. -->
+      <g opacity=".74" transform="translate(0 130) scale(1 .65)">
+        <path d="M21 134 89 129 213 130 174 134 192 136 107 137 78 140 49 137 80 135ZM78 142 141 139 164 141 112 143ZM139 145 178 142 190 144 151 147Z"/>
+        <path fill="#b05632" d="m81 137 68-1 23 2-77 2zm49 6 36-1-13 2-41 1z"/>
+        <path fill="#ffbf59" d="M76 147 120 145 151 147 179 146 164 150 96 149ZM87 154 164 151 138 156 108 155ZM99 161 122 158 159 159 145 162ZM116 170 128 167 138 169 155 168 148 171ZM114 182 147 178 136 181ZM69 158 86 157 94 159Z"/>
+        <path fill="#fff2bc" d="m121 149 43-2-5 2zm29 5 36-2-10 3-23 1zm-73 9 55-1-17 3zm58 2 30-2-11 3zm-28 12 45-4-13 3zm22 10 16-1-12 3z"/>
+      </g>
+      <!-- The stays, mast and boom of a Bermuda-rigged sloop. -->
+      <g filter="url(#paper)">
+        <g fill="none" stroke="#223d44" stroke-width=".92">
+          <path d="M51 190 127 9 221 184M106 192 129 67 155 192M123 190 130 96 148 192M64 192 55 172"/>
+          <path stroke="#ac6931" d="M84 190 138 174 152 192M184 189 149 175 129 84"/>
+        </g>
+        <path d="M126 3h2l10 190h-4zM45 170l91 7v3l-91-8zM116 99l28-2-1 1-27 2Z"/>
+        <path fill="#c97631" d="M126 5l1 1 10 183h-1ZM45 170l89 7-17 1z"/>
+        <path fill="#c84222" d="M127 5C112 1 99 14 78 8L91 14 84 20C104 22 111 10 127 14Z"/>
+        <path fill="#ff9141" d="M79 8Q95 11 114 6L94 14Z"/>
+        <circle cx="127" cy="3" r="1.7"/>
+        <!-- The leech arcs behind the mast. Curved panel seams follow the draft. -->
+        <path fill="url(#linen)" d="M125 19Q114 77 49 170Q85 166 133 177Z"/>
+        <path fill="#fff4c4" d="M125 19Q114 77 49 170Q104 128 125 19Z"/>
+        <path fill="#ffcb6a" d="M128 73Q123 136 68 165L112 158 105 166 130 164Z"/>
+        <path fill="#e8903d" d="M130 111Q127 160 92 168L112 168 133 177Z"/>
+        <path fill="#b9783d" opacity=".65" d="M112 62Q117 63 127 70L127 71Q116 64 112 62ZM98 89Q118 90 129 98Q113 91 98 89ZM82 118Q108 116 130 126Q107 118 82 118ZM63 148Q99 142 132 152Q97 144 63 148Z"/>
+        <path fill="#fff8d4" d="M125 19Q114 77 49 170Q108 79 125 19ZM49 170Q86 162 133 177Q91 168 49 170Z"/>
+        <path fill="url(#jib)" d="M136 31Q166 101 219 182Q188 170 142 175Q152 131 136 31Z"/>
+        <path fill="#ee9a3f" d="M138 50Q161 129 150 166L190 173 142 175Q152 131 138 50Z"/>
+        <path fill="#ffc966" d="M147 98Q160 142 157 161L197 174 150 166Q154 138 147 98Z"/>
+        <path fill="#cb8a45" opacity=".73" d="M142 75Q151 74 158 79L142 76ZM146 104Q161 102 177 111Q159 104 146 105ZM146 136Q174 132 197 147Q174 135 146 137Z"/>
+        <path fill="#fffae2" d="M136 31Q166 101 219 182L203 162Q158 92 136 31ZM142 175Q182 167 219 182Q186 172 142 175Z"/>
+      </g>
+      <g filter="url(#paper)" transform="translate(0 84)">
+        <!-- Varnished coaming, cabin and a long bowsprit. -->
+        <path d="m61 106 28-1 6-7 28 1 9 7 36 4 69-14 1 2-49 14H61Z"/>
+        <path fill="#e3a353" d="M87 109 92 101 124 102 130 110ZM171 109 238 96 237 97Z"/>
+        <path fill="#ffedbd" d="m86 110 6-9 12 1 1 8zM89 101l4-3 31 1 3 3z"/>
+        <path d="M94 103h6v4h-8ZM107 103h7v4h-7ZM117 103h6v4h-6Z"/>
+        <path fill="#773322" d="m47 104 37-1q81 11 132-3l-29 19-94 3-35-8Z"/>
+        <path d="M46 105Q123 115 216 101L187 126 173 131 80 132 60 124Z"/>
+        <path fill="#faf0cc" d="M49 106Q120 117 211 103L200 112Q166 122 107 122L77 119 59 116Z"/>
+        <path fill="#73a1a0" d="M50 107 89 112 104 121 77 119 59 116Z"/>
+        <path fill="#235260" d="M48 106 77 112 83 129 62 124Z"/>
+        <path fill="#df5929" d="m64 123 18 3q72 3 111-6l-8 6-24 3-80 1Z"/>
+        <path fill="#ffce75" d="m74 111 14-1 77-1-28 3-42 1ZM165 108l49-7-3 3-47 6Z"/>
+        <path d="M56 110h12v3H56Zm29 7 77-1-51 3Z"/>
+        <circle cx="190" cy="111" r="2.1"/>
+      </g>
+      <!-- Whitecaps breaking at the bow and stretching astern. -->
+      <g transform="translate(0 84)">
+        <path fill="#8bceca" d="M0 138 23 133 20 131 49 132 65 127 81 130 103 134 57 133ZM120 134 166 130 193 120 201 122 210 120 206 125 229 128 183 128 163 134Z"/>
+        <path fill="#fffada" d="m5 133 39-4-5-2 17 2 8-3 18 5-15-1-18 2-22-1zm23 6 47-5 15 1-29 3 13-2zm76-7 61-2 16-5 11-4-4 4 15-3-12 5 26 1-32 1-13 3zm66 3 49-5 30 1-38 1zm-127 9 30-4 30 1zm149-6 34-3-8 2z"/>
+      </g>
+    </symbol>
   </svg>
   <header class="topbar wrap">
-    <a href="#top" class="brand" aria-label="Ark home"><span data-icon="ark"></span>Ark</a>
+    <a href="#top" class="brand" aria-label="Ark home"><svg class="icon i-ark" aria-hidden="true"><use href="#i-ark"/></svg>Ark</a>
     <nav aria-label="Main">
       <a href="#library">What’s inside</a>
       <a href="#ai">Local AI</a>
@@ -46,9 +123,70 @@
     <section class="hero" aria-labelledby="title">
       <div class="scene" aria-hidden="true">
         <picture>
+          <source media="(max-width: 740px)" type="image/avif" srcset="assets/coast-800.avif 800w, assets/coast-1100.avif 1100w">
           <source media="(max-width: 740px)" srcset="assets/coast-small.webp">
+          <source type="image/avif" srcset="assets/coast-1600.avif 1600w, assets/coast-2400.avif 2400w">
           <img class="landscape" src="assets/coast.webp" alt="" fetchpriority="high">
         </picture>
+        <svg class="sky" viewBox="0 0 1600 500" preserveAspectRatio="none">
+          <!-- Sunlit anvil over the western headland. -->
+          <defs>
+            <linearGradient id="rain" x2="0" y2="1">
+              <stop stop-color="#f9efd7"/>
+              <stop offset=".48" stop-color="#c5d8da"/>
+              <stop offset="1" stop-color="#6791a8"/>
+            </linearGradient>
+          </defs>
+          <g opacity=".87" transform="translate(-33 -6) scale(1.23 1.32)">
+            <path fill="#fff7dc" d="M0 142Q30 129 56 151Q51 133 32 124Q5 124 0 108V82Q28 64 56 71Q81 55 105 70Q120 69 131 86L162 88 215 88 238 92 259 93 221 100C207 107 196 113 177 117Q152 120 144 137Q160 137 168 153Q178 152 187 168Q208 164 214 183Q231 180 243 196L286 206 336 214 300 217 168 219 53 226 0 220Z"/>
+            <path fill="url(#rain)" d="M0 83Q23 71 54 79Q87 60 108 85Q125 82 132 95L191 91 232 94 171 104 185 108 130 119 115 134 142 149 146 165Q170 154 179 176Q192 169 203 187L218 189 242 202 288 208 214 214 95 223 0 219Z"/>
+            <path fill="#78a0b6" d="M0 115Q2 103 27 109L50 117 91 122 76 130 102 135 103 165 72 183 0 192ZM102 201Q127 182 155 189Q164 172 184 185L175 183 194 195 217 197 228 202 162 206Z"/>
+            <path fill="#d7e2dc" d="M26 167Q48 150 73 157Q80 136 100 138Q106 124 135 124L150 120 114 139 114 146 92 148 111 154 81 155 64 180 60 164ZM0 111 62 105 84 111 139 111 101 117 53 112Z"/>
+            <path fill="#f6edd6" d="M0 169Q25 163 36 179Q54 168 71 176Q77 144 113 147Q131 130 151 151Q159 158 159 170L142 158 128 158 136 163 108 156 93 164 77 181 45 183 14 179 0 182Z"/>
+            <path fill="#5a849e" d="M0 191Q29 178 50 193Q69 169 89 182L112 190Q134 180 148 204L183 210 90 214 53 209 0 216Z"/>
+            <path fill="#a1bcc6" d="M0 146Q19 134 48 144L32 143Q44 150 58 151L21 154 0 162ZM3 198Q35 181 57 199L86 203 36 202Z"/>
+            <path fill="#f6efd8" d="M119 88 213 85 232 89 295 90 253 95 185 97ZM3 178Q14 175 23 180L54 182 13 184Z"/>
+            <path fill="#fff3d5" d="M0 221 105 214 154 217 224 209 254 211 278 207 337 215 282 215 223 220 202 218 115 225 54 224 0 227ZM82 233l74-5 32 1-48 4ZM200 227l99-5 60 2-96 2ZM205 114l79-5 41 1-84 3ZM232 198l18-5 31 6 29 1-24 2Z"/>
+          </g>
+          <g fill="#fff7dc" opacity=".88" transform="translate(95 63) scale(.92 .86)">
+            <path d="M24 303l39-7 12-1q20-18 48-13 7-12 31-9 27-29 65-16l-7 2q19 4 29 16l14-2 13 5 11-1q19 2 34 15l63 5-23 1 101 5-75 1-51-2-39 4-117-2-46 4Z"/>
+            <path fill="#f1e3c7" d="M94 297q31-19 52-13l-20 4 40 3-35 3ZM197 280q32-9 46 6l-24-4-12 3ZM267 294l15-5 25 5Z"/>
+            <path d="M0 310l102-4-30 5ZM310 310l78-3 38 3-63 1ZM421 300l54-1 14 2Z"/>
+          </g>
+          <!-- High wisps, then a bank of sunlit cumulus above the open sea. -->
+          <g fill="#fff9e4" opacity=".85">
+            <path d="M1177 162l140-8 35-7 53-2 68-11-27 8 83-8 71-14v21l-55 1 36 2-99 4-17 4-130 6Z"/>
+            <path d="M1269 170l93-4 69-10 72-3-36 6-129 12ZM1447 170l74-10 79-4v6ZM1144 174l111-4-68 5Z"/>
+            <path d="M1168 266l63-4 21-4q9-8 28-8 13-13 33-10 14-19 32-16l16 4q5-15 27-18c13-18 46-27 69-15 11-1 26 9 32 24l12-3q21-1 35 17l15-2q17-23 49-16v52l-60 2-106-5-68 5-32-2-63 3Z"/>
+            <path fill="#e1e3d9" d="M1278 258q19-10 33-7 20-18 53-9l-8 1 19 5-50 1-13 7ZM1410 233q12-19 29-16l-11 4q28-7 49 13l-17-4 9 6-32-8ZM1460 251q17-13 46-7l-10 1 23 6-20-1-14 4ZM1554 257q15-27 46-25v11l-18-1Z"/>
+            <path d="M1109 277l130-5 65 1 47-2-29 4-75 1-44 3ZM1348 277l105-5 102 2-70 4ZM1469 285l131-6v5ZM1139 260l64-6 22 1ZM1215 284l81-3-19 3Z"/>
+          </g>
+          <g fill="#fff5d5" opacity=".85">
+            <path d="M361 379l50-4 19-5q19-11 47-7l26 7 21-2 24 7 69 4-83 1-17 3-64-2ZM441 389l89-4 41 1-70 3Z"/>
+            <path d="M879 466l57-6 26 2 13-5 48 4 43-1 61 3-21 3-138-1ZM993 450l52 1 26-3 47 2-52 4Z"/>
+          </g>
+        </svg>
+        <svg class="horizon" viewBox="0 300 1600 310" preserveAspectRatio="none">
+          <!-- Lower and warmer banks of cloud recede toward the sea. -->
+          <g fill="#fff9e1" opacity=".89">
+            <path d="M1103 373l89-9 41 1q18-18 56-15 15-13 42-11 22-26 64-14 19 3 32 19 19-7 44 10l24-2q14-13 38-11 27-29 67-25v56l-119-1-37 5-132-4-48 3-61-3Z"/>
+            <path fill="#ede1c9" d="M1256 366q21-15 46-11 26-23 58-20l-16 6 21 3-41 4-24 12ZM1360 352q28-22 62 3l-21-7 4 4-23-4ZM1516 364q26-19 48-14l-14 3q21 0 50-21v21l-21-1-22 7Z"/>
+            <path d="M1058 382l114-2 76-4-26 5ZM1287 383l77-6 101 2-74 2ZM1434 387l105-11 61 3-2 2-71 1ZM1012 366l56-5 70 2Z"/>
+            <path d="M131 410l107-6 27-8q17-14 45-7 24-25 67-12l24 10-28 10-97 12Zm54 5 115-4-47 6Z"/>
+          </g>
+          <g fill="#fff5d5" opacity=".92">
+            <path d="M352 453l59-4 17-6q28-16 62-7 19-6 42 6l18 3 68 4 27 4-133-1-97 4Zm77 12 70-6 87 3-46 1ZM579 468l40-5 37 1Z"/>
+            <path d="M1237 456l79-5 22-6q14-9 37-5 24-19 57-11 36-1 50 15l33 4 85-6v11l-101 2-89-2-42 5Z"/>
+            <path fill="#f2d8b9" d="M1376 449q20-18 41-13l-10 4 24-1q20 0 35 9l-38-4-26 3 3-3Z"/>
+            <path d="M1186 462l69-3 22 1ZM1285 467l91-5 24 1-47 4ZM1422 462l66-5 61 3ZM1537 469l63-5v3Z"/>
+          </g>
+          <g fill="#ffedc7" opacity=".95">
+            <path d="M546 514l50-4 13-5 20-1q22-14 55-3l24 1 18 6 51 3-70 2-42 3-63-3ZM611 522l50-3 51 2ZM774 508l42-3 56 2-45 2Z"/>
+            <path d="M1235 520l50-3q19-7 42-5l13-6q25-6 49 5l33 2 26-1q21-13 43-10 22-16 59-6 22-1 35 12l15-2v11l-93-1-39 4-138-1-61 3ZM1296 529l79-5 62 2ZM1468 523l132-3v4ZM1546 533l54-4v2Z"/>
+            <path d="M679 560l31-4 23 1 13-5 20 1 15-4 28 7 39 1 16 3ZM766 566l60-3 59 1-76 3ZM1307 553l49-5 27 2 22-9 18 1 18-6 28 5 32 2 24 5 55 2-76 2-102-1ZM1382 559l69-4 23 2ZM1506 557l94-7v4Z"/>
+            <path d="M795 591l50-4 34 1 21-3 40 5-61 1ZM1360 590l57-5 17-5 33 3 10-3 12 6 56 2-130 3ZM1488 598l40-4 19 1 18-3 35 2v2Z"/>
+          </g>
+        </svg>
         <svg class="signal" viewBox="0 0 100 72" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round">
           <circle cx="50" cy="64" r="5" fill="currentColor" stroke="none"/>
           <path d="M35 47q15-13 30 0"/>
@@ -93,13 +231,13 @@
             </g>
           </g>
         </svg>
-        <div class="sailing"><img src="assets/boat.svg" alt=""></div>
+        <div class="sailing"><svg viewBox="0 0 260 300"><use href="#sloop"/></svg></div>
       </div>
       <div class="intro wrap">
         <div class="pitch">
           <h1 id="title">The best of the internet, <em>offline.</em></h1>
           <p class="summary">Ark saves Wikipedia, maps, books, and repair guides on your Mac. Download what you want, then search it anywhere without Wi-Fi.</p>
-          <a class="button primary" href="#download" data-get><span data-icon="download"></span> Download for Mac</a>
+          <a class="button primary" href="#download" data-get><svg class="icon i-download" aria-hidden="true"><use href="#i-download"/></svg> Download for Mac</a>
           <p class="fine">Free &amp; open source <span>·</span> M-series Macs</p>
         </div>
       </div>
@@ -107,8 +245,8 @@
 
     <section class="try block" id="try" aria-labelledby="try-title">
       <div class="water" aria-hidden="true">
-        <img class="lilies" src="assets/lilies.svg" alt="">
-        <img class="lilies" src="assets/lilies.svg" alt="">
+        <img class="lilies" loading="lazy" src="assets/lilies.svg" alt="">
+        <img class="lilies" loading="lazy" src="assets/lilies.svg" alt="">
         <svg class="birds" viewBox="0 0 130 75" fill="currentColor">
           <use href="#bank" transform="translate(30 17) rotate(-6) scale(.8)"/>
           <use href="#soar" transform="translate(63 39) scale(.58)"/>
@@ -135,7 +273,7 @@
         <div class="demo" role="group" aria-label="Interactive example of a library in Ark">
           <div class="window">
             <div class="toolbar" role="group" aria-label="Ark browser tabs">
-              <span class="binding" aria-hidden="true"><span data-icon="ark"></span></span>
+              <span class="binding" aria-hidden="true"><svg class="icon i-ark" aria-hidden="true"><use href="#i-ark"/></svg></span>
               <button type="button" aria-pressed="true"><span data-icon="search"></span>Search</button>
               <button type="button" aria-pressed="false"><span data-icon="book"></span>Library</button>
               <span class="connection">Offline</span>
@@ -151,7 +289,7 @@
       </div>
     </section>
 
-    <section class="collection block" id="library" aria-labelledby="library-title">
+    <section class="collection block" data-defer id="library" aria-labelledby="library-title">
       <div class="wrap">
         <div class="copy">
           <h2 id="library-title">Your offline library and toolkit.</h2>
@@ -160,7 +298,7 @@
       </div>
     </section>
 
-    <section class="assistant block" id="ai" aria-labelledby="ai-title">
+    <section class="assistant block" data-defer id="ai" aria-labelledby="ai-title">
       <div class="wrap split">
         <svg class="stars" viewBox="0 0 410 320" aria-hidden="true">
           <defs>
@@ -246,7 +384,7 @@
       </div>
     </section>
 
-    <section class="questions block" id="faq" aria-labelledby="faq-title">
+    <section class="questions block" data-defer id="faq" aria-labelledby="faq-title">
       <div class="wrap">
         <h2 id="faq-title">FAQ</h2>
         <div class="answers">
@@ -278,22 +416,22 @@
       </div>
     </section>
 
-    <section id="download" class="block end" aria-labelledby="end-title">
+    <section id="download" class="block end" data-defer aria-labelledby="end-title">
       <svg class="birds" viewBox="0 0 130 75" aria-hidden="true">
         <use href="#soar" transform="translate(24 16) scale(.74)"/>
         <use href="#glide" transform="translate(68 32) scale(.58)"/>
         <use href="#bank" transform="translate(101 16) scale(.47)"/>
       </svg>
-      <img class="distant-ark" src="assets/boat.svg" alt="">
+      <svg class="distant-ark" viewBox="0 0 260 300" aria-hidden="true"><use href="#sloop"/></svg>
       <div class="wrap">
         <h2 id="end-title">The best of the internet.<br><em>Wi-Fi optional.</em></h2>
-        <a class="button primary" href="https://github.com/gbdubs/offline-internet/releases" data-get><span data-icon="download"></span>Download for Mac</a>
+        <a class="button primary" href="https://github.com/gbdubs/offline-internet/releases" data-get><svg class="icon i-download" aria-hidden="true"><use href="#i-download"/></svg>Download for Mac</a>
         <p class="fine">Free &amp; open source <span>·</span> M-series Macs</p>
       </div>
     </section>
   </main>
   <footer class="wrap">
-    <a href="#top" class="brand"><span data-icon="ark"></span>Ark</a>
+    <a href="#top" class="brand"><svg class="icon i-ark" aria-hidden="true"><use href="#i-ark"/></svg>Ark</a>
     <a href="https://github.com/gbdubs/offline-internet">View on GitHub <span data-icon="external"></span></a>
   </footer>
 
