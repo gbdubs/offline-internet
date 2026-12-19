@@ -620,6 +620,9 @@ span.cite { cursor: default; }
 
 #drive-lost { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 150; background: var(--danger); color: #fff; padding: 10px 18px; border-radius: 10px; font-weight: 600; box-shadow: 0 4px 18px rgba(0,0,0,.3); }
 .notice-row { display: flex; align-items: center; gap: 12px; justify-content: space-between; }
+.notice-checking > .icon { animation: act-spin 1.4s linear infinite; }
+.notice-all-clear { color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .notice-checking > .icon { animation: none; } }
 .stage { margin-top: 16px; }
 .stage-num { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 99px; background: var(--accent); color: var(--on-accent); font-weight: 700; margin-right: 8px; }
 .stage h4 { margin: 14px 0 4px; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
@@ -1942,7 +1945,7 @@ mark.misheard { background: var(--warn-bg); color: var(--warn); border-radius: 3
 
 @media print {
   body:has(.nwr-selection) { color: #000; background: #fff; }
-  body:has(.nwr-selection) :is(#top, #player, #drive-lost, #toast, .linkstat, #main > .notice, .nwr-controls, .radio-screen-only) { display: none !important; }
+  body:has(.nwr-selection) :is(#top, #player, #drive-lost, #toast, .linkstat, #ark-notices, #main > .notice, .nwr-controls, .radio-screen-only) { display: none !important; }
   body:has(.nwr-selection) :is(#app, #main) { display: block; padding: 0; }
   .radio-weather { color: #000; background: #fff; border: 0; padding: 0; margin: 0; box-shadow: none; }
   .nwr-selection { color: #000; background: #fff; border: 0; padding: 0; margin: 0; }

@@ -725,7 +725,8 @@
    "text": [
     "With offline mode off, Care & Updates checks the internet and any connected Ark for newer content, so another drive can update this one with no network. New content is verified before it replaces the old version.",
     "Release builds can update Ark itself when the release files are publicly available and the app sits beside its library. Ark checks the signed list of files, the download's checksum and the new app's code signature. Local development builds leave app updates off.",
-    "Check every file reads the whole library. Repair copies damaged files from another connected Ark first. It can also use included files, or the internet when offline mode is off. It is also where you can eject the drive safely."
+    "Check every file reads the whole library. If Ark warns that it wasn’t closed properly, choose Check files in the warning to run the same check there. The banner shows progress, then displays an all-clear and disappears if the files pass. If the check finds missing or damaged files, use Review and repair in the banner.",
+    "Repair copies damaged files from another connected Ark first. It can also use included files, or the internet when offline mode is off. You can also eject the drive safely from Care & Updates."
    ]
   },
   {
