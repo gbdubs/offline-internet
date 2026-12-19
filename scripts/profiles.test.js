@@ -133,6 +133,38 @@ test("setup previews the newest color in the page and Mac window while saves are
   assert.deepEqual(errors, ["Couldn't save the color"]);
 });
 
+test("setup's color also recolors a custom window, so the profile sidebar follows it", async () => {
+  const { $, rows, messages, ctx } = profiles();
+  rows[0].window = { color: "#0061ff", shade: "medium", pattern: "solid", hideOutline: true };
+  const choices = $("#setup-colors"), custom = $("input[type=color]");
+  const input = value => ({ value, parentElement: { classList: { toggle() {} } } });
+  Object.assign(custom, input("#000000"), { nextElementSibling: $("#custom-swatch") });
+  const plum = input("#864291");
+  const writes = [];
+  Object.assign(ctx, {
+    $$: () => [plum, custom], main: {}, onScreen: () => () => true,
+    contentSetupHeading: () => "", toast() {}, windowTile: () => "",
+    api: async (_, body) => { if (body) { writes.push(body); return {}; } return rows; },
+  });
+  vm.runInContext(fs.readFileSync("web/presets.js", "utf8"), ctx);
+  await ctx.chooseSetupColor();
+
+  choices.oninput({ target: plum });
+  assert.equal(messages.at(-1).profilePreview, true);
+  assert.equal(messages.at(-1).bindingLight, ctx.bindingColor(plum.value, false));
+  await choices.onchange({ target: plum });
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].color, plum.value);
+  assert.deepEqual({ ...writes[0].window }, { color: plum.value, shade: "medium", pattern: "solid", hideOutline: true });
+  const saved = messages.filter(message => message.profileSaved).at(-1);
+  assert.equal(saved.bindingLight, ctx.bindingColor(plum.value, false));
+  assert.equal(saved.bindingDark, ctx.bindingColor(plum.value, true));
+
+  // Choosing the same color again writes nothing.
+  await choices.onchange({ target: plum });
+  assert.equal(writes.length, 1);
+});
+
 test("custom accents contrast with buttons and selected rows in both themes", () => {
   const { ctx } = profiles();
   for (const color of ["#ffffff", "#000000", "#ffff00", "#0000ff", "#ff0000", "#00ff00", "#2f6b4f", "#ab385f"]) {

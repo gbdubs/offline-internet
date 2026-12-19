@@ -159,13 +159,14 @@ function profileColors(color, windowColor, ink) {
   };
 }
 
-function previewProfileColor(color) {
+// Setup passes its color as the window color too, so the sidebar follows it.
+function previewProfileColor(color, windowColor = activeProfile.window?.color) {
   const shown = color || activeProfile.color || "";
   applyProfileColor(shown);
   const ink = paintProfileDot($("#profile"), activeProfile.name, shown);
   if (window.arkWindowControls) window.webkit.messageHandlers.ark.postMessage({
     profileID, profilePreview: true,
-    ...(color ? profileColors(color, activeProfile.window?.color, ink) : {}),
+    ...(color ? profileColors(color, windowColor, ink) : {}),
   });
 }
 

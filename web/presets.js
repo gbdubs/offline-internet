@@ -326,7 +326,7 @@ async function chooseSetupColor() {
   choices.refreshColor = () => {
     if (!live()) return;
     const color = draft?.color || activeProfile.color || defaultProfileColor;
-    if (draft) previewProfileColor(color);
+    if (draft) previewProfileColor(color, color);
     else applyProfileColor(color);
     $(".setup-color-footer b").textContent = activeProfile.name;
     const ink = paintProfileDot($(".setup-color-footer .profile-dot"), activeProfile.name, color);
@@ -355,9 +355,13 @@ async function chooseSetupColor() {
   function save(selection) {
     const { color } = selection;
     setupColorSaving = setupColorSaving.then(async () => {
-      if (color === activeProfile.color) return;
-      await api("/api/saved/profiles", { name: activeProfile.name, color, rename: true });
-      showProfile({ ...activeProfile, color }, true);
+      // A custom window keeps its pattern and shade but takes the new color,
+      // so the profile sidebar changes along with everything else.
+      const style = activeProfile.window;
+      const restyled = style?.color && style.color !== color ? { window: { ...style, color } } : {};
+      if (color === activeProfile.color && !restyled.window) return;
+      await api("/api/saved/profiles", { name: activeProfile.name, color, ...restyled, rename: true });
+      showProfile({ ...activeProfile, color, ...restyled }, true);
     }).catch(err => {
       toast(err.message, 6000);
     }).finally(() => {
