@@ -756,3 +756,23 @@ test("regional streets automatically use the smallest suitable available map", (
   assert.equal(ctx.regionalProjection([denver], catalog.items.filter(i => i.id !== "maps-usa")).map.id, "maps-north-america");
   assert.ok(project(denver, paris).bytes(catalog.items[3]) >= project(denver).bytes(catalog.items[1]));
 });
+
+test("review removes only explicitly unchecked installed items and tiles", () => {
+  const state = {
+    catalog: { items: [item("kept", 1, { installed: true }), item("book", 3, { installed: true, installedSize: GB }),
+      item("tool", 1, { installed: true, required: true }), item("new", 1)] },
+    coverageData: { active: [item("tile", 1)] },
+    status: { installedBytes: 3 * GB, downloads: { availableForContent: GB } },
+    selection: new Set(["book", "kept"]), setupEdit: { removed: new Set(["tool", "new"]), tiles: new Set(["tile"]) },
+  };
+  const ui = vm.createContext({ state, saveSelection() {} });
+  vm.runInContext(fs.readFileSync("web/presets.js", "utf8"), ui);
+  const app = fs.readFileSync("web/app.js", "utf8");
+  vm.runInContext(app.slice(app.indexOf("function itemsById("), app.indexOf("function welcome(")), ui);
+  ui.toggleItem("book", false);
+  assert.deepEqual(Array.from(ui.setupRemovals(state.setupEdit), i => i.id), ["book", "tile"]);
+  assert.equal(ui.setupTargetSpace(16 * GB).available, 3 * GB);
+  assert.equal(ui.setupTargetSpace(16 * GB).used, 2 * GB);
+  ui.toggleItem("book", true);
+  assert.deepEqual(Array.from(ui.setupRemovals(state.setupEdit), i => i.id), ["tile"]);
+});

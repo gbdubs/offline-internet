@@ -98,6 +98,11 @@ func (s *Server) openPerson(id string) *personal {
 }
 
 func (s *Server) flushProfiles() {
+	s.giftMu.RLock()
+	defer s.giftMu.RUnlock()
+	if s.handedOff {
+		return
+	}
 	s.house.mu.Lock()
 	var stores []*userdata.Store
 	for _, p := range s.house.open {

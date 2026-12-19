@@ -49,10 +49,13 @@ type Server struct {
 	Jobs   *jobs.Manager
 	Inst   *install.Installer
 	house  household
-	Saved  *userdata.Store
-	GPS    gps.Manager   // a USB GPS receiver, while the map is open
-	Land   *jobs.Manager // landing runs one item at a time: USB drives are slow
-	Find   *findex.Manager
+	// Exclude profile writes and periodic flushes while preparing a gift.
+	giftMu    sync.RWMutex
+	handedOff bool
+	Saved     *userdata.Store
+	GPS       gps.Manager   // a USB GPS receiver, while the map is open
+	Land      *jobs.Manager // landing runs one item at a time: USB drives are slow
+	Find      *findex.Manager
 	// Passage finding for the assistant; see rag.go.
 	Passages *rag.Manager
 	Embedder *rag.Pool
@@ -340,6 +343,8 @@ func (s *Server) Handler() http.Handler {
 	api("POST /api/speech/transcribe", s.apiSpeechTranscribe)
 	api("GET /api/volumes", s.apiVolumes)
 	api("POST /api/setup/drive", s.apiSetupDrive)
+	api("POST /api/setup/gift", s.apiPrepareGift)
+	api("POST /api/setup/finish", s.apiFinishGift)
 	api("POST /api/clone/plan", s.apiClonePlan)
 	api("POST /api/clone", s.apiClone)
 	api("POST /api/land/open", s.apiLandOpen)
@@ -473,7 +478,8 @@ func (s *Server) guard(next http.Handler) http.Handler {
 			http.Error(w, "forbidden host", http.StatusForbidden)
 			return
 		}
-		if r.Method != "GET" && r.Method != "HEAD" {
+		write := r.Method != "GET" && r.Method != "HEAD"
+		if write {
 			// Custom header defeats cross-site form posts from other web pages.
 			if r.Header.Get("X-Ark") != "1" {
 				http.Error(w, "missing X-Ark header", http.StatusForbidden)
@@ -481,8 +487,26 @@ func (s *Server) guard(next http.Handler) http.Handler {
 			}
 		}
 		path := r.URL.Path
-		if strings.HasPrefix(path, "/api/saved/") || strings.HasPrefix(path, "/api/maps") || strings.HasPrefix(path, "/api/conversations") ||
-			path == "/api/activity" || path == "/api/map/route" || path == "/api/find/text" || path == "/api/search" || path == "/api/chat" {
+		personal := strings.HasPrefix(path, "/api/saved/") || strings.HasPrefix(path, "/api/maps") || strings.HasPrefix(path, "/api/conversations") ||
+			path == "/api/activity" || path == "/api/map/route" || path == "/api/find/text" || path == "/api/search" || path == "/api/chat"
+		// Profile reads can migrate files. Don't hold a lock for the lifetime
+		// of the read-only chat event stream.
+		guarded := write || personal && path != "/api/conversations/events"
+		if r.Method == "POST" && path == "/api/setup/gift" {
+			if !s.giftMu.TryLock() {
+				writeJSON(w, 409, map[string]string{"error": "Ark is busy. Wait for other work to finish and try again."})
+				return
+			}
+			defer s.giftMu.Unlock()
+		} else if guarded {
+			s.giftMu.RLock()
+			defer s.giftMu.RUnlock()
+		}
+		if guarded && s.handedOff {
+			writeJSON(w, 409, map[string]string{"error": "Ark is closing."})
+			return
+		}
+		if personal {
 			id := r.Header.Get("X-Ark-Profile")
 			if id == "" {
 				id = r.URL.Query().Get("profile")

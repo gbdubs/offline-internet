@@ -635,7 +635,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     <p>BRouter 5° tiles include walking, cycling, trails, elevations and limited turn rules. Driving is unsupported. OSM road packs include all four modes and turn rules together. Local 0.1° place packs add addresses, entrances and POIs. Exclusions skip whole touching tiles. Shared tiles count once.</p>
     <p>Selected files</p>
     ${picked.map((t) => `<div>${esc(t.id)} · ${esc(t.version)} · ${downloadSize(t.size)}</div>`).join("")}</details>
-    <div class="row">${btn("refresh", "Check for updates", saving || !canDownload())}${btn("remove", "Remove tiles", !picked.some((t) => active[t.id]) || saving)}</div>
+    <div class="row">${btn("refresh", "Check for updates", saving || !canDownload())}${setup && state.setupEdit ? "" : btn("remove", "Remove tiles", !picked.some((t) => active[t.id]) || saving)}</div>
     <span class="muted">BRouter · © OpenStreetMap contributors · ODbL</span>${end}${end}
     ${info ? `<div role="status">${esc(info)}</div>` : ""}`;
     panel.scrollTop = scroll;
@@ -775,7 +775,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     plans = await planFiles(".coverage.json").catch(() => []);
     const draft = grid && !planID && state.geographicDraft;
     if (draft) ({ zones, selected, example, plan, planFile, budget, preset, catalogTiles, regional = [] } = JSON.parse(draft));
-    if (setup && (zones.length || regional.length || state.presetPlaces.length)) regionTools.hidden = false;
+    if (setup && (zones.length || regional.length || state.presetPlaces.length || state.setupEdit && geographicItems().some(i => i.regional))) regionTools.hidden = false;
     await load();
     if (!data) {
       if (inlinePanel) {

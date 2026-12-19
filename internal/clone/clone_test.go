@@ -187,3 +187,49 @@ func TestFilesystemJunk(t *testing.T) {
 		}
 	}
 }
+
+func TestGiftCopy(t *testing.T) {
+	src, err := library.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	fakeItem(t, src, "book", catalog.KindZIM, false, map[string]string{"content/zim/book.zim": "a book"})
+	const personal = "user/profiles.json"
+	if err := library.WriteFileAtomic(src.Path(personal), []byte("source")); err != nil {
+		t.Fatal(err)
+	}
+	dest := t.TempDir()
+	if err := os.MkdirAll(TargetRoot(dest), 0755); err != nil {
+		t.Fatal(err)
+	}
+	copyGift := func(ids ...string) error {
+		return RunCopy(context.Background(), src, dest, ids, "Gift", false, true, &jobs.Job{})
+	}
+	if err := copyGift(); err == nil {
+		t.Fatal("empty gift accepted")
+	}
+	if err := copyGift("book"); err != nil {
+		t.Fatal(err)
+	}
+	dst, err := library.Open(TargetRoot(dest))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dst.Settings().Gift == "" || dst.Get("book") == nil || src.Settings().Gift != "" {
+		t.Fatal("expected gift only on destination")
+	}
+	if _, err := os.Stat(dst.Path(personal)); !os.IsNotExist(err) {
+		t.Fatal("personal data copied")
+	}
+	if err := library.WriteFileAtomic(dst.Path(personal), []byte("destination")); err != nil {
+		t.Fatal(err)
+	}
+	if err := copyGift("book"); err == nil {
+		t.Fatal("gift silently merged with existing profiles")
+	}
+	for lib, want := range map[*library.Library]string{src: "source", dst: "destination"} {
+		if b, err := os.ReadFile(lib.Path(personal)); err != nil || string(b) != want {
+			t.Fatalf("expected %s data to survive: %q, %v", want, b, err)
+		}
+	}
+}

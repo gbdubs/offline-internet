@@ -457,7 +457,7 @@ body:not(.offline) .offline-only, .offline :is(.internet-only, #refresh, [data-u
 #setup-drive-job:empty { display: none; }
 #setup-drive-job .btn { margin-top: 8px; }
 .content-step-actions { margin-top: 16px; }
-.review-plan { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; gap: 14px; }
+.review-plan:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; gap: 14px; }
 .review-plan .card { padding: clamp(16px, 2vw, 24px); }
 .review-plan h3 { margin: 0; }
 .review-plan #storage > p { margin: 6px 0 14px; }
@@ -2247,3 +2247,22 @@ mark.misheard { background: var(--warn-bg); color: var(--warn); border-radius: 3
   #ask-panel > .rz-left { display: none; }
 }
 @media print { #ask-panel { display: none !important; } }
+
+/* A gift stays in Setup until the recipient finishes Review. */
+.gift-setup #top { visibility: hidden; }
+.setup-return { margin: -8px 0 18px; }
+.setup-overview { margin-bottom: 16px; }
+.setup-overview > a { display: grid; grid-template-columns: auto 8em minmax(0, 1fr) auto; align-items: center;
+  gap: 8px 14px; padding: 15px 5px; color: var(--text); text-decoration: none; }
+.setup-overview > a + a { border-top: 1px solid var(--line); }
+.setup-overview > a .icon, .setup-overview > a:hover b { color: var(--accent); }
+.setup-overview > a:hover { background: var(--panel-2); }
+.setup-overview .muted { overflow-wrap: anywhere; }
+.setup-removals { max-height: 12rem; overflow-y: auto; padding-left: 20px; }
+#setup-tiles details { margin-bottom: 12px; max-height: 16rem; overflow-y: auto; }
+#setup-tiles summary { cursor: pointer; }
+@media (max-width: 600px) {
+  .setup-overview > a { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .setup-overview .muted { grid-column: 2; font-size: .9rem; }
+  .setup-overview .icon:last-child { grid-column: 3; grid-row: 1 / 3; }
+}

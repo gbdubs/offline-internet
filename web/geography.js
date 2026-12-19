@@ -243,7 +243,8 @@ function geographicPacks(saving, setup, regional = [], projection = null, expand
     if (!i || (locked(i) && local(i) !== region)) return '<td class="muted">—</td>';
     const major = !!i.majorOf, street = major || streets.includes(i);
     const covered = includedBy(i, chosen);
-    const included = covered && !local(covered) && locked(covered);
+    const editable = setup && state.setupEdit && i.installed && !pending.has(i.id);
+    const included = !editable && covered && !local(covered) && locked(covered);
     const on = local(i) === region && chosen.has(i.id);
     const available = !region || (street ? projection?.map && projection.area : projection?.us);
     const price = i.installed ? "Installed" : pending.has(i.id) ? "Queued" : included ? "Included"
@@ -254,7 +255,7 @@ function geographicPacks(saving, setup, regional = [], projection = null, expand
       source = `<small>${esc(prefix + fmtBytes(i.size))} ${paired && on ? "shared download" : "download"}</small>`;
     }
     const label = i.title + (region ? " in my regions" : "");
-    return `<td data-area="${esc(region ? "My regions" : areas[index])}" title="${esc(i.description)}">${button(i.id, label, price, on, locked(i) || included || (!available && !on), { regional: region, major })}${source}</td>`;
+    return `<td data-area="${esc(region ? "My regions" : areas[index])}" title="${esc(i.description)}">${button(i.id, label, price, on, !editable && (locked(i) || included || (!available && !on)), { regional: region, major })}${source}</td>`;
   }
   function packRow(title, options, hint) {
     let area = options[2];
