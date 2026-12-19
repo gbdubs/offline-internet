@@ -6,6 +6,19 @@ import (
 	"testing"
 )
 
+func TestGiftRequiresOwnDataDirectory(t *testing.T) {
+	l, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(t.TempDir(), l.Dir); err != nil {
+		t.Fatal(err)
+	}
+	if l.CheckGift(false) == nil || l.CheckGift(true) == nil {
+		t.Fatal("gift preparation accepted a linked library")
+	}
+}
+
 func TestBundledRuntimeDir(t *testing.T) {
 	app := filepath.Join(t.TempDir(), "Ark.app")
 	dir := filepath.Join(app, "Contents", "Resources", "runtime", "darwin-arm64")

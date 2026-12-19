@@ -46,6 +46,88 @@ function placeKey(s) {
   return s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[.']/g, "").replace(/[,\s]+/g, " ").trim().replace(/^st /, "saint ");
 }
 
+// A gift can arrive on a Mac that has already used Ark. Ignore any old
+// setup draft without erasing unrelated browser documents on that Mac.
+function resetGiftPreferences() {
+  for (const key of ["ark.selection", "ark.presetCoverage", "ark.presetPlaces", "ark.coverage.home", individualKiwixKey(),
+    setupHardwareKey(), setupSkipAIKey(), setupPassagesKey(), contentSetupDoneKey(), presetSizeKey()]) profileLocal.removeItem(key);
+  profileSession.removeItem(presetSizeKey());
+  profileSession.removeItem("ark.setupMultipleModels:" + state.status.root);
+  profileLocal.setItem("ark.plansMoved", "1");
+}
+
+async function prepareGift(event) {
+  const button = event.currentTarget;
+  const { name, root, hasContent } = state.status;
+  if (!hasContent) return toast("Add content in Get Content before preparing a gift.");
+  if (!await modal({
+    title: "Erase personal data and prepare this Ark?",
+    body: `<p><b>${esc(name)}</b> · <code>${esc(root)}</code></p>
+      <p>This permanently deletes all profiles, documents, bookmarks, history, conversations, personal maps, Workshop copies and logs on this Ark. It resets preferences and clears Ark drafts in this browser. Close other tabs and back up anything you need first.</p>
+      <p>The library name and installed content, including regional coverage, stay on the drive. Ark will quit. The next person to open it will start gift setup.</p>`,
+    ok: "Erase personal data and quit", danger: true,
+  })) return;
+  button.disabled = true;
+  try {
+    await api("/api/setup/gift", { confirm: true, root });
+    for (const store of [localStorage, sessionStorage]) {
+      for (const key of Object.keys(store)) if (key.startsWith("ark.")) store.removeItem(key);
+    }
+    $("#top").inert = true;
+    main.innerHTML = '<h1>Your gift is ready</h1><p>Close this window. The next time Ark opens, the recipient can make it their own.</p>';
+  } catch (err) {
+    button.disabled = false;
+    toast(err.message, 8000);
+  }
+}
+
+function setupRemovals(edit) {
+  const items = state.catalog.items.filter(i => i.installed && !i.required && edit.removed.has(i.id));
+  const tiles = (state.coverageData?.active || []).filter(t => edit.tiles.has(t.id));
+  return [...items, ...tiles];
+}
+
+function setupRemovalList(items) {
+  return `<ul class="setup-removals">${items.map(i => `<li>${esc(i.title || i.id)} · ${downloadSize(i.installedSize || i.size)}</li>`).join("")}</ul>`;
+}
+
+function setupOverview(edit, removals, reclaim) {
+  const s = state.status;
+  const picks = Object.values(itemsById()).filter(i => !i.required && (state.selection.has(i.id) || s.downloads?.pending?.includes(i.id)));
+  const maps = picks.filter(i => i.category === "maps");
+  const models = picks.filter(isAssistant);
+  const collections = picks.filter(i => i.category !== "maps" && !isAssistant(i));
+  const tiles = (state.coverageData?.active || []).filter(t => !edit.tiles.has(t.id)).length + selectedCoverage().files.length;
+  const summary = (items, empty) => items.length ? items.slice(0, 2).map(i => i.title).join(", ") +
+    (items.length > 2 ? " and " + (items.length - 2) + " more" : "") : empty;
+  const device = s.mode?.state === "floating" ? s.mode.volume || s.name : "This Mac";
+  const rows = [
+    ["storage", "drive", edit.land ? "Set up on this Mac after review" : device + " · " + driveSummary(s.disk)],
+    ["preset", "sliders", presetLabel(savedPresetBudget()) + " storage target"],
+    ["maps", "map", summary(maps, tiles ? "" : "No map packs selected") + (tiles ? (maps.length ? " · " : "") + tiles + " local files" : "")],
+    ["individual", "library", summary(collections, "No collections selected")],
+    ["model", "message", summary(models, "No assistant selected")],
+  ];
+  return rows.map(([id, icon, description]) => `<a href="#/manage?setup=${esc(id)}">
+    ${ic(icon)}<b>${esc(contentSetupSteps.find(([step]) => step === id)[1])}</b>
+    <span class="muted">${esc(description)}</span>${ic("chevron", "sm")}</a>`).join("") +
+    (removals.length ? `<div class="notice warn"><b>To delete · ${esc(fmtBytes(reclaim))}</b>${setupRemovalList(removals)}</div>` : "");
+}
+
+function setupTileChoices(edit) {
+  const box = $("#setup-tiles");
+  const active = state.coverageData?.active;
+  if (!box || !active?.length) return;
+  box.innerHTML = `<details class="card"><summary>Installed local map files (${active.length})</summary>
+    <p class="small">Uncheck files to delete them for all profiles when you finish setup.</p>
+    ${active.map(t => `<label class="check"><input type="checkbox" value="${esc(t.id)}" ${edit.tiles.has(t.id) ? "" : "checked"}>${esc(t.id)} · ${downloadSize(t.size)}</label>`).join("")}</details>`;
+  box.onchange = ({ target }) => {
+    if (target.checked) edit.tiles.delete(target.value);
+    else edit.tiles.add(target.value);
+    drawStorage();
+  };
+}
+
 const contentSetupSteps = [
   ["color", "Color"], ["storage", "Storage"], ["preset", "Preset"], ["maps", "Maps"],
   ["individual", "Collections"], ["model", "AI model"], ["review", "Review"],
@@ -54,11 +136,14 @@ const contentSetupDoneKey = () => "ark.contentSetupDone:" + state.status.root;
 
 function contentSetupHeading(step) {
   const current = contentSetupSteps.findIndex(([id]) => id === step);
+  const needsColor = state.status?.gift && !activeProfile?.color;
+  const done = (id, i) => state.setupEdit ? id !== "review" && !(id === "color" && needsColor) : i < current;
   return `<h1>Setup</h1>
     <ol class="content-steps" aria-label="Content setup">
-      ${contentSetupSteps.map(([id, label], i) => `<li${i < current ? ' class="done"' : ""}${i === current ? ' aria-current="step"' : ""}>
-        <a href="#/manage?setup=${esc(id)}"><span aria-hidden="true">${i < current ? ic("check", "sm") : i + 1}</span>${esc(label)}</a></li>`).join("")}
-    </ol>`;
+      ${contentSetupSteps.map(([id, label], i) => `<li${done(id, i) ? ' class="done"' : ""}${i === current ? ' aria-current="step"' : ""}>
+        <a ${needsColor && id !== "color" ? 'aria-disabled="true"' : `href="#/manage?setup=${esc(id)}"`}><span aria-hidden="true">${done(id, i) ? ic("check", "sm") : i + 1}</span>${esc(label)}</a></li>`).join("")}
+    </ol>${state.setupEdit && !["color", "review"].includes(step) ?
+      `<div class="row split wrap setup-return"><span class="small muted">Already configured. Review any changes before removing installed content.</span><a href="#/manage?setup=review">Back to review</a></div>` : ""}`;
 }
 
 // Match catalog.Item.IsAssistant. The passage finder is a separate add-on.
@@ -184,7 +269,7 @@ function chooseSetupModel() {
   const content = selected.filter(i => !isAssistant(i));
   const { files, draft } = selectedCoverage();
   const { needed, stored } = selectionSpace(content, files, pending, draft, true);
-  const { used, available, target } = contentTargetSpace(state.status, state.coverageData || {}, savedPresetBudget(), state.catalog);
+  const { used, available, target } = setupTargetSpace(savedPresetBudget());
   const room = { available: available - needed, target: target - used - stored };
   const modeKey = "ark.setupMultipleModels:" + state.status.root;
   let multiple = setupModelPicks().length > 1 || profileSession.getItem(modeKey) === "1";
@@ -218,7 +303,7 @@ function chooseSetupModel() {
     <div class="actionbar setup-pick-actions" id="actionbar"></div>`;
   $(".content-step-title").focus({ preventScroll: true });
   // Both the step list and the action bar can take the user to Review.
-  $(".content-steps").onclick = $("#actionbar").onclick = e => offerSetupModel(e, hardware, room);
+  if (!state.setupEdit) $(".content-steps").onclick = $("#actionbar").onclick = e => offerSetupModel(e, hardware, room);
   const box = $("#model-options"), modeButton = $("#model-multiple"), clear = $("#model-clear");
   function draw() {
     const plan = setupModelOptions(state.catalog.items, state.status, hardware, room);
@@ -233,12 +318,13 @@ function chooseSetupModel() {
       : options.some(o => !o.reason) ? "A model would put you over your storage target. You can increase the target, edit your picks or skip AI."
       : "No model fits these Macs and the remaining drive space. You can still search and read offline.");
     box.innerHTML = options.map(({ item, kept, reason, over }) => {
-      const selected = !kept && state.selection.has(item.id);
+      const editable = state.setupEdit && item.installed && !state.status.downloads?.pending?.includes(item.id);
+      const selected = (!kept || editable) && state.selection.has(item.id);
       const warning = reason || (over ? "Over target" : "");
       return `<label class="model-choice${item === recommended?.item && !kept ? " recommended" : ""}">
-        ${kept ? ic("check") : `<input type="${multiple ? "checkbox" : "radio"}" name="assistant-model" value="${esc(item.id)}"
+        ${kept && !editable ? ic("check") : `<input type="${multiple || editable ? "checkbox" : "radio"}" name="assistant-model" value="${esc(item.id)}"
           aria-labelledby="model-${esc(item.id)}" aria-describedby="model-details-${esc(item.id)}"
-          ${selected ? "checked" : ""} ${reason && !selected ? "disabled" : ""}>`}
+          ${selected ? "checked" : ""} ${reason && !selected && !editable ? "disabled" : ""}>`}
         <span class="model-choice-body">
           <span class="row split wrap"><strong id="model-${esc(item.id)}">${esc(item.title)}</strong>
             ${kept ? `<span class="pill ok">${esc(kept)}</span>` : item === recommended?.item ? '<span class="pill ok">Recommended</span>' : ""}</span>
@@ -283,7 +369,7 @@ function chooseSetupModel() {
     ($("input:enabled", box) || modeButton).focus({ preventScroll: true });
   };
   box.onchange = ({ target: input }) => {
-    if (!multiple) for (const item of setupModelPicks()) state.selection.delete(item.id);
+    if (!multiple && input.type === "radio") for (const item of setupModelPicks()) state.selection.delete(item.id);
     if (input.checked) profileLocal.removeItem(setupSkipAIKey());
     toggleItem(input.value, input.checked);
     clear.hidden = !setupModelPicks().length;
@@ -325,6 +411,8 @@ async function chooseSetupColor() {
   let draft;
   choices.refreshColor = () => {
     if (!live()) return;
+    const needsColor = state.status.gift && !draft && !activeProfile.color;
+    next.disabled = !!(state.status.gift && !activeProfile.color);
     const color = draft?.color || activeProfile.color || defaultProfileColor;
     if (draft) previewProfileColor(color, color);
     else applyProfileColor(color);
@@ -335,7 +423,7 @@ async function chooseSetupColor() {
     custom.nextElementSibling.style.setProperty("--swatch", other ? color : "");
     custom.nextElementSibling.style.color = ink;
     for (const input of $$("input", choices)) {
-      const selected = input === custom ? other : input.value === color;
+      const selected = !needsColor && (input === custom ? other : input.value === color);
       if (input !== custom) input.checked = selected;
       input.parentElement.classList.toggle("selected", selected);
     }
@@ -380,8 +468,12 @@ async function chooseSetupColor() {
   next.onclick = async () => {
     next.disabled = true;
     await setupColorSaving;
+    if (state.status.gift && !activeProfile.color) {
+      next.disabled = true;
+      return;
+    }
     if (live() && !activeProfile.color && !state.status.disk?.readOnly) await save({ color: defaultProfileColor });
-    if (live()) location.hash = "#/manage?setup=storage";
+    if (live()) location.hash = state.setupEdit ? "#/manage?setup=review" : "#/manage?setup=storage";
   };
 }
 
@@ -394,13 +486,13 @@ function chooseContentStorage() {
   let pending = JSON.parse(profileSession.getItem(jobKey) || "null");
   let copying = !!pending;
   const keepHere = disk?.readOnly ? `<p class="muted">Ark can’t save files here. Choose another location.</p>`
-    : `<a class="btn primary" href="#/manage?setup=preset">Use ${esc(storage)} ${ic("arrow-right", "sm")}</a>`;
+    : `<a class="btn primary" id="keep-here" href="#/manage?setup=${state.setupEdit ? "review" : "preset"}">Use ${esc(storage)} ${ic("arrow-right", "sm")}</a>`;
   main.innerHTML = `${contentSetupHeading("storage")}
     <h2 class="content-step-title" tabindex="-1">Where would you like to save your library?</h2>
     <div class="content-storage">
       <section class="card stack"><h3 class="ttl">${ic("laptop")}This Mac</h3>
         <p class="muted">Open your library anytime, without plugging in a drive.</p>
-        ${floating ? `<a class="btn" href="#/land">Set up on this Mac ${ic("arrow-right", "sm")}</a>`
+        ${floating ? `<a class="btn" id="setup-land" href="${state.setupEdit ? "#/manage?setup=review" : "#/land"}">Set up on this Mac${state.setupEdit ? " after review" : ""} ${ic("arrow-right", "sm")}</a>`
           : `<p>${esc(driveSummary(disk))}</p>${keepHere}`}
       </section>
       <section class="card stack"><h3 class="ttl">${ic("drive")}External drive</h3>
@@ -413,6 +505,10 @@ function chooseContentStorage() {
     </div>
     <div class="content-step-actions"><a class="btn" href="#/manage?setup=color">${ic("arrow-left", "sm")}Back</a></div>`;
   $(".content-step-title").focus({ preventScroll: true });
+  if (state.setupEdit) {
+    if ($("#keep-here")) $("#keep-here").onclick = () => { state.setupEdit.land = false; };
+    if ($("#setup-land")) $("#setup-land").onclick = () => { state.setupEdit.land = true; };
+  }
   const volumes = $("#setup-volumes"), progress = $("#setup-drive-job");
   async function openDrive(dest, name, button) {
     button.disabled = true;
@@ -613,7 +709,11 @@ const presetTargets = [16, 32, 64, 128, 256, 512, 1000].map(gb => gb * presetGB)
 const presetSizeKey = () => "ark.presetTarget:" + state.status.root;
 const presetLabel = bytes => bytes === 1e12 ? "1 TB" : bytes / presetGB + " GB";
 function savedPresetBudget() {
-  const saved = Number(profileSession.getItem(presetSizeKey()));
+  const saved = Number(profileSession.getItem(presetSizeKey()) || (state.setupEdit && profileLocal.getItem(presetSizeKey())));
+  if (!saved && state.setupEdit) {
+    const used = contentTargetSpace(state.status, state.coverageData || {}, 0, state.catalog).used;
+    return presetTargets.find(n => n >= used) || presetTargets.at(-1);
+  }
   return Number.isInteger(saved / presetGB) && saved >= presetTargets[0] && saved <= presetTargets.at(-1) ? saved : 64 * presetGB;
 }
 
@@ -724,6 +824,22 @@ function contentTargetSpace(status, coverage, budget, catalog) {
     (status.downloads?.overheadReserve || 0) + presetBytes(coverage.active || []);
   const available = status.disk?.readOnly ? 0 : contentSpaceAvailable(status);
   return { used, available, target: Math.min(budget, used + available) };
+}
+
+// When replacing installed content, the picker and review both account for
+// the space freed before downloads start.
+function setupTargetSpace(budget) {
+  const space = contentTargetSpace(state.status, state.coverageData || {}, budget, state.catalog);
+  if (state.setupEdit) {
+    const bytes = removalBytes(setupRemovals(state.setupEdit));
+    space.used -= bytes;
+    space.available += bytes;
+  }
+  return space;
+}
+
+function removalBytes(items) {
+  return items.reduce((sum, i) => sum + (i.installedSize || i.size || 0), 0);
 }
 
 // Setup budgets for the model before filling the target with collections.
@@ -851,7 +967,7 @@ function presetCoverage(p) {
 }
 function selectedCoverage() {
   const draft = JSON.parse(state.geographicDraft || "null");
-  const ids = new Set(draft?.catalogTiles);
+  const ids = new Set(draft?.catalogTiles?.filter(id => !state.setupEdit?.tiles.has(id)));
   const active = currentTileIDs(state.coverageData || {});
   const files = (state.coverageData?.tiles || []).filter(t => ids.has(t.id) && !active.has(t.id));
   const missing = files.length + [...ids].filter(id => active.has(id)).length < ids.size;

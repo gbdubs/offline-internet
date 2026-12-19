@@ -85,6 +85,7 @@ type File struct {
 }
 
 type Settings struct {
+	Gift  string `json:"gift,omitempty"` // identifies a pending handoff across restarts
 	Model string `json:"model,omitempty"`
 	// NoHistory stops recording reading history.
 	NoHistory bool `json:"noHistory,omitempty"`

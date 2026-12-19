@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/gbdubs/offline-internet/catalog"
@@ -215,7 +216,11 @@ func MakePlan(lib *library.Library, dest string, ids []string) (*Plan, error) {
 // away, and each item is recorded only once all its files are safely written,
 // so an unplugged drive keeps everything finished so far. Run it again to
 // continue.
-func Run(ctx context.Context, lib *library.Library, dest string, ids []string, name string, verify bool, job *jobs.Job) (err error) {
+func Run(ctx context.Context, lib *library.Library, dest string, ids []string, name string, verify bool, job *jobs.Job) error {
+	return RunCopy(ctx, lib, dest, ids, name, verify, false, job)
+}
+
+func RunCopy(ctx context.Context, lib *library.Library, dest string, ids []string, name string, verify, gift bool, job *jobs.Job) (err error) {
 	plan, err := MakePlan(lib, dest, ids)
 	if err != nil {
 		return err
@@ -233,6 +238,22 @@ func Run(ctx context.Context, lib *library.Library, dest string, ids []string, n
 		return err
 	}
 	defer func() { err = errors.Join(err, tl.Close()) }()
+	if gift {
+		if err := tl.CheckGift(true); err != nil {
+			return err
+		}
+		if tl.RunningElsewhere() {
+			return errors.New("close the destination Ark before making a gift")
+		}
+		for _, in := range tl.List() {
+			if in.Item != nil && !in.Item.Required && !slices.Contains(ids, in.ID) {
+				return errors.New("this Ark has other content. Prepare it as a gift in Settings or choose another drive")
+			}
+		}
+		if !slices.ContainsFunc(recs, func(in *library.Installed) bool { return in.Item != nil && !in.Item.Required }) {
+			return errors.New("choose content to include with your gift")
+		}
+	}
 	if tl.UsesImage() {
 		disk, err := tl.Disk()
 		if err != nil {
@@ -310,6 +331,9 @@ func Run(ctx context.Context, lib *library.Library, dest string, ids []string, n
 	job.SetMessage(fmt.Sprintf("Copied %d items to %s", copied, root))
 	if len(failed) > 0 {
 		return fmt.Errorf("%d item(s) could not be copied: %s", len(failed), strings.Join(failed, "; "))
+	}
+	if gift {
+		return tl.MarkGift()
 	}
 	return nil
 }

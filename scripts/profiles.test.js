@@ -14,7 +14,7 @@ function profiles() {
     arkProfile: { postMessage: m => { messages.push(m); } },
   } } };
   const ctx = vm.createContext({
-    window, localStorage: {}, sessionStorage: { getItem() {} }, document: { documentElement: $("root"), createElement: () => ({}) },
+    state: { status: {} }, window, localStorage: {}, sessionStorage: { getItem() {} }, document: { documentElement: $("root"), createElement: () => ({}) },
     $, esc: String, ic: String, showMore() {}, modal: async () => "extra", askName: async () => "Sam",
     api: async (_, body) => body ? { id: "p2" } : rows,
   });
@@ -179,4 +179,29 @@ test("custom accents contrast with buttons and selected rows in both themes", ()
       }
     }
   }
+});
+
+test("gift setup starts with five prepared steps and requires an explicit color", async () => {
+  const { $, rows, ctx } = profiles();
+  rows[0] = { id: "default", name: "Default" };
+  const forest = { value: "#2f6b4f", parentElement: { classList: { toggle() {} } } };
+  const custom = $("input[type=color]");
+  Object.assign(custom, { parentElement: forest.parentElement, nextElementSibling: $("#custom-swatch") });
+  Object.assign(ctx, {
+    state: { status: { gift: "pending" }, setupEdit: {} }, main: {}, location: {},
+    $$: () => [forest, custom], onScreen: () => () => true,
+    api: async (_, body) => body ? Object.assign(rows[0], body) : rows,
+  });
+  vm.runInContext(fs.readFileSync("web/presets.js", "utf8"), ctx);
+  await ctx.chooseSetupColor();
+  const next = $(".setup-color-footer button");
+  assert.equal(forest.checked, false);
+  assert.equal(next.disabled, true);
+  assert.equal(ctx.main.innerHTML.match(/class="done"/g).length, 5);
+  assert.doesNotMatch(ctx.main.innerHTML, /href="#\/manage\?setup=review"/);
+  await $("#setup-colors").onchange({ target: forest });
+  assert.equal(rows[0].color, forest.value);
+  assert.equal(next.disabled, false);
+  await next.onclick();
+  assert.equal(ctx.location.hash, "#/manage?setup=review");
 });

@@ -63,6 +63,7 @@ func (s *Server) apiStatus(w http.ResponseWriter, r *http.Request) (any, error) 
 		"installedBytes": s.Lib.InstalledSize(),
 		"installedCount": len(installed),
 		"hasContent":     hasContent,
+		"gift":           s.Lib.Settings().Gift,
 		"music":          musicTracks(s.Lib),
 		"offline":        s.offline(),
 		"kiwix":          map[string]any{"running": running, "books": books, "error": kerr, "bad": bad},
@@ -762,6 +763,7 @@ func (s *Server) apiVolumes(w http.ResponseWriter, r *http.Request) (any, error)
 }
 
 type cloneReq struct {
+	Gift   bool     `json:"gift"`
 	Dest   string   `json:"dest"`
 	Items  []string `json:"items"`
 	Name   string   `json:"name"`
@@ -789,7 +791,7 @@ func (s *Server) apiClone(w http.ResponseWriter, r *http.Request) (any, error) {
 		return nil, errors.New(plan.Blockers[0])
 	}
 	j := s.Jobs.Submit("clone", "clone:"+plan.Target, "Copy to "+plan.Target, func(ctx context.Context, j *jobs.Job) error {
-		return clone.Run(ctx, s.Lib, req.Dest, req.Items, req.Name, req.Verify, j)
+		return clone.RunCopy(ctx, s.Lib, req.Dest, req.Items, req.Name, req.Verify, req.Gift, j)
 	})
 	return map[string]any{"job": j.ID}, nil
 }

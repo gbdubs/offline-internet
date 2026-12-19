@@ -302,8 +302,23 @@ async function render() {
   const seq = ++navSeq;
   rememberScroll();
   arkReaderZoom.close();
+  const gift = state.status?.gift;
+  $("#top").inert = !!gift;
+  document.body.classList.toggle("gift-setup", !!gift);
+  if (gift) {
+    const { route, params } = parseHash();
+    const step = params.get("setup");
+    const allowed = route === "manage" && !params.has("tab") && !params.has("cat") &&
+      contentSetupSteps.some(([id]) => id === step);
+    if (!allowed && route !== "welcome") nativeReplace(null, "", "#/welcome");
+    else if (allowed && !activeProfile?.color && step !== "color") nativeReplace(null, "", "#/manage?setup=color");
+  }
   const returning = trackHistory();
   const { route, params } = parseHash();
+  if (state.setupEdit && (route !== "manage" || !params.has("setup"))) {
+    for (const id of state.setupEdit.removed) state.selection.add(id);
+    state.setupEdit = null;
+  }
   const fn = Object.prototype.hasOwnProperty.call(routes, route) ? routes[route] : home;
   currentRoute = route;
   const here = route === "search" || !route ? "home" : route === "weather-radio" ? "radio" : route === "manuals" ? "documents" : route;
@@ -515,7 +530,7 @@ function stopPolling() { clearInterval(pollTimer); pollTimer = null; }
 
 // Screens use the status Ark refreshes every few seconds, so moving between
 // them doesn't wait on the server; only the first screen fetches it.
-let statusAt = 0, offlineChange = 0;
+let statusAt = 0, statusChange = 0;
 const offlineMode = $("#offline-mode");
 function canDownload() { return !state.status?.offline && navigator.onLine !== false; }
 function updateInternetControls() {
@@ -539,7 +554,7 @@ offlineMode.onchange = async () => {
     updateInternetControls();
     toast(offline ? "Offline mode on. Internet downloads paused." : "Offline mode off. Resume paused downloads in Downloads.");
   } catch (e) { toast(e.message, 5000); }
-  finally { offlineChange++; offlineMode.checked = state.status.offline; offlineMode.disabled = false; }
+  finally { statusChange++; offlineMode.checked = state.status.offline; offlineMode.disabled = false; }
 };
 for (const event of ["online", "offline"]) window.addEventListener(event, () => {
   if (state.status) updateInternetControls();
@@ -551,10 +566,16 @@ async function currentStatus() {
 const contentLabel = () => state.status?.hasContent === false ? "Setup" : "Get Content";
 async function loadStatus() {
   try {
-    const change = offlineChange;
+    const change = statusChange;
     const status = await api("/api/status");
     // Ignore polls that overlapped a local change.
-    if (change !== offlineChange || state.status && offlineMode.disabled) return;
+    if (change !== statusChange || state.status && offlineMode.disabled) return;
+    if (state.status?.gift && !status.gift && !state.setupEdit?.saving) {
+      // Another window completed the library-wide handoff.
+      nativeReplace(null, "", "#/library");
+      location.reload();
+      return;
+    }
     const changed = status.offline !== state.status?.offline;
     const noticesChanged = status.driveMissing !== state.status?.driveMissing || JSON.stringify(status.notices) !== JSON.stringify(state.status?.notices);
     offlineMode.disabled = false;
@@ -3192,11 +3213,15 @@ function includedBy(item, chosen) {
   return state.catalog.items.find(o => o.id !== item.id && chosen.has(o.id) && (o.covers || []).includes(item.id));
 }
 const markHalfChecked = box => $$("input[data-half]", box).forEach(x => { x.indeterminate = true; });
-const manageChosen = () => new Set([...state.selection, ...state.catalog.items.filter(i => i.installed).map(i => i.id)]);
+const manageChosen = () => state.setupEdit ? new Set(state.selection) : new Set([...state.selection, ...state.catalog.items.filter(i => i.installed).map(i => i.id)]);
 function toggleItem(id, on) {
   if (id === passageFinderID) profileLocal.removeItem(setupPassagesKey());
   const byId = itemsById();
   const it = byId[id];
+  if (state.setupEdit && it.installed && !it.required) {
+    if (on) state.setupEdit.removed.delete(id);
+    else state.setupEdit.removed.add(id);
+  }
   if (on) {
     state.selection.add(id);
     // Picking one flavour of a group (e.g. Wikipedia with/without images) drops the others,
@@ -3211,6 +3236,17 @@ function toggleItem(id, on) {
 function welcome() {
   pageTitle("Welcome to Ark");
   const ready = state.status?.hasContent;
+  if (state.status?.gift) {
+    main.innerHTML = `<section class="welcome">
+      ${$("#landscape").innerHTML}
+      <h1 tabindex="-1">Someone made this Ark for you</h1>
+      <p>Your offline library already has ${esc(fmtBytes(state.status.installedBytes))} of content. You can use it without an internet connection.</p>
+      <div class="welcome-next">Choose your color, then see what’s inside. Keep everything or make a few changes.</div>
+      <a class="btn primary big" href="#/manage?setup=color">Make it yours ${ic("arrow-right", "sm")}</a>
+    </section>`;
+    $(".welcome h1").focus({ preventScroll: true });
+    return;
+  }
   main.innerHTML = `<section class="welcome">
     ${$("#landscape").innerHTML}
     <h1 tabindex="-1">Welcome to Ark</h1>
@@ -3234,17 +3270,22 @@ async function manage(params, returning) {
   if (!live()) return;
   const cat = state.catalog;
   state.individualKiwix = JSON.parse(profileLocal.getItem(individualKiwixKey()) || "[]");
-  // Installed items always count as part of the plan.
-  for (const it of cat.items) if (it.installed && !it.required) state.selection.add(it.id);
+  // Only explicit choices in this Setup session can schedule a deletion.
+  if (state.status.gift || params.get("setup") === "overview") {
+    state.setupEdit ??= { removed: new Set(), tiles: new Set() };
+  }
+  const edit = state.setupEdit;
+  for (const it of cat.items) if (it.installed && !it.required && !edit?.removed.has(it.id)) state.selection.add(it.id);
   state.presetPlaces = JSON.parse(profileLocal.getItem("ark.presetPlaces") || "[]");
   const empty = !cat.items.some(i => !i.required && (i.installed || state.status.downloads?.pending?.includes(i.id)));
   let setup = coverage ? null : params.get("setup");
+  if (setup === "overview") setup = "review";
   if (setup === "places") setup = "maps";
   if (setup === "review" && params.has("customize")) {
     setup = "individual";
     history.replaceState(null, "", "#/manage?setup=individual");
   }
-  const setupDone = profileLocal.getItem(contentSetupDoneKey());
+  const setupDone = !edit && profileLocal.getItem(contentSetupDoneKey());
   if (!contentSetupSteps.some(([id]) => id === setup) || params.has("cat") || setupDone) {
     setup = null;
   }
@@ -3255,12 +3296,13 @@ async function manage(params, returning) {
   pageTitle(setup ? "Setup" : contentLabel());
   const heading = () => `<h1 data-content-label>${esc(contentLabel())}</h1><nav class="tabs content-tabs" aria-label="Content views">
     <a class="chip ${coverage ? "" : "active"}" ${coverage ? "" : 'aria-current="page"'} href="#/manage">${ic("library", "sm")}Catalog</a>
-    <a class="chip ${coverage ? "active" : ""}" ${coverage ? 'aria-current="page"' : ""} href="#/manage?tab=coverage">${ic("map", "sm")}Offline map coverage</a></nav>`;
+    <a class="chip ${coverage ? "active" : ""}" ${coverage ? 'aria-current="page"' : ""} href="#/manage?tab=coverage">${ic("map", "sm")}Offline map coverage</a>
+    ${!empty || setupDone ? '<a class="chip" href="#/manage?setup=overview">Run Setup Again</a>' : ""}</nav>`;
   if (setup === "color") return chooseSetupColor();
   if (setup === "storage") return chooseContentStorage();
   if (setup && setup !== "model") checkSetupModels();
   // A saved empty selection is an explicit choice to skip the defaults.
-  if (empty && setup !== "preset" && !profileLocal.getItem("ark.selection") && itemsById().papergames?.size) {
+  if (!edit && empty && setup !== "preset" && !profileLocal.getItem("ark.selection") && itemsById().papergames?.size) {
     state.selection.add("papergames");
   }
   if (coverage || setup === "maps") {
@@ -3274,6 +3316,7 @@ async function manage(params, returning) {
     main.innerHTML = wizard ? `${contentSetupHeading(setup)}
       <h2 class="content-step-title" tabindex="-1">Offline maps &amp; places</h2>
       <p class="muted">Maps are optional. Click a size to choose an area for that row. Click it again to clear it.</p>
+      ${edit ? '<div id="setup-tiles"></div>' : ""}
       ${grid}
       <section id="setup-regions" ${regions ? "" : "hidden"}>
         ${presetPlacesHTML(true)}
@@ -3291,6 +3334,7 @@ async function manage(params, returning) {
       drawStorage();
     }
     await routeAtlas($(".coverage-layout .atlas"), params, $(".coverage-layout .coverage"));
+    if (live() && edit) setupTileChoices(edit);
     if (!returning && params.has("item")) requestAnimationFrame(() => {
       if (live()) $$(".geo-packs [data-geo]").find(b => b.dataset.geo === params.get("item"))?.scrollIntoView({ block: "center" });
     });
@@ -3305,7 +3349,7 @@ async function manage(params, returning) {
       <p class="muted">Adjust the storage target to see which collections Ark suggests. You can add or remove collections before downloading.</p>
       <div id="presets"></div>
       <div class="content-step-actions"><a class="btn" href="#/manage?setup=storage">${ic("arrow-left", "sm")}Back</a></div>`;
-    drawPresets(() => { location.hash = "#/manage?setup=maps"; });
+    drawPresets(() => { location.hash = edit ? "#/manage?setup=review" : "#/manage?setup=maps"; });
     $(".content-step-title").focus({ preventScroll: true });
     return;
   }
@@ -3322,7 +3366,8 @@ async function manage(params, returning) {
     <input type="search" id="kq" aria-label="Search the Kiwix library" autocomplete="off" placeholder="Search the Kiwix library (e.g. ${esc(arkIdeas.pick("kiwix", 3).join(", "))})">
     <div id="kres" aria-live="polite"></div>`;
   main.innerHTML = `${setup ? contentSetupHeading(setup) : heading()}
-    ${setup ? `<h2 class="content-step-title" tabindex="-1">${review ? "Review your downloads" : "What would you like to read or use offline?"}</h2>` : `<p class="muted">Pick what you want on <b>${esc(state.status.name)}</b>. Start with a preset, then add or remove anything. <span class="internet-only">Downloads resume automatically if your connection drops.</span></p>`}
+    ${setup ? `<h2 class="content-step-title" tabindex="-1">${review ? (edit ? (state.status.gift ? "Your library is ready" : "Your current setup") : "Review your downloads") : "What would you like to read or use offline?"}</h2>` : `<p class="muted">Pick what you want on <b>${esc(state.status.name)}</b>. Start with a preset, then add or remove anything. <span class="internet-only">Downloads resume automatically if your connection drops.</span></p>`}
+    ${review && edit ? '<p class="muted">Keep these choices or open a step to make changes. Installed content is ready offline.</p><section class="card setup-overview" id="overview"></section>' : ""}
     ${individual ? '<p class="muted">Check the collections you want to keep. You’ll review everything before downloading.</p>' : ""}
     ${setup ? "" : floatingBanner()}${individual ? "" : '<div id="online"></div>'}
     ${review ? '<div class="review-plan"><section class="card" id="storage"></section><section class="card" id="setup-selection"></section></div>'
@@ -3383,7 +3428,7 @@ function drawPresets(onChoose) {
     <p class="small muted" id="preset-space">${esc(fmtBytes(free))} available for new downloads.${onChoose ? "" : " Installed and queued content counts toward the target."}</p>
     <div id="preset-preview"></div>
     <div class="row wrap"><button class="btn primary" id="apply-preset"></button>
-      ${onChoose ? `<a class="btn" href="#/manage?setup=maps">${hasSelection ? "Keep my choices" : "Skip preset"}</a>` : ""}
+      ${onChoose ? `<a class="btn" href="#/manage?setup=${state.setupEdit ? "review" : "maps"}">${state.setupEdit || hasSelection ? "Keep my choices" : "Skip preset"}</a>` : ""}
     </div>
   </section>`;
   const slider = $("#preset-size", box), preview = $("#preset-preview", box), button = $("#apply-preset", box);
@@ -3437,6 +3482,7 @@ function drawPresets(onChoose) {
   }
   function change() {
     profileSession.setItem(presetSizeKey(), presetBudget(+slider.value));
+    profileLocal.setItem(presetSizeKey(), presetBudget(+slider.value));
     update();
   }
   slider.oninput = change;
@@ -3540,7 +3586,7 @@ function editionRow(full, items, chosen, pending, individual) {
   const installed = options.filter(i => i.installed);
   const queued = options.find(i => pending.has(i.id));
   const by = includedBy(full, chosen);
-  const current = queued || options.find(i => !i.installed && state.selection.has(i.id)) || installed.at(-1);
+  const current = queued || options.find(i => !i.installed && state.selection.has(i.id)) || installed.filter(i => chosen.has(i.id)).at(-1);
   const title = full.id === "gutenberg-all" ? "Gutenberg: English library" : full.editionTitle || full.title;
   const desc = current?.description || (full.id === "gutenberg-all" ? "Choose from all subjects together." : full.description);
   const otherGroups = new Set(items.filter(i => i.group !== full.id && chosen.has(i.id)).flatMap(i => i.covers || []));
@@ -3548,7 +3594,7 @@ function editionRow(full, items, chosen, pending, individual) {
   const { columns, rows } = editionLayout(options);
   const option = (i, scope, format) => {
     if (!i) return "<span></span>";
-    const included = by || otherGroups.has(i.id) || installed.some(o => o.covers?.includes(i.id));
+    const included = by || otherGroups.has(i.id) || installed.some(o => chosen.has(o.id) && o.covers?.includes(i.id));
     const unavailable = !i.size && !i.installed && i !== queued;
     const disabled = queued || included || unavailable;
     const size = i.size || i.installedSize;
@@ -3574,6 +3620,7 @@ function editionRow(full, items, chosen, pending, individual) {
       </div>
       ${installed.map(i => `<div class="meta">
         <span class="pill ok">${ic("check", "xs")}${esc(i.edition)} on this drive · ${downloadSize(i.installedSize || i.size)} ${esc(i.installedVersion)}</span>
+        ${individual && state.setupEdit ? `<label class="check"><input data-id="${esc(i.id)}" type="checkbox" ${chosen.has(i.id) ? "checked" : ""}>Keep ${esc(i.edition)}</label>` : ""}
         ${individual ? "" : `<button class="btn small danger" type="button" data-remove="${esc(i.id)}">Remove</button>`}
         ${!individual && i.updateAvailable ? `<button class="btn small" type="button" data-update="${esc(i.id)}">Update to ${esc(i.updated)}</button>` : ""}
       </div>`).join("")}
@@ -3634,7 +3681,7 @@ function drawCats() {
         const noAI = i.model && state.status.llm?.unsupported;
         const ram = noAI ? `<span class="pill warn">won't run on this version of macOS</span>` : i.model ? `<span class="pill ${state.status.ramGB >= i.model.minRamGB ? "ok" : "warn"}">needs ${i.model.minRamGB} GB memory${state.status.ramGB >= i.model.minRamGB ? "" : ` (this Mac has ${state.status.ramGB})`}</span>` : "";
         return `<label class="item ${sel ? "selected" : ""} ${i.installed ? "installed" : ""} ${by ? "included" : ""}" ${by ? `data-tip="This is included via ${esc(by.title)}"` : ""}>
-          <input type="checkbox" data-id="${esc(i.id)}" ${sel || individual && pending.has(i.id) ? "checked" : ""} ${by ? "disabled data-half" : individual && (i.installed || pending.has(i.id)) ? "disabled" : ""}>
+          <input type="checkbox" data-id="${esc(i.id)}" ${sel || individual && pending.has(i.id) ? "checked" : ""} ${by ? "disabled data-half" : individual && (i.installed && !state.setupEdit || pending.has(i.id)) ? "disabled" : ""}>
           <div class="main"><div class="row"><h3>${esc(i.title)}</h3><span class="spacer"></span><span class="sz">${by ? "Included" : i.installed ? downloadSize(i.installedSize || i.size) : shared ? "Shared download" : downloadSize(i.size) + (major || regional ? " download" : "")}</span></div>
             <div class="desc">${major ? "<strong>Major streets</strong> · Highways, connecting roads and towns" + (regional ? " in My regions." : ".") : regional ? "<strong>Regional copy</strong> · " + (i.installed ? "Covers the regions chosen at installation." : "Limited to My regions in Offline map coverage.") : esc(i.description)}</div>${samples}
             <div class="meta">${pending.has(i.id) ? `<span class="pill">${ic("download", "xs")}${state.status.offline ? "In queue" : "Downloading"}</span>` : ""}${i.installed ? `<span class="pill ok">${ic("check", "xs")}On this drive${i.installedVersion ? " · " + esc(i.installedVersion) : ""}</span>` : ""}
@@ -3691,7 +3738,7 @@ function drawCats() {
     }
     const id = e.target.dataset.id; if (!id) return;
     const it = itemsById()[id];
-    if (!e.target.checked && it.installed) {
+    if (!e.target.checked && it.installed && !state.setupEdit) {
       e.target.checked = true;
       toast("Already on this drive — use Remove to delete it.");
       return;
@@ -3742,11 +3789,12 @@ function drawStorage(mapPreview) {
   const space = selectionSpace(selected, mapPreview || files, pending, draft);
   const { download, indexBytes, overhead, needed, stored, trimmed, areaWarning, retained } = space;
   if (choosing) {
-    const [back, next, nextLabel] = $(".geography[data-setup]") ? ["preset", "individual", "Continue"]
+    const [back, next, nextLabel] = state.setupEdit ? ["", "review", "Back to review"]
+      : $(".geography[data-setup]") ? ["preset", "individual", "Continue"]
       : $("#model-options") ? ["individual", "review", setupHasModel() ? "Review downloads" : "Skip AI"]
       : ["maps", "model", "Continue"];
     const budget = savedPresetBudget();
-    const { used, available, target } = contentTargetSpace(s, state.coverageData || {}, budget, state.catalog);
+    const { used, available, target } = setupTargetSpace(budget);
     const remaining = target - used - stored;
     const over = disk.readOnly || needed > available || remaining < 0;
     const summary = disk.readOnly ? "This drive is read-only"
@@ -3754,15 +3802,19 @@ function drawStorage(mapPreview) {
       : remaining < 0 ? `${fmtBytes(-remaining)} over your target`
       : remaining ? `${fmtBytes(remaining)} left to use`
       : target < budget ? "No space left for more downloads" : "Storage target reached";
-    const selectionLabel = stored ? `About ${fmtBytes(stored)} selected` : "Nothing selected yet";
+    const selectionLabel = stored ? `About ${fmtBytes(stored)} selected` : state.setupEdit ? "No new downloads" : "Nothing selected yet";
     const size = target < budget ? `${fmtBytes(target)} fits on this drive` : `${presetLabel(budget)} storage target`;
     bar.innerHTML = `<div class="setup-pick-summary" aria-live="polite"><b class="${over ? "setup-over-target" : ""}">${esc(summary)}</b>
       <div class="small muted">${esc(selectionLabel)} · ${esc(size)}</div></div>
-      <span class="spacer"></span><a class="btn" href="#/manage?setup=${esc(back)}">${ic("arrow-left", "sm")}Back</a>
+      <span class="spacer"></span>${back ? `<a class="btn" href="#/manage?setup=${esc(back)}">${ic("arrow-left", "sm")}Back</a>` : ""}
       <a class="btn${nextLabel === "Skip AI" ? "" : " primary"}" href="#/manage?setup=${esc(next)}">${esc(nextLabel)} ${ic("arrow-right", "sm")}</a>`;
     return;
   }
   const review = $("#setup-selection");
+  const edit = review && state.setupEdit;
+  const removals = edit ? setupRemovals(edit) : [];
+  const reclaim = removalBytes(removals);
+  if (edit) $("#overview").innerHTML = setupOverview(edit, removals, reclaim);
   const routing = $("#preset-routing");
   if (ids.size) {
     const regions = draft.zones.filter(z => !z.exclude).map(z => z.name).filter(Boolean).join(" · ");
@@ -3788,21 +3840,21 @@ function drawStorage(mapPreview) {
   const reserved = (dl.indexReserve || 0) + (dl.overheadReserve || 0);
   const queued = (dl.promised || 0) + reserved;
   const other = Math.max(0, total - (disk.free || 0) - ark - (dl.held || 0));
-  const available = contentSpaceAvailable(s);
+  const available = contentSpaceAvailable(s) + reclaim;
   const fits = needed <= available;
   const pct = n => (100 * Math.max(0, n) / total).toFixed(2) + "%";
   const storageNote = s.libraryImage ? '<div class="small muted">Ark stores large files in Ark Library.sparsebundle on this drive. Eject the drive in Ark before unplugging it.</div>'
     : disk.maxFileSize ? `<div class="notice warn">Individual files on this drive must be smaller than ${fmtBytes(disk.maxFileSize)}.</div>` : "";
   const budget = review && savedPresetBudget();
-  const overBudget = review && contentTargetSpace(s, state.coverageData || {}, budget, state.catalog).used + stored > budget;
+  const overBudget = review && contentTargetSpace(s, state.coverageData || {}, budget, state.catalog).used + stored - reclaim > budget;
   const plannedSpace = review ? stored : needed;
-  const meter = `<div class="meter" aria-hidden="true"><div class="used" style="width:${pct(other)}"></div><div class="ark" style="width:${pct(ark)}"></div>
+  const meter = `<div class="meter" aria-hidden="true"><div class="used" style="width:${pct(other)}"></div><div class="ark" style="width:${pct(ark - reclaim)}"></div>
       <div class="dling" style="width:${pct(queued)}"></div><div class="${fits ? "sel" : "over"}" style="width:${pct(Math.min(plannedSpace, available))}"></div></div>
     <div class="legend">${!review || other ? `<span><i style="background:#9b978c"></i>Other files ${downloadSize(other)}</span>` : ""}
-      ${!review || ark ? `<span><i style="background:var(--accent)"></i>Ark content ${downloadSize(ark)}</span>` : ""}
+      ${!review || ark ? `<span><i style="background:var(--accent)"></i>Ark content ${downloadSize(ark - reclaim)}</span>` : ""}
       ${queued ? `<span><i class="dling"></i>Pending space ${downloadSize(queued)}</span>` : ""}
       ${!review || plannedSpace ? `<span><i style="background:${fits ? "#d99a2b" : "var(--danger)"}"></i>Selected space on disk ${downloadSize(plannedSpace)}</span>` : ""}
-      ${review ? `<span><i style="background:var(--panel-2)"></i>Free after plan ${downloadSize(Math.max(0, (dl.available ?? disk.free ?? 0) - reserved - stored))}</span>`
+      ${review ? `<span><i style="background:var(--panel-2)"></i>Free after plan ${downloadSize(Math.max(0, (dl.available ?? disk.free ?? 0) - reserved - stored + reclaim))}</span>`
       : ark ? `<span class="spacer"></span><a href="#/storage">See what's using space ${ic("arrow-right", "xs")}</a>` : ""}</div>`;
   storage.innerHTML = review ? `<h3 class="ttl">${ic("drive")}Storage on ${esc(s.mode?.state === "floating" ? s.mode.volume || s.name : "this Mac")}</h3>
     <p class="small muted">${esc(driveSummary(disk))} · ${esc(presetLabel(budget))} library target</p>
@@ -3820,8 +3872,8 @@ function drawStorage(mapPreview) {
   const online = canDownload();
   $("#online").innerHTML = online ? "" : `<div class="notice">${s.offline ? "Offline mode is on. Turn it off in More to download or check for updates." : "No internet connection."} You can still browse the saved catalog and add collections included with Ark.</div>`;
   if (review) {
-    const picks = state.catalog.items.filter(i => isAssistant(i) && (i.installed || pending.has(i.id) || toInstall.includes(i.id)));
-    const passages = byId[passageFinderID]?.installed || pending.has(passageFinderID) || toInstall.includes(passageFinderID);
+    const picks = state.catalog.items.filter(i => isAssistant(i) && (i.installed && !edit?.removed.has(i.id) || pending.has(i.id) || toInstall.includes(i.id)));
+    const passages = byId[passageFinderID]?.installed && !edit?.removed.has(passageFinderID) || pending.has(passageFinderID) || toInstall.includes(passageFinderID);
     const open = $("details", review)?.open;
     const row = i => {
       const regional = trimmed.includes(i);
@@ -3830,6 +3882,7 @@ function drawStorage(mapPreview) {
       const source = i.majorOf && toInstall.includes(i.majorOf) ? "shared download" : (label ? "source " : "") + downloadSize(i.size);
       return `<li><span>${esc(i.title)}</span><span class="small muted">${source}${label}</span></li>`;
     };
+    review.closest(".review-plan").hidden = !!edit && !toInstall.length && !files.length;
     review.innerHTML = `<h3 class="ttl">${ic("library")}Your downloads</h3>
       <div class="review-edit"><div><b>AI assistant</b><div class="small muted">${esc(picks.map(i => i.title).join(", ") || "No assistant selected")}
         ${passages ? "<br>Passage finder included" : ""}</div></div>
@@ -3849,7 +3902,7 @@ function drawStorage(mapPreview) {
   const readyIndex = online ? indexBytes : presetIndexBytes(ready.map(id => byId[id]));
   const readyOverhead = online ? overhead : presetOverhead([...ready.map(id => byId[id]), ...tiles], disk.allocationBlockSize);
   const fitsNow = !disk.readOnly && bytes + readyIndex + readyOverhead <= available;
-  const freeAfter = (dl.available ?? disk.free) - reserved - (review && online ? stored : bytes + readyIndex + readyOverhead);
+  const freeAfter = (dl.available ?? disk.free) + reclaim - reserved - (review && online ? stored : bytes + readyIndex + readyOverhead);
   const waiting = toInstall.length + files.length - nReady;
   const count = n => `${n} item${n === 1 ? "" : "s"}`;
   bar.innerHTML = `<div><b>${nReady ? `${count(nReady)} ${online ? "to download" : "available offline"} · ${downloadSize(bytes)}` : waiting ? `${count(waiting)} require${waiting === 1 ? "s" : ""} internet` : pending.size ? `${count(pending.size)} in queue` : "Nothing new selected"}</b>
@@ -3857,13 +3910,43 @@ function drawStorage(mapPreview) {
         ${nReady && waiting ? ` ${count(waiting)} require${waiting === 1 ? "s" : ""} internet.` : ""}</div></div>
     <span class="spacer"></span>
     <button class="btn primary big" id="dl" ${nReady && fitsNow && !state.installingTiles && !missing && !areaWarning ? "" : "disabled"}>${online ? "Download" : nReady ? "Add offline" : "Offline"}</button>`;
+  if (edit) {
+    const finish = $("#dl");
+    finish.textContent = edit.land ? "Finish and set up on this Mac" : nReady ? "Finish and add content" : "Finish setup";
+    finish.disabled = disk.readOnly || (nReady && !fitsNow) || !!missing || !!areaWarning || !!edit.saving || !!state.installingTiles;
+    if (!nReady && !waiting) $("div", bar).innerHTML = `<b>${removals.length ? "Review removals before finishing" : "Ready to use offline"}</b>`;
+  }
   $("#dl").onclick = async e => {
     const button = e.currentTarget;
+    if (edit?.saving) return;
+    if (removals.length && !(await modal({ title: "Delete unchecked content?",
+      body: `<p>This permanently removes ${esc(fmtBytes(reclaim))} from this Ark for all profiles. You’ll need to add it again to use it offline.</p>${setupRemovalList(removals)}`,
+      ok: "Delete and continue", danger: true }))) return;
     if (online && bytes > 20e9 && !(await modal({ title: `Download ${fmtBytes(bytes)}?`, body: `On a typical home connection this can take many hours. You can keep using Ark meanwhile, and if the connection drops it picks up where it left off.`, ok: "Start download" }))) return;
     if (!live() || state.installingTiles) return;
     button.disabled = true;
     state.installingTiles = !!tiles.length;
+    if (edit) edit.saving = true;
     try {
+      if (edit && s.gift && (await api("/api/status")).gift !== s.gift) throw Error("Gift setup has already finished. Reopen Ark.");
+      if (removals.length) {
+        for (const item of removals.filter(i => i.installed)) {
+          await api("/api/remove", { id: item.id });
+          edit.removed.delete(item.id);
+          state.selection.delete(item.id);
+        }
+        if (edit.tiles.size) {
+          await api("/api/map/coverage", { action: "remove", ids: [...edit.tiles], confirm: true });
+          if (draft?.catalogTiles) {
+            draft.catalogTiles = draft.catalogTiles.filter(id => !edit.tiles.has(id));
+            saveCoverageDraft(draft);
+          }
+          edit.tiles.clear();
+          state.coverageData = await api("/api/map/coverage", {});
+        }
+        saveSelection();
+        await loadCatalog(true);
+      }
       if (ready.length) {
         await api("/api/install", collectionRequest(ready, draft));
         toast(online ? "Added to the Download Manager" : "Adding from Ark");
@@ -3878,12 +3961,22 @@ function drawStorage(mapPreview) {
         state.coverageData = await api("/api/map/coverage", {});
       }
       if (review) {
+        if (s.gift) {
+          await api("/api/setup/finish", { gift: s.gift });
+          statusChange++;
+          state.status.gift = "";
+          profileLocal.setItem("ark.opened", "1");
+        }
         profileLocal.setItem(contentSetupDoneKey(), "1");
-        if (live()) goReplace("#/downloads");
+        state.setupEdit = null;
+        if (live()) goReplace(edit?.land ? "#/land" : nReady ? "#/downloads" : waiting ? "#/manage" : "#/library");
       }
-    } catch (e) { toast(e.message, 5000); }
-    finally {
+    } catch (e) {
+      toast(e.message, 5000);
+      if (edit && live()) await loadCatalog(true).catch(() => {});
+    } finally {
       state.installingTiles = false;
+      if (edit) edit.saving = false;
       await loadStatus();
       if (live()) { drawStorage(); drawCats(); drawPresets(); drawJobs(); }
     }
@@ -4334,6 +4427,8 @@ async function copyStep3() {
   const plan = copyState.plan;
   box.innerHTML = `<div class="card stack"><div><b>${copyState.items.size} items</b> and the Ark app · ${fmtBytes(plan.bytes)} to copy to <code>${esc(plan.target)}</code></div>
     <label>Name for the new library<input type="text" id="cname" value="${esc(state.status.name)}"></label>
+    <label class="check"><input type="checkbox" id="gift-copy" ${copyState.items.size ? "" : "disabled"}>Prepare as gift</label>
+    <div class="small muted">The recipient will choose a color and review your selections. Use a drive without personal Ark data. Your original Ark stays unchanged.</div>
     <label class="row"><input type="checkbox" id="verify"> <span>Verify every file after copying (slower; recommended for cheap USB sticks)</span></label>
     <div class="row wrap"><button class="btn" id="back2">${ic("arrow-left", "sm")}Back</button><span class="spacer"></span><button class="btn primary big" id="go">Start copying</button></div></div>
     <div id="cprog"></div>`;
@@ -4342,7 +4437,8 @@ async function copyStep3() {
     $("#go").disabled = true;
     $("#back2").hidden = true;
     try {
-      const { job } = await api("/api/clone", { dest: copyState.dest, items: [...copyState.items], name: $("#cname").value, verify: $("#verify").checked });
+      const gift = $("#gift-copy").checked;
+      const { job } = await api("/api/clone", { gift, dest: copyState.dest, items: [...copyState.items], name: $("#cname").value, verify: $("#verify").checked });
       startPolling(async () => {
         const j = (await api("/api/jobs")).jobs.find(x => x.id === job);
         if (!j) return;
@@ -4352,7 +4448,7 @@ async function copyStep3() {
           ${j.state === "running" ? `<button class="btn small" id="stopc">Stop</button>` : ""}${j.state === "failed" || j.state === "canceled" ? `<button class="btn small" id="retryc">Try again</button>` : ""}</div>
           <div class="bar"><div style="width:${pct.toFixed(1)}%"></div></div><div class="small muted">${esc(j.message || "")}</div>
           ${j.error ? `<div class="notice error">${esc(j.error)}</div>` : ""}
-          ${j.state === "done" ? `<div class="notice">Done! This floating copy is ready. On another Mac, double-click <b>Ark.app</b> on the drive and land it.</div>${plan.target.startsWith("/Volumes/") ? `<button class="btn primary" id="ejectc">Eject this drive safely</button>` : ""}` : ""}</div>`;
+          ${j.state === "done" ? `<div class="notice">${gift ? "Your gift is ready. Open Ark.app on the drive to begin the recipient’s setup." : "Done! This floating copy is ready. On another Mac, double-click <b>Ark.app</b> on the drive and land it."}</div>${plan.target.startsWith("/Volumes/") ? `<button class="btn primary" id="ejectc">Eject this drive safely</button>` : ""}` : ""}</div>`;
         const ej = $("#ejectc"); if (ej) ej.onclick = async () => { try { await api("/api/eject", { path: "/Volumes/" + plan.target.split("/")[2] }); stopPolling(); ej.outerHTML = `<div class="notice">Ejected. You can unplug the drive.</div>`; } catch (e) { toast(e.message, 6000); } };
         const s = $("#stopc"); if (s) s.onclick = () => api(`/api/jobs/${job}/cancel`, {});
         const r = $("#retryc"); if (r) r.onclick = () => api(`/api/jobs/${job}/retry`, {});
@@ -4526,7 +4622,13 @@ function settings() {
       <div class="small muted">Paste an address like <a href="ark://help">ark://help</a> into search and press Return to open it. <a href="#/help?p=addresses">Learn about Ark addresses</a></div>
       <div><button class="btn small" id="settings-customize">${ic("sliders","sm")}Customize toolbar…</button></div>
     </div>
-    ${settingsHTML()}`;
+    ${settingsHTML()}
+    <h2>Prepare as gift</h2>
+    <section class="card stack">
+      <p>Give someone this Ark with its downloaded content and a fresh profile. Use <a href="#/manage">Get Content</a> to choose what’s installed, or <a href="#/copy">Copy to Drive</a> to keep your own Ark.</p>
+      <div><button class="btn danger" id="prepare-gift">Prepare as gift…</button></div>
+    </section>`;
+  $("#prepare-gift").onclick = prepareGift;
   $("#show-address").onchange = e => toolbar.showAddress(e.target.checked);
   $("#settings-customize").onclick = () => toolbar.customize();
   arkTranslate.drawSettings($("#translationset"));
@@ -4955,7 +5057,17 @@ async function drawCareJobs() {
 // ---------- boot ----------
 loadStatus().then(async () => {
   if (state.status) {
-    try { await refreshProfiles(); await migratePlans(); }
+    if (state.status.gift) {
+      if (profileID !== "default") return switchProfile("default", true);
+      if (profileLocal.getItem("ark.gift") !== state.status.gift) {
+        resetGiftPreferences();
+        profileLocal.setItem("ark.gift", state.status.gift);
+        location.reload();
+        return;
+      }
+      nativeReplace(null, "", "#/welcome");
+    }
+    try { await refreshProfiles(); if (!state.status.gift) await migratePlans(); }
     catch (e) {
       if (profileID !== "default" && e.message === "Unknown Ark profile") {
         await switchProfile("default", true).catch(error => toast(error.message));

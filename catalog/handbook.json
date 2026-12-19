@@ -191,6 +191,7 @@
    "link": "#/manage",
    "linkLabel": "Choose content",
    "text": [
+    "Choose Run Setup Again in Get Content to start with your current profile color and installed content. Review shows Storage, Preset, Maps, Collections and AI model. Open any row to change it, then return to Review. Unchecking installed items schedules them for deletion for everyone on this Ark. Check the list and confirm before Ark removes them to free space.",
     "In Color, choose a swatch or use Custom to pick your own color. Your profile dot, buttons, links and highlights update immediately, along with the colored edge in Ark.app. Ark adjusts the shade for light and dark modes. Choose Continue to go to Storage. You can change the color later in More → Profiles.",
     "In Storage, choose Use this Mac to have your library handy without a separate drive. To save space on your Mac, connect an external drive and choose Refresh drives. Choose Set up Ark to create a copy there, then open that copy to continue. If the drive already has Ark, choose Open Ark. Keep the drive connected while using that library.",
     "In Preset, adjust the storage target to preview Ark’s suggested collections. Drag the slider or click a size from 16 GB to 1 TB. The arrow keys adjust the target by 1 GB. Ark shows the first three collections, how much space the preset needs and how much room is left for your own picks. Click Show more collections to see the rest or Show fewer to close the list.",
@@ -403,11 +404,14 @@
    "id": "copy",
    "title": "Copying Ark to another drive",
    "summary": "Copy to Drive makes a separate Ark, sized to fit the destination, with no internet.",
-   "keywords": "copy clone duplicate backup share friend drive usb another second give exfat fat32 format",
+   "keywords": "copy clone duplicate backup share friend drive usb another second give gift prepare recipient handoff exfat fat32 format",
    "link": "#/copy",
    "linkLabel": "Open Copy to Drive",
    "text": [
     "Plug in another drive and open Copy to Drive. Ark copies itself and whichever items you choose that fit, without needing internet. Your profiles, Ark Documents and reading history stay on the original Ark.",
+    "To give someone a preloaded Ark, choose Fill to fit or pick items yourself in Copy to Drive. Check Prepare as gift on the last screen. If the destination already has personal Ark data, use another drive or prepare that Ark from Settings.",
+    "To give away the Ark you are using, finish adding content first. Back up personal files and close other windows. In Settings, choose Prepare as gift and confirm. Ark deletes all profiles, documents, history, bookmarks, conversations, personal maps, Workshop copies and logs in this library. It clears preferences and Ark drafts in this browser, then quits. The library name, downloaded content and regional coverage stay. Check the drive for other files and backups before giving it away.",
+    "On a gift, choose Make it yours and pick a color. The five library steps are already checked. Review what is on the drive and open any row to change it. Choose Finish setup to use the library, even without internet. Gift setup ends for the whole library and does not repeat for new profiles.",
     "On a writable FAT32 drive larger than 4 GiB, Ark for Mac automatically stores the library in Ark Library.sparsebundle. The image uses small files on the drive, so individual downloads, maps and models can exceed 4 GB without reformatting. Keep the whole image beside Ark.app. Use Eject in Ark and wait for the drive to disappear from Finder before unplugging it.",
     "If the drive already has an ark folder, Ark copies it into the image when you open Ark and keeps the original folder as a backup. Allow space for the copy plus at least 512 MiB for the image, or about 1 GiB on a 1 TiB drive. If Ark warns that there isn’t enough space, free up room and reopen Ark. After removing collections, reopen Ark to reclaim space on the drive. If the drive disconnects unexpectedly, plug it back in and reopen Ark.",
     "On exFAT and APFS, Ark stores the library in an ordinary folder. The FAT32 image needs a Mac to open."
