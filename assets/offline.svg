@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 148">
+  <defs>
+    <linearGradient id="distance" x2="0" y2="1">
+      <stop stop-color="#a7d1d1"/>
+      <stop offset="1" stop-color="#24596b"/>
+    </linearGradient>
+    <linearGradient id="light" x2="0" y2="1">
+      <stop stop-color="#ffdf88"/>
+      <stop offset="1" stop-color="#f38042"/>
+    </linearGradient>
+    <linearGradient id="storm" x2="0" y2="1">
+      <stop stop-color="#9cc2cb"/>
+      <stop offset=".46" stop-color="#538197"/>
+      <stop offset="1" stop-color="#214860"/>
+    </linearGradient>
+    <path id="fir" d="M0 0 5 15 2 13 9 24 4 22 12 36 6 32 14 46 3 42 2 51H-1L-2 43-12 47-7 37-13 40-5 25-9 27-3 16-6 18Z"/>
+    <g id="pole" fill="#76a8ad"><path d="M-1-2H1L2 38H-2ZM-10 2H10V4H-10ZM-7 9H7V10H-7Z"/><path d="M-7 2V-1M7 2V-1" stroke="#76a8ad" stroke-width="2"/></g>
+  </defs>
+  <!-- Three 200 × 148 scenes, one per example search. -->
+  <g transform="translate(-130 0)">
+    <path fill="#a0c6c4" d="M136 64l14-4q10-14 26-7l13-1 33 9-56 1ZM268 46l14-4q9-11 19-4 11-1 16 5l12 2-34 2Z"/>
+    <!-- The ridgeline leads down to a tent and a forest of spruce. -->
+    <path fill="#49788a" d="M131 111 148 87 157 91 188 53 205 67 284 69 301 59 312 85 326 109Z"/>
+    <path fill="url(#distance)" d="M141 110 150 92 162 81 198 46 212 56 245 13 254 30 266 34 277 55 287 51 319 99 322 111Z"/>
+    <path fill="#35657a" d="M137 98 198 46 191 64 195 69 179 83ZM158 104 219 52 245 13 231 48 220 52 222 57 206 68 217 66 196 89ZM228 98 249 50 264 36 258 57 241 71 247 70ZM242 101 287 51 280 71 266 79 274 77Z"/>
+    <path fill="#ffeac0" d="M167 75 198 46 212 56 207 61 197 52 191 64 190 60ZM213 56 245 13 254 30 266 34 277 55 264 42 255 39 256 47 247 34 244 23 231 48 231 41ZM265 75 287 51 304 72 288 60 283 68 283 62Z"/>
+    <path fill="#1b4a5c" d="M131 113 153 92 196 79 225 97 248 103 308 81 317 106 329 113 203 126Z"/>
+    <g fill="#103c4b">
+      <use href="#fir" transform="translate(148 69) scale(.94)"/><use href="#fir" transform="translate(151 86) scale(.55)"/>
+      <use href="#fir" transform="translate(184 77) scale(.81)"/><use href="#fir" transform="translate(196 89) scale(.6)"/>
+      <use href="#fir" transform="translate(280 78) scale(.8)"/><use href="#fir" transform="translate(304 69) scale(1.1)"/>
+    </g>
+    <g fill="#082633">
+      <path d="M131 118 155 109 174 110 229 118 286 111 323 113 308 119 268 124 212 129 169 122Z"/>
+      <use href="#fir" transform="translate(151 71) scale(1.05)"/><use href="#fir" transform="translate(166 56) scale(1.31)"/>
+      <use href="#fir" transform="translate(195 96) scale(.49)"/><use href="#fir" transform="translate(272 87) scale(.68)"/>
+      <use href="#fir" transform="translate(291 64) scale(1.18)"/><use href="#fir" transform="translate(316 83) scale(.8)"/>
+    </g>
+    <path fill="url(#light)" d="M197 116 220 88 245 91 265 115 232 119Z"/>
+    <path fill="#fdedb6" d="M195 117 220 87 245 91 221 90 234 117 230 117 220 95 203 116Z"/>
+    <path fill="#9c4729" d="M203 116 220 94 231 118Z"/>
+    <path fill="#142d3a" d="M205 116 219 98 222 117Z"/>
+    <path fill="#ffe396" d="M219 91 245 93 258 111 234 106Z"/>
+    <path fill="#ffcb6b" d="M216 121l22-2 17 2-17 1ZM200 126l39-2 21 2ZM220 132l25-2 14 2Z"/>
+    <path fill="#76a5aa" d="M137 124l38-2 15 2-23 1ZM147 132l46-3 6 2-29 2ZM197 136l58-3 46 2ZM271 125l35-2 20 2-34 1Z"/>
+  </g>
+  <!-- A flight over the last of the evening sun. -->
+  <g transform="translate(201 0)">
+    <circle cx="116" cy="71" r="38" fill="url(#light)"/>
+    <path fill="#0a3242" d="m75 51 43 1-40 1zm32 13 50-2v3zm-30 8 56-2-34 4z"/>
+    <path fill="#b1d3ce" d="M9 86l20-3 6-5q5-5 12-3 12-11 22-4 8 0 12 7l14 1 6 3 36 2-63 1-14 3-22-2Z"/>
+    <path fill="#fff0bf" d="M28 80q8-8 14-5 12-11 22-4 8 0 12 7l-11-3-5 2-9-3-9 4-4-1Z"/>
+    <g transform="translate(47 54) rotate(-17) scale(1.25)">
+      <path fill="#82afb7" d="M-33 4 6 1 7 3ZM-35 10 20 4 20 6Z"/>
+      <path fill="#e78545" d="M34 1 12-19 22-19 59 0ZM3 1-4-14 2-14 18-2Z"/>
+      <path fill="#fff4d0" d="M-3-3 69-6Q78-6 82-2Q96 2 80 5L29 7 4 4Z"/>
+      <path fill="#d66a39" d="M4 1 72 1 88 0 79 5 20 6Z"/>
+      <path fill="#ffda8b" d="M40 0 16 24 26 24 64 1Z"/>
+      <path fill="#093549" d="M71-4h6l4 3h-9Z"/>
+      <path d="M23-2H65" stroke="#0c4151" stroke-width="2" stroke-dasharray="2 3"/>
+    </g>
+    <path fill="#73a5ae" d="m19 102 31-4 14-5 21-1 19-13 11 2 21-14 10 7 21 2 17 9 13 1-27 3-28-2-29 14Z"/>
+    <path fill="#ffedb9" d="m80 93 24-14 11 2 21-14 10 7 21 2 12 7-24-5-9 1-10-6-7 7-13 7-6-2ZM24 81l23-4 8 2 6-4 10 3 7 4-19-3-8 3Z"/>
+    <path fill="#396d82" d="m4 109 33-7 12 2 23-7 11 3 21-9 21 8 10-3 16-4 13 5 15-1 16 7-56 8-44-1-31 5Z"/>
+    <path fill="#9fc6c3" d="m17 117 60-5 19 4-43 2zm78 6 30-4 63 2-61 2zm-58 8 37-4 22 3z"/>
+    <path fill="#fdb76f" d="m97 114 40-4 39 1-52 4zm-7 10 38-2 16 1-27 3zm13 7 28-2-12 3z"/>
+  </g>
+  <!-- A storm rolls over the power lines. -->
+  <g transform="translate(76 -1) scale(1.08)">
+    <path fill="#325d70" d="m303 103 23-16 34 7 12-8 34 14 24-17 26 10 24 18-112 4Z"/>
+    <path fill="#082633" d="m304 115 38-7 84-3 49 8-26 6-51 1-18 4Z"/>
+   rolls over the power lines. -->
+    <path fill="url(#storm)" d="M303 58 323 54Q325 41 341 43Q342 24 361 24C368 5 403 4 409 28Q427 23 432 40Q446 36 451 52L477 56 431 60 395 57 367 61Z"/>
+    <path fill="#c1d8d0" d="M341 43Q342 24 361 24C368 5 403 4 409 28Q427 23 432 40Q446 36 451 52L440 45 426 46Q427 31 408 34Q398 13 374 21L380 16Q373 16 363 32Q351 29 341 43Z"/>
+    <path fill="#366276" d="M322 52Q339 48 350 51Q354 40 371 42Q385 26 401 45L411 43 424 53 447 57 387 55 352 58Z"/>
+    <path d="M346 60l-8 13m21-9-8 15m19-19-6 11m46-8-8 13m19-15-10 18m20-15-6 12m18-15-6 10" stroke="#628f9d" stroke-width="1.7"/>
+    <path fill="#ffda76" d="M387 46 367 74 380 72 371 96 401 64 386 67 401 46Z"/>
+    <path fill="#fffae1" d="M387 46 367 74 383 70 371 96 388 68 374 70 394 46Z"/>
+    <g stroke="#8db6b6" stroke-width="1.3" fill="none">
+      <path d="M303 65Q314 76 333 68Q346 84 365 81M304 69Q316 79 333 68Q358 82 375 81M409 84Q431 92 447 73L470 82"/>
+    </g>
+    <use href="#pole" transform="translate(333 65) scale(1.3)"/><use href="#pole" transform="translate(370 79) scale(.81)"/><use href="#pole" transform="translate(447 72) scale(1.12)"/>
+    <path fill="#0a2533" d="M343 115V98L357 86 366 94 380 93 388 99 408 84 417 92H433L441 100V116Z"/>
+    <path fill="#719aa0" d="M343 113V98L357 86 368 98V114ZM390 114V98L408 84 421 98V114Z"/>
+    <path fill="#ffdda0" d="M337 102 357 83 371 98 367 97 357 88ZM384 101 408 81 435 85 410 85 423 99 408 87Z"/>
+    <path fill="#0a2635" d="M349 101h6v7h-6ZM358 99h6v15h-6ZM394 102h7v12h-7ZM405 99h10v9h-10Z"/>
+    <path fill="#ffcb6b" d="M425 101h4v5h-4ZM370 126l44-2-16 2Z"/>
+    <path fill="#76a5aa" d="M309 121l38-2 39 2-42 1ZM323 128l34-2 25 2ZM402 122l63-3-15 2Z"/>
+  </g>
+</svg>

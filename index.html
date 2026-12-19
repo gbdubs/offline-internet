@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en" data-design="lake" data-scene="coast" data-line="best">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ark — An offline library for Mac</title>
+  <meta name="description" content="Save Wikipedia, maps, books and practical guides to your Mac or an external drive. Search your own library anywhere, even without Wi-Fi. Free and open source.">
+  <link rel="icon" href="assets/icon.svg">
+  <link rel="stylesheet" href="site.css">
+  <noscript><style>.try, .collection { display: none } nav a:first-child, .examples { display: none }</style></noscript>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const design = params.get('design');
+    if (['lake', 'demo', 'books'].includes(design)) delete document.documentElement.dataset.scene;
+    if (['demo', 'books'].includes(design)) document.documentElement.dataset.design = design;
+  </script>
+  <script defer src="site.js"></script>
+</head>
+<body>
+  <!-- Ark symbols from web/icons.svg, inline so the preview works from disk. -->
+  <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="display:none">
+    <symbol id="i-ark" viewBox="0 0 24 24"><path d="M11.6 12.8V5.9Q9 3.4 4.6 4v7.8q3 1 7 1Zm.8 0V5.9Q15 3.4 19.4 4v7.8q-3 1-7 1ZM2 12q10 4.1 20 0c-1 4.5-5 6.3-10 6.3S3 16.5 2 12Z"/><path d="M4.4 19.85q1.9-1.1 3.8 0t3.8 0 3.8 0 3.8 0a.45.45 0 0 1 0 .9q-1.9 1.1-3.8 0t-3.8 0-3.8 0-3.8 0a.45.45 0 0 1 0-.9Z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M4.5 19.5h15"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4l5.1 5.1"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M4.5 12h15"/><path d="M13.5 6l6 6-6 6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4.5h5.5V10"/><path d="M19.5 4.5L11 13"/><path d="M17.5 14v4.5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1H10"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3L5 13.5h6L10.5 21 19 10.5h-6.5z"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7.5 4.5 3.5 4.5v14c4 0 6.5.5 8.5 2 2-1.5 4.5-2 8.5-2v-14c-4 0-6.5.5-8.5 2z"/><path d="M12 6.5v14"/></symbol>
+  </svg>
+  <header class="topbar wrap">
+    <a href="#top" class="brand" aria-label="Ark home"><span data-icon="ark"></span>Ark</a>
+    <nav aria-label="Main">
+      <a href="#library">What’s inside</a>
+      <a href="#ai">Local AI</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="button github" href="https://github.com/gbdubs/offline-internet" aria-label="View Ark on GitHub" title="View Ark on GitHub">
+      <!-- GitHub mark from github.com/primer/octicons -->
+      <svg width="32" height="32" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"/></svg>
+    </a>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-labelledby="title">
+      <div class="scene" aria-hidden="true">
+        <picture>
+          <source media="(max-width: 740px)" srcset="assets/coast-small.webp">
+          <img class="landscape" src="assets/coast.webp" alt="" fetchpriority="high">
+        </picture>
+        <svg class="signal" viewBox="0 0 100 72" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round">
+          <circle cx="50" cy="64" r="5" fill="currentColor" stroke="none"/>
+          <path d="M35 47q15-13 30 0"/>
+          <path d="M23 33q27-23 54 0"/>
+          <path d="M10 19q40-33 80 0"/>
+        </svg>
+        <svg class="birds" viewBox="0 0 166 85" fill="currentColor">
+          <!-- Each wing pivots at the shoulder while the body glides. -->
+          <defs>
+            <g id="wing-left">
+              <path d="M-27-13-18-12-8-8 2-1 0 2-11-6-22-11-20-9Z"/>
+              <path fill="#bc844a" d="M-25-13-14-11-6-7-2-3-14-10Z"/>
+            </g>
+            <g id="wing-right">
+              <path d="M-2 1Q5-8 11-7L28-5 16-4 19-3 8-2 1 2Z"/>
+              <path fill="#bc844a" d="M1-3Q9-9 22-6L10-6Z"/>
+            </g>
+            <path id="gull-body" d="M-3-2 2-1Q6-3 8 0L12 1 3 2 0 4-4 2-10 4-7 1Z"/>
+          </defs>
+          <g transform="translate(33 19) rotate(-6)">
+            <g class="gull" id="glide">
+              <use href="#wing-left"/><use href="#wing-right"/><use href="#gull-body"/>
+            </g>
+          </g>
+          <g transform="translate(97 44) rotate(6) scale(.83)">
+            <g class="gull" id="bank">
+              <path d="M-29-4-23-7-25-9Q-13-12-5-7L2 0-2 2-12-5-19-6-24-6Z"/>
+              <path d="M-1-1 7-9 19-13 14-10 19-11 8-4 3 2Z"/>
+              <use href="#gull-body"/>
+            </g>
+          </g>
+          <g transform="translate(141 22) rotate(-8) scale(.61)">
+            <g class="gull" id="soar">
+              <path d="M-26-17-20-15-21-17-10-13 2 0-1 2-11-9Z"/>
+              <path d="M-2 0 9-10 27-14 22-11 25-11 11-6 2 3Z"/>
+              <use href="#gull-body"/>
+            </g>
+          </g>
+          <g transform="translate(60 69) rotate(9) scale(.65)">
+            <g class="gull">
+              <use href="#wing-left"/><use href="#wing-right"/><use href="#gull-body"/>
+            </g>
+          </g>
+        </svg>
+        <div class="sailing"><img src="assets/boat.svg" alt=""></div>
+      </div>
+      <div class="intro wrap">
+        <div class="pitch">
+          <h1 id="title">The best of the internet, <em>offline.</em></h1>
+          <p class="summary">Ark saves Wikipedia, maps, books, and repair guides on your Mac. Download what you want, then search it anywhere without Wi-Fi.</p>
+          <a class="button primary" href="#download" data-get><span data-icon="download"></span> Download for Mac</a>
+          <p class="fine">Free &amp; open source <span>·</span> M-series Macs</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="try block" id="try" aria-labelledby="try-title">
+      <div class="water" aria-hidden="true">
+        <img class="lilies" src="assets/lilies.svg" alt="">
+        <img class="lilies" src="assets/lilies.svg" alt="">
+        <svg class="birds" viewBox="0 0 130 75" fill="currentColor">
+          <use href="#bank" transform="translate(30 17) rotate(-6) scale(.8)"/>
+          <use href="#soar" transform="translate(63 39) scale(.58)"/>
+          <use href="#glide" transform="translate(98 50) rotate(12) scale(.43)"/>
+          <use href="#bank" transform="translate(74 66) scale(.37)"/>
+        </svg>
+      </div>
+      <div class="wrap split">
+        <h2 id="try-title">What can you do <em>without the internet?</em></h2>
+        <div class="scenarios" role="group" aria-label="Example searches">
+          <button type="button" data-search="Yosemite" aria-controls="results">
+            <span>Find a trail<span> in Yosemite</span><small>Detailed maps on the go</small></span>
+            <span data-icon="arrow-right"></span>
+          </button>
+          <button type="button" data-search="Novels" aria-controls="results">
+            <span>Read<span> a novel</span> on a flight<small>Start a novel at 30,000 feet.</small></span>
+            <span data-icon="arrow-right"></span>
+          </button>
+          <button type="button" data-search="Power outage" aria-controls="results">
+            <span>Weather a blackout<small>Check how long food will keep.</small></span>
+            <span data-icon="arrow-right"></span>
+          </button>
+        </div>
+        <div class="demo" role="group" aria-label="Interactive example of a library in Ark">
+          <div class="window">
+            <div class="toolbar" role="group" aria-label="Ark browser tabs">
+              <span class="binding" aria-hidden="true"><span data-icon="ark"></span></span>
+              <button type="button" aria-pressed="true"><span data-icon="search"></span>Search</button>
+              <button type="button" aria-pressed="false"><span data-icon="book"></span>Library</button>
+              <span class="connection">Offline</span>
+            </div>
+            <div class="finder">
+              <label class="search"><span data-icon="search"></span>
+                <input type="search" value="Yosemite" placeholder="Search the sample library" aria-label="Search the sample library" autocomplete="off">
+              </label>
+              <div id="results" aria-live="polite"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="collection block" id="library" aria-labelledby="library-title">
+      <div class="wrap">
+        <div class="copy">
+          <h2 id="library-title">Your offline library and toolkit.</h2>
+        </div>
+        <div class="bookcase"></div>
+      </div>
+    </section>
+
+    <section class="assistant block" id="ai" aria-labelledby="ai-title">
+      <div class="wrap split">
+        <svg class="stars" viewBox="0 0 410 320" aria-hidden="true">
+          <defs>
+            <radialGradient id="glow">
+              <stop stop-color="#fffbe0"/>
+              <stop offset=".18" stop-color="#ffe6a0" stop-opacity=".62"/>
+              <stop offset=".55" stop-color="#ffcf70" stop-opacity=".18"/>
+              <stop offset="1" stop-color="#ffbe54" stop-opacity="0"/>
+            </radialGradient>
+            <marker id="point" markerUnits="strokeWidth" viewBox="0 0 20 20" markerWidth="12" markerHeight="12" refX="10" refY="10">
+              <circle cx="10" cy="10" r="10" fill="url(#glow)"/>
+              <circle cx="10" cy="10" r="2.8" fill="#fffde0"/>
+            </marker>
+            <g id="flare">
+              <circle r="22" fill="url(#glow)"/>
+              <path fill="#ffdc86" d="M-9-9 0-3 9-9 3 0 9 9 0 3-9 9-3 0Z"/>
+              <path fill="#fffde2" d="M0-20 2-3 15 0 2 3 0 20-2 3-15 0-2-3Z"/>
+            </g>
+          </defs>
+          <!-- The telescope, ringed planet, drawing compass, and brackets each
+               have their own axis. The brightest stars anchor the figure. -->
+          <g id="ask" class="active">
+            <path d="M72 186 92 175 87 169 139 142 134 133 191 94 246 52 267 86 286 122 219 149 160 178 155 170 105 201 101 195 83 207Z"/>
+            <path d="M87 169 105 201M134 133 160 178M227 66 265 130"/>
+            <path d="M177 169 197 183 219 149M105 274 146 231 197 183 246 222 290 264M197 183 201 290M146 231 199 254 246 222"/>
+            <g transform="translate(353 37) rotate(12) scale(1.4)"><use href="#flare"/></g>
+            <g transform="translate(246 52) rotate(-25) scale(.94)"><use href="#flare"/></g>
+            <g transform="translate(160 178) rotate(9) scale(.82)"><use href="#flare"/></g>
+            <g transform="translate(197 183) rotate(31) scale(.6)"><use href="#flare"/></g>
+            <g transform="translate(290 264) rotate(-9) scale(.9)"><use href="#flare"/></g>
+            <g transform="translate(105 274) rotate(22) scale(.53)"><use href="#flare"/></g>
+          </g>
+          <g id="learn">
+            <path d="M105 119 125 76 163 50 211 43 258 58 291 91 306 135 300 180M277 216 242 242 196 247 150 233 117 200 102 164 105 119"/>
+            <path d="M105 119 60 109 26 114 52 142 111 171 203 202 280 219 349 223 385 215 366 190 304 160"/>
+            <path d="M106 129 75 124 105 145 180 173 276 197 331 203 300 180"/>
+            <g transform="translate(125 76) rotate(8) scale(.85)"><use href="#flare"/></g>
+            <g transform="translate(306 135) rotate(-24) scale(.66)"><use href="#flare"/></g>
+            <g transform="translate(203 202) rotate(15)"><use href="#flare"/></g>
+            <g transform="translate(385 215) rotate(29) scale(.71)"><use href="#flare"/></g>
+            <g transform="translate(73 53) rotate(-12) scale(.72)"><use href="#flare"/></g>
+            <g transform="translate(106 232) scale(1.27)"><use href="#flare"/></g>
+          </g>
+          <g id="calculate">
+            <path d="M91 223 146 152 220 65 231 87 170 157 91 223M231 87 251 76 265 167 268 269 240 177 231 87"/>
+            <path d="M220 65 227 40 247 32 264 49 251 76M239 35 248 16 263 22 256 40"/>
+            <path d="M123 117 159 143 208 161 252 165 293 161M202 176 214 142"/>
+            <path d="M91 223 60 240 74 259 122 274 196 281 268 269 321 252 346 228"/>
+            <g transform="translate(91 223) rotate(26) scale(.96)"><use href="#flare"/></g>
+            <g transform="translate(231 87) rotate(-17) scale(1.1)"><use href="#flare"/></g>
+            <g transform="translate(208 161) rotate(13) scale(.7)"><use href="#flare"/></g>
+            <g transform="translate(268 269) rotate(-8)"><use href="#flare"/></g>
+            <g transform="translate(346 228) rotate(27) scale(.66)"><use href="#flare"/></g>
+          </g>
+          <g id="code">
+            <path d="M129 80 85 135 39 181 100 215 147 239M262 63 315 96 373 127 337 174 282 222M229 38 214 114 194 197 178 279"/>
+            <g transform="translate(39 181) rotate(-8) scale(1.16)"><use href="#flare"/></g>
+            <g transform="translate(129 80) rotate(24) scale(.74)"><use href="#flare"/></g>
+            <g transform="translate(178 279) rotate(-20) scale(.86)"><use href="#flare"/></g>
+            <g transform="translate(214 114) rotate(13) scale(.7)"><use href="#flare"/></g>
+            <g transform="translate(373 127) rotate(18) scale(.84)"><use href="#flare"/></g>
+            <g transform="translate(282 222) rotate(8) scale(.64)"><use href="#flare"/></g>
+          </g>
+        </svg>
+        <div class="copy">
+          <h2 id="ai-title">AI that’s <em>yours.</em></h2>
+          <p>Ask questions about your library, even offline. Ark’s AI runs on your Mac and keeps your conversations private.</p>
+          <div class="examples">
+            <div class="topics" role="group" aria-label="Things you can do with local AI">
+              <button type="button" aria-pressed="true" data-stars="ask">Ask</button>
+              <button type="button" aria-pressed="false" data-stars="learn">Learn</button>
+              <button type="button" aria-pressed="false" data-stars="calculate">Calculate</button>
+              <button type="button" aria-pressed="false" data-stars="code">Code</button>
+            </div>
+            <div class="prompts" aria-live="polite">
+              <p><q>What causes the northern lights?</q>Ark finds the answer in your library and links to the articles it used so you can read further.</p>
+              <p aria-hidden="true"><q>Teach me to read a star chart.</q>Get a step-by-step lesson, then ask Ark to quiz you on the constellations.</p>
+              <p aria-hidden="true"><q>How long will it take to get to the cabin by foot?</q>Ark pairs offline maps with a flexible calculator for Wolfram|Alpha-style questions. Change your pace or add a break to see when you’ll arrive.</p>
+              <p aria-hidden="true"><q>Create a timer to help me track meteor frequency.</q>Ark can write a timer that logs each sighting when you press the space bar and calculates meteors per hour.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="questions block" id="faq" aria-labelledby="faq-title">
+      <div class="wrap">
+        <h2 id="faq-title">FAQ</h2>
+        <div class="answers">
+          <details>
+            <summary>What can I open without Wi-Fi?</summary>
+            <p>Anything you’ve saved in Ark. Save Wikipedia before a flight and you can follow links between articles in airplane mode. Pages outside your library still need a connection.</p>
+          </details>
+          <details>
+            <summary>How much space will my library take?</summary>
+            <p>It’s up to you. About 170 classic novels fit in 47 MB. A starter library with U.S. maps and a million Wikipedia articles takes about 55 GB. Ark shows you how much space you’ll need before you download.</p>
+          </details>
+          <details>
+            <summary>Can I keep Ark on an external drive?</summary>
+            <p>Yes. Keep your library on a USB stick or external drive to save space on your Mac. You can also share books and maps with a friend without sharing your bookmarks, history, or chats.</p>
+          </details>
+          <details>
+            <summary>Do I need AI to use Ark?</summary>
+            <p>No. You can search your library, read books, listen to music, and use maps without AI. If you’d like an assistant, you can add it to Ark with a one-time download.</p>
+          </details>
+          <details>
+            <summary>Will Ark run on my Mac?</summary>
+            <p>Most Macs sold new since 2021 can run Ark, along with the first M1 Macs from late 2020. Choose About This Mac from the Apple menu and look for an Apple M-series chip. Intel Macs aren’t supported.</p>
+          </details>
+          <details>
+            <summary>What does Ark cost?</summary>
+            <p>Ark is free and open source. Its code is licensed under <a href="https://github.com/gbdubs/offline-internet/blob/master/LICENSE">0BSD</a>.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section id="download" class="block end" aria-labelledby="end-title">
+      <svg class="birds" viewBox="0 0 130 75" aria-hidden="true">
+        <use href="#soar" transform="translate(24 16) scale(.74)"/>
+        <use href="#glide" transform="translate(68 32) scale(.58)"/>
+        <use href="#bank" transform="translate(101 16) scale(.47)"/>
+      </svg>
+      <img class="distant-ark" src="assets/boat.svg" alt="">
+      <div class="wrap">
+        <h2 id="end-title">The best of the internet.<br><em>Wi-Fi optional.</em></h2>
+        <a class="button primary" href="https://github.com/gbdubs/offline-internet/releases" data-get><span data-icon="download"></span>Download for Mac</a>
+        <p class="fine">Free &amp; open source <span>·</span> M-series Macs</p>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a href="#top" class="brand"><span data-icon="ark"></span>Ark</a>
+    <a href="https://github.com/gbdubs/offline-internet">View on GitHub <span data-icon="external"></span></a>
+  </footer>
+
+  <dialog id="availability" aria-labelledby="availability-title">
+    <button type="button" class="close" aria-label="Close"><span data-icon="x"></span></button>
+    <img width="64" height="64" src="assets/icon.svg" alt="">
+    <h2 id="availability-title">Get Ark for Mac</h2>
+    <p>The Mac installer hasn’t been published yet. You can build Ark from source now or check GitHub for new releases.</p>
+    <a class="button primary" href="https://github.com/gbdubs/offline-internet#building">Build from source <span data-icon="arrow-right"></span></a>
+    <a class="releases" href="https://github.com/gbdubs/offline-internet/releases">Check releases <span data-icon="external"></span></a>
+  </dialog>
+  <dialog id="preview" aria-labelledby="preview-title">
+    <button type="button" class="close" aria-label="Close"><span data-icon="x"></span></button>
+    <div>
+      <h2 id="preview-title"></h2>
+      <p class="source"></p>
+      <p class="benefit" hidden></p>
+      <p class="description"></p>
+    </div>
+  </dialog>
+</body>
+</html>

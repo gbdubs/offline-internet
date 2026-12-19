@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-255 -60 500 117">
+  <defs>
+    <g id="ripples" fill="none" stroke-width="1.8">
+      <path d="M-148 11C-216-20-81-45 90-26M134-19C225-4 185 26 67 30M-124 20Q-77 30-36 30"/>
+      <path d="M-110 7C-164-19 69-31 119-6M105 10Q73 22-68 16" opacity=".65"/>
+      <path d="M-199-11Q-179-45 14-45M202 17Q156 40 57 41" opacity=".5"/>
+    </g>
+    <g id="pad">
+      <path d="M-67 0C-68-27 71-28 70-4Q70 6 54 9L0 0 35 15C-4 21-62 16-67 0" fill="#061f31"/>
+      <path d="M-67-4C-68-31 71-32 70-8Q70 2 54 5L0-4 35 11C-4 17-62 12-67-4" fill="currentColor"/>
+      <path d="M-65-6Q-41-32 52-19Q-37-28-65-6M-49-1L-8-4-28 4-5-3 6 10 0-5 48-15-2-6-35-17-5-5" fill="#9eaf70" opacity=".65"/>
+    </g>
+    <g id="lily">
+      <path d="M-3-1Q-21-7-26-36Q-8-30 0-24L6-54Q21-39 17-20L40-31Q29-5 4-1Z" fill="#fac282"/>
+      <path d="M0-3Q-31-2-46-25Q-23-25-11-16L-11-41Q7-29 8-14Q12-26 30-35Q27-13 13-7L48-19Q23 1 0-3Z" fill="#ffedc0"/>
+      <path d="M2-6Q-12-4-21-21L-6-15 0-27 6-15 20-21Q14-8 2-6" fill="#f79b38"/>
+      <path d="M0 0Q-17 1-36-14L-11-10-16-21 0-11 12-19 9-9 32-12Q16 0 0 0" fill="#fff7d7"/>
+    </g>
+    <g id="cluster">
+      <use href="#ripples" stroke="#639697"/>
+      <use href="#pad" transform="translate(-79 -14) scale(.78)" color="#28605d"/>
+      <use href="#pad" transform="translate(84 -10) scale(-.52 .7)" color="#498271"/>
+      <use href="#pad" transform="translate(5 7) scale(.89)" color="#527f59"/>
+      <use href="#lily"/>
+    </g>
+  </defs>
+  <use href="#cluster" transform="translate(51 0)"/>
+  <use href="#pad" transform="translate(-140 9) scale(-.81 .7)" color="#44705b"/>
+  <use href="#pad" transform="translate(-77 40) scale(.44 .48)" color="#325e58"/>
+  <use href="#lily" transform="translate(-149 7) scale(.66)"/>
+</svg>
