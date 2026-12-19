@@ -502,8 +502,7 @@ function chooseContentStorage() {
         <button class="btn small" id="setup-scan">${ic("refresh", "sm")}Refresh drives</button>
         <div id="setup-drive-job" aria-live="polite"></div>
       </section>
-    </div>
-    <div class="content-step-actions"><a class="btn" href="#/manage?setup=color">${ic("arrow-left", "sm")}Back</a></div>`;
+    </div>`;
   $(".content-step-title").focus({ preventScroll: true });
   if (state.setupEdit) {
     if ($("#keep-here")) $("#keep-here").onclick = () => { state.setupEdit.land = false; };
@@ -618,7 +617,7 @@ function presetPlacesHTML(setup) {
   return `<section class="card preset-setup" ${setup ? "inert" : ""}>
       ${setup ? `<div class="row split wrap"><h3 class="ttl">${ic("pin")}Custom regions</h3>
         <button class="linkish" id="map-choices">Back to map choices</button></div>
-      <p class="muted">Add a place or draw on the map, then choose sizes under My regions. Ark may adjust your preset to fit.</p>`
+      <p class="muted">Add a place or draw on the map, then choose sizes under My regions.</p>`
         : `<h2 class="ttl">${ic("pin", "lg")}Which places matter most to you?</h2>
       <p class="muted">Add a US ZIP code or town. Primary places get the widest local coverage, followed by Secondary and Occasional places.</p>`}
       <form class="row"><input type="search" required autocomplete="off" minlength="2" aria-label="US ZIP code or town" placeholder="Town or US ZIP code">
@@ -626,8 +625,8 @@ function presetPlacesHTML(setup) {
       <div id="place-results" aria-live="polite"></div>
       <ul id="place-list"></ul>
       ${setup ? '<div id="local-maps" class="small" role="status"></div>' : ""}
-      <p class="small muted">Your places stay on this device. ${setup ? "" : "Search works offline. "}Locations from GeoNames and Natural Earth.</p>
-      ${setup ? "" : `<div class="row wrap"><button class="btn primary" id="build-presets"></button>
+      ${setup ? "" : `<p class="small muted">Search works offline.</p>
+      <div class="row wrap"><button class="btn primary" id="build-presets"></button>
         <button class="btn" id="skip-places">Cancel</button></div>`}
     </section>`;
 }

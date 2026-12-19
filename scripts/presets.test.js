@@ -677,18 +677,48 @@ test("setup counts the retained map sizes toward the target and checks space for
   }
   ui.drawStorage();
   assert.match(bar.innerHTML, /14\.2 GB left to use/);
-  assert.match(bar.innerHTML, /About 1\.8 GB selected/);
+  assert.match(bar.innerHTML, /1\.8 GB planned \/ 16 GB target/);
+  assert.match(bar.innerHTML, /setup-capacity-fill" style="width:11\.45%"/);
 
   ui.state.selection.add(map.id);
   ui.state.geographicDraft = JSON.stringify({ regional: [map.id], zones });
   const kept = ui.retainedBytes(major) + ui.regionalProjection(zones, items).bytes(map) + 300e6;
   ui.drawStorage();
-  assert.ok(bar.innerHTML.includes(`About ${ui.fmtBytes(kept)} selected`));
+  assert.ok(bar.innerHTML.includes(`${ui.fmtBytes(kept)} planned / 16 GB target`));
   assert.ok(bar.innerHTML.includes(`${ui.fmtBytes(16 * GB - kept)} left to use`));
 
   ui.state.status.downloads.availableForContent = 15 * GB;
   ui.drawStorage();
   assert.match(bar.innerHTML, /1\.9 GB more than fits on this drive/);
+  assert.doesNotMatch(bar.innerHTML, /setup-capacity-over/);
+
+  ui.state.status.downloads.availableForContent = 100 * GB;
+  ui.state.geographicDraft = null;
+  ui.state.selection = new Set([map.id]);
+  ui.drawStorage();
+  assert.match(bar.innerHTML, /800 MB over your target/);
+  assert.match(bar.innerHTML, /16\.8 GB planned \/ 16 GB target/);
+  assert.match(bar.innerHTML, /setup-capacity-over/);
+
+  ui.state.selection.clear();
+  ui.state.status.installedBytes = 12 * GB;
+  ui.state.status.downloads.promised = 4 * GB;
+  ui.drawStorage();
+  assert.match(bar.innerHTML, /Storage target reached/);
+  assert.match(bar.innerHTML, /setup-capacity-fill" style="width:100%"/);
+  assert.doesNotMatch(bar.innerHTML, /setup-capacity-over/);
+
+  ui.state.status.installedBytes = 0;
+  ui.state.status.downloads.promised = 0;
+  ui.state.status.downloads.availableForContent = 10 * GB;
+  ui.drawStorage();
+  assert.match(bar.innerHTML, /0 MB planned \/ 10\.0 GB drive limit/);
+  assert.match(bar.innerHTML, /setup-capacity-fill" style="width:0%"/);
+
+  ui.state.status.disk.readOnly = true;
+  ui.drawStorage();
+  assert.match(bar.innerHTML, /setup-drive-error">This drive is read-only/);
+  assert.match(bar.innerHTML, /setup-capacity-fill" style="width:0%"/);
 });
 
 test("saved major street plans get the independent map ID", () => {

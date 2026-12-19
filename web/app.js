@@ -3347,8 +3347,7 @@ async function manage(params, returning) {
     main.innerHTML = `${contentSetupHeading(setup)}
       <h2 class="content-step-title" tabindex="-1">Choose a preset</h2>
       <p class="muted">Adjust the storage target to see which collections Ark suggests. You can add or remove collections before downloading.</p>
-      <div id="presets"></div>
-      <div class="content-step-actions"><a class="btn" href="#/manage?setup=storage">${ic("arrow-left", "sm")}Back</a></div>`;
+      <div id="presets"></div>`;
     drawPresets(() => { location.hash = edit ? "#/manage?setup=review" : "#/manage?setup=maps"; });
     $(".content-step-title").focus({ preventScroll: true });
     return;
@@ -3795,17 +3794,23 @@ function drawStorage(mapPreview) {
       : ["maps", "model", "Continue"];
     const budget = savedPresetBudget();
     const { used, available, target } = setupTargetSpace(budget);
-    const remaining = target - used - stored;
-    const over = disk.readOnly || needed > available || remaining < 0;
+    const planned = used + stored;
+    const remaining = target - planned;
+    const driveLimited = target < budget;
+    const driveError = disk.readOnly || needed > available;
     const summary = disk.readOnly ? "This drive is read-only"
       : needed > available ? `${fmtBytes(needed - available)} more than fits on this drive`
-      : remaining < 0 ? `${fmtBytes(-remaining)} over your target`
+      : remaining < 0 ? `${fmtBytes(-remaining)} over your ${driveLimited ? "drive limit" : "target"}`
       : remaining ? `${fmtBytes(remaining)} left to use`
-      : target < budget ? "No space left for more downloads" : "Storage target reached";
-    const selectionLabel = stored ? `About ${fmtBytes(stored)} selected` : state.setupEdit ? "No new downloads" : "Nothing selected yet";
-    const size = target < budget ? `${fmtBytes(target)} fits on this drive` : `${presetLabel(budget)} storage target`;
-    bar.innerHTML = `<div class="setup-pick-summary" aria-live="polite"><b class="${over ? "setup-over-target" : ""}">${esc(summary)}</b>
-      <div class="small muted">${esc(selectionLabel)} · ${esc(size)}</div></div>
+      : driveLimited ? "No space left for more downloads" : "Storage target reached";
+    const limit = driveLimited ? `${fmtBytes(target)} drive limit` : `${presetLabel(budget)} target`;
+    const scale = Math.max(target, planned, 1);
+    const fill = Math.max(0, 100 * Math.min(planned, target) / scale);
+    bar.innerHTML = `<div class="setup-pick-summary" aria-live="polite">
+      <div class="setup-pick-labels"><b class="${driveError ? "setup-drive-error" : remaining < 0 ? "setup-over-target" : ""}">${esc(summary)}</b>
+        <span class="small muted">${esc(fmtBytes(planned))} planned / ${esc(limit)}</span></div>
+      <div class="meter setup-capacity" aria-hidden="true"><span class="setup-capacity-fill" style="width:${esc(fill)}%"></span>${remaining < 0 ? '<span class="setup-capacity-over"></span>' : ""}</div>
+    </div>
       <span class="spacer"></span>${back ? `<a class="btn" href="#/manage?setup=${esc(back)}">${ic("arrow-left", "sm")}Back</a>` : ""}
       <a class="btn${nextLabel === "Skip AI" ? "" : " primary"}" href="#/manage?setup=${esc(next)}">${esc(nextLabel)} ${ic("arrow-right", "sm")}</a>`;
     return;
