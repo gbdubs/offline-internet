@@ -7,14 +7,14 @@ const fs = require("node:fs");
 function profiles() {
   const rows = [{ id: "default", name: "Alba", color: "#fcfcfc" }];
   const nodes = {};
-  const $ = key => nodes[key] ??= { style: { setProperty() {} }, replaceChildren() {}, setAttribute() {}, focus() {} };
+  const $ = key => nodes[key] ??= { style: { setProperty(key, value) { this[key] = value; } }, replaceChildren() {}, setAttribute() {}, focus() {} };
   const messages = [];
   const window = { addEventListener() {}, arkWindowControls: true, webkit: { messageHandlers: {
     ark: { postMessage: m => messages.push(m) },
     arkProfile: { postMessage: m => { messages.push(m); } },
   } } };
   const ctx = vm.createContext({
-    window, localStorage: {}, sessionStorage: { getItem() {} }, document: { createElement: () => ({}) },
+    window, localStorage: {}, sessionStorage: { getItem() {} }, document: { documentElement: $("root"), createElement: () => ({}) },
     $, esc: String, ic: String, showMore() {}, modal: async () => "extra", askName: async () => "Sam",
     api: async (_, body) => body ? { id: "p2" } : rows,
   });
@@ -51,6 +51,43 @@ test("white text remains readable across binding colors", () => {
     for (const dark of [true, false]) {
       const rgb = ctx.profileRGB(ctx.bindingColor(color, dark));
       assert.ok(1.05 / (ctx.relativeLuminance(rgb) + 0.05) >= 4.5);
+    }
+  }
+});
+
+test("the profile sets both accent shades and the default Mac window binding", async () => {
+  const { $, rows, messages, ctx } = profiles();
+  const style = $("root").style;
+  const color = "#554ba9";
+  rows[0].color = color;
+  await ctx.refreshProfiles();
+  assert.equal(style["--profile-light"], color);
+  assert.equal(style["--profile-dark"], ctx.profileAccent(color, true));
+  assert.equal(messages.at(-1).bindingLight, ctx.bindingColor(color, false));
+  assert.equal(messages.at(-1).bindingDark, ctx.bindingColor(color, true));
+  ctx.windowTile = () => "";
+  rows[0].window = { color: "#006644", pattern: "solid", shade: "bold" };
+  await ctx.refreshProfileAppearance();
+  assert.equal(messages.at(-1).bindingLight, ctx.bindingColor("#006644", false));
+  assert.equal(style["--profile-light"], color);
+  delete rows[0].color;
+  await ctx.refreshProfileAppearance();
+  assert.equal(style["--profile-light"], "");
+  assert.equal(style["--profile-dark"], "");
+});
+
+test("custom accents contrast with buttons and selected rows in both themes", () => {
+  const { ctx } = profiles();
+  for (const color of ["#ffffff", "#000000", "#ffff00", "#0000ff", "#ff0000", "#00ff00", "#2f6b4f", "#ab385f"]) {
+    for (const dark of [true, false]) {
+      const accent = ctx.profileRGB(ctx.profileAccent(color, dark));
+      const panel = ctx.profileRGB(dark ? "#1f201d" : "#ffffff");
+      const tint = dark ? .12 : .1;
+      const selected = panel.map((c, i) => Math.round(c * (1 - tint) + accent[i] * tint));
+      for (const background of [panel, selected]) {
+        const a = ctx.relativeLuminance(accent) + .05, b = ctx.relativeLuminance(background) + .05;
+        assert.ok(Math.max(a, b) / Math.min(a, b) >= 4.5, color);
+      }
     }
   }
 });

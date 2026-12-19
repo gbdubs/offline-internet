@@ -109,6 +109,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     overlay = host.querySelector(".coverage-map"),
     grid = inlinePanel && host.closest("main").querySelector(".geography");
   const setup = grid?.hasAttribute("data-setup");
+  const regionTools = setup && host.closest("#setup-regions");
   const byRegion = () => Object.fromEntries(zones.filter((z) => !z.exclude).flatMap((z) => z.layers.map((k) => [k, "custom"])));
   const newPlan = () => ({ large: 500, small: 25, scopes: {} });
   let data,
@@ -197,7 +198,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     return [c.lat, ((c.lng + 540) % 360) - 180];
   };
   function focus(regions) {
-    if (!regions.length) return;
+    if (!regions.length || regionTools?.hidden) return;
     const [s, w, n, e] = coverageBounds(regions);
     const lat = (s + n) / 2;
     // Get Content puts the controls beside the canvas. Maps overlays them on the right.
@@ -389,29 +390,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     render();
     if (preset) load();
   }
-  function drawSetupMaps() {
-    const select = $("#street-map");
-    const { pending, toInstall } = selectionInfo();
-    const items = geographicItems();
-    const maps = items.filter(i => streetMaps.includes(i.id));
-    const adding = maps.find(i => toInstall.includes(i.id));
-    const kept = maps.filter(i => i.installed || pending.has(i.id));
-    const local = i => i.regional || regional.includes(i.id);
-    const name = i => i.title + (local(i) ? " (My regions)" : "");
-    const major = items.filter(i => i.majorOf && (toInstall.includes(i.id) || i.installed || pending.has(i.id)));
-    $("#major-map").textContent = major.map(name).join(", ");
-    const trimmed = adding && local(adding);
-    select.innerHTML = `<option value="">${kept.length ? esc(kept.map(name).join(", ")) + " (already added)" : "No detailed street map"}</option>` +
-      (trimmed ? '<option value="regional" disabled>My regions</option>' : "") +
-      maps.filter(i => !kept.some(k => k === i || (!local(k) && k.covers?.includes(i.id)))).map(i =>
-        `<option value="${esc(i.id)}">${esc(i.title)} · ${esc(fmtBytes(i.size))}</option>`).join("");
-    select.value = trimmed ? "regional" : adding?.id || "";
-    select.disabled = saving || select.options.length === 1;
-    select.onchange = () => {
-      if (select.value) selectPacks([select.value], true, false);
-      else if (adding) selectPacks([adding.id], false, false);
-    };
-
+  function drawLocalMaps() {
     const features = { rd5: "Walking and cycling directions", roads: "Driving directions", places: "Address search" };
     const included = Object.entries(features).filter(([key]) => picked.some(t => t.layer === key)).map(([, label]) => label);
     const unavailable = state.presetPlaces.filter(p => !picked.some(({ bounds: [s, w, n, e] }) =>
@@ -424,10 +403,11 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
   function drawGrid(estimate, sliding = false) {
     const control = document.activeElement;
     const focused = control?.dataset.geo;
+    const showRegions = !regionTools?.hidden;
     if (!sliding) {
       const packs = grid.querySelector(".geo-packs");
       const scroll = packs.querySelector(".geo-scroll")?.scrollLeft || 0;
-      packs.innerHTML = geographicPacks(saving, setup, regional, projection, expanded);
+      packs.innerHTML = geographicPacks(saving, setup, regional, projection, expanded, showRegions);
       packs.querySelector(".geo-scroll").scrollLeft = scroll;
     }
     grid.querySelector(".geo-radii").hidden = !Object.values(plan.scopes).some(k => k === "small" || k === "large");
@@ -437,9 +417,9 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
       input.disabled = saving;
       input.previousElementSibling.textContent = coverageMiles(plan[input.id]) + " mi";
     }
-    grid.querySelector(".geo-routing").innerHTML = geographicTiles(choices, plan, changed, saving);
+    grid.querySelector(".geo-routing").innerHTML = geographicTiles(choices, plan, changed, saving, showRegions);
     if (setup) {
-      drawSetupMaps();
+      if (showRegions) drawLocalMaps();
       drawStorage(estimate.pending);
     } else drawInstall(estimate);
     const selector = focused ? `[data-geo="${CSS.escape(focused)}"]${control.hasAttribute("data-regional") ? "[data-regional]" : ":not([data-regional])"}${control.hasAttribute("data-major") ? "[data-major]" : ":not([data-major])"}`
@@ -474,10 +454,6 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
       <div class="small ${tooLarge || over || warning ? "warn-text" : "muted"}">${esc(note)}${order.waiting && ready ? " " + downloadSize(order.readyBytes) + " ready." : ""}</div></div>
       <span class="spacer"></span>${order.waiting && !state.status.offline ? '<button class="btn small" data-action="retry-online">Recheck</button>' : '<a class="small" href="#/downloads">Downloads</a>'}
       <button class="btn primary" data-action="install" ${disabled ? "disabled" : ""}>${esc(button)}</button>`;
-  }
-  if (setup) {
-    const options = grid.closest("details");
-    options.ontoggle = () => { if (options.open && choices) showAll(); };
   }
   if (grid) {
     grid.hidden = true;
@@ -523,6 +499,14 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
         }))) return;
         return load(tiles.length ? "install" : "", tiles, ids);
       }
+      if (el.dataset.action === "regions") {
+        regionTools.hidden = false;
+        render();
+        showAll();
+        regionTools.querySelector("input").focus({ preventScroll: true });
+        regionTools.scrollIntoView({ block: "start" });
+        return;
+      }
       if (el.dataset.action === "places") {
         expanded = !expanded;
         drawGrid(quote());
@@ -560,6 +544,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
       if (setup) state.coverageData = data;
       grid.hidden = false;
       drawGrid(estimate);
+      if (regionTools?.hidden) return;
     }
     panel.inert = saving;
     if (grid) {
@@ -590,6 +575,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
       : task ? "" : "Drag to draw a circle or click for a 15 mi radius. Scroll to zoom.";
     const radius = z && usesRegion(z) && z.type !== "polygon" ? `<label>${names[z.type]} <input id="radius" type="number" min="0.6" max="1864.1" step="0.1" value="${esc(coverageMiles(z.km))}"> mi</label>` : "";
     const tools = `<div class="row">${grid ? "" : btn("add", "Pin region") + btn("polygon", "+ Polygon")}${btn("inspect", "Inspect")}</div>`;
+    const search = `<form class="row"><input type="search" autocomplete="off" required aria-label="Find a region or home base" placeholder="${grid ? "Town, ZIP, address or lat, lon" : "City, address or lat, lon"}"><button class="btn small">Find</button></form><div id="homes" aria-live="polite"></div>`;
     const polygon = task === "polygon";
     panel.innerHTML = `<div class="row"><h3>${inlinePanel ? "Regions of interest" : "Offline coverage"}</h3><span class="spacer"></span>
     ${grid && !polygon && undo.length ? btn("undo", "Undo") : ""}
@@ -599,7 +585,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     ${example ? '<div class="muted">Add a region or set home to replace the Denver example.</div>' : ""}
     ${polygon ? `<div role="status">Click at least three corners, then ${grid ? "click the first corner or choose Finish. Drag to pan. Scroll to zoom." : "choose Finish."}</div>
       <div class="row">${btn("finish", "Finish", corners.length < 3)}${btn("back", "Undo corner", !corners.length)}${btn("cancel", "Cancel")}</div>` : ""}
-    <form class="row"><input type="search" autocomplete="off" required aria-label="Find a region or home base" placeholder="${grid ? "Town, ZIP, address or lat, lon" : "City, address or lat, lon"}"><button class="btn small">Find</button></form><div id="homes" aria-live="polite"></div>
+    ${setup ? "" : search}
     ${grid ? "" : tools}
     ${task && !polygon && task !== "pan" ? `<div role="status">${task === "inspect" ? "Click anywhere to inspect coverage." : task === "pin" ? "Click the map to set home." : "Click the map to add a region."}
       ${btn("cancel", "Cancel")}</div>` : ""}
@@ -609,14 +595,14 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
       const labels = active.map(k => coverageLayer[k]);
       if (grid && regional.length && v.type !== "corridor") labels.push("Regional collections");
       const label = labels.length ? labels.join(" + ")
-        : layers.length ? "Choose My regions below to use this area" : "No available layers selected";
+        : layers.length ? "Choose My regions in the table to use this area" : "No available layers selected";
       return `<button type="button" data-region="${i}" aria-pressed="${i === selected}">
         <b>${i + 1}</b><span class="grow"><strong>${esc(name(v, i))}</strong><span class="muted">${v.exclude ? "Exclude · " : ""}${esc(label)}</span></span>
         <span>${!usesRegion(v) ? "" : v.type === "polygon" ? esc(v.points.length) + " corners" : esc(coverageMiles(v.km)) + " mi"}</span></button>`;
     }).join("")}</div>` : grid ? "" : "Find a place or pin a region on the map."}
     ${grid && z ? `<div class="row">${radius}<span class="spacer"></span>${btn("drop", "Remove region")}</div>` : ""}
     ${grid ? `<div class="muted">${picked.length ? "Ark counts each tile once. Dashed lines mark new tiles. Stripes show gaps." : "Routing downloads change in size when your region reaches another tile."}</div>
-      ${details("geo-options", "More options")}${tools}` : ""}
+      ${details("geo-options", "More options")}${setup ? search : ""}${tools}` : ""}
     ${
       z
         ? `${details("geo-edit", "Edit region " + (selected + 1) + " and layers")}<div class="row"><b class="grow">${esc(name(z, selected))}</b>${btn("rename", "Rename")}${grid ? "" : btn("drop", "Remove region")}</div>
@@ -787,13 +773,11 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     plans = await planFiles(".coverage.json").catch(() => []);
     const draft = grid && !planID && state.geographicDraft;
     if (draft) ({ zones, selected, example, plan, planFile, budget, preset, catalogTiles, regional = [] } = JSON.parse(draft));
+    if (setup && (zones.length || regional.length || state.presetPlaces.length)) regionTools.hidden = false;
     await load();
     if (!data) {
       if (inlinePanel) {
-        if (setup) {
-          grid.closest("details").open = true;
-          $("#street-map").options[0].textContent = "Maps unavailable";
-        }
+        if (setup) regionTools.hidden = false;
         panel.innerHTML = `<div class="notice error">${esc(info)}</div><button class="btn small" data-action="retry">Try again</button>`;
         return;
       }
