@@ -1,4 +1,4 @@
-// Set this to the published universal DMG URL when a release is available.
+// Set this to the published Apple silicon DMG URL when a release is available.
 const installer = '';
 
 const one = selector => document.querySelector(selector);
@@ -7,17 +7,31 @@ const variant = document.documentElement.dataset.design;
 const headlines = {
   lake: ['The internet, ', 'offline.'],
   demo: ['Go offline. ', 'Stay curious.'],
-  books: ['Keep the ', 'good parts.']
+  books: ['Keep the ', 'good parts.'],
+  good: ['The good parts of the internet, ', 'offline.'],
+  web: ['The web you love, ', 'offline.'],
+  library: ['Your own ', 'offline library.'],
+  best: ['The best of the internet, ', 'offline.']
 };
 const headline = params.get('headline');
-if (Object.hasOwn(headlines, headline) && headline !== variant) document.documentElement.dataset.line = headline;
-const [lead, emphasis] = headlines[document.documentElement.dataset.line || variant];
+const line = Object.hasOwn(headlines, headline) ? headline : (variant === 'lake' ? 'best' : variant);
+if (line === variant) delete document.documentElement.dataset.line;
+else document.documentElement.dataset.line = line;
+const [lead, emphasis] = headlines[line];
 const em = document.createElement('em');
 em.textContent = emphasis;
 one('h1').replaceChildren(lead, em);
 
-if (variant === 'demo') {
+if (design === 'lake') {
+  one('.scene source').srcset = 'assets/lake-small.webp';
+  one('.landscape').src = 'assets/lake.webp';
+} else if (variant === 'demo') {
   one('.summary').textContent = 'Ark is a free Mac app that saves Wikipedia, maps, books, and guides. Download them once and search even when the Wi-Fi goes out.';
+  // The compact opening uses just the query names inside its browser.
+  const terms = one('.scenarios');
+  terms.className = 'terms';
+  for (const button of terms.children) button.textContent = button.dataset.search;
+  one('.search').after(terms);
   one('.intro').append(one('.demo'));
   one('.try').remove();
 } else if (variant === 'books') {
@@ -39,16 +53,6 @@ function ic(name) {
 all('[data-icon]').forEach(el => el.replaceWith(ic(el.dataset.icon)));
 all('summary').forEach(el => el.append(ic('plus')));
 
-if (variant === 'lake') {
-  const pause = one('.pause');
-  pause.hidden = false;
-  pause.addEventListener('click', () => {
-    const stopped = document.body.classList.toggle('paused');
-    pause.setAttribute('aria-label', stopped ? 'Play animation' : 'Pause animation');
-    pause.replaceChildren(ic(stopped ? 'play' : 'pause'));
-  });
-}
-
 all('dialog').forEach(dialog => {
   dialog.querySelector('.close').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', event => {
@@ -62,128 +66,154 @@ all('dialog').forEach(dialog => {
 all('[data-get]').forEach(link => {
   link.addEventListener('click', event => {
     event.preventDefault();
-    one('#preview').close();
     if (installer) location.assign(installer);
     else one('#availability').showModal();
   });
 });
 
-function preview(source, title, description, image, offline) {
+function preview(source, title, description, image, benefit) {
   const dialog = one('#preview');
   // Reuse loaded covers. Changing src here can trigger a revalidation while offline.
   for (const cover of dialog.querySelectorAll('img')) {
-    cover.hidden = cover.dataset.cover !== image;
+    cover.hidden = cover !== image;
   }
   one('#preview-title').textContent = title;
   dialog.querySelector('.source').textContent = source;
+  const lead = dialog.querySelector('.benefit');
+  lead.hidden = !benefit;
+  lead.textContent = benefit || '';
   dialog.querySelector('.description').textContent = description;
-  dialog.querySelector('.offline').hidden = !offline;
-  dialog.querySelector('.offline span').textContent = offline || '';
   dialog.showModal();
 }
 
+// The tools and the power outage guides come with Ark.
+const tools = {
+  maps: {
+    title: 'Maps',
+    benefit: 'Find your way beyond cell service.',
+    description: 'Save detailed maps from OpenStreetMap before you go. Find a trailhead, mark your campsite, and measure how far you’ll walk.'
+  },
+  calculator: {
+    title: 'Calculator',
+    benefit: 'Convert units and see the math step by step.',
+    description: 'Type “5 miles to km” for a quick conversion, or work out how long your water supply will last. Change the number of hikers and Ark updates the answer.'
+  },
+  search: {
+    title: 'Search',
+    benefit: 'Search your whole library at once.',
+    description: 'Type “Yosemite” to find a trail on the map, a Wikipedia article, and a book by John Muir, all in one place without Wi-Fi.'
+  }
+};
 // Each cover represents one of the collections in catalog/catalog.json.
 const collections = {
   maps: {
     title: 'Maps', source: 'OpenStreetMap contributors',
-    description: 'Street maps with roads, paths, buildings, and landmarks. Choose the regions you want before you go.',
-    offline: 'Find a town, trace a route, and pin your campsite on the map.'
-  },
-  trails: {
-    title: 'Public lands trails', source: 'the U.S. Forest Service, Bureau of Land Management, and Recreation.gov',
-    description: 'A directory of named trails on U.S. public lands, with points along longer routes.',
-    offline: 'Look up a trail by name and see where it runs on your saved map.'
-  },
-  travel: {
-    title: 'Travel guides', source: 'Wikivoyage contributors, via Kiwix',
-    description: 'Travelers’ guides to cities, countries, and regions. Save the world edition or just Europe.',
-    offline: 'Read up on local customs, find sights to visit, and check how to get around when you arrive.'
+    benefit: 'Take a detailed map of your destination.',
+    description: 'Save the area around a town or along your route. Zoom in to see side streets, footpaths, and landmarks without a signal.'
   },
   books: {
     title: 'Classic novels', source: 'Project Gutenberg',
-    description: 'About 170 books in plain text, from Jane Austen’s Pride and Prejudice to Herman Melville’s Moby-Dick.',
-    offline: 'Start a novel on a long flight or search the text for a line you half remember.'
+    benefit: 'Fit about 170 novels in just 47 MB.',
+    description: 'Start Pride and Prejudice at the gate, bookmark your page, and pick up where you left off in the air.'
   },
   poetry: {
     title: 'Classic poetry', source: 'Project Gutenberg',
-    description: 'About 110 books of verse, including collections by Emily Dickinson, Walt Whitman, and John Keats.',
-    offline: 'Look up a favorite poet or read a whole anthology away from the web.'
+    benefit: 'Read a poem or let Ark read it aloud.',
+    description: 'Choose from about 110 books of verse, from Shakespeare’s sonnets to poems by Emily Dickinson and Walt Whitman.'
   },
   jazz: {
     title: 'Jazz & blues', source: 'the Internet Archive and the Library of Congress',
-    description: '58 recordings from 1917 to 1925, transferred from 78 rpm records to small MP3 files.',
-    offline: 'Listen to Bessie Smith, Ma Rainey, and King Oliver’s Creole Jazz Band without streaming.'
+    benefit: 'Listen to early jazz and blues without streaming.',
+    description: 'Play Bessie Smith’s “Downhearted Blues” or shuffle all 58 recordings from 1917 to 1925. The music keeps playing while you read.'
   },
   wiki: {
-    title: 'Wikipedia', source: 'Wikipedia contributors, via Kiwix',
-    description: 'The English encyclopedia. Pick a selection of popular articles or save the whole thing, with or without pictures.',
-    offline: 'Look up a mountain you just climbed, then follow links to other saved articles about its geology.'
+    title: 'Wikipedia', source: 'Wikipedia contributors',
+    benefit: 'Keep all of English Wikipedia on your Mac.',
+    description: 'Follow links from one article to the next, even in airplane mode. Short on space? Start with 50,000 popular articles.'
   },
   science: {
-    title: 'Science textbooks', source: 'OpenStax, Rice University',
-    description: 'College textbooks in PDF, covering physics, chemistry, biology, anatomy and physiology, and microbiology.',
-    offline: 'Study a chapter, check a diagram, or work through practice problems on your Mac.'
+    title: 'Science textbooks', source: 'OpenStax at Rice University',
+    benefit: 'Study offline with five full college textbooks.',
+    description: 'See how a lens bends light or how the heart pumps blood. Follow the diagrams, then test yourself with practice problems.'
   },
   code: {
-    title: 'Coding Q&A', source: 'the Stack Overflow community, via Kiwix',
-    description: 'An archive of questions and answers from programmers. This is one of the larger collections.',
-    offline: 'Search for an error message and compare solutions while you work on a project.'
+    title: 'Coding Q&A', source: 'the Stack Overflow community',
+    benefit: 'Get unstuck when you’re coding offline.',
+    description: 'Search for an error message, compare fixes other programmers have tried, and see working examples of the code.'
   },
   repair: {
-    title: 'Repair guides', source: 'iFixit, via Kiwix',
-    description: 'Step-by-step instructions for fixing phones, computers, appliances, and more.',
-    offline: 'Find your model, check the tools you’ll need, and follow the steps at your workbench.'
+    title: 'Repair guides', source: 'iFixit',
+    benefit: 'Fix phones, laptops, and appliances yourself.',
+    description: 'Replacing a phone battery? Find the guide for your phone, check which tools you need, and follow the illustrated steps at your workbench.'
   },
   health: {
-    title: 'Health reference', source: 'MedlinePlus, U.S. National Library of Medicine',
-    description: 'Plain-language information on health conditions, medicines, supplements, and medical tests.',
-    offline: 'Look up a medical term or read about a test before your appointment.'
+    title: 'Health reference', source: 'MedlinePlus at the U.S. National Library of Medicine',
+    benefit: 'Understand medical terms in plain English.',
+    description: 'Look up what a blood test measures, why a doctor might order it, or which side effects to ask about before starting a medicine.'
   },
   power: {
-    title: 'Without power', source: 'Ark, with sources in each article',
-    description: 'About 120 short guides to getting through a power outage. They come with Ark.',
-    offline: 'Check how long food stays cold in the fridge or how to make a phone battery last.'
+    title: 'Without power',
+    benefit: 'Know what to do when the lights go out.',
+    description: 'Ark comes with about 120 short guides. Check how long food stays safe in the fridge, open a garage door by hand, or stretch your phone’s battery life.'
+  },
+  garden: {
+    title: 'Gardenology', source: 'Gardenology contributors',
+    benefit: 'Find the right spot for a new plant.',
+    description: 'Look up the name on a nursery tag in this plant encyclopedia. Check how much sun the plant likes and what soil it grows best in.'
+  },
+  recipes: {
+    title: 'Recipes', source: 'Public Domain Recipes',
+    benefit: 'Keep hundreds of recipes in your kitchen.',
+    description: 'Find a quick dinner like garlic spaghetti or spend a weekend baking sourdough. The ingredients and instructions are saved together on your Mac.'
+  },
+  canning: {
+    title: 'Home canning', source: 'the U.S. Department of Agriculture',
+    benefit: 'Preserve your harvest with tested recipes.',
+    description: 'Use the Complete Guide to Home Canning to make jam, pickles, or canned tomatoes. Check the right processing time for your elevation.'
   }
 };
 
-function bookButton(key) {
-  const {title, source, description, offline} = collections[key];
-  const book = document.createElement('button');
-  book.type = 'button';
-  book.dataset.book = key;
-  book.setAttribute('aria-label', 'Explore ' + title);
-  book.setAttribute('aria-haspopup', 'dialog');
+function shelfButton(key, isTool = false) {
+  const {title, source, description, benefit} = isTool ? tools[key] : collections[key];
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset[isTool ? 'tool' : 'book'] = key;
+  button.setAttribute('aria-label', 'Explore ' + title);
+  button.setAttribute('aria-haspopup', 'dialog');
   const cover = document.createElement('img');
   cover.fetchPriority = 'low';
-  cover.src = 'assets/' + key + '.webp';
+  cover.src = 'assets/' + (isTool ? 'app-' + key + '.svg' : key + '.webp');
   cover.alt = '';
-  book.append(cover);
-  book.addEventListener('click', () => preview('From ' + source, title, description, key, offline));
-  return book;
+  button.append(cover);
+  if (isTool) {
+    cover.className = 'app-icon';
+    button.append(title);
+  }
+  const detail = cover.cloneNode();
+  detail.hidden = true;
+  one('#preview').prepend(detail);
+  button.addEventListener('click', () => preview(source ? 'From ' + source : 'Built into Ark',
+    title, description, detail, benefit));
+  return button;
 }
 
 const shelves = {
-  'Travel & outdoors': ['maps', 'trails', 'travel'],
-  'Literature & music': ['books', 'poetry', 'jazz'],
   'Science & reference': ['wiki', 'science', 'code'],
-  'Everyday essentials': ['repair', 'health', 'power']
+  'Applications': Object.keys(tools),
+  'Literature & music': ['books', 'poetry', 'jazz'],
+  'Kitchen & garden': ['garden', 'recipes', 'canning'],
+  'Emergency preparedness': ['repair', 'health', 'power']
 };
 for (const [topic, keys] of Object.entries(shelves)) {
   const shelf = document.createElement('section');
   const label = document.createElement('h3');
   label.textContent = topic;
-  const books = keys.map(bookButton);
-  shelf.append(label, ...books);
+  shelf.append(label);
+  for (const key of keys) shelf.append(shelfButton(key, topic === 'Applications'));
   one('.bookcase').append(shelf);
-  for (const book of books) {
-    const cover = book.querySelector('img').cloneNode();
-    cover.dataset.cover = book.dataset.book;
-    cover.hidden = true;
-    one('#preview').prepend(cover);
-  }
 }
 if (variant === 'books') {
-  one('.shelf').append(...['health', 'maps', 'wiki', 'books', 'repair'].map(bookButton));
+  one('.shelf').append(...['health', 'maps', 'wiki', 'books', 'repair'].map(key => shelfButton(key)));
 }
 
 const prompts = all('.prompts p');
@@ -191,15 +221,15 @@ const topics = all('.topics button');
 topics.forEach((topic, index) => topic.addEventListener('click', () => {
   topics.forEach((button, i) => {
     button.setAttribute('aria-pressed', i === index);
-    prompts[i].hidden = i !== index;
-    document.getElementById(button.dataset.stars).toggleAttribute('hidden', i !== index);
+    prompts[i].setAttribute('aria-hidden', i !== index);
+    document.getElementById(button.dataset.stars).classList.toggle('active', i === index);
   });
 }));
 
 // Handwritten examples and brief excerpts, searchable entirely in this page.
 const samples = [
+  ['Lower Yosemite Fall Trail', 'OpenStreetMap', 'map', 'This one-mile loop starts near Yosemite Valley Lodge and leads to a footbridge below the falls. With the map saved in Ark, you can find the trailhead without a signal.', 'maps'],
   ['Yosemite National Park', 'Wikipedia', 'mountain', 'California’s Yosemite National Park is known for its granite cliffs, waterfalls, and giant sequoias. Glaciers carved the U-shaped valley that runs through its center.', 'park'],
-  ['Yosemite Valley', 'OpenStreetMap', 'map', 'Yosemite Valley, Mariposa County, California. In Ark you can explore a saved map of the valley, find the trailhead for Lower Yosemite Fall, and mark your campsite.', 'maps'],
   ['The Yosemite', 'John Muir · Project Gutenberg', 'book', 'John Muir’s 1912 book explores the park’s glaciers, forests, and trails.', 'muir'],
   ['How long food in the fridge stays safe without power', 'Without power · Food and cooking', 'bolt', 'A closed fridge keeps food cold for about 4 hours. Keep the door shut, check the temperature, and throw out perishable food after 4 hours without power.', '', 'power outage'],
   ['How to make a phone battery last in an outage', 'Without power · Staying in touch', 'bolt', 'Charge your phone before the outage, then cut its power use. Dim the screen, turn off what you do not need, and save calls for when they matter.', '', 'power outage'],
@@ -209,15 +239,16 @@ const samples = [
   ['A Tale of Two Cities', 'Charles Dickens · Project Gutenberg', 'book', '“It was the best of times, it was the worst of times, it was the age of wisdom, it was the age of foolishness…”', '', 'novels']
 ];
 
-const wifi = one('#wifi');
+const [searchTab, libraryTab] = all('.toolbar button');
 const search = one('.search input');
 const results = one('#results');
-const terms = all('.terms button');
+const terms = all('[data-search]');
 function showResults() {
-  const query = search.value.trim().toLowerCase();
+  const library = libraryTab.getAttribute('aria-pressed') === 'true';
+  const query = library ? '' : search.value.trim().toLowerCase();
   const matches = samples.filter(([title, source, , , , tags]) =>
     [title, source, tags].join(' ').toLowerCase().includes(query));
-  terms.forEach(el => el.setAttribute('aria-pressed', el.textContent.toLowerCase() === query));
+  terms.forEach(el => el.setAttribute('aria-pressed', el.dataset.search.toLowerCase() === query));
   results.replaceChildren();
   results.scrollTop = 0;
   for (const [title, source, icon, excerpt, image] of matches) {
@@ -234,19 +265,21 @@ function showResults() {
     row.addEventListener('click', () => preview('Sample · ' + source, title, excerpt));
     results.append(row);
   }
-  if (!matches.length) results.textContent = 'No matches in this nine-item demo. Try one of the searches above.';
-  const online = wifi.getAttribute('aria-checked') === 'true';
-  one('#state').textContent = online ? 'on' : 'off';
-  one('.status').textContent = online ? 'Try turning off Wi-Fi in this demo' :
-    'Offline demo · ' + matches.length + (matches.length === 1 ? ' result' : ' results') + ' on this device';
+  if (!matches.length) results.textContent = 'No matches in this sample library. Try “Yosemite” or “Novels”.';
 }
-wifi.addEventListener('click', () => {
-  wifi.setAttribute('aria-checked', wifi.getAttribute('aria-checked') !== 'true');
+
+function switchTab(library) {
+  searchTab.setAttribute('aria-pressed', !library);
+  libraryTab.setAttribute('aria-pressed', library);
+  one('.search').hidden = library;
+  if (variant === 'demo') one('.terms').hidden = library;
   showResults();
-});
+}
+searchTab.addEventListener('click', () => switchTab(false));
+libraryTab.addEventListener('click', () => switchTab(true));
 terms.forEach(el => el.addEventListener('click', () => {
-  search.value = el.textContent;
-  showResults();
+  search.value = el.dataset.search;
+  switchTab(false);
 }));
 search.addEventListener('input', showResults);
 showResults();

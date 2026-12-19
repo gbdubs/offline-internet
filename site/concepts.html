@@ -15,7 +15,7 @@
     header img { width: 45px }
     header strong { font-size: 20px; letter-spacing: -.035em }
     header span { color: #52656a; margin-left: auto }
-    .board { display: grid; grid-template-columns: 292px minmax(0, 1fr); gap: 3.4vw }
+    .board { display: grid; grid-template-columns: 350px minmax(0, 1fr); gap: 3.4vw }
     h1 { font-size: 48px; letter-spacing: -.045em; line-height: 1.05 }
     h1 + p { margin-block: 10px 25px; line-height: 1.45 }
     fieldset { border: none; padding: 0; margin: 0 }
@@ -38,9 +38,10 @@
     .choices b { display: grid; place-items: center; width: 44px; height: 50px; font-size: 22px; border-radius: 5px; background: #c7e3eb; flex-shrink: 0 }
     .choices label:nth-child(2) b { background: #ffda54 }
     .choices label:nth-child(3) b { background: #f3debb; color: #9d3210 }
+    .choices label:nth-child(4) b { background: #b4e4d7; color: #0b5147 }
     .choices span { font-size: 14px }
     .line { display: block; font-weight: 650; margin: 24px 0 8px }
-    select { width: 100%; background: white; border: 1px solid #a5b4b5; padding: 11px; font: inherit; color: inherit; border-radius: 8px }
+    select { width: 100%; background: white; border: 1px solid #a5b4b5; padding: 11px; font: inherit; font-size: clamp(13px, 4vw, 15px); color: inherit; border-radius: 8px }
     .tools { justify-content: space-between; margin-bottom: 16px; gap: 10px }
     .devices { border-radius: 30px; background: #e5e8e5; padding: 4px }
     .devices button { padding: 7px 16px; font-size: 14px; font-weight: 600; border-radius: inherit }
@@ -55,7 +56,7 @@
     .pick { border-top: 1px solid #c4cdca; padding-top: 20px; margin-top: 26px; font-size: 14px; color: #39525b }
     @media (max-width: 980px) {
       .board { grid-template-columns: 1fr; gap: 20px }
-      .choices { grid-template-columns: repeat(3,1fr) }
+      .choices { grid-template-columns: repeat(2,1fr) }
       h1 { font-size: 41px }
       .line { margin-top: 16px }
       .pick { margin-top: 16px; padding-top: 14px }
@@ -64,7 +65,7 @@
     @media (max-width: 740px) {
       main { padding-top: 16px }
       header span, .choices span { display: none }
-      .choices label { display: grid; justify-items: center; text-align: center; padding: 8px 3px; gap: 6px }
+      .choices label { padding: 8px; gap: 6px }
       .choices b { width: 36px; height: 32px; font-size: 17px }
       .choices strong { font-size: 14px; margin: 0 }
       .tools a, .devices button { font-size: 13px }
@@ -87,19 +88,24 @@
         <p>Give each page 20 seconds. Can you explain what Ark saves, when you’d use it, and how to get it?</p>
         <fieldset class="choices" aria-label="Choose an opening">
           <label>
-            <input type="radio" name="design" value="lake" checked>
+            <input type="radio" name="design" value="lake">
             <b>A</b>
             <div><strong>The lake</strong><span>Picture going out of range.</span></div>
           </label>
           <label>
             <input type="radio" name="design" value="demo">
             <b>B</b>
-            <div><strong>The switch</strong><span>Try it with the Wi-Fi off.</span></div>
+            <div><strong>The browser</strong><span>Search an offline library.</span></div>
           </label>
           <label>
             <input type="radio" name="design" value="books">
             <b>C</b>
             <div><strong>The shelf</strong><span>See what’s worth keeping.</span></div>
+          </label>
+          <label>
+            <input type="radio" name="design" value="coast" checked>
+            <b>D</b>
+            <div><strong>The coast</strong><span>Set sail for an island.</span></div>
           </label>
         </fieldset>
         <label for="line" class="line">Swap the headline</label>
@@ -107,8 +113,12 @@
           <option value="lake">1. The internet, offline.</option>
           <option value="demo">2. Go offline. Stay curious.</option>
           <option value="books">3. Keep the good parts.</option>
+          <option value="good">4. The good parts of the internet, offline.</option>
+          <option value="web">5. The web you love, offline.</option>
+          <option value="library">6. Your own offline library.</option>
+          <option value="best">7. The best of the internet, offline.</option>
         </select>
-        <p class="pick"><strong>My pick is A1.</strong> The lake gives Ark a recognizable image. Scroll once to prove the promise with B’s search, then open C’s covers to see what you can save.</p>
+        <p class="pick">Start with D7. Switch between the coast and the lake to compare them with the same headline.</p>
       </div>
       <div>
         <div class="tools">
@@ -131,11 +141,12 @@
   <script>
     const notes = {
       lake: ['Lead with the feeling of leaving Wi-Fi behind.',
-        'The cabin’s signal fades while the book keeps sailing. The app icon becomes the story. The risk is looking like an outdoor app, so the first sentence names familiar things anyone might save.'],
-      demo: ['Give the skeptic a switch.',
-        'Turn off the simulated connection and try Yosemite, Power outage, or Novels. One small demo shows a hiker, a household, and a reader why local search matters. The tradeoff is a busier first screen.'],
+        'The cabin’s signal fades while the sailboat heads out across the lake. The risk is looking like an outdoor app, so the first sentence names familiar things anyone might save.'],
+      demo: ['Let visitors try Ark.',
+        'Search the sample library for Yosemite, Power outage, or Novels. One small demo shows a hiker, a household, and a reader why local search matters. The tradeoff is a busier first screen.'],
       books: ['Make disconnecting feel like a choice.',
-        'Open a cover to see what you could keep. The mix of books, maps, and manuals makes the case for quieter evenings as well as emergencies. The search demo comes next so visitors can see how these collections work together.']
+        'Open a cover to see what you could keep. The mix of books, maps, and manuals makes the case for quieter evenings as well as emergencies. The search demo comes next so visitors can see how these collections work together.'],
+      coast: ['Sail beyond Wi-Fi.', 'As the signal fades over the cabin, the sloop sails past the lighthouse into the open Atlantic.']
     };
     const choices = document.querySelector('.choices');
     const line = document.querySelector('#line');
@@ -146,15 +157,15 @@
     const url = new URL(location.href);
     function selectPage(resetHeadline) {
       const design = choices.querySelector(':checked').value;
-      if (resetHeadline) line.value = design;
+      if (resetHeadline) line.value = ['lake', 'coast'].includes(design) ? 'best' : design;
       const target = new URL('index.html', location.href);
       target.searchParams.set('design', design);
       target.searchParams.set('headline', line.value);
       document.querySelector('.tools a').href = target.href;
-      document.querySelector('#selection').textContent = 'ABC'[Object.keys(notes).indexOf(design)] + (line.selectedIndex + 1);
+      document.querySelector('#selection').textContent = 'ABCD'[Object.keys(notes).indexOf(design)] + (line.selectedIndex + 1);
       document.querySelector('.note strong').textContent = notes[design][0];
       document.querySelector('.note p').textContent = notes[design][1];
-      preview.src = target.href;
+      preview.src = target.href + '&clean';
       url.search = target.search;
       history.replaceState(null, '', url);
     }
@@ -175,7 +186,11 @@
       resize();
     }
     devices.forEach((button, index) => button.addEventListener('click', () => showDevice(index === 1)));
-    choices.addEventListener('change', () => selectPage(true));
+    choices.addEventListener('change', () => {
+      const scenes = ['lake', 'coast'];
+      const switchingScenes = scenes.includes(url.searchParams.get('design')) && scenes.includes(choices.querySelector(':checked').value);
+      selectPage(!switchingScenes);
+    });
     line.addEventListener('change', () => selectPage(false));
     for (const radio of choices.querySelectorAll('input')) {
       if (radio.value === url.searchParams.get('design')) radio.checked = true;

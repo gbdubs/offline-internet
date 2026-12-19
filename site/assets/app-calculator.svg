@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <defs>
+    <linearGradient id="case" x2=".3" y2="1">
+      <stop stop-color="#356565"/><stop offset=".58" stop-color="#153d48"/><stop offset="1" stop-color="#0b2535"/>
+    </linearGradient>
+    <linearGradient id="key" x2="0" y2="1">
+      <stop stop-color="#fffae3"/><stop offset="1" stop-color="#e7d9b4"/>
+    </linearGradient>
+    <rect id="button" width="25" height="22" rx="6" fill="url(#key)"/>
+  </defs>
+  <rect width="120" height="120" fill="url(#case)"/>
+  <rect x="17" y="15" width="86" height="26" rx="6" fill="#bbd8bc" stroke="#0c2e32" stroke-width="3"/>
+  <path fill="#eaffd6" opacity=".5" d="m23 17 27 0-18 22H20zM39 39l18-22h7L46 39z"/>
+  <path fill="none" stroke="#174441" stroke-width="3" d="M67 21v14M75 21H85L76 35M92 21v14"/>
+  <use href="#button" x="17" y="50"/><use href="#button" x="48" y="50"/>
+  <use href="#button" x="17" y="79"/><use href="#button" x="48" y="79"/>
+  <rect x="79" y="50" width="24" height="51" rx="6" fill="#ffae39"/>
+  <path fill="none" stroke="#132e37" stroke-width="3" stroke-linecap="round" d="M23 61H36M29.5 55V67M55 61H66M25 86 34 95M25 95 34 86M55 90H66M60.5 85h.01M60.5 95h.01M85 72H97M85 79H97"/>
+</svg>
