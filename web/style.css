@@ -456,7 +456,6 @@ body:not(.offline) .offline-only, .offline :is(.internet-only, #refresh, [data-u
 .setup-volume:last-child { padding-bottom: 0; }
 #setup-drive-job:empty { display: none; }
 #setup-drive-job .btn { margin-top: 8px; }
-.content-step-actions { margin-top: 16px; }
 .review-plan:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; gap: 14px; }
 .review-plan .card { padding: clamp(16px, 2vw, 24px); }
 .review-plan h3 { margin: 0; }
@@ -591,7 +590,19 @@ body:not(.offline) .offline-only, .offline :is(.internet-only, #refresh, [data-u
   position: fixed; bottom: 0; left: 0; right: 0; background: var(--panel); border-top: 1px solid var(--line);
   padding: 12px 36px; display: flex; align-items: center; gap: 14px; z-index: 20; box-shadow: 0 -4px 16px rgba(0,0,0,.05);
 }
+.setup-pick-summary { flex: 1 1 32rem; min-width: 0; max-width: 36rem; }
+.setup-pick-actions .btn { flex: none; }
+.setup-pick-labels { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; margin-bottom: 5px; font-variant-numeric: tabular-nums; }
+.setup-capacity { background: var(--line); }
+.setup-capacity-fill { background: var(--accent); }
+.setup-capacity-over {
+  flex: 1;
+  min-width: 8px;
+  box-shadow: inset 2px 0 var(--panel);
+  background: repeating-linear-gradient(135deg, var(--warn) 0 2px, var(--warn-bg) 2px 5px);
+}
 .setup-over-target { color: var(--warn); }
+.setup-drive-error { color: var(--danger); }
 
 @media (max-width: 560px) {
   .content-steps { gap: 4px; margin-bottom: 12px; }
@@ -999,6 +1010,7 @@ table.simple td, table.simple th { text-align: left; padding: 6px 8px; border-bo
   .actionbar:has([data-open-landed]) { flex-wrap: wrap; }
   .actionbar:has([data-open-landed]) > :first-child { flex: 1 1 14rem; }
   #main:has(> .actionbar) { padding-bottom: 112px; }
+  #main:has(> .setup-pick-actions) { padding-bottom: 140px; }
   #main:has(> .actionbar [data-open-landed]) { padding-bottom: 152px; }
   .cat-head { display: grid; grid-template-columns: auto auto 1fr auto; gap: 3px 8px; }
   .cat-head .muted { grid-area: 2 / 3 / auto / -1; }

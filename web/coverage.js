@@ -601,7 +601,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
         <span>${!usesRegion(v) ? "" : v.type === "polygon" ? esc(v.points.length) + " corners" : esc(coverageMiles(v.km)) + " mi"}</span></button>`;
     }).join("")}</div>` : grid ? "" : "Find a place or pin a region on the map."}
     ${grid && z ? `<div class="row">${radius}<span class="spacer"></span>${btn("drop", "Remove region")}</div>` : ""}
-    ${grid ? `<div class="muted">${picked.length ? "Ark counts each tile once. Dashed lines mark new tiles. Stripes show gaps." : "Routing downloads change in size when your region reaches another tile."}</div>
+    ${grid ? `${picked.length ? "" : '<div class="muted">Routing downloads change in size when your region reaches another tile.</div>'}
       ${details("geo-options", "More options")}${setup ? search : ""}${tools}` : ""}
     ${
       z
