@@ -23,6 +23,7 @@ em.textContent = emphasis;
 one('h1').replaceChildren(lead, em);
 
 if (design === 'lake') {
+  all('.scene source[type="image/avif"]').forEach(source => source.remove());
   one('.scene source').srcset = 'assets/lake-small.webp';
   one('.landscape').src = 'assets/lake.webp';
 } else if (variant === 'demo') {
@@ -173,6 +174,7 @@ const collections = {
   }
 };
 
+const loadCovers = [];
 function shelfButton(key, isTool = false) {
   const {title, source, description, benefit} = isTool ? tools[key] : collections[key];
   const button = document.createElement('button');
@@ -182,7 +184,6 @@ function shelfButton(key, isTool = false) {
   button.setAttribute('aria-haspopup', 'dialog');
   const cover = document.createElement('img');
   cover.fetchPriority = 'low';
-  cover.src = 'assets/' + (isTool ? 'app-' + key + '.svg' : key + '.webp');
   cover.alt = '';
   button.append(cover);
   if (isTool) {
@@ -192,6 +193,8 @@ function shelfButton(key, isTool = false) {
   const detail = cover.cloneNode();
   detail.hidden = true;
   one('#preview').prepend(detail);
+  const src = 'assets/' + (isTool ? 'app-' + key + '.svg' : key + '.webp');
+  loadCovers.push(() => { cover.src = detail.src = src; });
   button.addEventListener('click', () => preview(source ? 'From ' + source : 'Built into Ark',
     title, description, detail, benefit));
   return button;
@@ -214,6 +217,25 @@ for (const [topic, keys] of Object.entries(shelves)) {
 }
 if (variant === 'books') {
   one('.shelf').append(...['health', 'maps', 'wiki', 'books', 'repair'].map(key => shelfButton(key)));
+}
+
+// Reserve the shelves now, then load their covers and dialog copies together.
+// Native lazy loading can request the entire library on the opening screen.
+function revealArt(section) {
+  section.removeAttribute('data-defer');
+  if (section.id === 'library') loadCovers.forEach(load => load());
+}
+if (variant === 'books' || !('IntersectionObserver' in window)) {
+  all('[data-defer]').forEach(revealArt);
+} else {
+  const artwork = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      revealArt(entry.target);
+      artwork.unobserve(entry.target);
+    }
+  }, { rootMargin: '800px 0px' });
+  all('[data-defer]').forEach(section => artwork.observe(section));
 }
 
 const prompts = all('.prompts p');
