@@ -22,7 +22,7 @@
 </head>
 <body>
   <!-- Ark symbols from web/icons.svg, inline so the preview works from disk. -->
-  <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="display:none">
+  <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" style="position:absolute">
     <symbol id="i-ark" viewBox="0 0 24 24"><path d="M11.6 12.8V5.9Q9 3.4 4.6 4v7.8q3 1 7 1Zm.8 0V5.9Q15 3.4 19.4 4v7.8q-3 1-7 1ZM2 12q10 4.1 20 0c-1 4.5-5 6.3-10 6.3S3 16.5 2 12Z"/><path d="M4.4 19.85q1.9-1.1 3.8 0t3.8 0 3.8 0 3.8 0a.45.45 0 0 1 0 .9q-1.9 1.1-3.8 0t-3.8 0-3.8 0-3.8 0a.45.45 0 0 1 0-.9Z"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M4.5 19.5h15"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4l5.1 5.1"/></symbol>
@@ -32,26 +32,27 @@
     <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4.5h5.5V10"/><path d="M19.5 4.5L11 13"/><path d="M17.5 14v4.5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1H10"/></symbol>
     <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3L5 13.5h6L10.5 21 19 10.5h-6.5z"/></symbol>
     <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7.5 4.5 3.5 4.5v14c4 0 6.5.5 8.5 2 2-1.5 4.5-2 8.5-2v-14c-4 0-6.5.5-8.5 2z"/><path d="M12 6.5v14"/></symbol>
+    <!-- Keep the paint servers outside the symbol so both boats can resolve them. -->
+    <defs>
+      <linearGradient id="linen" x1=".07" y1="0" x2=".73" y2="1">
+        <stop stop-color="#fff8d3"/>
+        <stop offset=".52" stop-color="#ffdf95"/>
+        <stop offset="1" stop-color="#e79340"/>
+      </linearGradient>
+      <linearGradient id="jib" x1="1" y1=".4" x2="0" y2=".7">
+        <stop stop-color="#fff8d3"/>
+        <stop offset=".55" stop-color="#ffedb6"/>
+        <stop offset="1" stop-color="#f6af57"/>
+      </linearGradient>
+      <filter id="paper" color-interpolation-filters="sRGB">
+        <feTurbulence baseFrequency=".68" numOctaves="3"/>
+        <feColorMatrix type="saturate" values="0"/>
+        <feComponentTransfer><feFuncA type="linear" slope=".31"/></feComponentTransfer>
+        <feComposite in2="SourceGraphic" operator="in"/>
+        <feBlend in2="SourceGraphic" mode="multiply"/>
+      </filter>
+    </defs>
     <symbol id="sloop" viewBox="0 0 260 300" fill="#102f3c">
-      <defs>
-        <linearGradient id="linen" x1=".07" y1="0" x2=".73" y2="1">
-          <stop stop-color="#fff8d3"/>
-          <stop offset=".52" stop-color="#ffdf95"/>
-          <stop offset="1" stop-color="#e79340"/>
-        </linearGradient>
-        <linearGradient id="jib" x1="1" y1=".4" x2="0" y2=".7">
-          <stop stop-color="#fff8d3"/>
-          <stop offset=".55" stop-color="#ffedb6"/>
-          <stop offset="1" stop-color="#f6af57"/>
-        </linearGradient>
-        <filter id="paper" color-interpolation-filters="sRGB">
-          <feTurbulence baseFrequency=".68" numOctaves="3"/>
-          <feColorMatrix type="saturate" values="0"/>
-          <feComponentTransfer><feFuncA type="linear" slope=".31"/></feComponentTransfer>
-          <feComposite in2="SourceGraphic" operator="in"/>
-          <feBlend in2="SourceGraphic" mode="multiply"/>
-        </filter>
-      </defs>
       <!-- Broken bands of reflected hull, canvas and sky. -->
       <g opacity=".74" transform="translate(0 130) scale(1 .65)">
         <path d="M21 134 89 129 213 130 174 134 192 136 107 137 78 140 49 137 80 135ZM78 142 141 139 164 141 112 143ZM139 145 178 142 190 144 151 147Z"/>
@@ -71,13 +72,13 @@
         <path fill="#ff9141" d="M79 8Q95 11 114 6L94 14Z"/>
         <circle cx="127" cy="3" r="1.7"/>
         <!-- The leech arcs behind the mast. Curved panel seams follow the draft. -->
-        <path fill="url(#linen)" d="M125 19Q114 77 49 170Q85 166 133 177Z"/>
+        <path fill="url(#linen) #ffdf95" d="M125 19Q114 77 49 170Q85 166 133 177Z"/>
         <path fill="#fff4c4" d="M125 19Q114 77 49 170Q104 128 125 19Z"/>
         <path fill="#ffcb6a" d="M128 73Q123 136 68 165L112 158 105 166 130 164Z"/>
         <path fill="#e8903d" d="M130 111Q127 160 92 168L112 168 133 177Z"/>
         <path fill="#b9783d" opacity=".65" d="M112 62Q117 63 127 70L127 71Q116 64 112 62ZM98 89Q118 90 129 98Q113 91 98 89ZM82 118Q108 116 130 126Q107 118 82 118ZM63 148Q99 142 132 152Q97 144 63 148Z"/>
         <path fill="#fff8d4" d="M125 19Q114 77 49 170Q108 79 125 19ZM49 170Q86 162 133 177Q91 168 49 170Z"/>
-        <path fill="url(#jib)" d="M136 31Q166 101 219 182Q188 170 142 175Q152 131 136 31Z"/>
+        <path fill="url(#jib) #ffedb6" d="M136 31Q166 101 219 182Q188 170 142 175Q152 131 136 31Z"/>
         <path fill="#ee9a3f" d="M138 50Q161 129 150 166L190 173 142 175Q152 131 138 50Z"/>
         <path fill="#ffc966" d="M147 98Q160 142 157 161L197 174 150 166Q154 138 147 98Z"/>
         <path fill="#cb8a45" opacity=".73" d="M142 75Q151 74 158 79L142 76ZM146 104Q161 102 177 111Q159 104 146 105ZM146 136Q174 132 197 147Q174 135 146 137Z"/>
