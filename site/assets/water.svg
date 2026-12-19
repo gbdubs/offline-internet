@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="none">
+  <defs>
+    <path id="wave" d="M0 0 48-2 114 0 79 1 67 2Z"/>
+    <g id="glints">
+      <use href="#wave"/><use href="#wave" x="150" y="17"/>
+      <use href="#wave" transform="translate(35 33) scale(.58 .52)"/>
+      <use href="#wave" transform="translate(72 28) scale(1.2 .4)"/>
+      <use href="#wave" transform="translate(-67 48) scale(1.6 .48)"/>
+      <use href="#wave" transform="translate(-39 59) scale(.4)"/>
+    </g>
+  </defs>
+  <g fill="#99d3c7" opacity=".28">
+    <use href="#glints" transform="translate(499 52) scale(1.16 .63)"/>
+    <use href="#glints" transform="translate(1102 22) scale(-1 .84)"/>
+    <use href="#glints" transform="translate(781 91) scale(.84 .55)"/>
+    <use href="#glints" transform="translate(932 145) scale(.62 .72)"/>
+    <use href="#glints" transform="translate(9 188) scale(1.2 .65)"/>
+    <use href="#glints" transform="translate(1532 147) scale(-.68 .8)"/>
+    <use href="#glints" transform="translate(224 692) scale(-1.03 .81)"/>
+    <use href="#glints" transform="translate(439 740) scale(-.76 .5)"/>
+    <use href="#glints" transform="translate(1311 710) scale(.93 .82)"/>
+    <use href="#glints" transform="translate(948 778) scale(-1.38 .67)"/>
+    <use href="#glints" transform="translate(1646 836) scale(-1.75 .6)"/>
+  </g>
+  <g fill="#ffcb82" opacity=".5">
+    <use href="#glints" transform="translate(815 69) scale(-.52 .67)"/>
+    <use href="#wave" transform="translate(802 54) scale(.64 .52)"/>
+    <use href="#wave" transform="translate(70 177) scale(.68 .8)"/>
+    <use href="#wave" transform="translate(352 742) scale(.61 .68)"/>
+    <use href="#wave" transform="translate(1084 97) scale(.57 .6)"/>
+    <use href="#wave" transform="translate(275 656) scale(.46 .81)"/>
+  </g>
+</svg>
