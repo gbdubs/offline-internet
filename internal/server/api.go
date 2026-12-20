@@ -116,10 +116,12 @@ func (s *Server) apiCatalog(w http.ResponseWriter, r *http.Request) (any, error)
 	cat, snap := s.catalog(), s.snapshot()
 	block := s.driveMedia().AllocationBlockSize
 	deep := !s.Lib.Settings().NoDeepIndex
+	var installed []string
 	items := make([]itemView, 0, len(cat.Items))
 	for _, it := range cat.Items {
 		v := itemView{Item: it, CachedDetail: s.Inst.CachedDetail(it) != nil, itemSpace: catalogSpace(it, snap, deep, block)}
 		if in := s.Lib.Get(it.ID); in != nil {
+			installed = append(installed, it.ID)
 			v.Installed, v.InstalledVersion, v.InstalledSize = true, in.Version, in.Size
 			v.Regional = len(in.Regions) > 0
 			v.MajorStreets = in.MajorStreets
@@ -132,10 +134,15 @@ func (s *Server) apiCatalog(w http.ResponseWriter, r *http.Request) (any, error)
 		}
 		items = append(items, v)
 	}
+	presets := slices.Clone(cat.Presets)
+	ram := int(sysinfo.MemoryBytes() >> 30)
+	for i, p := range presets {
+		presets[i] = cat.PresetForRAM(p, ram, installed)
+	}
 	return map[string]any{
 		"categories":     cat.Categories,
 		"items":          items,
-		"presets":        cat.Presets,
+		"presets":        presets,
 		"snapshotDate":   snap.Generated,
 		"bundledRuntime": library.HasBundledRuntime(),
 		"offline":        s.offline(),

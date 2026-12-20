@@ -181,10 +181,10 @@ function setupModelOptions(items, status, hardware, room = {}) {
       : size > (room.available ?? contentSpaceAvailable(status)) ? "Not enough storage" : "";
     return { item, kept, reason, over: !kept && size > room.target };
   });
-  // At the 64 GB tier a larger model would displace the million-article Wikipedia.
+  // At the 64 GB tier prefer the largest Gemma that fits all selected Macs and the drive.
   const fits = options.filter(o => !o.reason && !o.over);
   const gemma = gemmaTarget(room.budget) &&
-    fits.find(o => o.item.id === "llm-gemma-12b");
+    (fits.find(o => o.item.id === "llm-large") || fits.find(o => o.item.id === "llm-gemma-12b"));
   const recommended = fits.find(o => o.kept) || gemma || fits.sort((a, b) => b.item.model.minRamGB - a.item.model.minRamGB)[0];
   options.sort((a, b) => Number(b === recommended) - Number(a === recommended) || a.item.model.minRamGB - b.item.model.minRamGB);
   return { ram, issue, options, recommended };

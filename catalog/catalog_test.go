@@ -163,10 +163,8 @@ func TestGuidesPointAtRealContent(t *testing.T) {
 	want := map[string]bool{"cybersecurity": true, "power": true, "water": true, "foraging": true, "agriculture": true, "programming": true, "wildlife": true,
 		"animal-husbandry": true, "laying-hens": true, "rabbit-care": true,
 		"first-aid": true, "navigation": true, "radio": true, "shelter": true, "change-ark": true, "local-coding": true}
-	pocket := map[string]bool{}
-	for _, id := range cat.Preset("pocket").Items {
-		pocket[id] = true
-	}
+	pocket := cat.Preset("pocket")
+	large := cat.PresetForRAM(pocket, 32, nil)
 	for _, g := range guides {
 		delete(want, g.ID)
 		if len(g.Stages) < 3 || len(g.Safety) == 0 {
@@ -176,7 +174,7 @@ func TestGuidesPointAtRealContent(t *testing.T) {
 			if len(st.Learn) == 0 || len(st.Do) == 0 || st.Ready == "" || len(st.Read) == 0 {
 				t.Errorf("%s / %s: incomplete stage", g.ID, st.Title)
 			}
-			inPocket := false
+			inPocket, inLarge := false, false
 			for _, r := range st.Read {
 				for _, id := range r.Items {
 					it := cat.Item(id)
@@ -184,7 +182,8 @@ func TestGuidesPointAtRealContent(t *testing.T) {
 						t.Errorf("%s: unknown item %s", r.Title, id)
 						continue
 					}
-					inPocket = inPocket || pocket[id]
+					inPocket = inPocket || slices.Contains(pocket.Items, id)
+					inLarge = inLarge || slices.Contains(large.Items, id)
 					if r.Doc != "" {
 						found := false
 						for _, s := range it.Sources {
@@ -196,7 +195,7 @@ func TestGuidesPointAtRealContent(t *testing.T) {
 					}
 				}
 			}
-			if !inPocket {
+			if !inPocket || !inLarge {
 				t.Errorf("%s / %s: nothing usable on a Pocket drive", g.ID, st.Title)
 			}
 		}
@@ -566,5 +565,36 @@ func TestPresetStreetAndModelDefaults(t *testing.T) {
 	kept := cat.PresetSize([]string{overview})
 	if kept <= 0 || kept >= cat.Item(full).Size || cat.PresetSize([]string{overview, full, overview}) != kept+cat.Item(full).Size {
 		t.Fatal("wrong sizes after trimming")
+	}
+}
+
+func TestPocketModelForRAM(t *testing.T) {
+	cat, _ := load(t)
+	p := cat.Preset("pocket")
+	before := slices.Clone(p.Items)
+	for _, ram := range []int{0, 16, 24, 25, 32, 64} {
+		items := cat.PresetForRAM(p, ram, nil).Items
+		if slices.Contains(items, "llm-large") != (ram > 24) || slices.Contains(items, "llm-gemma-12b") != (ram <= 24) {
+			t.Errorf("wrong Pocket model at %d GB", ram)
+		}
+		size := cat.PresetSize(items)
+		for _, it := range cat.RequiredItems() {
+			size += it.Size
+		}
+		if size > p.Budget {
+			t.Errorf("Pocket exceeds its budget at %d GB", ram)
+		}
+		for _, id := range []string{"wikipedia-top1m", "major-maps-north-america", "passage-models", "docs-openstax", "qa-repair"} {
+			if !slices.Contains(items, id) {
+				t.Errorf("missing %s at %d GB", id, ram)
+			}
+		}
+	}
+	if !slices.Equal(p.Items, before) || cat.PresetForRAM(p, 32, []string{"llm-gemma-12b"}) != p {
+		t.Fatal("changed the original or resumed 12B preset")
+	}
+	cat.Item("llm-large").Size = p.Budget
+	if cat.PresetForRAM(p, 32, nil) != p {
+		t.Fatal("did not fall back when the larger model no longer fit")
 	}
 }

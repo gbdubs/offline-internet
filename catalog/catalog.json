@@ -3751,7 +3751,7 @@
     }
    ],
    "model": {
-    "minRamGB": 32,
+    "minRamGB": 25,
     "context": 32768,
     "vision": true,
     "params": "26B (4B active)",
@@ -4223,7 +4223,7 @@
   {
    "id": "pocket",
    "title": "Pocket",
-   "description": "For a 64 GB USB stick. Wikipedia’s top million articles, medicine, survival and homesteading guides, programming manuals, classic literature, major roads across North America and Gemma 4 12B for Ask (16 GB RAM minimum).",
+   "description": "For a 64 GB USB stick. Wikipedia’s top million articles, medicine, survival and homesteading guides, programming manuals, classic literature, major roads across North America and Gemma 4 for Ask (12B with 16–24 GB of memory, 26B MoE above 24 GB when space allows).",
    "budget": 56000000000,
    "items": [
     "wikipedia-top1m",

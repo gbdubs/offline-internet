@@ -30,13 +30,19 @@ The command-line presets have these estimated sizes after trimming maps, before 
 
 | Preset | Fits | Size | Highlights |
 |---|---|---|---|
-| **Pocket** | 64 GB USB stick | ~52 GB | Wikipedia top 1M articles (text), major roads in North America, WikiMed + MedlinePlus + field medicine, survival & water guides, homesteading manuals, repair Q&A, energy & canning manuals, iFixit, OpenStax, Gemma 4 12B (16 GB RAM minimum) and Passage finder |
+| **Pocket** | 64 GB USB stick | ~52–56 GB | Wikipedia top 1M articles (text), major roads in North America, WikiMed + MedlinePlus + field medicine, survival & water guides, homesteading manuals, repair Q&A, energy & canning manuals, OpenStax, Gemma 4 (12B or 26B MoE) and Passage finder |
 | **Standard** | 256 GB | ~199 GB | Major roads in North America, all of Wikipedia (text), Wiktionary, Wikivoyage, full medical shelf, iFixit, Gutenberg science/technology/agriculture/military/literature shelves, LibreTexts, OpenStax, Q&A, two models for Ask |
 | **Complete** | 1 TB | ~863 GB | Wikipedia with images, major roads in North America, the complete English Gutenberg library (~75k books), Survivor Library, Stack Overflow, all textbooks, CrashCourse videos, four models for Ask |
 
 Everything in a preset can be added or removed individually, and the **full
 Kiwix library** (3,600+ archives in many languages) is searchable from the app.
 Sizes change as sources update. The command-line installer trims the map first to free temporary space.
+
+Pocket uses Gemma 4 12B on Macs with 16–24 GB of RAM. Above 24 GB it
+uses Gemma 4 26B MoE when the preset budget allows. With the current catalog,
+the larger model leaves out iFixit, Ready.gov, Low-tech Magazine and Appropedia.
+When preparing a drive for another Mac, pass its memory to `ark presets` and
+`ark install` with `--ram-gb 16`, for example. Both default to the host Mac’s RAM.
 
 On first opening **Get Content** with an empty library, choose a **Color**
 for your profile, buttons, links and highlights. Pick a swatch or choose
@@ -50,9 +56,10 @@ In **Preset**, adjust the storage target to preview Ark’s suggested collection
 Choose **Use this preset** to start with those collections or **Skip preset** to
 pick your own. Ark counts installed and queued content and search indexes
 and aims to leave 10% of the target for your own picks. At 64 GB, Ark
-recommends Gemma 4 12B when compatible and favors full articles, medical
-references, repair guides and textbooks. On a tight drive the full map
-download can require a smaller Wikipedia edition.
+recommends Gemma 4 26B MoE if every selected Mac has more than 24 GB of
+RAM and the weights fit. Otherwise it recommends Gemma 4 12B when compatible.
+Ark favors full articles, medical references, repair guides and textbooks.
+On a tight drive the full map download can require a smaller Wikipedia edition.
 
 In **Maps**, click a size in **Offline maps & places** to choose coverage
 for each row. Click it again to clear it. For local coverage, choose
@@ -443,6 +450,7 @@ If that drive isn't attached, the build uses `.cache`.
 scripts/build-app.sh                       # → dist/Ark.app (Apple Silicon)
 scripts/make-drive.sh /Volumes/USB         # copy the app to a drive; choose content in the UI
 scripts/make-drive.sh /Volumes/USB pocket  # …or also download a preset from the command line
+scripts/make-drive.sh /Volumes/USB pocket 16  # prepare Pocket for a 16 GB Mac
 
 go run ./cmd/ark --root /tmp/ark           # develop against a scratch library (opens the browser)
 go run ./cmd/ark presets                   # print preset sizes

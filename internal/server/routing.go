@@ -13,6 +13,7 @@ import (
 
 	"github.com/gbdubs/offline-internet/internal/findex"
 	"github.com/gbdubs/offline-internet/internal/routing"
+	"github.com/gbdubs/offline-internet/internal/sysinfo"
 )
 
 func (s *Server) apiCoverage(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -114,6 +115,7 @@ func (s *Server) apiCoverage(w http.ResponseWriter, r *http.Request) (any, error
 		if p == nil {
 			return nil, errors.New("unknown preset")
 		}
+		p = cat.PresetForRAM(p, int(sysinfo.MemoryBytes()>>30), chosen)
 		limit = max(0, p.Budget-cat.PresetSize(append(chosen, p.Items...)))
 	}
 	if req.Action == "install" {

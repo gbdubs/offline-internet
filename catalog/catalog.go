@@ -418,6 +418,38 @@ func (c *Catalog) Preset(id string) *Preset {
 	return nil
 }
 
+// PresetForRAM adapts Pocket to the destination Mac without changing the
+// shared catalog. Keep a chosen 12B model when resuming a portable drive.
+func (c *Catalog) PresetForRAM(p *Preset, ramGB int, chosen []string) *Preset {
+	const medium, large = "llm-gemma-12b", "llm-large"
+	if p.ID != "pocket" || !slices.Contains(p.Items, medium) || slices.Contains(chosen, medium) {
+		return p
+	}
+	model := c.Item(large)
+	if !model.IsAssistant() || ramGB < model.Model.MinRAMGB {
+		return p
+	}
+	// Keep Wikipedia, medical references, repair Q&A and the textbooks.
+	// Drop supplemental collections only as needed for the larger weights.
+	alt := *p
+	alt.Items = slices.Clone(p.Items)
+	alt.Items[slices.Index(alt.Items, medium)] = large
+	budget := p.Budget
+	for _, it := range c.RequiredItems() {
+		budget -= it.Size
+	}
+	for _, id := range []string{"ifixit", "ready-gov", "lowtech-magazine", "appropedia"} {
+		if c.PresetSize(alt.Items) <= budget {
+			break
+		}
+		alt.Items = slices.DeleteFunc(alt.Items, func(item string) bool { return item == id })
+	}
+	if c.PresetSize(alt.Items) > budget {
+		return p
+	}
+	return &alt
+}
+
 func (c *Catalog) RequiredItems() []*Item {
 	var out []*Item
 	for _, it := range c.Items {

@@ -32,6 +32,7 @@ import (
 	"github.com/gbdubs/offline-internet/internal/places"
 	"github.com/gbdubs/offline-internet/internal/server"
 	"github.com/gbdubs/offline-internet/internal/speech"
+	"github.com/gbdubs/offline-internet/internal/sysinfo"
 	"github.com/gbdubs/offline-internet/internal/update"
 	"github.com/gbdubs/offline-internet/internal/weatherradio"
 	"github.com/gbdubs/offline-internet/internal/workshop"
@@ -75,7 +76,7 @@ func main() {
 			releaseCmd(os.Args[2:])
 			return
 		case "presets":
-			presets()
+			presets(os.Args[2:])
 			return
 		case "version":
 			fmt.Println(server.Version)
@@ -302,7 +303,10 @@ func snapshot(args []string) {
 	fmt.Printf("wrote %d entries to %s\n", len(snap.Entries), *out)
 }
 
-func presets() {
+func presets(args []string) {
+	fs := flag.NewFlagSet("presets", flag.ExitOnError)
+	ram := fs.Int("ram-gb", int(sysinfo.MemoryBytes()>>30), "memory of the destination Mac in GB")
+	fs.Parse(args)
 	snap, _ := catalog.LoadSnapshot(nil)
 	cat, err := catalog.Load("", snap)
 	if err != nil {
@@ -312,7 +316,8 @@ func presets() {
 	for _, it := range cat.RequiredItems() {
 		tools += it.Size
 	}
-	for _, p := range cat.Presets {
+	for _, base := range cat.Presets {
+		p := cat.PresetForRAM(base, *ram, nil)
 		total := cat.PresetSize(p.Items) + tools
 		fmt.Printf("%-10s %7.1f GB of %6.1f GB budget (%d items, %.1f GB before trimming)\n", p.ID, float64(total)/1e9, float64(p.Budget)/1e9, len(p.Items), float64(cat.TotalSize(p.Items)+tools)/1e9)
 	}
@@ -323,6 +328,7 @@ func installCmd(args []string) {
 	fs := flag.NewFlagSet("install", flag.ExitOnError)
 	root := fs.String("root", "", "library root")
 	preset := fs.String("preset", "", "install a whole preset")
+	ram := fs.Int("ram-gb", int(sysinfo.MemoryBytes()>>30), "memory of the destination Mac in GB")
 	fs.Parse(args)
 	if *root == "" {
 		log.Fatal("--root is required")
@@ -336,12 +342,21 @@ func installCmd(args []string) {
 		log.Fatal(err)
 	}
 	ids := fs.Args()
-	cat, _ := catalog.Load(lib.Path("catalog.json"), nil)
+	snap, _ := catalog.LoadSnapshot(nil)
+	cat, err := catalog.Load(lib.Path("catalog.json"), snap)
+	if err != nil {
+		log.Fatal(err)
+	}
 	if *preset != "" {
 		p := cat.Preset(*preset)
 		if p == nil {
 			log.Fatalf("unknown preset %s", *preset)
 		}
+		chosen := append([]string(nil), ids...)
+		for _, in := range lib.List() {
+			chosen = append(chosen, in.ID)
+		}
+		p = cat.PresetForRAM(p, *ram, chosen)
 		// Finish trimming first so the temporary source does not crowd out
 		// the rest of a preset on a small drive.
 		for _, id := range p.Items {

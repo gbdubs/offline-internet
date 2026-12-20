@@ -821,10 +821,42 @@ test("review removes only explicitly unchecked installed items and tiles", () =>
   assert.deepEqual(Array.from(ui.setupRemovals(state.setupEdit), i => i.id), ["tile"]);
 });
 
-test("64 GB favors Gemma and broad reference coverage over a larger model or full street archive", () => {
+test("64 GB prefers Gemma 26B only above 24 GB on every selected Mac and when it fits", () => {
+  const cat = bundledCatalog(131072);
+  const medium = "llm-gemma-12b", large = "llm-large";
+  const hardware = { scope: "here" };
+  const status = { ramGB: 64, disk: { free: 200 * GB, allocationBlockSize: 131072 }, llm: { minMacOS: "13.3" } };
+  const budget = 64 * GB;
+  for (const [ramGB, id] of [[16, medium], [24, medium], [25, large], [32, large], [64, large]]) {
+    const mac = { ...status, ramGB };
+    const plan = ctx.recommendContent(cat, [], {}, mac, budget, [], { hardware });
+    assert.equal(plan.assistant.id, id);
+    const stored = plan.bytes + plan.indexBytes + plan.overheadBytes;
+    assert.ok(stored + plan.assistantBytes <= .9 * budget);
+    for (const key of ["major-maps-north-america", "passage-models", "wikipedia-top1m", "docs-openstax", "qa-repair"]) {
+      assert.ok(plan.items.includes(key), key);
+    }
+    const room = { budget, target: budget - stored };
+    assert.equal(ctx.setupModelOptions(cat.items, mac, hardware, room).recommended.item.id, id);
+    assert.deepEqual([...planFor(64, { cat, status: mac }).items].filter(key => key.startsWith("llm-")), [id]);
+  }
+  const portable = { scope: "both", otherGB: 16, confirmedOS: "13.3" };
+  assert.equal(ctx.recommendContent(cat, [], {}, status, budget, [], { hardware: portable }).assistant.id, medium);
+  const pick = (mac, target) => ctx.setupModelOptions(cat.items, mac, hardware, { budget, target }).recommended.item.id;
+  assert.equal(pick(status, 17 * GB), medium);
+  assert.equal(pick({ ...status, downloads: { pending: [medium] } }, budget), medium);
+  assert.equal(pick({ ...status, disk: { free: 60 * GB, maxFileSize: 10 * GB } }, budget), medium);
+  const usb = ctx.recommendContent(cat, [], {}, { ...status, disk: { free: 60 * GB } }, budget, [], { hardware });
+  assert.equal(usb.assistant.id, large);
+  assert.ok(usb.items.includes("major-maps-north-america"));
+  assert.ok(usb.download + usb.indexBytes + usb.assistantBytes + usb.overheadBytes +
+    usb.retained.get("major-maps-north-america") <= 60 * GB - 256e6);
+});
+
+test("64 GB on a 16 GB Mac pairs Gemma 12B with broad reference coverage and major streets", () => {
   const cat = bundledCatalog(131072);
   const major = "major-maps-north-america", detail = "maps-north-america";
-  const status = { ramGB: 64, disk: { free: 200 * GB, allocationBlockSize: 131072 } };
+  const status = { ramGB: 16, disk: { free: 200 * GB, allocationBlockSize: 131072 } };
   const hardware = { scope: "here" };
   const gemma = "llm-gemma-12b";
   const plan = ctx.recommendContent(cat, [], {}, status, 64 * GB, [], { hardware });
