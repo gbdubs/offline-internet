@@ -3315,7 +3315,7 @@ async function manage(params, returning) {
     const regions = params.has("coverage") || params.has("regions") || params.get("setup") === "places";
     main.innerHTML = wizard ? `${contentSetupHeading(setup)}
       <h2 class="content-step-title" tabindex="-1">Offline maps &amp; places</h2>
-      <p class="muted">Maps are optional. Click a size to choose an area for that row. Click it again to clear it.</p>
+      <p class="muted">For neighborhood streets, add a town or ZIP code under My regions. Click a size to choose coverage or click it again to clear it.</p>
       ${edit ? '<div id="setup-tiles"></div>' : ""}
       ${grid}
       <section id="setup-regions" ${regions ? "" : "hidden"}>
@@ -3327,6 +3327,8 @@ async function manage(params, returning) {
     if (wizard) {
       const title = $(".content-step-title");
       title.focus({ preventScroll: true });
+      $(".content-steps").onclick = $("#actionbar").onclick = offerStreetDetail;
+      if ($(".setup-return")) $(".setup-return").onclick = offerStreetDetail;
       $("#map-choices").onclick = () => {
         title.focus({ preventScroll: true });
         title.scrollIntoView({ block: "start" });
@@ -3449,11 +3451,13 @@ function drawPresets(onChoose) {
     const over = onChoose && setupModelPicks().length && plan.used + plan.bytes + plan.indexBytes + plan.overheadBytes > plan.target;
     const open = $("details", preview)?.open;
     const count = plan.items.length;
-    const { files, missing } = selectedCoverage();
+    const { draft, files, missing } = selectedCoverage();
     const current = new Set(selectionInfo().toInstall);
     const currentFiles = new Set(files.map(t => t.id));
     const newFiles = plan.files.filter(t => !installed.has(t.id));
     const applied = plan.bytes && !missing && count === current.size && plan.items.every(id => current.has(id)) &&
+      plan.regional.length === (draft?.regional?.length || 0) && plan.regional.every(id => draft.regional.includes(id)) &&
+      (!plan.regional.length || JSON.stringify(plan.zones) === JSON.stringify(draft.zones)) &&
       newFiles.length === currentFiles.size && newFiles.every(t => currentFiles.has(t.id));
     button.disabled = !plan.bytes || over || (applied && !onChoose);
     button.textContent = onChoose ? "Use this preset" : applied ? "Recommendation selected" : "Use this recommendation";
@@ -3461,21 +3465,22 @@ function drawPresets(onChoose) {
     const forPicks = Math.max(0, plan.target - plan.used - estimate - plan.assistantBytes);
     const details = onChoose ? `<div class="row split wrap"><b>Included in this preset</b><strong>About ${esc(fmtBytes(estimate))}</strong></div>
         ${forPicks ? `<p class="small muted">${esc(fmtBytes(forPicks))} left for your own picks.</p>` : ""}`
-      : `<div class="row split wrap"><b>Recommended downloads</b><strong>${downloadSize(plan.bytes)}</strong></div>
+      : `<div class="row split wrap"><b>Recommended downloads</b><strong>${downloadSize(plan.download)}</strong></div>
         ${plan.indexBytes ? `<div class="row split wrap"><span>Estimated search index space</span><b>${downloadSize(plan.indexBytes)}</b></div>` : ""}
         ${plan.overheadBytes ? `<div class="row split wrap"><span>Estimated filesystem overhead</span><b>${downloadSize(plan.overheadBytes)}</b></div>` : ""}
         <div class="row split wrap"><span>Room for your picks</span><b>${downloadSize(forPicks)}</b></div>
         ${plan.bytes ? `<p class="small muted">In total, this uses ${Math.round(100 * (plan.used + estimate) / plan.target)}% of ${budget > plan.target ? "what fits on this drive" : "your target"}.</p>` : ""}`;
     preview.innerHTML = `${plan.bytes ? details : ""}
+      ${plan.download > plan.bytes ? `<p class="small muted">Includes trimmed maps. Allow space for ${esc(fmtBytes(plan.download))} of downloads before trimming.</p>` : ""}
       ${plan.assistant ? `<p class="small muted">${esc(fmtBytes(plan.assistantBytes))} set aside for ${esc(plan.assistant.title)}. You’ll choose an assistant in the AI model step.</p>` : ""}
       ${onChoose && plan.items.includes(passageFinderID) ? '<p class="small muted">Includes Passage finder so the assistant can search inside books and manuals.</p>' : ""}
       ${plan.used ? `<p class="small muted">${esc(fmtBytes(plan.used))} already used or set aside for your library.</p>` : ""}
       ${budget > plan.target && plan.target >= plan.used ? `<p class="small muted">Ark adjusted the preset to fit the ${esc(fmtBytes(plan.target))} available for your library.</p>` : ""}
       ${over ? `<p class="notice warn">Your model selection exceeds the space left in this target. Increase the target or <a href="#/manage?setup=model">change your AI model</a>.</p>` : ""}
-      ${presetContents(plan.items, byId, open)}
+      ${presetContents(plan.items, byId, open, plan.retained)}
       ${plan.zones.length ? `<ul class="preset-zones small muted">
-        ${plan.zones.map(zone => `<li>${esc(zone.name)} · ${esc(coverageMiles(zone.km))} mi local coverage</li>`).join("")}</ul>` : ""}
-      ${state.presetPlaces.some(place => !plan.zones.some(zone => zone.name === place.name)) ?
+        ${plan.zones.map(zone => `<li>${esc(zone.name)} · ${esc(coverageMiles(zone.km))} mi ${plan.regional.length ? "of detailed streets" : "radius"}</li>`).join("")}</ul>` : ""}
+      ${state.presetPlaces.some(place => !plan.zones.some(zone => zone.name === place.name && (plan.regional.length || coverageTiles([zone], plan.files).length))) ?
         '<p class="small muted">Local maps for some places didn’t fit or aren’t available.</p>' : ""}
       ${!plan.bytes ? '<p class="small muted">No preset fits here. Choose more space or pick collections yourself.</p>' : ""}`;
   }
@@ -3499,7 +3504,7 @@ function drawPresets(onChoose) {
     change();
   };
   button.onclick = async () => {
-    const { items, zones, files } = plan;
+    const { items, files } = plan;
     const { draft } = selectedCoverage();
     const filesToAdd = files.filter(t => !installed.has(t.id)).map(t => t.id);
     const current = selectionInfo().toInstall;
@@ -3510,7 +3515,9 @@ function drawPresets(onChoose) {
     if ((extra || replace) && !(await modal({ title: onChoose ? "Use this preset?" : "Use these recommended downloads?",
       body: `This replaces your current download choices${replace ? " and map coverage draft" : ""}. Installed content and saved plans are kept.`, ok: onChoose ? "Use this preset" : "Use recommendation" }))) return;
     if (!live()) return;
-    if (files.length || draft?.catalogTiles || draft?.regional?.length) saveCoverageDraft(files.length ? presetCoverage({ zones, files }) : null);
+    if (files.length || plan.regional.length || draft?.catalogTiles || draft?.regional?.length) {
+      saveCoverageDraft(files.length || plan.regional.length ? presetCoverage(plan) : null);
+    }
     const pending = new Set(state.status.downloads?.pending);
     state.selection = new Set([...state.selection].filter(id => byId[id]?.installed || pending.has(id)).concat(items));
     if (onChoose) markSetupPresetPassages(plan);
@@ -3752,11 +3759,12 @@ function drawCats() {
 function selectionSpace(items, files, pending, draft, includeTools = items.length > 0) {
   const tools = !includeTools || state.catalog.bundledRuntime ? [] : state.catalog.items.filter(i => i.required && !i.installed && !pending.has(i.id));
   const all = [...items, ...files, ...tools];
-  const download = presetBytes(all) - sharedMapBytes(items), indexBytes = presetIndexBytes(items);
+  const indexBytes = presetIndexBytes(items);
   const overhead = presetOverhead(all, state.status.disk?.allocationBlockSize);
   const trimmed = items.filter(i => draft?.regional?.includes(i.id));
   const projection = trimmed.length ? regionalProjection(draft.zones, geographicItems()) : null;
   const areaWarning = regionalWarning(trimmed, projection);
+  const download = presetBytes(all) - sharedMapBytes(items) - cachedMapSavings(trimmed, draft?.regional, projection);
   const retained = new Map(items.map(i => [i.id, retainedBytes(i, !areaWarning && trimmed.includes(i) ? projection : null)]));
   const toolBytes = presetBytes(tools);
   const kept = [...retained.values()].reduce((sum, bytes) => sum + bytes, presetBytes(files) + toolBytes);
@@ -3837,7 +3845,9 @@ function drawStorage(mapPreview) {
       drawPresets(); drawStorage();
     };
   } else routing.innerHTML = "";
-  if (trimmed.length || toInstall.some(id => byId[id].majorOf)) routing.insertAdjacentHTML("beforeend", `<div class="notice">${esc(areaWarning || "Storage checks use full source sizes. Trimming a street map needs extra room for the smaller copy.")}
+  if (review && !hasStreetDetail()) routing.insertAdjacentHTML("beforeend", `<div class="notice warn">No detailed street maps selected. Major streets and routing files won’t show neighborhood streets or buildings.
+    <a href="#/manage?setup=maps&regions">Choose a location</a></div>`);
+  if (trimmed.length || toInstall.some(id => byId[id].majorOf)) routing.insertAdjacentHTML("beforeend", `<div class="notice">${esc(areaWarning || (trimmed.some(i => i.cachedDetail) ? "Ark will build local streets directly from the cached map. Keep the cache drive connected." : "Storage checks use full source sizes. Trimming a street map needs extra room for the smaller copy."))}
     <a href="#/manage?${review ? "setup=maps&regions" : "tab=coverage"}">Review regions</a></div>`);
   const total = disk.total || 1;
   const dl = s.downloads || { held: 0, promised: 0, available: disk.free };
@@ -3884,7 +3894,7 @@ function drawStorage(mapPreview) {
       const regional = trimmed.includes(i);
       const bytes = retained.get(i.id);
       const label = i.majorOf || regional ? `${regional ? " · My regions" : ""}${regional && areaWarning ? "" : ` · ≈ ${downloadSize(bytes)} to keep`}` : "";
-      const source = i.majorOf && toInstall.includes(i.majorOf) ? "shared download" : (label ? "source " : "") + downloadSize(i.size);
+      const source = regional && i.cachedDetail ? "cached source" : i.majorOf && toInstall.includes(i.majorOf) ? "shared download" : (label ? "source " : "") + downloadSize(i.size);
       return `<li><span>${esc(i.title)}</span><span class="small muted">${source}${label}</span></li>`;
     };
     review.closest(".review-plan").hidden = !!edit && !toInstall.length && !files.length;
@@ -3900,10 +3910,11 @@ function drawStorage(mapPreview) {
         <ul>${toInstall.map(id => row(byId[id])).join("")}</ul></details>` : ""}`;
   }
   const needsTools = !state.catalog.bundledRuntime && state.catalog.items.some(i => i.required && !i.installed);
-  const ready = online ? toInstall : needsTools ? [] : toInstall.filter(id => byId[id].sources?.length && byId[id].sources.every(s => s.bundled));
+  const ready = online ? toInstall : needsTools ? [] : toInstall.filter(id =>
+    (byId[id].cachedDetail && draft?.regional?.includes(id)) || byId[id].sources?.length && byId[id].sources.every(s => s.bundled));
   const tiles = files.filter(t => online || t.layer !== "rd5");
   const nReady = ready.length + tiles.length;
-  const bytes = online ? download : ready.reduce((n, id) => n + byId[id].size, presetBytes(tiles));
+  const bytes = online ? download : selectionSpace(ready.map(id => byId[id]), tiles, pending, draft, false).download;
   const readyIndex = online ? indexBytes : presetIndexBytes(ready.map(id => byId[id]));
   const readyOverhead = online ? overhead : presetOverhead([...ready.map(id => byId[id]), ...tiles], disk.allocationBlockSize);
   const fitsNow = !disk.readOnly && bytes + readyIndex + readyOverhead <= available;

@@ -133,7 +133,8 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
   let plans = [], planFile = null, catalogTiles, regional = [];
   function updateRegionalSelection() {
     const items = geographicItems();
-    projection = regionalProjection(zones, items);
+    const overview = selectionInfo().selected.find(i => i.majorOf);
+    projection = regionalProjection(zones, items, overview?.majorOf);
     regional = regional.filter(id => state.selection.has(id) && !items.find(i => i.id === id)?.installed);
     if (!projection?.map || !projection.area) return;
     const pending = new Set(state.status.downloads?.pending);
@@ -225,7 +226,8 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
   const limit = () => Math.min(data.limit, budgetBytes(), grid ? currentSpace() + data.plan.current : Infinity);
   const currentSpace = () => {
     const available = state.status.downloads?.available ?? state.status.disk.free;
-    return Math.max(0, available - selectionInfo().download);
+    const { download, selected } = selectionInfo();
+    return Math.max(0, available - download + cachedMapSavings(selected, regional, projection));
   };
   const changed = t => coverageChanged(t, active[t.id]);
   const total = (a) => a.reduce((n, t) => n + t.size, 0);
@@ -395,10 +397,16 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     const included = Object.entries(features).filter(([key]) => picked.some(t => t.layer === key)).map(([, label]) => label);
     const unavailable = state.presetPlaces.filter(p => !picked.some(({ bounds: [s, w, n, e] }) =>
       p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e));
-    $("#local-maps").textContent = [
+    const local = $("#local-maps");
+    if (regional.some(id => streetMaps.includes(id))) included.unshift("Detailed street maps");
+    local.textContent = [
       included.length ? included.join(" · ") : "",
-      unavailable.length ? "No local details selected for " + unavailable.map(p => p.name).join(", ") + "." : "",
+      unavailable.length ? "No routing or address files selected for " + unavailable.map(p => p.name).join(", ") + "." : "",
     ].filter(Boolean).join(". ");
+    if (projection?.map && projection.area && !hasStreetDetail()) {
+      local.insertAdjacentHTML("beforeend", ` <button class="btn small" ${saving ? "disabled" : ""}>Add detailed streets in My regions · ≈ ${esc(fmtBytes(projection.bytes(projection.map)))}</button>`);
+      $("button", local).onclick = () => selectPacks([projection.map.id], true, true);
+    }
   }
   function drawGrid(estimate, sliding = false) {
     const control = document.activeElement;
@@ -434,7 +442,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     const { pending, after } = estimate;
     const { items, bundledRuntime } = state.catalog;
     const selection = selectionInfo();
-    order = geographicOrder(items, selection, pending, canDownload(), bundledRuntime);
+    order = geographicOrder(items, selection, pending, canDownload(), bundledRuntime, regional, projection);
     const available = state.status.downloads?.available ?? state.status.disk.free;
     const left = available - order.other - order.bytes;
     const tooLarge = left < 256e6;
@@ -443,7 +451,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     const trimmed = items.filter(i => regional.includes(i.id) && selection.toInstall.includes(i.id));
     const warning = regionalWarning(trimmed, projection);
     const reduced = items.filter(i => selection.toInstall.includes(i.id) && (i.majorOf || regional.includes(i.id)));
-    const kept = reduced.length && !warning ? order.bytes + order.shared - reduced.reduce((n, i) =>
+    const kept = reduced.length && !warning ? order.bytes + order.shared + order.saved - reduced.reduce((n, i) =>
       n + i.size - retainedBytes(i, regional.includes(i.id) ? projection : null), 0) : null;
     const disabled = saving || tooLarge || over || warning || !ready || (task && task !== "inspect" && task !== "pan");
     const note = warning || (tooLarge ? "Insufficient space for this plan." : over ? "Increase the routing budget or choose fewer tiles."
@@ -709,7 +717,8 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     const previousFiles = new Set(previous.files);
     const current = selectionInfo().toInstall;
     // Refresh the whole recommendation only while the original choices match.
-    const automatic = !regional.length && !planFile && !preset && budget == null && (example || zones.every(z => z.suggested)) &&
+    const automatic = regional.length === previous.regional.length && regional.every(id => previous.regional.includes(id)) &&
+      !planFile && !preset && budget == null && (example || zones.every(z => z.suggested)) &&
       !Object.values(plan.scopes).some(scope => scope !== "custom") &&
       current.length === previous.items.length && current.every(id => previous.items.includes(id)) &&
       picked.length === previousFiles.size && picked.every(t => previousFiles.has(t));
@@ -719,6 +728,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
       state.selection = new Set([...state.selection].filter(id => !current.includes(id)).concat(next.items));
       if (setup) markSetupPresetPassages(next);
       saveSelection();
+      regional = next.regional;
       plan.scopes = presetCoverage(next).plan.scopes;
       undo.length = 0;
     } else {

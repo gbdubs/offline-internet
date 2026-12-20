@@ -181,9 +181,11 @@ function setupModelOptions(items, status, hardware, room = {}) {
       : size > (room.available ?? contentSpaceAvailable(status)) ? "Not enough storage" : "";
     return { item, kept, reason, over: !kept && size > room.target };
   });
-  // Prefer an existing model, then the highest compatible tier in catalog order.
+  // At the 64 GB tier a larger model would displace the million-article Wikipedia.
   const fits = options.filter(o => !o.reason && !o.over);
-  const recommended = fits.find(o => o.kept) || fits.sort((a, b) => b.item.model.minRamGB - a.item.model.minRamGB)[0];
+  const gemma = gemmaTarget(room.budget) &&
+    fits.find(o => o.item.id === "llm-gemma-12b");
+  const recommended = fits.find(o => o.kept) || gemma || fits.sort((a, b) => b.item.model.minRamGB - a.item.model.minRamGB)[0];
   options.sort((a, b) => Number(b === recommended) - Number(a === recommended) || a.item.model.minRamGB - b.item.model.minRamGB);
   return { ram, issue, options, recommended };
 }
@@ -270,7 +272,7 @@ function chooseSetupModel() {
   const { files, draft } = selectedCoverage();
   const { needed, stored } = selectionSpace(content, files, pending, draft, true);
   const { used, available, target } = setupTargetSpace(savedPresetBudget());
-  const room = { available: available - needed, target: target - used - stored };
+  const room = { budget: target, available: available - needed, target: target - used - stored };
   const modeKey = "ark.setupMultipleModels:" + state.status.root;
   let multiple = setupModelPicks().length > 1 || profileSession.getItem(modeKey) === "1";
   main.innerHTML = `${contentSetupHeading("model")}
@@ -704,6 +706,7 @@ const contentSpaceAvailable = status => status.downloads?.availableForContent ??
   Math.max(0, (status.downloads?.available ?? status.disk?.free ?? 0) - 256e6);
 
 const presetGB = 1e9;
+const gemmaTarget = bytes => bytes >= 48 * presetGB && bytes < 100 * presetGB;
 const presetTargets = [16, 32, 64, 128, 256, 512, 1000].map(gb => gb * presetGB);
 const presetSizeKey = () => "ark.presetTarget:" + state.status.root;
 const presetLabel = bytes => bytes === 1e12 ? "1 TB" : bytes / presetGB + " GB";
@@ -728,16 +731,17 @@ function presetPosition(bytes) {
 }
 
 // Lead with recognizable collections and reveal only the remaining picks.
-function presetContents(items, byId, open) {
+function presetContents(items, byId, open, retained) {
   if (!items.length) return "";
   const wiki = items.find(id => id.startsWith("wikipedia-"));
-  const street = items.find(id => streetMaps.includes(id));
+  const street = items.find(id => streetMaps.includes(id) || byId[id].majorOf);
   const picks = [...new Set([wiki, street, ...items].filter(Boolean))];
   const more = picks.slice(3);
   const list = ids => `<ul class="preset-items small">${ids.map(id => {
     const item = byId[id];
+    const size = retained?.get(id) ?? item.size;
     const icon = id === wiki ? "book" : id === street ? "map" : catInfo(item.category).icon;
-    return `<li class="row">${ic(esc(icon), "sm")}<span class="grow">${esc(item.title)}</span><span class="muted">${esc(fmtBytes(item.size))}</span></li>`;
+    return `<li class="row">${ic(esc(icon), "sm")}<span class="grow">${esc(item.title)}</span><span class="muted">${size < item.size ? "≈ " : ""}${esc(fmtBytes(size))}</span></li>`;
   }).join("")}</ul>`;
   return list(picks.slice(0, 3)) + (more.length ? `<details ${open ? "open" : ""}>
     <summary>${ic("chevron", "sm")}<span>Show ${more.length} more collection${more.length === 1 ? "" : "s"}</span><span>Show fewer</span></summary>
@@ -749,16 +753,17 @@ function presetContents(items, byId, open) {
 const presetEssentials = [
   "howto-without-power", "water-treatment", "docs-field-medicine", "post-disaster",
   "docs-homestead", "docs-home-canning", "docs-energy", "docs-survival-manuals",
-  "food-preparation", "howto-pet-care", "howto-construction", "wiktionary-simple", "papergames",
+  "food-preparation", "knots", "docs-programming", "howto-pet-care", "howto-construction", "wiktionary-simple", "papergames",
 ];
 const presetCore = [
   "wikimed-maxi", "wikimed-nopic", "qa-repair", "docs-openstax", "medlineplus",
   "gardenology", "appropedia", "wikivoyage-nopic", "classic-novels", "phet", "devdocs",
+  "cdc-travel", "wikivet", "public-domain-recipes", "classic-poetry",
 ];
 const presetExtras = [
-  "ifixit", "libretexts-k12", "qa-home", "wikivoyage-maxi", "ready-gov",
+  "ifixit", "libretexts-k12", "qa-home", "lowtech-magazine", "energypedia", "wikivoyage-maxi", "ready-gov",
   "libretexts-science", "wikibooks-maxi", "wiktionary", "qa-science", "qa-electronics",
-  "energypedia", "crashcourse", "qa-math", "libretexts-humanities", "qa-computing",
+  "crashcourse", "qa-math", "libretexts-humanities", "qa-computing",
 ];
 
 // An installed tile with an available update still needs download space.
@@ -770,19 +775,19 @@ function currentTileIDs(coverage) {
   return new Set(active.keys());
 }
 
-function suggestedCoverage(places, coverage, tier, budget, maxFileSize, block) {
+function suggestedCoverage(places, coverage, tier, budget, maxFileSize, block, streets) {
   const active = currentTileIDs(coverage);
   const tiles = coverage.tiles?.filter(t => t.size <= maxFileSize || active.has(t.id)) || [];
   const files = new Map(), zones = new Map();
   let bytes = 0, overhead = 0;
   const ranked = placePriorities.flatMap(priority => places.filter(p => placePriority(p) === priority));
-  function include(place, km) {
+  function include(place, km, layers = Object.keys(coverageLayer)) {
     if ((zones.get(place)?.km || 0) >= km) return;
-    const zone = { suggested: true, name: place.name, type: "circle", points: [[place.lat, place.lon]], km, layers: Object.keys(coverageLayer) };
+    const zone = { suggested: true, name: place.name, type: "circle", points: [[place.lat, place.lon]], km, layers };
     const nearby = coverageTiles([zone], tiles);
     const added = nearby.filter(t => !files.has(t.id) && !active.has(t.id));
     const extra = presetBytes(added), padding = presetOverhead(added, block);
-    if (!nearby.length || bytes + overhead + extra + padding > budget) return;
+    if ((!nearby.length && !streets) || bytes + overhead + extra + padding > budget) return;
     zones.set(place, zone);
     for (const t of nearby) files.set(t.id, t);
     bytes += extra;
@@ -798,11 +803,45 @@ function suggestedCoverage(places, coverage, tier, budget, maxFileSize, block) {
       include(place, km);
       if (zones.get(place)?.km === km) break;
     }
+    // A route tile can exceed the allowance even for a tiny circle.
+    // Keep the street selection independent of the optional tile layers.
+    if (streets && !zones.has(place)) include(place, target, []);
   }
   return { zones: [...zones.values()], files: [...files.values()], tileBytes: bytes, tileOverhead: overhead };
 }
 
 const streetMaps = ["maps-usa", "maps-north-america", "maps-world"];
+function hasStreetDetail() {
+  const chosen = manageChosen();
+  const pending = new Set(state.status.downloads?.pending);
+  return state.catalog.items.some(i => streetMaps.includes(i.id) && !i.majorStreets &&
+    (chosen.has(i.id) || pending.has(i.id)));
+}
+
+async function offerStreetDetail(event) {
+  const link = event.target.closest("a");
+  if (!link || !["individual", "model", "review"].some(step => link.hash === "#/manage?setup=" + step) ||
+      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || hasStreetDetail()) return;
+  event.preventDefault();
+  const live = onScreen();
+  const choice = modal({
+    title: "Add neighborhood streets?",
+    body: "You haven’t selected any detailed street maps. Major streets show highways and connecting roads. Add a town or ZIP code to see local streets and buildings offline.",
+    ok: "Choose a location", cancel: "Back", extra: "Continue without detail", extraStyle: "",
+  });
+  $('#modal-root [data-a="1"]').focus();
+  const answer = await choice;
+  if (!live() || !answer) return;
+  if (answer === "extra") location.hash = link.hash;
+  else {
+    const open = $('.geography [data-action="regions"]');
+    if (open) return open.click();
+    const search = $(".preset-setup input");
+    search.focus();
+    search.scrollIntoView({ block: "center" });
+  }
+}
+
 const northAmerica = ["US", "Canada", "Mexico"];
 function preferredStreetMaps(places, tier) {
   if (!places.length) return tier >= 2 ? [streetMaps[1], streetMaps[0]] : [streetMaps[0]];
@@ -846,7 +885,7 @@ function recommendContent(catalog, places, coverage, status, budget, models = nu
   const byId = new Map(catalog.items.map(i => [i.id, i]));
   const pending = new Set(status.downloads?.pending);
   const kept = catalog.items.filter(i => i.installed || pending.has(i.id));
-  const { used, target } = contentTargetSpace(status, coverage, budget, catalog);
+  const { used, available, target } = contentTargetSpace(status, coverage, budget, catalog);
   const reserved = Math.ceil(target / 10);
   const limit = Math.max(0, target - used - reserved);
   const maxFileSize = status.disk?.maxFileSize || Infinity;
@@ -859,18 +898,22 @@ function recommendContent(catalog, places, coverage, status, budget, models = nu
   const existingAssistant = kept.some(isAssistant);
   const assistantRoom = Math.max(0, limit - toolBytes - toolOverhead);
   // Keep at least half the usable target for collections when guessing a model.
-  const modelPlan = hardware && setupModelOptions(catalog.items, status, hardware, { target: assistantRoom / 2, available: assistantRoom });
-  const likely = modelPlan?.recommended;
+  const modelPlan = setupModelOptions(catalog.items, status, hardware || { scope: "here" },
+    { budget: target, target: assistantRoom / 2, available: assistantRoom });
+  const likely = hardware && modelPlan.recommended;
   const assistant = !skipAI && !picks.length && likely && !likely.kept ? likely.item : null;
   const assistantBytes = assistant ? assistant.size + presetIndexBytes([assistant]) + presetOverhead([assistant], block) : 0;
   const contentLimit = limit - assistantBytes;
   const planned = new Map(picks.map(i => [i.id, i]));
   let bytes = presetBytes(picks), indexBytes = presetIndexBytes(picks), overhead = presetOverhead(picks, block);
   const room = Math.max(0, contentLimit - bytes - indexBytes - overhead);
-  const { zones, files, tileBytes, tileOverhead } = suggestedCoverage(places, coverage, tier, room / 5, maxFileSize, block);
+  const overview = byId.get("major-maps-north-america");
+  const { zones, files, tileBytes, tileOverhead } = suggestedCoverage(places, coverage, tier, room / 5, maxFileSize, block, overview);
+  const regional = [], retained = new Map(picks.map(i => [i.id, i.size]));
+  let download = bytes, temporary = 0;
   const fixed = toolBytes + toolOverhead + tileBytes + tileOverhead;
 
-  function add(id) {
+  function add(id, projection = null) {
     const item = byId.get(id);
     if (!item?.size || item.installed || pending.has(id) || planned.has(id)) return;
     if (models && isAssistant(item)) return;
@@ -883,12 +926,25 @@ function recommendContent(catalog, places, coverage, status, budget, models = nu
     if ([...kept, ...planned.values()].some(other =>
       other.covers?.includes(id) || (sameGroup(other) && !item.covers?.includes(other.id)))) return;
     const replaces = [...planned.values()].filter(other => item.covers?.includes(other.id));
-    const next = bytes + item.size - presetBytes(replaces);
+    const size = retainedBytes(item, projection);
+    const next = bytes + size - replaces.reduce((n, i) => n + retained.get(i.id), 0);
+    // Count a shared full source once on disk, and both trimmed copies in the target.
+    const source = planned.has("major-" + id) || (projection && item.cachedDetail) ? 0 : item.size;
+    const extraCopy = projection && item.cachedDetail ? Math.max(512e6, size) : projection || item.majorOf ? size : 0;
+    const nextDownload = download + source - presetBytes(replaces);
     const nextIndex = indexBytes + presetIndexBytes([item]) - presetIndexBytes(replaces);
     const nextOverhead = overhead + presetOverhead([item], block) - presetOverhead(replaces, block);
-    if (next + nextIndex + nextOverhead + fixed > contentLimit) return;
-    for (const other of replaces) planned.delete(other.id);
+    const costs = nextIndex + nextOverhead + fixed;
+    if (next + costs > contentLimit || nextDownload + temporary + extraCopy + costs + assistantBytes > available) return;
+    for (const other of replaces) {
+      planned.delete(other.id);
+      retained.delete(other.id);
+    }
     planned.set(id, item);
+    if (projection) regional.push(id);
+    retained.set(id, size);
+    download = nextDownload;
+    temporary += extraCopy;
     bytes = next;
     indexBytes = nextIndex;
     overhead = nextOverhead;
@@ -896,7 +952,7 @@ function recommendContent(catalog, places, coverage, status, budget, models = nu
 
   const us = !places.length || places.some(p => p.country === "US");
   for (const id of presetEssentials) add(id);
-  const wiki = ["wikipedia-maxi", "wikipedia-nopic", "wikipedia-top1m", "wikipedia-mini", "wikipedia-top"];
+  const wiki = ["wikipedia-maxi", "wikipedia-nopic", "wikipedia-top1m", "wikipedia-top-maxi", "wikipedia-top"];
   const first = gb >= 200 ? 0 : gb >= 100 ? 1 : gb >= 48 ? 2 : 4;
   // On small targets, keep an encyclopedia and medical reference even
   // when a street map for the selected country would crowd them out.
@@ -905,11 +961,28 @@ function recommendContent(catalog, places, coverage, status, budget, models = nu
     add("wikimed-maxi");
   }
   if (assistant || picks.length || existingAssistant) add(passageFinderID);
-  const maps = preferredStreetMaps(places, tier);
-  if (!places.length && gb >= 800) maps.unshift("maps-world");
-  for (const id of maps) {
-    add(id);
-    if ([...kept, ...planned.values()].some(other => other.id === id || other.covers?.includes(id))) break;
+  if (!models && !existingAssistant && gemmaTarget(target)) {
+    const choice = modelPlan.recommended;
+    if (choice) {
+      add(choice.item.id);
+      if (planned.has(choice.item.id)) add(passageFinderID);
+    }
+  }
+  if (overview) {
+    // Cover different needs before spending the remaining space on a
+    // deeper encyclopedia or a second reference on the same subject.
+    for (const id of ["wikipedia-top", "wikimed-nopic", "qa-repair", "docs-openstax"]) add(id);
+    const outsideNA = places.some(p => !northAmerica.includes(p.country));
+    const full = kept.some(i => streetMaps.includes(i.id) && !i.regional && i.id !== "maps-usa");
+    if (!full && !outsideNA && gb >= 28) add(overview.id);
+    const projection = regionalProjection(zones, catalog.items, planned.get(overview.id)?.majorOf);
+    if (projection?.map && projection.area && !kept.some(i => streetMaps.includes(i.id))) add(projection.map.id, projection);
+  } else {
+    // Older catalogs without independent overviews.
+    for (const id of preferredStreetMaps(places, tier)) {
+      add(id);
+      if ([...kept, ...planned.values()].some(other => other.id === id || other.covers?.includes(id))) break;
+    }
   }
   for (const id of wiki.slice(first)) {
     add(id);
@@ -926,7 +999,7 @@ function recommendContent(catalog, places, coverage, status, budget, models = nu
     add("survivor-library");
     add("stackoverflow");
   }
-  if (!models && !existingAssistant) {
+  if (!models && !existingAssistant && ![...planned.values()].some(isAssistant)) {
     // Use the same ordering as Setup, limiting smaller targets to lighter models.
     const maxRAM = gb >= 400 ? Infinity : gb >= 100 ? 16 : 8;
     const assistants = catalog.items.filter(i => isAssistant(i) && i.model.minRamGB <= maxRAM)
@@ -940,12 +1013,13 @@ function recommendContent(catalog, places, coverage, status, budget, models = nu
   // Keep the chosen encyclopedia, assistant and map editions intact.
   for (const id of new Set([...presetExtras, ...(catalog.presets || []).flatMap(p => p.items)])) {
     if (used + assistantBytes + bytes + indexBytes + overhead + fixed >= target * .88) break;
-    if (streetMaps.includes(id) || wiki.includes(id) || id.startsWith("llm-") || id === passageFinderID) continue;
+    if (streetMaps.includes(id) || byId.get(id)?.majorOf || id.startsWith("wikipedia-") || id.startsWith("llm-") || id === passageFinderID) continue;
     if (!us && (id.startsWith("places-") || id === "terrain-us")) continue;
     add(id);
   }
-  const street = [...planned.values(), ...kept].find(i => streetMaps.includes(i.id));
-  return { items: [...planned.keys()], zones, files, tileBytes, indexBytes, used, target, reserved, street, assistant, assistantBytes,
+  const street = [...planned.values(), ...kept].find(i => streetMaps.includes(i.id) || i.majorOf);
+  return { items: [...planned.keys()], zones, files, regional, retained, tileBytes, indexBytes, used, target, reserved, street, assistant, assistantBytes,
+    download: download + tileBytes + (planned.size ? toolBytes : 0),
     overheadBytes: overhead + tileOverhead + (planned.size ? toolOverhead : 0),
     bytes: bytes + tileBytes + (planned.size ? toolBytes : 0) };
 }
@@ -959,7 +1033,7 @@ function saveCoverageDraft(draft) {
 }
 function presetCoverage(p) {
   return {
-    zones: p.zones, selected: 0, example: false, budget: null, preset: "", planFile: null,
+    zones: p.zones, regional: p.regional, selected: 0, example: false, budget: null, preset: "", planFile: null,
     plan: { large: 500, small: 25, scopes: Object.fromEntries(p.files.map(t => [t.layer, "custom"])) },
     catalogTiles: p.files.map(t => t.id),
   };

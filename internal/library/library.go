@@ -65,15 +65,18 @@ type State struct {
 }
 
 type Installed struct {
-	MajorStreets bool           `json:"majorStreets,omitempty"`
-	Regions      []regions.Zone `json:"regions,omitempty"`
-	ID           string         `json:"id"`
-	Item         *catalog.Item  `json:"item"` // catalog entry at install time
-	Files        []File         `json:"files"`
-	Size         int64          `json:"size"`
-	Version      string         `json:"version,omitempty"`
-	InstalledAt  time.Time      `json:"installedAt"`
-	VerifiedAt   time.Time      `json:"verifiedAt,omitzero"`
+	// A trimmed overview can be copied to another drive. Keep the digest
+	// of its full source so later detail can use the same cached release.
+	MapSourceSHA256 string         `json:"mapSourceSHA256,omitempty"`
+	MajorStreets    bool           `json:"majorStreets,omitempty"`
+	Regions         []regions.Zone `json:"regions,omitempty"`
+	ID              string         `json:"id"`
+	Item            *catalog.Item  `json:"item"` // catalog entry at install time
+	Files           []File         `json:"files"`
+	Size            int64          `json:"size"`
+	Version         string         `json:"version,omitempty"`
+	InstalledAt     time.Time      `json:"installedAt"`
+	VerifiedAt      time.Time      `json:"verifiedAt,omitzero"`
 }
 
 type File struct {

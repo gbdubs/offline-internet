@@ -41,7 +41,9 @@ var Mirrors = []string{
 
 var (
 	get = func(ctx context.Context, u string) ([]byte, error) {
-		return download.GetWithin(ctx, u, 5*time.Minute, 64<<20)
+		return download.CachedBody(ctx, u, 64<<20, func() ([]byte, error) {
+			return download.GetWithin(ctx, u, 5*time.Minute, 64<<20)
+		})
 	}
 	retryWait = 2 * time.Second
 )

@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/gbdubs/offline-internet/catalog"
+	"github.com/gbdubs/offline-internet/internal/download"
 	"github.com/gbdubs/offline-internet/internal/jobs"
 	"github.com/gbdubs/offline-internet/internal/lands"
 	"github.com/gbdubs/offline-internet/internal/library"
@@ -41,8 +42,24 @@ func testInstallRegionalMap(t *testing.T, major, pair bool) {
 		t.Fatal(err)
 	}
 	var transfers atomic.Int32
+	sum, err := download.HashFile(t.Context(), filepath.Join(dir, name), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if major {
+		t.Setenv("ARK_DOWNLOAD_CACHE", filepath.Join(dir, "cache"))
+		download.ConfigureCache()
+		t.Cleanup(func() {
+			t.Setenv("ARK_DOWNLOAD_CACHE", "")
+			download.ConfigureCache()
+		})
+	}
 	files := http.FileServer(http.Dir(dir))
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if major && r.URL.Path == "/"+name+".meta4" {
+			fmt.Fprintf(w, `<metalink><file><hash type="sha-256">%s</hash><url>http://%s/%s</url></file></metalink>`, sum, r.Host, name)
+			return
+		}
 		if r.Method == "GET" && r.URL.Path == "/"+name && r.Header.Get("Range") != "bytes=0-0" {
 			transfers.Add(1)
 		}
@@ -116,6 +133,28 @@ func testInstallRegionalMap(t *testing.T, major, pair bool) {
 	}
 	if _, err := a.Find('C', "tiles/14/8199/8192.pbf"); !os.IsNotExist(err) {
 		t.Fatalf("unwanted tile: %v", err)
+	}
+	if major {
+		srv.Close()
+		in.Internet = func(context.Context) (context.Context, context.CancelFunc, error) {
+			t.Fatal("cached regional install contacted the network")
+			return nil, nil, nil
+		}
+		full := *it
+		full.ID, full.MajorOf = it.MajorOf, ""
+		if rec.MapSourceSHA256 != sum || in.CachedDetail(&full) == nil {
+			t.Fatal("full source unavailable after trimming")
+		}
+		if err := in.InstallCachedDetail(t.Context(), &jobs.Job{}, &full, zones); err != nil {
+			t.Fatal(err)
+		}
+		detail := lib.Get(full.ID)
+		if detail == nil || detail.MajorStreets || detail.Version != rec.Version || len(detail.Regions) != 1 || detail.Files[0].Path == rec.Files[0].Path {
+			t.Fatalf("incorrect detail record: %+v", detail)
+		}
+		if got, err := download.HashFile(t.Context(), download.CachedFile(sum), nil); err != nil || got != sum {
+			t.Fatal("lost the full source", err)
+		}
 	}
 	if files, err := os.ReadDir(lib.DownloadsDir()); err != nil || len(files) != 0 {
 		t.Fatalf("temporary files: %v, %v", files, err)

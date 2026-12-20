@@ -163,18 +163,6 @@ func (s *Server) reloadCatalog() error {
 	if err != nil {
 		return err
 	}
-	// Keep major streets independent of the detailed map, even on drives
-	// whose catalog predates the coverage picker.
-	for _, id := range []string{"maps-usa", "maps-north-america", "maps-world"} {
-		if it := cat.Item(id); install.StreetMap(it) {
-			major := *it
-			major.ID, major.Group, major.MajorOf = "major-"+id, "major-streets", id
-			major.Title = "Major streets · " + it.Title
-			major.Description = "Highways, connecting roads and towns. Ark trims the full download."
-			major.Tags, major.Covers = nil, nil
-			cat.AddItem(&major)
-		}
-	}
 	// Items installed from the full Kiwix library aren't in the curated catalog.
 	for _, in := range s.Lib.List() {
 		if in.Item != nil && cat.Item(in.ID) == nil {

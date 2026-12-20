@@ -26,6 +26,7 @@ import (
 	"time"
 
 	"github.com/gbdubs/offline-internet/catalog"
+	"github.com/gbdubs/offline-internet/internal/download"
 	"github.com/gbdubs/offline-internet/internal/jobs"
 	"github.com/gbdubs/offline-internet/internal/library"
 	"github.com/gbdubs/offline-internet/internal/places"
@@ -37,6 +38,7 @@ import (
 )
 
 func main() {
+	download.ConfigureCache()
 	if len(os.Args) > 1 {
 		switch os.Args[1] {
 		case "snapshot":
@@ -311,8 +313,8 @@ func presets() {
 		tools += it.Size
 	}
 	for _, p := range cat.Presets {
-		total := cat.TotalSize(p.Items) + tools
-		fmt.Printf("%-10s %7.1f GB of %6.1f GB budget (%d items)\n", p.ID, float64(total)/1e9, float64(p.Budget)/1e9, len(p.Items))
+		total := cat.PresetSize(p.Items) + tools
+		fmt.Printf("%-10s %7.1f GB of %6.1f GB budget (%d items, %.1f GB before trimming)\n", p.ID, float64(total)/1e9, float64(p.Budget)/1e9, len(p.Items), float64(cat.TotalSize(p.Items)+tools)/1e9)
 	}
 }
 
@@ -340,7 +342,19 @@ func installCmd(args []string) {
 		if p == nil {
 			log.Fatalf("unknown preset %s", *preset)
 		}
-		ids = append(ids, p.Items...)
+		// Finish trimming first so the temporary source does not crowd out
+		// the rest of a preset on a small drive.
+		for _, id := range p.Items {
+			it := cat.Item(id)
+			if it.MajorOf == "" {
+				ids = append(ids, id)
+			} else if lib.Get(id) == nil {
+				srv.Jobs.Submit("install", id, it.Title, func(ctx context.Context, j *jobs.Job) error {
+					return srv.Inst.Install(ctx, it, j)
+				})
+				waitForJobs(srv)
+			}
+		}
 	}
 	if !library.HasBundledRuntime() {
 		for _, it := range cat.RequiredItems() {

@@ -69,13 +69,14 @@ func (c netReader) Read(b []byte) (int, error) {
 
 type Progress struct {
 	Done, Total int64
-	Phase       string // "downloading" or "verifying"
+	Phase       string // "downloading", "copying" or "verifying"
 }
 
 type Request struct {
 	URLs      []string // mirrors in preference order
 	Dest      string   // final path
 	Size      int64    // expected size; 0 = discover
+	Version   string   // revision of an unpinned resource at a stable URL
 	SHA256    string   // expected hash (hex); empty = skip verification
 	Pieces    []string // optional SHA-1 of each PieceSize block, for targeted repair
 	PieceSize int64
@@ -114,6 +115,15 @@ func Fetch(ctx context.Context, req Request) (sha string, err error) {
 		}
 	}
 	if err := os.MkdirAll(filepath.Dir(req.Dest), 0o755); err != nil {
+		return "", err
+	}
+	cache := cachePath(req.URLs[len(req.URLs)-1], req.Version, req.SHA256)
+	if restore(ctx, cache, req) {
+		os.Remove(req.Dest + ".part")
+		os.Remove(req.Dest + ".part.json")
+		return strings.ToLower(req.SHA256), nil
+	}
+	if err := ctx.Err(); err != nil {
 		return "", err
 	}
 	// With a known size, assume range support (true for Kiwix mirrors and
@@ -170,6 +180,7 @@ func Fetch(ctx context.Context, req Request) (sha string, err error) {
 		return "", err
 	}
 	os.Remove(part + ".json")
+	remember(ctx, cache, req)
 	return sum, nil
 }
 

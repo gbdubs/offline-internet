@@ -316,6 +316,19 @@ func Load(overridePath string, snap *Snapshot) (*Catalog, error) {
 		c.byID[it.ID] = it
 		c.Resolve(it, snap)
 	}
+	// Keep major streets independent of the detailed map, even on drives
+	// whose catalog predates the coverage picker.
+	for _, it := range c.Items {
+		if hasOverview(it) {
+			id := it.ID
+			major := *it
+			major.ID, major.Group, major.MajorOf = "major-"+id, "major-streets", id
+			major.Title = "Major streets · " + it.Title
+			major.Description = "Highways, connecting roads and towns. Ark trims the full download."
+			major.Tags, major.Covers = nil, nil
+			c.AddItem(&major)
+		}
+	}
 	for _, p := range c.Presets {
 		p.Items = slices.DeleteFunc(p.Items, func(id string) bool { return retired[id] })
 		for _, id := range p.Items {
@@ -327,6 +340,12 @@ func Load(overridePath string, snap *Snapshot) (*Catalog, error) {
 	return c, nil
 }
 
+func hasOverview(it *Item) bool {
+	return it != nil && (it.ID == "maps-usa" || it.ID == "maps-north-america" || it.ID == "maps-world") &&
+		it.Category == "maps" && it.Kind == KindZIM && len(it.Sources) == 1 &&
+		strings.HasPrefix(it.Sources[0].Kiwix, "maps_")
+}
+
 func validCatalog(b []byte) bool {
 	var c Catalog
 	if json.Unmarshal(b, &c) != nil || c.Version != 1 || len(c.Items) == 0 {
@@ -335,6 +354,9 @@ func validCatalog(b []byte) bool {
 	ids := map[string]bool{}
 	for _, it := range c.Items {
 		ids[it.ID] = true
+		if hasOverview(it) {
+			ids["major-"+it.ID] = true
+		}
 	}
 	for _, p := range c.Presets {
 		for _, id := range p.Items {
@@ -426,6 +448,22 @@ func (c *Catalog) TotalSize(ids []string) int64 {
 		if it := c.byID[id]; it != nil && !covered[id] && !(it.MajorOf != "" && sel[it.MajorOf]) {
 			total += it.Size
 		}
+	}
+	return total
+}
+
+// PresetSize estimates the space retained after trimming overview maps.
+// Match retainedBytes in web/geography.js. TotalSize counts source downloads.
+func (c *Catalog) PresetSize(ids []string) int64 {
+	total := c.TotalSize(ids)
+	for _, it := range c.Items {
+		if it.MajorOf == "" || !slices.Contains(ids, it.ID) {
+			continue
+		}
+		if !slices.Contains(ids, it.MajorOf) {
+			total -= it.Size
+		}
+		total += min(it.Size, 80e6+(it.Size-80e6+5)/10)
 	}
 	return total
 }

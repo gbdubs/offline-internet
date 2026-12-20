@@ -98,7 +98,7 @@ func (in *Installer) installSelection(ctx context.Context, it *catalog.Item, job
 			return err
 		}
 	}
-	if !Bundled(it) && in.Internet != nil {
+	if !Bundled(it) && in.Internet != nil && (shared == nil || shared.path == "") {
 		var cancel context.CancelFunc
 		var err error
 		ctx, cancel, err = in.Internet(ctx)
@@ -140,6 +140,9 @@ func (in *Installer) installSelection(ctx context.Context, it *catalog.Item, job
 		var err error
 		if area != nil || major {
 			sum, err = in.buildSelection(ctx, r, area, major, job, shared)
+			if major {
+				rec.MapSourceSHA256 = r.sha256
+			}
 		} else if r.src.Bundled != "" {
 			sum, err = copyBundled(r.urls[0], r.dest, func(done int64) { job.Update(b+done, total, "copying") })
 		} else if r.src.Terrain != "" {
@@ -159,7 +162,7 @@ func (in *Installer) installSelection(ctx context.Context, it *catalog.Item, job
 			})
 		} else {
 			sum, err = download.Fetch(ctx, download.Request{
-				URLs: r.urls, Dest: r.dest, Size: r.size, SHA256: r.sha256, Pieces: r.pieces, PieceSize: r.pieceSize,
+				URLs: r.urls, Dest: r.dest, Size: r.size, Version: r.version, SHA256: r.sha256, Pieces: r.pieces, PieceSize: r.pieceSize,
 				Progress: func(p download.Progress) {
 					job.Update(b+p.Done, total, p.Phase)
 				},

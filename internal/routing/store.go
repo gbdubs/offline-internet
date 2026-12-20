@@ -239,7 +239,7 @@ func (p Plan) Install(ctx context.Context, dir string, active []Tile) error {
 		}
 		dest := t.file(dir)
 		if t.Layer == "rd5" {
-			if _, err := download.Fetch(ctx, download.Request{URLs: []string{source + t.ID + ".rd5"}, Dest: dest, Size: t.Size, SHA256: t.SHA}); err != nil {
+			if _, err := download.Fetch(ctx, download.Request{URLs: []string{source + t.ID + ".rd5"}, Dest: dest, Size: t.Size, Version: t.Version, SHA256: t.SHA}); err != nil {
 				return err
 			}
 		} else {

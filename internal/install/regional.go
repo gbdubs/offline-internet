@@ -11,6 +11,7 @@ import (
 	"github.com/gbdubs/offline-internet/internal/download"
 	"github.com/gbdubs/offline-internet/internal/jobs"
 	"github.com/gbdubs/offline-internet/internal/lands"
+	"github.com/gbdubs/offline-internet/internal/library"
 	"github.com/gbdubs/offline-internet/internal/places"
 	"github.com/gbdubs/offline-internet/internal/regions"
 	"github.com/gbdubs/offline-internet/internal/terrain"
@@ -63,6 +64,40 @@ type mapSource struct {
 	temporary bool
 }
 
+// CachedDetail returns the installed overview whose full source can be
+// filtered in place, including on drives too small for the original archive.
+func (in *Installer) CachedDetail(it *catalog.Item) *library.Installed {
+	if StreetMap(it) && it.MajorOf == "" {
+		overview := in.Lib.Get("major-" + it.ID)
+		if overview != nil && len(overview.Files) == 1 && overview.MajorStreets && StreetMap(overview.Item) &&
+			overview.Item.Sources[0].Kiwix == it.Sources[0].Kiwix && download.CachedFile(overview.MapSourceSHA256) != "" {
+			return overview
+		}
+	}
+	return nil
+}
+
+func (in *Installer) InstallCachedDetail(ctx context.Context, j *jobs.Job, it *catalog.Item, zones []regions.Zone) error {
+	overview := in.CachedDetail(it)
+	if overview == nil || len(zones) == 0 || in.Lib.Get(it.ID) != nil {
+		return errors.New("cached map or regions unavailable, reopen map choices")
+	}
+	source := download.CachedFile(overview.MapSourceSHA256)
+	j.SetMessage("Checking the cached street map…")
+	sum, err := download.HashFile(ctx, source, func(p download.Progress) { j.Update(p.Done, p.Total, p.Phase) })
+	if err != nil {
+		return err
+	}
+	if !strings.EqualFold(sum, overview.MapSourceSHA256) {
+		return errors.New("cached map failed verification, reconnect a valid cache or download with the cache disconnected")
+	}
+	name := strings.Replace(filepath.Base(overview.Files[0].Path), "maps_major_", "maps_", 1)
+	r := resolved{src: it.Sources[0], version: overview.Version, size: it.Size, sha256: sum,
+		dest: filepath.Join(in.Lib.ContentDir(it.Kind), name)}
+	j.SetMessage("")
+	return in.installSelection(ctx, it, j, zones, &mapSource{original: r, path: source})
+}
+
 // InstallMapPair downloads one source for two independently managed maps.
 func (in *Installer) InstallMapPair(ctx context.Context, j *jobs.Job, full, major *catalog.Item, fullZones, majorZones []regions.Zone) error {
 	if !StreetMap(full) || !StreetMap(major) || major.MajorOf != full.ID || major.Sources[0].Kiwix != full.Sources[0].Kiwix {
@@ -103,7 +138,7 @@ func (in *Installer) buildSelection(ctx context.Context, r *resolved, area *regi
 		if shared != nil && shared.path != "" {
 			source = shared.path
 		} else {
-			if _, err = download.Fetch(ctx, download.Request{URLs: r.urls, Dest: source, Size: r.size, SHA256: r.sha256, Pieces: r.pieces, PieceSize: r.pieceSize, Progress: progress}); err != nil {
+			if _, err = download.Fetch(ctx, download.Request{URLs: r.urls, Dest: source, Size: r.size, Version: r.version, SHA256: r.sha256, Pieces: r.pieces, PieceSize: r.pieceSize, Progress: progress}); err != nil {
 				return "", err
 			}
 			if shared == nil {

@@ -114,7 +114,7 @@ func (s *Server) apiCoverage(w http.ResponseWriter, r *http.Request) (any, error
 		if p == nil {
 			return nil, errors.New("unknown preset")
 		}
-		limit = max(0, p.Budget-cat.TotalSize(append(chosen, p.Items...)))
+		limit = max(0, p.Budget-cat.PresetSize(append(chosen, p.Items...)))
 	}
 	if req.Action == "install" {
 		ctx := r.Context()

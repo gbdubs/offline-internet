@@ -77,6 +77,7 @@ func (s *Server) apiStatus(w http.ResponseWriter, r *http.Request) (any, error) 
 }
 
 type itemView struct {
+	CachedDetail bool `json:"cachedDetail,omitempty"`
 	*catalog.Item
 	itemSpace
 	Installed        bool   `json:"installed"`
@@ -117,7 +118,7 @@ func (s *Server) apiCatalog(w http.ResponseWriter, r *http.Request) (any, error)
 	deep := !s.Lib.Settings().NoDeepIndex
 	items := make([]itemView, 0, len(cat.Items))
 	for _, it := range cat.Items {
-		v := itemView{Item: it, itemSpace: catalogSpace(it, snap, deep, block)}
+		v := itemView{Item: it, CachedDetail: s.Inst.CachedDetail(it) != nil, itemSpace: catalogSpace(it, snap, deep, block)}
 		if in := s.Lib.Get(it.ID); in != nil {
 			v.Installed, v.InstalledVersion, v.InstalledSize = true, in.Version, in.Size
 			v.Regional = len(in.Regions) > 0
@@ -240,9 +241,21 @@ func (s *Server) apiInstall(w http.ResponseWriter, r *http.Request) (any, error)
 		}
 		items = append(items, it)
 	}
+	cached := make(map[string]bool)
+	spaceItems := slices.Clone(items)
+	for n, it := range items {
+		if slices.Contains(req.Regional, it.ID) && !slices.Contains(req.IDs, "major-"+it.ID) && s.Inst.CachedDetail(it) != nil {
+			cached[it.ID] = true
+			// Only the output goes on the target. Leave at least 512 MB
+			// for it in addition to the full index reserve and drive margin.
+			local := *it
+			local.Size = min(it.Size, 512e6)
+			spaceItems[n] = &local
+		}
+	}
 	if s.offline() {
 		for _, it := range items {
-			if !install.Bundled(it) {
+			if !cached[it.ID] && !install.Bundled(it) {
 				return nil, errOffline
 			}
 		}
@@ -256,7 +269,7 @@ func (s *Server) apiInstall(w http.ResponseWriter, r *http.Request) (any, error)
 	}
 	space := s.contentSpace(disk.Free)
 	pending := space["pending"].([]string)
-	if err := checkContentSpace(items, snap, !s.Lib.Settings().NoDeepIndex, pending, space["availableForContent"].(int64), s.driveMedia().AllocationBlockSize); err != nil {
+	if err := checkContentSpace(spaceItems, snap, !s.Lib.Settings().NoDeepIndex, pending, space["availableForContent"].(int64), s.driveMedia().AllocationBlockSize); err != nil {
 		return nil, err
 	}
 	zonesFor := func(id string) []regions.Zone {
@@ -293,6 +306,9 @@ func (s *Server) apiInstall(w http.ResponseWriter, r *http.Request) (any, error)
 			continue
 		}
 		s.Jobs.Submit("install", it.ID, title, func(ctx context.Context, j *jobs.Job) error {
+			if cached[it.ID] {
+				return s.Inst.InstallCachedDetail(ctx, j, it, zones)
+			}
 			return s.Inst.InstallSelection(ctx, it, j, zones)
 		})
 	}

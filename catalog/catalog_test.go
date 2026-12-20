@@ -127,7 +127,7 @@ func TestPresetsFitBudgets(t *testing.T) {
 		tools += it.Size
 	}
 	for _, p := range cat.Presets {
-		total := cat.TotalSize(p.Items) + tools
+		total := cat.PresetSize(p.Items) + tools
 		if total > p.Budget {
 			t.Errorf("preset %s is %.1f GB, over its %.1f GB budget", p.ID, float64(total)/1e9, float64(p.Budget)/1e9)
 		}
@@ -542,5 +542,29 @@ func TestGutenbergSelectionsWithoutIllustrations(t *testing.T) {
 	}
 	if cat.Item("gutenberg-pr-large-nopic").Size >= cat.Item("gutenberg-pr-large").Size {
 		t.Error("English Literature should save space without illustrations")
+	}
+}
+
+func TestPresetStreetAndModelDefaults(t *testing.T) {
+	cat, _ := load(t)
+	if _, err := Parse(Embedded()); err != nil {
+		t.Fatal(err)
+	}
+	const overview = "major-maps-north-america"
+	for _, p := range cat.Presets {
+		if !slices.Contains(p.Items, overview) || slices.ContainsFunc(p.Items, func(id string) bool { return cat.Item(id).Group == "maps" }) {
+			t.Errorf("%s should have only a North American overview", p.ID)
+		}
+	}
+	pocket := cat.Preset("pocket").Items
+	for _, id := range []string{"llm-gemma-12b", "passage-models", "wikipedia-top1m", "qa-repair", "docs-openstax", "ifixit"} {
+		if !slices.Contains(pocket, id) {
+			t.Errorf("missing %s", id)
+		}
+	}
+	full := cat.Item(overview).MajorOf
+	kept := cat.PresetSize([]string{overview})
+	if kept <= 0 || kept >= cat.Item(full).Size || cat.PresetSize([]string{overview, full, overview}) != kept+cat.Item(full).Size {
+		t.Fatal("wrong sizes after trimming")
 	}
 }

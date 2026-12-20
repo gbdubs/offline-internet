@@ -48,18 +48,26 @@ function upgradeMapDraft(draft) {
   }
   delete draft.majorStreets;
 }
-function geographicOrder(items, selection, tiles, online, bundledRuntime) {
+// A cached overview source stays on its own volume. Reserve room on
+// the target for the regional output, with the same floor as apiInstall.
+function cachedMapSavings(items, regional, projection) {
+  if (!projection?.area) return 0;
+  return items.reduce((n, i) => n + (i.cachedDetail && regional.includes(i.id)
+    ? Math.max(0, i.size - Math.max(512e6, projection.bytes(i))) : 0), 0);
+}
+function geographicOrder(items, selection, tiles, online, bundledRuntime, regional = [], projection = null) {
   const packs = items.filter((i) => i.category === "maps" && selection.toInstall.includes(i.id));
   const local = tiles.filter((t) => online || t.layer !== "rd5");
   const tools = packs.length && !bundledRuntime
     ? items.filter((i) => i.required && !i.installed && !selection.pending.has(i.id)) : [];
-  const ready = packs.filter((i) => online || (!tools.length && i.sources?.length && i.sources.every((s) => s.bundled)));
+  const ready = packs.filter((i) => online || (!tools.length && ((i.cachedDetail && regional.includes(i.id)) || i.sources?.length && i.sources.every((s) => s.bundled))));
   const size = (files) => files.reduce((n, t) => n + t.size, 0);
   const shared = sharedMapBytes(packs);
+  const saved = cachedMapSavings(packs, regional, projection);
   return {
     ids: ready.map((i) => i.id), tiles: local.map((t) => t.id),
-    shared, bytes: size(packs) - shared + size(tiles) + size(tools),
-    readyBytes: size(ready) - sharedMapBytes(ready) + size(local) + (ready.length ? size(tools) : 0),
+    shared, saved, bytes: size(packs) - shared - saved + size(tiles) + size(tools),
+    readyBytes: size(ready) - sharedMapBytes(ready) - cachedMapSavings(ready, regional, projection) + size(local) + (ready.length ? size(tools) : 0),
     tools: size(tools), other: selection.download - size(packs) + shared,
     waiting: packs.length !== ready.length || local.length !== tiles.length,
   };
@@ -177,7 +185,7 @@ function regionalAreas(zones) {
   return { us, na, world, territory };
 }
 
-function regionalProjection(zones, items) {
+function regionalProjection(zones, items, sharedSource) {
   const areas = regionalAreas(zones);
   if (!areas) return null;
   const { us, na, world, territory } = areas;
@@ -196,7 +204,9 @@ function regionalProjection(zones, items) {
     if (!item) continue;
     size += Math.max(0, item.size - previous) * Math.min(1, (part - covered) / (total - footprint));
     if (part === area) {
-      map = item;
+      // Reuse a pending overview download when it also covers this region.
+      map = items.find(i => i.id === sharedSource && i.covers?.includes(item.id)) ||
+        items.find(i => i.cachedDetail && (i === item || i.covers?.includes(item.id))) || item;
       break;
     }
     previous = item.size;
@@ -252,7 +262,7 @@ function geographicPacks(saving, setup, regional = [], projection = null, expand
     let source = "";
     if (street && (region || major) && typeof price === "number") {
       const prefix = region ? ["World", "N. America", "US"][(major ? majors : streets).indexOf(i)] + " · " : "";
-      source = `<small>${esc(prefix + fmtBytes(i.size))} ${paired && on ? "shared download" : "download"}</small>`;
+      source = region && i.cachedDetail ? "<small>Cached source · available offline</small>" : `<small>${esc(prefix + fmtBytes(i.size))} ${paired && on ? "shared download" : "download"}</small>`;
     }
     const label = i.title + (region ? " in my regions" : "");
     return `<td data-area="${esc(region ? "My regions" : areas[index])}" title="${esc(i.description)}">${button(i.id, label, price, on, !editable && (locked(i) || included || (!available && !on)), { regional: region, major })}${source}</td>`;

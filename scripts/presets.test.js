@@ -123,6 +123,9 @@ function bundledCatalog(block) {
     }
     return { ...item, size, indexBytes, overheadBytes };
   });
+  for (const item of items.filter(i => ["maps-usa", "maps-north-america", "maps-world"].includes(i.id))) {
+    items.push({ ...item, id: "major-" + item.id, majorOf: item.id, group: "major-streets", covers: [] });
+  }
   return { ...cat, items, bundledRuntime: true };
 }
 
@@ -269,7 +272,7 @@ test("setup recommendations reserve explicit model picks and respect Skip AI acr
     const withModel = plan(places, [model]);
     assert.deepEqual(assistants(withModel), [model]);
     const selected = cat.items.filter(i => withModel.items.includes(i.id));
-    assert.equal(withModel.bytes, selected.reduce((n, i) => n + i.size, 0));
+    assert.equal(withModel.bytes, selected.reduce((n, i) => n + ctx.retainedBytes(i), 0));
     assert.ok(withModel.bytes + withModel.overheadBytes + withModel.indexBytes <= .9 * 64 * GB);
   }
 });
@@ -302,7 +305,7 @@ test("Setup sets aside space for a compatible assistant and prioritizes Passage 
 test("Review allocation reconciles with the download and disk space totals", () => {
   const app = fs.readFileSync("web/app.js", "utf8");
   const state = { status: { disk: {} }, catalog: { items: [{ id: "tools", required: true, size: 50 }] } };
-  const ui = vm.createContext({ state, sharedMapBytes: ctx.sharedMapBytes,
+  const ui = vm.createContext({ state, sharedMapBytes: ctx.sharedMapBytes, cachedMapSavings: ctx.cachedMapSavings,
     regionalWarning: ctx.regionalWarning, retainedBytes: ctx.retainedBytes });
   vm.runInContext(fs.readFileSync("web/presets.js", "utf8"), ui);
   vm.runInContext(app.slice(app.indexOf("function selectionSpace("), app.indexOf("function drawStorage(")), ui);
@@ -386,7 +389,9 @@ test("the observed space cap counts queued overhead once and respects Ark's rese
   assert.equal(plan.used, 3 * GB + 12345);
   assert.equal(plan.target, 56 * GB);
   const occupied = plan.used + plan.bytes + plan.indexBytes + plan.overheadBytes;
-  assert.ok(occupied >= .8 * plan.target && occupied <= .9 * plan.target);
+  assert.ok(occupied <= .9 * plan.target);
+  assert.ok(plan.download + plan.indexBytes + plan.overheadBytes <= status.downloads.availableForContent);
+  assert.ok(plan.download > plan.bytes);
 });
 
 test("allocation units change what fits, while download sizes stay unchanged", () => {
@@ -700,6 +705,15 @@ test("setup counts the retained map sizes toward the target and checks space for
   assert.match(bar.innerHTML, /16\.8 GB planned \/ 16 GB target/);
   assert.match(bar.innerHTML, /setup-capacity-over/);
 
+  major.installed = map.cachedDetail = true;
+  ui.state.geographicDraft = JSON.stringify({ regional: [map.id], zones });
+  const cached = ui.selectionSpace([map], [], new Set(), { regional: [map.id], zones });
+  assert.ok(cached.needed < GB && cached.needed >= cached.stored);
+  const order = ui.geographicOrder(items, ui.selectionInfo(), [], false, true, [map.id], ui.regionalProjection(zones, items));
+  assert.deepEqual([...order.ids], [map.id]);
+  assert.ok(order.bytes < GB && order.readyBytes === order.bytes);
+  assert.equal(ui.selectionSpace([map], [], new Set()).download, map.size);
+  ui.state.geographicDraft = null;
   ui.state.selection.clear();
   ui.state.status.installedBytes = 12 * GB;
   ui.state.status.downloads.promised = 4 * GB;
@@ -805,4 +819,82 @@ test("review removes only explicitly unchecked installed items and tiles", () =>
   assert.equal(ui.setupTargetSpace(16 * GB).used, 2 * GB);
   ui.toggleItem("book", true);
   assert.deepEqual(Array.from(ui.setupRemovals(state.setupEdit), i => i.id), ["tile"]);
+});
+
+test("64 GB favors Gemma and broad reference coverage over a larger model or full street archive", () => {
+  const cat = bundledCatalog(131072);
+  const major = "major-maps-north-america", detail = "maps-north-america";
+  const status = { ramGB: 64, disk: { free: 200 * GB, allocationBlockSize: 131072 } };
+  const hardware = { scope: "here" };
+  const gemma = "llm-gemma-12b";
+  const plan = ctx.recommendContent(cat, [], {}, status, 64 * GB, [], { hardware });
+  assert.equal(plan.assistant.id, gemma);
+  assert.ok(!plan.items.includes(gemma));
+  assert.equal(ctx.setupModelOptions(cat.items, status, hardware, { budget: 64 * GB, target: 37 * GB }).recommended.item.id, gemma);
+  for (const id of [major, "passage-models", "wikipedia-top1m", "wikimed-maxi", "docs-openstax", "qa-repair", "ifixit", "qa-home", "terrain-us"]) {
+    assert.ok(plan.items.includes(id), id);
+  }
+  assert.ok(!plan.items.some(id => id.startsWith("maps-")));
+  const total = p => p.bytes + p.overheadBytes + p.indexBytes + p.assistantBytes;
+  assert.ok(total(plan) <= 57.6 * GB && total(plan) > 54 * GB);
+  assert.ok(planFor(64, { cat, status }).items.includes(gemma));
+  const smaller = ctx.recommendContent(cat, [], {}, { ...status, ramGB: 8 }, 64 * GB, [], { hardware });
+  assert.equal(smaller.assistant.id, "llm-small");
+  const place = { name: "Denver", country: "US", lat: 39.74, lon: -104.99 };
+  const local = ctx.recommendContent(cat, [place], {}, status, 64 * GB, [], { hardware });
+  assert.deepEqual([...local.regional], [detail]);
+  assert.ok(local.items.includes(major) && local.items.includes(detail));
+  assert.ok(total(local) <= 57.6 * GB);
+  assert.ok(local.retained.get(detail) < GB);
+  const items = cat.items.filter(i => local.items.includes(i.id));
+  assert.equal(local.download, items.reduce((n, i) => n + i.size, 0) - ctx.sharedMapBytes(items));
+  const request = ctx.collectionRequest(local.items, ctx.presetCoverage(local));
+  assert.deepEqual([...request.regional], [detail]);
+  assert.equal(request.zones.length, 1);
+  assert.equal(request.zones[0].km, 25);
+  const cachedItems = cat.items.map(i => ({ ...i, cachedDetail: i.id === detail }));
+  assert.equal(ctx.regionalProjection(local.zones, cachedItems).map.id, detail);
+  const expensive = { id: "denver", layer: "rd5", size: 12 * GB, bounds: [39, -105, 40, -104] };
+  const streetsOnly = ctx.recommendContent(cat, [place], { tiles: [expensive] }, status, 64 * GB, [], { hardware });
+  assert.deepEqual([...streetsOnly.regional], [detail]);
+  assert.equal(streetsOnly.files.length, 0);
+  assert.equal(ctx.coverageTiles(streetsOnly.zones, [expensive]).length, 0);
+  const tight = ctx.recommendContent(cat, [place], {}, { ...status, disk: {free: 62 * GB} }, 64 * GB, [], { hardware });
+  assert.equal(tight.assistant.id, gemma);
+  assert.ok(tight.items.includes(major) && tight.items.includes(detail));
+  assert.ok(tight.download + tight.indexBytes + tight.overheadBytes + tight.assistantBytes +
+    tight.retained.get(major) + tight.retained.get(detail) <= 62 * GB - 256e6);
+  for (const id of ["wikimed-maxi", "docs-openstax", "qa-repair"]) assert.ok(tight.items.includes(id));
+});
+
+test("Maps offers location entry or an explicit skip only without detailed streets", async () => {
+  const chosen = new Set(["major-maps-north-america"]);
+  const status = { downloads: { pending: [] } };
+  const location = { hash: "" };
+  let opened = 0, prompts = 0, answer = true;
+  const ui = vm.createContext({
+    state: { catalog: bundledCatalog(4096), status }, location, manageChosen: () => chosen,
+    onScreen: () => () => true, modal() { prompts++; return answer; },
+    $: () => ({ focus() {}, click() { opened++; } }),
+  });
+  vm.runInContext(fs.readFileSync("web/presets.js", "utf8"), ui);
+  const next = async (step = "individual") => {
+    let prevented = false;
+    await ui.offerStreetDetail({ target: { closest: () => ({ hash: "#/manage?setup=" + step }) },
+      preventDefault() { prevented = true; } });
+    return prevented;
+  };
+  assert.equal(await next("preset"), false);
+  assert.equal(await next(), true);
+  assert.equal(opened, 1);
+  assert.equal(location.hash, "");
+  answer = "extra";
+  assert.equal(await next("review"), true);
+  assert.equal(location.hash, "#/manage?setup=review");
+  chosen.add("maps-usa");
+  assert.equal(await next(), false);
+  chosen.delete("maps-usa");
+  status.downloads.pending.push("maps-world");
+  assert.equal(await next(), false);
+  assert.equal(prompts, 2);
 });

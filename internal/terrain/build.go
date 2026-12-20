@@ -1,6 +1,7 @@
 package terrain
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -247,37 +248,57 @@ func parentOf(level map[key]Grid, pk key, requireAll bool) Grid {
 
 func fetch(ctx context.Context, c *http.Client, k key) (Grid, error) {
 	u := fmt.Sprintf(TileURL, k.z, k.x, k.y)
+	const limit = 2 << 20
+	var grid Grid
+	b, err := download.CachedBody(ctx, u, limit, func() ([]byte, error) {
+		data, decoded, err := fetchPNG(ctx, c, u, limit)
+		grid = decoded
+		return data, err
+	})
+	if err != nil || grid != nil {
+		return grid, err
+	}
+	return decodeTerrarium(bytes.NewReader(b))
+}
+
+func fetchPNG(ctx context.Context, c *http.Client, u string, limit int64) ([]byte, Grid, error) {
 	var last error
 	for try := 0; try < 4; try++ {
 		req, err := http.NewRequestWithContext(ctx, "GET", u, nil)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		req.Header.Set("User-Agent", "Ark-offline-library (+https://github.com/gbdubs/offline-internet)")
 		resp, err := c.Do(req)
 		if err == nil && resp.StatusCode == 200 {
-			g, err := decodeTerrarium(download.CountNet(resp.Body))
+			b, err := io.ReadAll(io.LimitReader(download.CountNet(resp.Body), limit+1))
 			resp.Body.Close()
+			if err == nil && int64(len(b)) > limit {
+				err = errors.New("oversized terrain tile")
+			}
 			if err == nil {
-				return g, nil
+				var grid Grid
+				if grid, err = decodeTerrarium(bytes.NewReader(b)); err == nil {
+					return b, grid, nil
+				}
 			}
 			last = err
 		} else if err == nil {
 			resp.Body.Close()
 			last = fmt.Errorf("%s: %s", u, resp.Status)
 			if resp.StatusCode == 404 {
-				return nil, last
+				return nil, nil, last
 			}
 		} else {
 			last = err
 		}
 		select {
 		case <-ctx.Done():
-			return nil, ctx.Err()
+			return nil, nil, ctx.Err()
 		case <-time.After(time.Duration(try+1) * 2 * time.Second):
 		}
 	}
-	return nil, last
+	return nil, nil, last
 }
 
 func decodeTerrarium(r io.Reader) (Grid, error) {

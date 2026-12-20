@@ -26,15 +26,17 @@ with this library. Some archives omit images, videos or linked pages. See
 
 ## Presets
 
+The command-line presets have these estimated sizes after trimming maps, before search indexes.
+
 | Preset | Fits | Size | Highlights |
 |---|---|---|---|
-| **Pocket** | 64 GB USB stick | ~55 GB | Wikipedia top 1M articles (text), US maps, WikiMed + MedlinePlus + field medicine, survival & water guides, homesteading manuals, repair Q&A, energy & canning manuals, programming docs, small model for Ask |
-| **Standard** | 256 GB | ~213 GB | All of Wikipedia (text), Wiktionary, Wikivoyage, full medical shelf, iFixit, Gutenberg science/technology/agriculture/military/literature shelves, LibreTexts, OpenStax, Q&A, two models for Ask |
-| **Complete** | 1 TB | ~883 GB | Wikipedia with images, North America maps, the complete English Gutenberg library (~75k books), Survivor Library, Stack Overflow, all textbooks, CrashCourse videos, four models for Ask |
+| **Pocket** | 64 GB USB stick | ~52 GB | Wikipedia top 1M articles (text), major roads in North America, WikiMed + MedlinePlus + field medicine, survival & water guides, homesteading manuals, repair Q&A, energy & canning manuals, iFixit, OpenStax, Gemma 4 12B (16 GB RAM minimum) and Passage finder |
+| **Standard** | 256 GB | ~199 GB | Major roads in North America, all of Wikipedia (text), Wiktionary, Wikivoyage, full medical shelf, iFixit, Gutenberg science/technology/agriculture/military/literature shelves, LibreTexts, OpenStax, Q&A, two models for Ask |
+| **Complete** | 1 TB | ~863 GB | Wikipedia with images, major roads in North America, the complete English Gutenberg library (~75k books), Survivor Library, Stack Overflow, all textbooks, CrashCourse videos, four models for Ask |
 
 Everything in a preset can be added or removed individually, and the **full
 Kiwix library** (3,600+ archives in many languages) is searchable from the app.
-These are default download estimates. Sizes change as sources update.
+Sizes change as sources update. The command-line installer trims the map first to free temporary space.
 
 On first opening **Get Content** with an empty library, choose a **Color**
 for your profile, buttons, links and highlights. Pick a swatch or choose
@@ -47,12 +49,17 @@ as an external SSD, then open that copy to download directly to the drive.
 In **Preset**, adjust the storage target to preview Ark’s suggested collections.
 Choose **Use this preset** to start with those collections or **Skip preset** to
 pick your own. Ark counts installed and queued content and search indexes
-and aims to leave 10% of the target for your own picks.
+and aims to leave 10% of the target for your own picks. At 64 GB, Ark
+recommends Gemma 4 12B when compatible and favors full articles, medical
+references, repair guides and textbooks. On a tight drive the full map
+download can require a smaller Wikipedia edition.
 
 In **Maps**, click a size in **Offline maps & places** to choose coverage
 for each row. Click it again to clear it. For local coverage, choose
 **Select custom regions to download**. Look up a town or US ZIP code offline
-or draw on the map, then choose sizes under **My regions**. Ark counts
+or draw on the map, then check **Street maps** under **My regions**.
+An unchanged preset suggests local detail around the places you enter.
+Major streets alone omit neighborhood streets and buildings. Ark counts
 overlapping files once. Use **Collections** to edit the other selections.
 
 In **AI model**, choose which Macs will run the assistant. Ark checks this
@@ -442,6 +449,27 @@ go run ./cmd/ark presets                   # print preset sizes
 go run ./cmd/ark snapshot                  # refresh the bundled Kiwix catalog snapshot
 go test ./...
 ```
+
+### Sharing library downloads
+
+The app and `ark install` also reuse source downloads across libraries.
+The default cache is `/Volumes/euclid/ark-build-cache/downloads`, or
+`$ARK_BUILD_CACHE/downloads` when configured. The parent directory must
+exist. Set `ARK_DOWNLOAD_CACHE` to another trusted directory to override
+this, or set it to an empty string to disable it. An absent or unwritable
+cache doesn't prevent downloads.
+
+Pinned files live at `sha256/<first two hex digits>/<sha256>` inside the
+cache. To seed a model, copy each matching file to its digest path. Ark
+verifies the bytes before using them. Sources without published hashes
+use a URL and revision key with a local integrity check. Unversioned
+inputs such as Gutenberg books and terrain tiles expire after seven days. When a major streets map has a cached, checksummed source, select Street
+maps under My regions to build local detail directly from it, even offline.
+Keep the cache connected while Ark verifies and trims the source. Cached downloads can
+reveal which books or areas were requested. Use a trusted drive with enough
+space. The cache has no automatic size limit and can be cleared between
+installs without affecting installed libraries. Catalog and update checks
+still use the network and Ark's offline setting still applies.
 
 ## How it works
 
