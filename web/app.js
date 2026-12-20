@@ -380,13 +380,18 @@ function drawNotices() {
   const notices = state.status?.notices || [];
   const warning = fileCheck.running || notices.find(n => n.action === "check-files");
   const other = notices.filter(n => n.action !== "check-files");
+  const welcomeReady = !incognito && state.status && !state.status.gift && currentRoute !== "welcome" && profileLocal.getItem(setupWelcomeKey()) === "ready";
   box.innerHTML = (fileCheck.clear ? `<div class="notice notice-all-clear"><span class="row">${ic("check", "sm")}All clear. Your library files are intact.</span></div>`
     : fileCheck.running ? `<div class="notice warn"><span class="row notice-checking">${ic("refresh", "sm")}Checking your library files…</span></div>`
     : warning ? `<div class="notice notice-row ${fileCheck.error ? "error" : "warn"}"><span>${esc(fileCheck.error || warning.text)}</span><button class="btn small" id="notice-check-files">${esc(fileCheck.error ? "Retry" : warning.label)}</button></div>`
-    : "") + other.map(n => `<div class="notice notice-row ${n.level === "error" ? "error" : "warn"}"><span>${esc(n.text)}</span>${n.link ? `<a class="btn small" href="${esc(n.link)}">${esc(n.label)}</a>` : ""}</div>`).join("");
+    : "") + other.map(n => `<div class="notice notice-row ${n.level === "error" ? "error" : "warn"}"><span>${esc(n.text)}</span>${n.link ? `<a class="btn small" href="${esc(n.link)}">${esc(n.label)}</a>` : ""}</div>`).join("")
+    + (welcomeReady ? '<div class="notice notice-row"><span>Your Ark is ready to explore.</span><a class="btn small" href="#/welcome?ready">Explore Ark</a></div>' : "");
   const button = $("#notice-check-files", box);
   if (button) button.onclick = () => checkFilesFromNotice(warning);
 }
+window.addEventListener("storage", e => {
+  if (state.status && e.key === profileLocal.key(setupWelcomeKey())) drawNotices();
+});
 async function checkFilesFromNotice(warning) {
   if (fileCheck.running) return;
   fileCheck.running = warning;
@@ -630,6 +635,7 @@ setInterval(async () => {
     b.hidden = !active;
     b.textContent = active;
     $("#more-dot").hidden = b.hidden && $("#care-badge").hidden;
+    await checkSetupWelcome(jobs);
   } catch (e) {}
 }, 2000);
 
@@ -3233,7 +3239,7 @@ function toggleItem(id, on) {
   saveSelection();
 }
 
-function welcome() {
+function welcome(params) {
   pageTitle("Welcome to Ark");
   const ready = state.status?.hasContent;
   if (state.status?.gift) {
@@ -3247,6 +3253,7 @@ function welcome() {
     $(".welcome h1").focus({ preventScroll: true });
     return;
   }
+  if (params.has("ready")) return welcomeReady();
   main.innerHTML = `<section class="welcome">
     ${$("#landscape").innerHTML}
     <h1 tabindex="-1">Welcome to Ark</h1>
@@ -3258,6 +3265,68 @@ function welcome() {
     <a class="btn primary big" href="${ready ? "#/library" : "#/manage?setup=color"}">${ready ? "Explore your library" : "Get started"} ${ic("arrow-right", "sm")}</a>
   </section>`;
   $(".welcome h1").focus({ preventScroll: true });
+}
+
+async function welcomeReady() {
+  const live = onScreen();
+  await loadStatus();
+  if (!live()) return;
+  if (state.status?.gift) return welcome(new URLSearchParams());
+  if (!incognito && state.status && profileLocal.getItem(setupWelcomeKey()) === "ready") profileLocal.removeItem(setupWelcomeKey());
+  const llm = state.status?.llm;
+  const model = !llm?.unsupported && llm?.models?.some(m => m.fits);
+  const features = [
+    ["library", "Browse books, articles, and practical guides."],
+    ["maps", "Explore places and plan routes offline."],
+    ["ask", model ? "Get answers with sources from your library." : "Add an AI model to ask questions offline."],
+    ["learn", "Follow step-by-step guides and study paths."],
+    ["documents", "Keep notes, files, and maps together."],
+    ["translate", model ? "Translate text on this Mac." : "Add an AI model to translate text offline."],
+  ];
+  main.innerHTML = `<section class="welcome welcome-ready" aria-labelledby="welcome-title">
+    ${$("#landscape").innerHTML}
+    <h1 id="welcome-title" tabindex="-1">Welcome to Ark</h1>
+    <p>Your offline library is ready. Take a look around and find something you’ll want to come back to.</p>
+    <a class="btn primary big" href="#/">Search Ark ${ic("arrow-right", "sm")}</a>
+    <nav class="welcome-features" aria-label="Explore Ark">
+      ${features.map(([route, description]) => {
+        const [icon, label] = sections[route];
+        return `<a class="card tile" href="#/${esc(route)}"><span class="t-icon">${ic(icon)}</span>
+          <div><h2>${esc(label)}</h2><div class="muted small">${esc(description)}</div></div>${ic("arrow-right", "sm")}</a>`;
+      }).join("")}
+    </nav>
+  </section>`;
+  $("#welcome-title").focus({ preventScroll: true });
+}
+
+async function checkSetupWelcome(jobs) {
+  if (incognito || state.status.gift || state.status.driveMissing) return;
+  const key = setupWelcomeKey(), plan = profileLocal.getItem(key);
+  if (!plan) return;
+  if (plan !== "ready") {
+    // A shared map download can install two collections. Keep the most recent
+    // job for each item so a successful retry can supersede an older failure.
+    const installs = new Map();
+    for (const job of jobs) {
+      if (job.kind !== "install") continue;
+      for (const id of [job.key, ...(job.also || [])]) installs.set(id, job.state);
+    }
+    const ids = JSON.parse(plan);
+    if (ids.some(id => installs.has(id) && installs.get(id) !== "done")) return;
+    const missing = ids.filter(id => !installs.has(id));
+    if (missing.length) {
+      // The queue can be cleared or lost on restart. Check what reached disk.
+      if (Date.now() < (state.setupWelcomeCatalogAt || 0)) return;
+      state.setupWelcomeCatalogAt = Date.now() + 15000;
+      const { items } = await api("/api/catalog");
+      if (state.status.gift || state.status.driveMissing || setupWelcomeKey() !== key || profileLocal.getItem(key) !== plan) return;
+      const installed = new Set(items.filter(item => item.installed).map(item => item.id));
+      if (missing.some(id => !installed.has(id))) return;
+    }
+    profileLocal.setItem(key, "ready");
+    drawNotices();
+  }
+  if (currentRoute === "downloads" && parseHash().route === "downloads") goReplace("#/welcome?ready");
 }
 
 async function manage(params, returning) {
@@ -3790,7 +3859,7 @@ function drawStorage(mapPreview) {
   const live = onScreen();
   const s = state.status;
   const disk = s.disk || {};
-  const { toInstall, pending, selected } = selectionInfo();
+  const { sel, toInstall, pending, selected } = selectionInfo();
   const { draft, ids, files, missing } = selectedCoverage();
   const byId = itemsById();
   const space = selectionSpace(selected, mapPreview || files, pending, draft);
@@ -3909,8 +3978,8 @@ function drawStorage(mapPreview) {
         <summary>View ${toInstall.length} selected source${toInstall.length === 1 ? "" : "s"}</summary>
         <ul>${toInstall.map(id => row(byId[id])).join("")}</ul></details>` : ""}`;
   }
-  const needsTools = !state.catalog.bundledRuntime && state.catalog.items.some(i => i.required && !i.installed);
-  const ready = online ? toInstall : needsTools ? [] : toInstall.filter(id =>
+  const requiredTools = state.catalog.bundledRuntime ? [] : state.catalog.items.filter(i => i.required && !i.installed).map(i => i.id);
+  const ready = online ? toInstall : requiredTools.length ? [] : toInstall.filter(id =>
     (byId[id].cachedDetail && draft?.regional?.includes(id)) || byId[id].sources?.length && byId[id].sources.every(s => s.bundled));
   const tiles = files.filter(t => online || t.layer !== "rd5");
   const nReady = ready.length + tiles.length;
@@ -3933,7 +4002,7 @@ function drawStorage(mapPreview) {
     if (!nReady && !waiting) $("div", bar).innerHTML = `<b>${removals.length ? "Review removals before finishing" : "Ready to use offline"}</b>`;
   }
   $("#dl").onclick = async e => {
-    const button = e.currentTarget;
+    const button = e.currentTarget, gift = s.gift;
     if (edit?.saving) return;
     if (removals.length && !(await modal({ title: "Delete unchecked content?",
       body: `<p>This permanently removes ${esc(fmtBytes(reclaim))} from this Ark for all profiles. You’ll need to add it again to use it offline.</p>${setupRemovalList(removals)}`,
@@ -3944,7 +4013,7 @@ function drawStorage(mapPreview) {
     state.installingTiles = !!tiles.length;
     if (edit) edit.saving = true;
     try {
-      if (edit && s.gift && (await api("/api/status")).gift !== s.gift) throw Error("Gift setup has already finished. Reopen Ark.");
+      if (edit && gift && (await api("/api/status")).gift !== gift) throw Error("Gift setup has already finished. Reopen Ark.");
       if (removals.length) {
         for (const item of removals.filter(i => i.installed)) {
           await api("/api/remove", { id: item.id });
@@ -3977,15 +4046,23 @@ function drawStorage(mapPreview) {
         state.coverageData = await api("/api/map/coverage", {});
       }
       if (review) {
-        if (s.gift) {
-          await api("/api/setup/finish", { gift: s.gift });
+        if (gift) {
+          await api("/api/setup/finish", { gift });
           statusChange++;
           state.status.gift = "";
           profileLocal.setItem("ark.opened", "1");
         }
         profileLocal.setItem(contentSetupDoneKey(), "1");
+        let next = edit?.land ? "#/land" : nReady ? "#/downloads" : waiting ? "#/manage" : "#/library";
+        if (!incognito && (!edit || gift) && !edit?.land) {
+          const setupDownloads = [...ready, ...sel.filter(id => pending.has(id)), ...requiredTools.filter(id => ready.length || pending.has(id))];
+          if (setupDownloads.length || !waiting) {
+            profileLocal.setItem(setupWelcomeKey(), setupDownloads.length ? JSON.stringify(setupDownloads) : "ready");
+            next = setupDownloads.length ? "#/downloads" : "#/welcome?ready";
+          }
+        }
         state.setupEdit = null;
-        if (live()) goReplace(edit?.land ? "#/land" : nReady ? "#/downloads" : waiting ? "#/manage" : "#/library");
+        if (live()) goReplace(next);
       }
     } catch (e) {
       toast(e.message, 5000);

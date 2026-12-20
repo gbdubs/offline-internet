@@ -50,7 +50,7 @@ function placeKey(s) {
 // setup draft without erasing unrelated browser documents on that Mac.
 function resetGiftPreferences() {
   for (const key of ["ark.selection", "ark.presetCoverage", "ark.presetPlaces", "ark.coverage.home", individualKiwixKey(),
-    setupHardwareKey(), setupSkipAIKey(), setupPassagesKey(), contentSetupDoneKey(), presetSizeKey()]) profileLocal.removeItem(key);
+    setupHardwareKey(), setupSkipAIKey(), setupPassagesKey(), contentSetupDoneKey(), setupWelcomeKey(), presetSizeKey()]) profileLocal.removeItem(key);
   profileSession.removeItem(presetSizeKey());
   profileSession.removeItem("ark.setupMultipleModels:" + state.status.root);
   profileLocal.setItem("ark.plansMoved", "1");
@@ -133,6 +133,7 @@ const contentSetupSteps = [
   ["individual", "Collections"], ["model", "AI model"], ["review", "Review"],
 ];
 const contentSetupDoneKey = () => "ark.contentSetupDone:" + state.status.root;
+const setupWelcomeKey = () => "ark.setupWelcome:" + state.status.root;
 
 function contentSetupHeading(step) {
   const current = contentSetupSteps.findIndex(([id]) => id === step);
