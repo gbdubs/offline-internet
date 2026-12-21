@@ -9,7 +9,8 @@ function setupToolbar() {
     speak: ["volume", "Read aloud"], mark: ["bookmark", "Reader bookmark (when the address is hidden)"],
     newtab: ["window", "Open in new window"], "ask-side": ["sidebar", "Ask in sidebar"]
   };
-  const defaults = Object.keys(tools);
+  const allTools = Object.keys(tools);
+  const defaults = ["mark", "speak", "translate-page", "save-article", "ask-side"];
   function button(id, { preview = false, disabled = false, label = tools[id][1], href } = {}) {
     const attrs = `class="tb-icon" data-tool="${esc(id)}" data-tip="${esc(label)}" aria-label="${esc(label)}"`;
     const icon = ic(tools[id][0]);
@@ -21,7 +22,7 @@ function setupToolbar() {
     return `<button ${attrs} id="${esc(id)}"${disabled ? " disabled" : ""}>${icon}</button>`;
   }
   function pageButtons(actions = {}) {
-    return defaults.filter(id => id !== "ask-side").map(id =>
+    return allTools.filter(id => id !== "ask-side").map(id =>
       button(id, { disabled: !actions[id], ...actions[id] })).join("");
   }
   // Keep the sidebar's listener, expanded state and unread dot across page changes.
@@ -96,7 +97,7 @@ function setupToolbar() {
     prefs.address ??= true;
     // Resume and the sidebar were always available, outside the old reader list.
     const legacy = prefs.reader && ["resume", ...prefs.reader, "ask-side"];
-    prefs.actions = (prefs.actions || legacy || defaults).filter(id => defaults.includes(id));
+    prefs.actions = (prefs.actions || legacy || defaults).filter(id => allTools.includes(id));
     document.body.classList.toggle("show-address", prefs.address);
     if (!prefs.address && !editing) field.value = "";
     field.type = prefs.address ? "text" : "search";
@@ -332,7 +333,7 @@ function setupToolbar() {
     }
     function draw(order, id) {
       on = order;
-      const off = defaults.filter(x => !on.includes(x));
+      const off = allTools.filter(x => !on.includes(x));
       for (const [zone, items] of [["on", on], ["off", off]]) {
         $(`[data-zone="${zone}"]`, editor).innerHTML = items.map(x => button(x, { preview: true })).join("") || "Drop here";
       }
