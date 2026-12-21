@@ -74,6 +74,8 @@ type Manager struct {
 	// Enabled says whether indexes may be fetched or built. Finished indexes
 	// are used either way.
 	Enabled func() bool
+	// Cache returns a shared cache for this exact archive and model, or nil.
+	Cache func(context.Context, Source, Meta) *Cache
 	// Prebuilt looks for a ready-made index of exactly this archive and, if
 	// there is one, downloads it and returns the file, calling started
 	// first. It returns "" when there is none. It may be nil.
@@ -123,7 +125,7 @@ func Needs(estimate, passages int) int64 {
 }
 
 // fits reports whether there is room to index s, recording it if not.
-func (m *Manager) fits(s Source) bool {
+func (m *Manager) fits(s Source, cachedPassages int) bool {
 	if m.Space == nil {
 		return true
 	}
@@ -134,7 +136,7 @@ func (m *Manager) fits(s Source) bool {
 	if est.Size != s.Size {
 		est.Passages = 0
 	}
-	need := Needs(est.Passages, st.Passages)
+	need := Needs(max(est.Passages, cachedPassages), st.Passages)
 	st.NoSpace, st.Needs = m.Space() < need, need
 	m.state[s.Book] = st
 	return !st.NoSpace
@@ -295,7 +297,7 @@ func (m *Manager) sync() {
 		}
 	}
 	m.sources = want
-	if m.estimating.CompareAndSwap(false, true) {
+	if m.allowed() && m.estimating.CompareAndSwap(false, true) {
 		go m.estimate(srcs)
 	}
 	for name, s := range want {
@@ -350,9 +352,39 @@ func (m *Manager) allowed() bool {
 	return m.Embed.Available() && (m.Enabled == nil || m.Enabled())
 }
 
-// work gives each unfinished collection an index: a ready-made one if there
-// is one for its exact archive, otherwise one built here if that is allowed.
+// Restore local cache hits first so that a long build doesn't keep other
+// collections waiting. Then try published indexes and build what's missing.
 func (m *Manager) work(ctx context.Context) {
+	caches := map[string]*Cache{}
+	noSpace := map[string]bool{}
+	if m.Cache != nil {
+		for _, s := range m.todo() {
+			if ctx.Err() != nil || !m.allowed() {
+				return
+			}
+			if s.Archive == "" || (m.BuildLocally != nil && !m.BuildLocally(s)) {
+				continue
+			}
+			c := m.Cache(ctx, s, m.meta(s))
+			if c == nil {
+				continue
+			}
+			caches[s.Book] = c
+			hit := c.read()
+			if hit.Meta.Schema == 0 {
+				continue
+			}
+			if !m.fits(s, hit.Passages) {
+				noSpace[s.Book] = true
+				continue
+			}
+			if c.restore(ctx, m.Dir, hit) {
+				m.mu.Lock()
+				m.openLocked(s)
+				m.mu.Unlock()
+			}
+		}
+	}
 	for _, s := range m.todo() {
 		if ctx.Err() != nil || !m.allowed() {
 			return
@@ -363,15 +395,20 @@ func (m *Manager) work(ctx context.Context) {
 		if !ok || cur.Size != s.Size {
 			return // the library changed meanwhile: look again
 		}
-		if !m.fits(s) {
+		if noSpace[s.Book] || !m.fits(s, 0) {
 			continue
 		}
 		if m.fetch(ctx, s) {
+			if c := caches[s.Book]; c != nil {
+				// Import replaced the whole index, including any local parts.
+				c.sums, c.passages = nil, 0
+				_ = c.Save(m.Dir)
+			}
 			continue
 		}
 		if m.BuildLocally == nil || m.BuildLocally(s) {
 			m.calibrate()
-			m.build(ctx, s)
+			m.build(ctx, s, caches[s.Book])
 		}
 	}
 }
@@ -414,7 +451,7 @@ func (m *Manager) fetch(ctx context.Context, s Source) bool {
 	return true
 }
 
-func (m *Manager) build(ctx context.Context, s Source) {
+func (m *Manager) build(ctx context.Context, s Source, cache *Cache) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	m.mu.Lock()
@@ -453,6 +490,9 @@ func (m *Manager) build(ctx context.Context, s Source) {
 			m.mu.Lock()
 			m.openLocked(s)
 			m.mu.Unlock()
+			if cache != nil && cache.Save(m.Dir) != nil {
+				cache = nil // a missing or full drive must not stop local indexing
+			}
 		},
 		Pause: func() {
 			if m.Space != nil && m.Space() < spaceMargin/2 {
@@ -497,12 +537,12 @@ func (m *Manager) build(ctx context.Context, s Source) {
 	m.mu.Unlock()
 }
 
-// estimate samples the collections that have no estimate yet, and times the
-// model if that has never been done here.
+// estimate samples collections that have no estimate yet. Only time the
+// model when a local build is needed, after checking the cache.
 func (m *Manager) estimate(srcs []Source) {
 	defer m.estimating.Store(false)
 	for _, s := range srcs {
-		if m.ctx.Err() != nil {
+		if m.ctx.Err() != nil || !m.allowed() {
 			return
 		}
 		m.mu.RLock()
@@ -526,7 +566,6 @@ func (m *Manager) estimate(srcs []Source) {
 		m.saved.store(m.Dir)
 		m.mu.Unlock()
 	}
-	m.calibrate()
 }
 
 // calibrate times the model on this computer, once: how fast it indexes,

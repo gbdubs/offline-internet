@@ -1,15 +1,21 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/gbdubs/offline-internet/catalog"
 	"github.com/gbdubs/offline-internet/internal/library"
 	"github.com/gbdubs/offline-internet/internal/rag"
+	"github.com/gbdubs/offline-internet/internal/sysinfo"
+	"github.com/gbdubs/offline-internet/internal/zim"
 )
 
 func TestPassageSettings(t *testing.T) {
@@ -62,6 +68,68 @@ func TestPassageSettings(t *testing.T) {
 	}
 	if code, _ := call("POST", "/api/passages/settings", `{"paused":false}`); code != http.StatusOK || lib.Settings().PassageIndex != "" {
 		t.Errorf("resuming: status %d, setting %q", code, lib.Settings().PassageIndex)
+	}
+}
+
+func TestPassageIndexIncludesCollectionsByDefault(t *testing.T) {
+	lib, err := library.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := New(lib)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Shutdown()
+	if err := os.MkdirAll(lib.ContentDir(catalog.KindZIM), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	const file = "content/zim/guide.zim"
+	if err := os.WriteFile(lib.Path(file), []byte("placeholder"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := lib.Put(&library.Installed{ID: "guide", Item: &catalog.Item{Kind: catalog.KindZIM}, Files: []library.File{{Path: file}}}); err != nil {
+		t.Fatal(err)
+	}
+	sources := s.passageSources()
+	if len(sources) != 1 || !s.Passages.BuildLocally(sources[0]) {
+		t.Fatalf("fresh library should index the guide automatically: %+v", sources)
+	}
+	remove := func() error {
+		_, err := s.apiPassagesRemove(nil, httptest.NewRequest("POST", "/api/passages/remove", strings.NewReader(`{"id":"guide"}`)))
+		return err
+	}
+	if remove() == nil {
+		t.Fatal("allowed removal of an automatically indexed collection")
+	}
+	for _, on := range []bool{false, true} {
+		body := `{"select":{"guide":` + strconv.FormatBool(on) + `}}`
+		if _, err := s.apiPassagesSettings(nil, httptest.NewRequest("POST", "/api/passages/settings", strings.NewReader(body))); err != nil {
+			t.Fatal(err)
+		}
+		reopened, err := library.Open(lib.Root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if s.Passages.BuildLocally(sources[0]) != on || reopened.Settings().PassageIncluded("guide") != on {
+			t.Fatalf("guide selection did not persist as %v", on)
+		}
+		if !s.Passages.BuildLocally(rag.Source{Item: "added-later"}) {
+			t.Fatal("changing one collection excluded new collections")
+		}
+		if !on && remove() != nil {
+			t.Fatal("could not remove an excluded index")
+		}
+	}
+}
+
+func TestLegacyPassageSelectionsDoNotLimitAutomaticIndexing(t *testing.T) {
+	var settings library.Settings
+	if err := json.Unmarshal([]byte(`{"passageIndex":"off","passageItems":["guide"]}`), &settings); err != nil {
+		t.Fatal(err)
+	}
+	if settings.PassageIndex != passagesOff || !settings.PassageIncluded("guide") || !settings.PassageIncluded(documentsBook) {
+		t.Fatal("upgrading should preserve pause and include previously unselected collections")
 	}
 }
 
@@ -128,5 +196,100 @@ func TestReaderPassagesShortQuery(t *testing.T) {
 	hits := []rag.Hit{{Article: rag.Article{Link: "/kiwix/content/site/page/es", Title: "Agua"}, Text: "Agua potable."}}
 	if got := readerHits(hits, "agua potable"); len(got) != 1 {
 		t.Fatalf("lost the sole match: %+v", got)
+	}
+}
+
+type testPassageModel struct{}
+
+func (testPassageModel) Available() bool { return true }
+func (testPassageModel) Model() string   { return "test.gguf" }
+func (testPassageModel) Embed(_ context.Context, texts []string) ([][]float32, error) {
+	out := make([][]float32, len(texts))
+	for i := range out {
+		out[i] = make([]float32, 768)
+	}
+	return out, nil
+}
+
+func TestPassageStartupAndReminder(t *testing.T) {
+	for _, mode := range []string{"landed", "floating"} {
+		t.Run(mode, func(t *testing.T) {
+			lib, err := library.Open(t.TempDir())
+			if err != nil {
+				t.Fatal(err)
+			}
+			s, err := New(lib)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer s.Shutdown()
+			s.modeOnce.Do(func() { s.floating = mode == "floating" })
+			path := lib.Path("content", "zim", "guide.zim")
+			if err := os.MkdirAll(lib.ContentDir(catalog.KindZIM), 0755); err != nil {
+				t.Fatal(err)
+			}
+			if err := zim.Write(path, zim.Book{Main: "A", Metadata: map[string]string{"Name": "guide", "Title": "Guide", "Language": "eng"}, Items: []zim.Item{
+				{Path: "A", Title: "A", Mime: "text/html", Front: true, Data: []byte("<html><body><p>A paragraph of text long enough for Ark to include in the index of this collection.</p></body></html>")},
+			}}); err != nil {
+				t.Fatal(err)
+			}
+			if err := lib.Put(&library.Installed{ID: "guide", Item: &catalog.Item{Kind: catalog.KindZIM, Title: "Guide"}, Files: []library.File{{Path: "content/zim/guide.zim", Size: fileSize(path)}}}); err != nil {
+				t.Fatal(err)
+			}
+			s.Passages.Embed = testPassageModel{}
+			s.Passages.Prebuilt = nil
+			s.Passages.Cache = nil
+			s.Reranker.Binary = func() string { return os.Args[0] }
+			s.Reranker.Weights = func() string { return "test.gguf" }
+			disk := sysinfo.Disk{Free: 10 << 30}
+			s.Passages.Start(t.Context())
+			wait := func(what string, ready func(rag.Status) bool) {
+				t.Helper()
+				for until := time.Now().Add(5 * time.Second); time.Now().Before(until); time.Sleep(10 * time.Millisecond) {
+					if ready(s.Passages.Status()) {
+						return
+					}
+				}
+				t.Fatalf("timed out waiting for %s: %+v", what, s.Passages.Status())
+			}
+			post := func(body string) {
+				t.Helper()
+				if _, err := s.apiPassagesSettings(nil, httptest.NewRequest("POST", "/api/passages/settings", strings.NewReader(body))); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if mode == "floating" {
+				wait("discovery", func(st rag.Status) bool { return st.Chosen == 1 })
+				now := time.Now()
+				if s.Passages.Enabled() || s.passagePrompt(disk, now) != "start" || len(s.passageActivity(now)) != 0 {
+					t.Fatal("external drive should offer Start before doing any work")
+				}
+				if s.passagePrompt(sysinfo.Disk{}, now) != "" {
+					t.Fatal("offered an index without room")
+				}
+				post(`{"remind":"day"}`)
+				if s.passagePrompt(disk, now.Add(23*time.Hour)) != "" || s.passagePrompt(disk, now.Add(25*time.Hour)) != "start" || s.Passages.Enabled() {
+					t.Fatal("a snooze should only delay the reminder")
+				}
+				post(`{"paused":true}`)
+				post(`{"remind":"week"}`)
+				if s.passagePrompt(disk, now.Add(6*24*time.Hour)) != "" || s.passagePrompt(disk, now.Add(8*24*time.Hour)) != "resume" || s.Passages.Enabled() {
+					t.Fatal("expected a reminder after a week without automatic resume")
+				}
+				post(`{"remind":"never"}`)
+				reopened, err := library.OpenExisting(lib.Root)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if reopened.Settings().PassageReminder != -1 || s.passagePrompt(disk, now.AddDate(1, 0, 0)) != "" {
+					t.Fatal("dismissal did not persist")
+				}
+				post(`{"paused":false}`)
+			}
+			wait("background indexing", func(st rag.Status) bool { return st.Complete == 1 && st.Passages == 1 && st.Building == "" })
+			if !s.Passages.Enabled() || s.passagePrompt(disk, time.Now()) != "" {
+				t.Fatal("unexpected prompt after starting")
+			}
+		})
 	}
 }

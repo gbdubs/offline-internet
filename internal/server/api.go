@@ -50,6 +50,7 @@ func (s *Server) apiStatus(w http.ResponseWriter, r *http.Request) (any, error) 
 	return map[string]any{
 		"downloads":      s.contentSpace(disk.Free),
 		"notices":        s.notices(disk),
+		"passagePrompt":  s.passagePrompt(disk, time.Now()),
 		"driveMissing":   s.isDriveMissing(),
 		"libraryImage":   s.Lib.UsesImage(),
 		"problems":       problems,
@@ -361,7 +362,7 @@ func (s *Server) apiJobs(w http.ResponseWriter, r *http.Request) (any, error) {
 
 func (s *Server) apiJobCancel(w http.ResponseWriter, r *http.Request) (any, error) {
 	if r.PathValue("id") == "passages" { // Stop on the passage index pauses it; Care & Updates resumes it
-		err := s.Lib.UpdateSettings(func(c *library.Settings) { c.PassageIndex = passagesOff })
+		err := s.Lib.UpdateSettings(pausePassages)
 		s.Passages.Kick()
 		return map[string]bool{"ok": err == nil}, err
 	}

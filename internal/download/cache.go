@@ -210,3 +210,18 @@ func CachedBody(ctx context.Context, url string, limit int64, fetch func() ([]by
 	}
 	return b, err
 }
+
+// PassageCacheDir shares the download cache's location and opt-out. Only
+// create subdirectories when its parent (often an external drive) exists.
+func PassageCacheDir() string {
+	if cacheRoot == "" {
+		return ""
+	}
+	if fi, err := os.Stat(filepath.Dir(cacheRoot)); err != nil || !fi.IsDir() {
+		return ""
+	}
+	if err := os.Mkdir(cacheRoot, 0755); err != nil && !os.IsExist(err) {
+		return ""
+	}
+	return filepath.Join(cacheRoot, "passages")
+}

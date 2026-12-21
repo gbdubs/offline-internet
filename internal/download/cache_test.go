@@ -138,3 +138,17 @@ func TestCacheBodiesAndCancellation(t *testing.T) {
 		t.Fatal("created missing mount")
 	}
 }
+
+func TestPassageCacheFollowsDownloadCache(t *testing.T) {
+	root := testCache(t)
+	if got := PassageCacheDir(); got != filepath.Join(root, "cache", "passages") {
+		t.Fatalf("unexpected passage cache %q", got)
+	}
+	for _, path := range []string{"", filepath.Join(root, "absent", "downloads")} {
+		t.Setenv("ARK_DOWNLOAD_CACHE", path)
+		ConfigureCache()
+		if PassageCacheDir() != "" {
+			t.Fatal("cache enabled without a drive")
+		}
+	}
+}

@@ -479,6 +479,32 @@ space. The cache has no automatic size limit and can be cleared between
 installs without affecting installed libraries. Catalog and update checks
 still use the network and Ark's offline setting still applies.
 
+### Sharing passage indexes
+
+With Passage finder installed, Ark looks in `passages/` inside the download
+cache before fetching or building a ZIM's passage index. It copies verified
+parts into the library and shares new parts as they finish. The library
+remains usable without the cache. The key includes the archive and model
+digests, index format, splitting and embedding settings, and PDF support.
+The cache can reveal article paths. It excludes standalone documents and
+doesn't store extracted text in the shared index.
+
+To prepare the cache offline, run the following with a trusted library
+and its installed Passage finder. This reads the library without changing
+its settings or local indexes.
+
+```sh
+go run ./cmd/ark passages cache -root "$HOME/Ark" -downloads
+```
+
+Use `-also DIR` to include another Ark library. The optional `-downloads`
+flag includes pinned ZIMs matching the bundled Kiwix catalog. The job
+imports compatible existing indexes first. Use `-seed-only` to stop there.
+It then prioritizes medical and survival collections, word references,
+and Wikipedia. Add `-until` with an RFC3339 timestamp including the time
+zone, or interrupt with Ctrl-C. Rerun to resume from saved parts. Keep the
+drive connected during the run. Logs report progress by archive.
+
 ## How it works
 
 ```
