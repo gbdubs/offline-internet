@@ -412,3 +412,64 @@ func TestHighwayNumbers(t *testing.T) {
 		}
 	}
 }
+
+func TestStreetMapOffRoadStops(t *testing.T) {
+	m := routeManager(t, map[string]string{"tiles/14/8000/8000.pbf": roadTile([]tileLine{
+		{class: "minor", name: "Main", pts: [][2]int{{0, 1000}, {4096, 1000}}},
+		{class: "service", name: "Isolated", pts: [][2]int{{2200, 1150}, {3200, 1150}}},
+		{class: "motorway", name: "Freeway", pts: [][2]int{{0, 1230}, {4096, 1230}}},
+	}, nil)})
+	at := func(x, y int32) [2]float64 {
+		return routeLatLon(routePt{8000*routeExtent + x, 8000*routeExtent + y})
+	}
+	// Direct distance along one segment, even with a nearby freeway and an
+	// isolated driveway. The off-road distance is not part of driving distance.
+	for _, y := range []int32{1000, 1200} {
+		stops := [][2]float64{at(1600, 1000), at(2600, y)}
+		r, err := m.Route(t.Context(), "m", "drive", stops, nil)
+		if err != nil || len(r.Gaps) != 0 || len(r.Points) != 2 || r.Points[1][0] != at(2600, 1000)[0] || r.Parts[0].Name != "Main" ||
+			r.Meters < 590 || r.Meters > 600 || len(r.SnapMeters) != 2 || (y == 1200 && r.SnapMeters[1] < 100) {
+			t.Fatalf("y=%d: %v %+v", y, err, r)
+		}
+	}
+	r, err := m.Route(t.Context(), "m", "drive", [][2]float64{at(1600, 1000), at(2600, 1150)}, nil)
+	if err != nil || len(r.Gaps) != 1 || r.Guidance != "none" {
+		t.Fatalf("relocated a pin placed on a disconnected road: %v %+v", err, r)
+	}
+}
+
+func TestInteriorSnapOneWay(t *testing.T) {
+	line := roadLine{pts: []routePt{{100, 1000}, {4000, 1000}}, class: rcMinor, oneway: 1}
+	g := newRouteGraph(func(x, y int) []roadLine {
+		if x == 0 && y == 0 {
+			return []roadLine{line}
+		}
+		return nil
+	})
+	mode := routeModes["drive"]
+	a, _ := g.snap(routePt{1000, 1000}, mode, maxSnapM)
+	b, _ := g.snap(routePt{2000, 1000}, mode, maxSnapM)
+	until := time.Now().Add(time.Second)
+	if p, _, err := g.search(t.Context(), a, b, mode, until, nil, nil); err != nil || len(p) != 2 {
+		t.Fatalf("missing direct connection %v: %v", p, err)
+	}
+	if p, _, err := g.search(t.Context(), b, a, mode, until, nil, nil); err != nil || p != nil {
+		t.Fatalf("drove against a one-way arrow %v: %v", p, err)
+	}
+}
+
+func TestHikeFromTown(t *testing.T) {
+	m := routeManager(t, map[string]string{"tiles/14/8000/8000.pbf": roadTile([]tileLine{
+		{class: "minor", name: "Town", pts: [][2]int{{0, 1000}, {2000, 1000}}},
+		{class: "path", name: "Trail", pts: [][2]int{{2000, 1000}, {4000, 1000}}},
+		{class: "service", name: "Private", extra: map[string]string{"foot": "no"}, pts: [][2]int{{0, 1050}, {2000, 1050}}},
+	}, nil)})
+	at := func(x, y int32) [2]float64 {
+		return routeLatLon(routePt{8000*routeExtent + x, 8000*routeExtent + y})
+	}
+	r, err := m.Route(t.Context(), "m", "trail", [][2]float64{at(200, 1050), at(3800, 1000)}, nil)
+	if err != nil || len(r.Gaps) != 0 || len(r.Parts) != 2 || r.Parts[0].Name != "Town" || r.Parts[1].Name != "Trail" ||
+		r.SnapMeters[0] < 25 || !strings.Contains(strings.Join(r.Warnings, " "), "pedestrian access") {
+		t.Fatalf("trail access: %v %+v", err, r)
+	}
+}

@@ -14,12 +14,39 @@ function navDistance(m, spoken = false) {
   if (m >= 1000) return fmtDistance(m / 1000).replace(" km", spoken ? " kilometers" : " km");
   return Math.max(5, Math.round(m / 5) * 5) + (spoken ? " meters" : " m");
 }
+// Keep the off-network distance separate from travel time and directions.
+// Only an offset reported by the router can explain a distant waypoint.
+function tripOffsets(segs, stops) {
+  if (!segs.length || segs.length !== stops.length - 1) return [];
+  return stops.flatMap((pin, i) => {
+    const leg = segs[i] || segs[i - 1];
+    if (leg.gap || leg.inside || !leg.points.length) return [];
+    const point = i < segs.length ? leg.points[0] : leg.points.at(-1);
+    const distance = navMeters(pin, point);
+    return distance > 15 ? [{ i, pin, point, distance }] : [];
+  });
+}
+function tripOffsetNote(segs, stops) {
+  const offsets = tripOffsets(segs, stops);
+  if (!offsets.length) return "";
+  const list = offsets.map(({i, distance}) => {
+    const label = !i ? "Route starts" : i === stops.length - 1 ? "Route ends" : "Route passes";
+    return label + " " + navDistance(distance) + " from pin " + (i + 1) + ".";
+  });
+  return list.join(" ") + " Check access beyond the route.";
+}
 function navProblem(segs, stops) {
   if (!segs.length || segs.length !== stops.length - 1) return "Finish finding the route first.";
+  const matches = (pin, point, snap) => {
+    const distance = navMeters(pin, point);
+    return distance <= 50 || (Number.isFinite(snap) && snap <= 601 && Math.abs(distance - snap) <= 5);
+  };
   for (const [i, s] of segs.entries()) {
+    if (s.provider === "zim" && s.guidance === "none" && !s.gap && !s.blocked && !s.inside)
+      return "Planning only. The routing pack found no accessible connection.";
     if (s.gap || s.blocked || s.inside || s.guidance === "none" || s.points.length < 2 || !s.points.some(p => navMeters(s.points[0], p) > 1))
       return "Choose a connected route outside closed areas to navigate.";
-    if (navMeters(stops[i], s.points[0]) > 50 || navMeters(stops[i + 1], s.points.at(-1)) > 50 ||
+    if (!matches(stops[i], s.points[0], s.snapStart) || !matches(stops[i + 1], s.points.at(-1), s.snapEnd) ||
         (i && navMeters(segs[i - 1].points.at(-1), s.points[0]) > 2))
       return "Move the start, stops and destination closer to the route to navigate.";
   }
@@ -91,7 +118,8 @@ function directionsSheet(d) {
   const part = d.segs[0].parts?.[0], road = part && !part.index && part.name;
   const pin = (i, point) => {
     const [lat, lon] = d.waypoints[i], gap = navMeters(point, [lat, lon]);
-    return fmtCoords({ lat, lon }) + (gap > 15 ? " · Route passes " + navDistance(gap) + " from pin" : "");
+    if (gap <= 15) return fmtCoords({ lat, lon });
+    return fmtCoords({ lat: point[0], lon: point[1] }) + " · " + navDistance(gap) + " from pin " + (i + 1) + " (" + fmtCoords({ lat, lon }) + "). Check access.";
   };
   const steps = [{ at: 0, text: r.overview ? "Starting point" : "Head " + heading + (road ? " on " + road : ""), detail: [d.names?.[0], pin(0, start)].filter(Boolean).join(" · ") }];
   let turn = 0;
@@ -382,7 +410,7 @@ function mapNavigation({ host, map, segs, stops, mode, destination, book, draw, 
       const minutes = Math.max(1, Math.round(route.minutes ? route.minutes * left / route.total : left / speed / 60));
       const eta = new Date(Date.now() + minutes * 60000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
       put(".nav-time", arrived ? "Route complete" : `${fmtMinutes(minutes)} · ${eta}`);
-      put(".nav-left", arrived ? "" : `${navDistance(left)} to ${destination || "destination"}`);
+      put(".nav-left", arrived ? "" : `${navDistance(left)} to ${navMeters(route.points.at(-1), stops.at(-1)) > 15 ? "end of route" : destination || "destination"}`);
       put(".nav-speed", fmtSpeed(fix.speed || 0));
       $n(".nav-progress div").style.width = (arrived ? 100 : 100 * match.along / route.total) + "%";
     }
@@ -415,7 +443,7 @@ function mapNavigation({ host, map, segs, stops, mode, destination, book, draw, 
     if (ended || request !== controller || !host.isConnected) return;
     request = null;
     if (!navFresh(fix)) return tick(null);
-    if (!next || navProblem(next, remaining)) {
+    if (!next || navProblem(next, remaining) || navMeters(start, next[0].points[0]) > 50) {
       retryAt = Date.now() + 30000;
       interrupt("Off route", "No connected route found. Retrying shortly.", "No connected route found.");
       return;

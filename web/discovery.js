@@ -16,8 +16,11 @@ function mapCategoryIcon(kind) {
     default: return "pin";
   }
 }
-function tripOptions() {
-  return { priority: profileLocal.getItem("ark.tripPriority") || "", provider: profileLocal.getItem("ark.network") || "", avoid: profileLocal.getItem("ark.avoid") || "" };
+function tripOptions(book, mode) {
+  let provider = profileLocal.getItem("ark.network") || "";
+  const avoid = profileLocal.getItem("ark.avoid") || "";
+  if (mode && ((provider === "rd5" && mode === "drive") || (provider === "zim" && (!book || mode === "bike" || avoid)))) provider = "";
+  return { priority: profileLocal.getItem("ark.tripPriority") || "", provider, avoid };
 }
 async function planTrip(book, mode, stops, extra = {}, signal) {
   if (mode === "straight")
@@ -26,12 +29,13 @@ async function planTrip(book, mode, stops, extra = {}, signal) {
         .slice(1)
         .map((p, i) => ({ points: [stops[i], p], meters: haversineKm(stops[i], p) * 1000, guidance: "none" })),
     };
-  const params = new URLSearchParams({ book, mode, points: stops.join(";"), alternatives: 1, ...tripOptions(), ...extra });
+  const params = new URLSearchParams({ book, mode, points: stops.join(";"), alternatives: 1, ...tripOptions(book, mode), ...extra });
   return requestJSON("/api/map/route?" + params, undefined, signal);
 }
 function tripSegments(r) {
-  return (r.segments || [r]).map((s) => ({
+  return (r.segments || [r]).map((s, i) => ({
     ...s,
+    snapStart: r.snapMeters?.[i], snapEnd: r.snapMeters?.[i + 1],
     gap: !!s.gaps?.length,
     blocked: !!s.blocked?.length,
     guidance: s.guidance || (s.gaps?.length ? "none" : "shape"),
@@ -88,6 +92,7 @@ function tripStops(d) {
   return stops;
 }
 function setTripStops(d, stops) {
+  d.bend = null;
   const chosen = stops.filter(Boolean);
   d.waypoints = chosen.map(s => s.point);
   d.names = chosen.map(s => s.name);
@@ -313,6 +318,117 @@ function tripLocationSearch(panel, label, query, ui, pick) {
   return () => { cancel(); ui.markers([], null); };
 }
 
+// Pick the actual leg, even where a curved route doubles back past other pins.
+// Project once on pointer down. Only the temporary handle moves during a drag.
+function tripLegAt(d, map, x, y) {
+  const project = ([lat, lon]) => map.project([lon, lat]);
+  for (const pin of d.waypoints) {
+    const p = project(pin);
+    if (Math.hypot(x - p.x, y - p.y) <= 13) return -1;
+  }
+  let best = 8, leg = -1;
+  d.segs.forEach(({ points }, i) => {
+    let a = project(points[0]);
+    for (let j = 1; j < points.length; j++) {
+      const b = project(points[j]), dx = b.x - a.x, dy = b.y - a.y;
+      const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+      const distance = Math.hypot(x - a.x - dx * t, y - a.y - dy * t);
+      if (distance < best) { best = distance; leg = i; }
+      a = b;
+    }
+  });
+  return leg;
+}
+
+function bendTrip(d, leg, point) {
+  const stops = tripStops(d);
+  if (!stops[leg] || !stops[leg + 1] || [leg, leg + 1].some(i => navMeters(point, stops[i].point) < 2)) return false;
+  stops.splice(leg + 1, 0, { point, name: "" });
+  setTripStops(d, stops);
+  d.bend = leg + 1;
+  return true;
+}
+
+function undoTripBend(d) {
+  if (!d.bend) return false;
+  const stops = tripStops(d);
+  stops.splice(d.bend, 1);
+  setTripStops(d, stops);
+  return true;
+}
+
+function routeDragging(host, canvas, map, current, changed) {
+  let drag, suppressClick = false;
+  const doc = canvas.ownerDocument;
+  function cancel() {
+    if (!drag) return;
+    drag.overlay?.remove();
+    canvas.style.cursor = drag.cursor;
+    drag = null;
+    doc.removeEventListener("keydown", escape, true);
+  }
+  function escape(e) {
+    if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); cancel(); }
+  }
+  canvas.addEventListener("pointerdown", e => {
+    suppressClick = false;
+    if (e.button || !e.isPrimary || e.ctrlKey || e.shiftKey || host.classList.contains("covering")) return;
+    const d = current();
+    if (!d?.segs.length || d.busy) return;
+    const x = e.offsetX, y = e.offsetY;
+    // Avoid projecting a long street route on ordinary map pans.
+    if (map.queryRenderedFeatures && (!map.getLayer("ark-draft-line") ||
+        !map.queryRenderedFeatures([[x-8,y-8],[x+8,y+8]], { layers: ["ark-draft-line"] }).length)) return;
+    const leg = tripLegAt(d, map, x, y);
+    if (leg < 0) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    map.stop?.();
+    canvas.setPointerCapture(e.pointerId);
+    drag = { x, y, leg, segs: d.segs, id: e.pointerId, cursor: canvas.style.cursor };
+    canvas.style.cursor = "grabbing";
+    doc.addEventListener("keydown", escape, true);
+  }, true);
+  // Keep the map's pan gesture and synthetic click out of a route edit.
+  for (const event of ["mousedown", "touchstart", "click"]) canvas.addEventListener(event, e => {
+    if (drag || (event === "click" && suppressClick)) e.stopImmediatePropagation();
+  }, true);
+  canvas.addEventListener("pointermove", e => {
+    if (drag?.id !== e.pointerId) return;
+    e.stopImmediatePropagation();
+    const x = e.offsetX, y = e.offsetY;
+    if (!drag.overlay) {
+      if (Math.hypot(x - drag.x, y - drag.y) < 4) return;
+      suppressClick = true;
+      const overlay = drag.overlay = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+      overlay.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2";
+      const css = getComputedStyle(host);
+      overlay.setAttribute("stroke", css.getPropertyValue("--accent").trim());
+      overlay.setAttribute("fill", css.getPropertyValue("--panel").trim());
+      overlay.innerHTML = '<line stroke-width="3" stroke-dasharray="5 4"/><circle r="7" stroke-width="3"/>';
+      overlay.firstChild.setAttribute("x1", drag.x);
+      overlay.firstChild.setAttribute("y1", drag.y);
+      canvas.after(overlay);
+    }
+    const svg = drag.overlay;
+    svg.firstChild.setAttribute("x2", x);
+    svg.firstChild.setAttribute("y2", y);
+    svg.lastChild.setAttribute("cx", x);
+    svg.lastChild.setAttribute("cy", y);
+  }, true);
+  canvas.addEventListener("pointerup", e => {
+    if (drag?.id !== e.pointerId) return;
+    const { segs, leg, overlay } = drag;
+    cancel();
+    const d = current(), x = e.offsetX, y = e.offsetY;
+    if (!overlay || d?.segs !== segs || x < 0 || y < 0 || x > canvas.clientWidth || y > canvas.clientHeight) return;
+    const p = map.unproject([x, y]);
+    const point = [+p.lat.toFixed(6), +(p.wrap?.() || p).lng.toFixed(6)];
+    if (Math.abs(point[0]) <= 85 && bendTrip(d, leg, point)) changed(true);
+  });
+  for (const event of ["pointercancel", "lostpointercapture"]) canvas.addEventListener(event, cancel);
+}
+
 function tripPanel(host, book, current, changed, draw, coverage, ui) {
   const panel = document.createElement("section");
   panel.className = "map-mine trip-panel small";
@@ -389,7 +505,7 @@ function tripPanel(host, book, current, changed, draw, coverage, ui) {
     cleanup = () => {};
     const d = current();
     if (!d || panel.hidden) return;
-    const { provider, avoid, priority: preference } = tripOptions(), list = slots(), trip = d.routes?.[d.choice];
+    const { provider, avoid, priority: preference } = tripOptions(book, d.mode), list = slots(), trip = d.routes?.[d.choice];
     const focused = panel.contains(document.activeElement) && document.activeElement.dataset.slot === String(active) ? document.activeElement : null;
     const typed = focused?.value;
     const handleFocus = panel.contains(document.activeElement) ? document.activeElement.dataset.move : null;
@@ -398,7 +514,7 @@ function tripPanel(host, book, current, changed, draw, coverage, ui) {
     const problem = order.find(o => o.index === d.choice)?.problem;
     const status = d.busy ? "Finding the way…" : d.error ? d.error + ". Dashed lines show gaps." : problem;
     const canGuide = trip && !problem && active < 0;
-    const along = trip && active < 0 && !trip.gaps?.length;
+    const along = canGuide;
     const title = trip ? tripTitle(trip) : "Directions";
     panel.classList.toggle("folded", folded);
     panel.innerHTML = `<div class="row trip-head">${ic("directions")}<h3>${esc(folded ? title : "Directions")}</h3><span class="spacer"></span>
@@ -425,15 +541,19 @@ function tripPanel(host, book, current, changed, draw, coverage, ui) {
            ${list.length > 2 ? '<button class="linkish" data-act="swap">Reverse trip</button>' : ""}
            <button class="linkish" data-act="link">${ic("link","sm")} Copy trip link</button>`}
       </div>
-      ${active < 0 ? '<div class="muted trip-hint">Drag a number to reorder stops or a pin to move it.</div>' : ""}
+      ${active < 0 ? '<div class="muted trip-hint">Drag the route to add a stop, a pin to move it or a number to reorder.</div>' : ""}
+      ${d.bend && active < 0 ? `<button class="linkish" data-act="unbend">${ic("undo","sm")} Undo route drag</button>` : ""}
       ${d.mode === "straight" ? "" : `<details class="trip-options" ${settings ? "open" : ""}>
         <summary>Trip options${avoid ? " · Avoid " + esc(avoid.replaceAll(",", ", ")) : ""}</summary>
         <label class="row">Network <select aria-label="Route provider" id="network">${Object.entries(networkNames).map(([id, name]) =>
-          `<option value="${id}" ${provider === id ? "selected" : ""} ${(id === "rd5" && d.mode === "drive") || (id === "zim" && (!book || d.mode === "bike")) ? "disabled" : ""}>${esc(name)}</option>`).join("")}</select></label>
+          `<option value="${id}" ${provider === id ? "selected" : ""} ${(id === "rd5" && d.mode === "drive") || (id === "zim" && (!book || d.mode === "bike" || avoid)) ? "disabled" : ""}>${esc(name)}</option>`).join("")}</select></label>
         <div class="row wrap">Avoid ${[["rough", "Rough roads"], ["motorways", "Motorways"], ["tolls", "Tolls"]].map(([id, name]) =>
           `<label><input type="checkbox" value="${id}" ${avoid.split(",").includes(id) ? "checked" : ""}>${name}</label>`).join("")}</div>
         <div class="muted">Avoidances require a compatible routing pack.</div></details>`}
-      <div role="status" class="trip-status">${esc(status)}</div>
+      <div role="status" class="trip-status">${esc(status || tripOffsetNote(d.segs, d.waypoints))}</div>
+      ${(d.error || problem) && (provider || avoid) ? `<div class="row wrap">
+        ${provider ? '<button class="linkish" data-act="auto">Try best available network</button>' : ""}
+        ${avoid ? '<button class="linkish" data-act="allow">Clear avoidances and retry</button>' : ""}</div>` : ""}
       ${d.mode !== "straight" ? `<div class="row trip-priority"><b>${trip ? order.length === 1 ? "1 route" : "Routes" : "Routing"}</b><span class="spacer"></span>
         <label>Prefer <select id="trip-priority">${priorities.map(([id, name]) => `<option value="${id}" ${priority === id ? "selected" : ""}>${name}</option>`).join("")}</select></label></div>` : ""}
       ${trip ? `<div class="trip-choices">${order.map(({r, index, problem}) => {
@@ -536,6 +656,11 @@ function tripPanel(host, book, current, changed, draw, coverage, ui) {
     if (!b || !d) return;
     const { act, choice, mode } = b.dataset;
     if (act === "back") return backToTrip();
+    if (act === "unbend" && undoTripBend(d)) return changed(true);
+    if (act === "auto" || act === "allow") {
+      profileLocal.setItem(act === "auto" ? "ark.network" : "ark.avoid", "");
+      return changed();
+    }
     if (choice != null) return choose(+choice);
     if (mode) {
       d.mode = mode;
@@ -695,7 +820,7 @@ function alongSearch(section, book, d, trip, draw, ui, render) {
       const delta = r.minutes && trip.minutes ? Math.round(r.minutes) - Math.round(trip.minutes) : null;
       box.innerHTML = `<div><b>With this stop</b> · ${esc(tripTitle(r))}</div>
         <div>${delta == null || problem ? "" : (delta === 0 ? "No change in estimated time" : esc(fmtMinutes(Math.abs(delta))) + (delta > 0 ? " longer" : " faster")) + " · "}${esc(routeDetails(r))}</div>
-        ${problem ? `<div class="warn-text">${esc(problem)}</div>` : ""}
+        <div class="warn-text">${esc(problem || tripOffsetNote(segs, at))}</div>
         <div class="row"><button class="btn small primary" data-insert>${ic("plus","sm")}Insert stop</button><button class="linkish" data-back>Back</button></div>`;
       const panel = section.closest(".trip-panel");
       panel.classList.add("previewing");

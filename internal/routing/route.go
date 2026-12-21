@@ -4,6 +4,7 @@ import (
 	"container/heap"
 	"context"
 	"errors"
+	"fmt"
 	"math"
 	"slices"
 	"strings"
@@ -59,21 +60,18 @@ func (q queue) Swap(i, j int)      { q[i], q[j] = q[j], q[i] }
 func (q *queue) Push(v any)        { *q = append(*q, v.(*step)) }
 func (q *queue) Pop() any          { a := *q; v := a[len(a)-1]; *q = a[:len(a)-1]; return v }
 
+const maxPinDistance = 600 // meters, also used by the street map
+
+var errSnap = errors.New("no accessible road or path within 600 m")
+
 // Split both directions of the same physical link. No other line crossing
 // this point becomes connected, even at a bridge or a tunnel.
-func (g *graph) snap(p Point) (*node, float64) {
+func (g *graph) snap(p Point, limit float64, accept func(*node) bool) (*node, float64) {
 	var best *edge
 	var point Point
 	var index int
-	limit := 80.
-	if g.opt.Mode == "drive" {
-		limit = 45
-	}
-	if g.opt.TownCenters[p] {
-		limit = 600 // same radius as a street map estimate
-	}
 	for _, n := range g.nodes {
-		if !n.loaded {
+		if !n.loaded || accept != nil && !accept(n) {
 			continue
 		}
 		for _, e := range n.out {
@@ -87,7 +85,7 @@ func (g *graph) snap(p Point) (*node, float64) {
 				if g.opt.Mode == "drive" && d > 5 && strings.HasPrefix(e.tags["highway"], "motorway") {
 					continue
 				}
-				if d < limit || d == limit && best != nil && (e.a.id < best.a.id || e.a.id == best.a.id && e.way < best.way) {
+				if d < limit || d == limit && (best == nil || e.a.id < best.a.id || e.a.id == best.a.id && e.way < best.way) {
 					limit, best, point, index = d, e, q, i
 				}
 			}
@@ -98,7 +96,7 @@ func (g *graph) snap(p Point) (*node, float64) {
 	}
 	for _, n := range []*node{best.a, best.b} {
 		if dist(n.p, point) < .5 {
-			return n, limit
+			return n, dist(p, n.p)
 		}
 	}
 	n := g.node(-int64(len(g.nodes)+1), point)
@@ -141,7 +139,7 @@ func (g *graph) snap(p Point) (*node, float64) {
 			break
 		}
 	}
-	return n, limit
+	return n, dist(p, n.p)
 }
 func (g *graph) advance(s state, e *edge) state {
 	if s.in != nil && e.way != s.in.way {
@@ -334,6 +332,62 @@ func (g *graph) result(path []*step, warnings []string) *Result {
 	}
 	return r
 }
+
+// A pin beside a disconnected driveway can be closer to it than to the
+// street. On failure, try the network of the most precisely placed stop.
+// Weak connectivity only selects candidates. Search still enforces turns,
+// direction and access, and a pin on a road stays on that road.
+func (g *graph) reconnect(ctx context.Context, pins []Point, stops []*node, snaps []float64) bool {
+	anchor := slices.Index(snaps, slices.Min(snaps))
+	if !slices.ContainsFunc(snaps, func(d float64) bool { return d > 5 }) {
+		return false
+	}
+	parent := make(map[*node]*node)
+	root := func(n *node) *node {
+		for parent[n] != nil {
+			if next := parent[parent[n]]; next != nil {
+				parent[n] = next
+			}
+			n = parent[n]
+		}
+		return n
+	}
+	for _, n := range g.nodes {
+		if ctx.Err() != nil {
+			return false
+		}
+		if n.loaded {
+			for _, e := range n.out {
+				if e.b.loaded {
+					if a, b := root(n), root(e.b); a != b {
+						parent[b] = a
+					}
+				}
+			}
+		}
+	}
+	target := root(stops[anchor])
+	connected := func(n *node) bool { return root(n) == target }
+	changed := false
+	for i, n := range stops {
+		if connected(n) {
+			continue
+		}
+		if snaps[i] <= 5 || ctx.Err() != nil {
+			return false
+		}
+		next, d := g.snap(pins[i], min(maxPinDistance, snaps[i]+150), connected)
+		if next == nil || i > 0 && next == stops[i-1] || i+1 < len(stops) && next == stops[i+1] {
+			return false
+		}
+		if next != target {
+			parent[next] = target
+		}
+		stops[i], snaps[i], changed = next, d, true
+	}
+	return changed
+}
+
 func (g *graph) route(ctx context.Context, o Options) (*Result, error) {
 	start := time.Now()
 	var warnings []string
@@ -344,19 +398,38 @@ func (g *graph) route(ctx context.Context, o Options) (*Result, error) {
 	}
 	var stops []*node
 	var snaps []float64
-	for _, p := range slices.Concat(o.Approach, o.Stops) {
+	for i, p := range slices.Concat(o.Approach, o.Stops) {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		n, d := g.snap(p)
+		slot := i - len(o.Approach)
+		limit := float64(maxPinDistance)
+		if len(o.Approach) > 0 && slot <= 0 {
+			// GPS history must describe the actual approach to the junction.
+			limit = 80
+			if o.Mode == "drive" {
+				limit = 45
+			}
+		}
+		for _, c := range o.Closed {
+			if dist(p, c.Center) <= c.Radius {
+				return nil, errors.New("a route point is inside a marked closure")
+			}
+		}
+		n, d := g.snap(p, limit, nil)
 		if n == nil {
-			return nil, errors.New("no accessible road close enough to a stop")
+			if slot < 0 || slot == 0 && len(o.Approach) > 0 {
+				return nil, errors.New("could not match the GPS approach to a road")
+			}
+			return nil, fmt.Errorf("pin %d: %w", slot+1, errSnap)
 		}
 		if len(stops) > 0 && stops[len(stops)-1] == n {
-			return nil, errors.New("two positions snap to the same point")
-		}
-		if d > 12 && !slices.Contains(warnings, "Check the connection from the road to your pin.") {
-			warnings = append(warnings, "Check the connection from the road to your pin.")
+			if slot > 0 {
+				return nil, fmt.Errorf("pins %d and %d reach the same point. Move or remove one", slot, slot+1)
+			}
+			// Successive GPS samples can project to the same junction.
+			snaps[len(snaps)-1] = d
+			continue
 		}
 		stops = append(stops, n)
 		snaps = append(snaps, d)
@@ -364,15 +437,22 @@ func (g *graph) route(ctx context.Context, o Options) (*Result, error) {
 	// Fix the observed approach before searching ahead. Alternatives must
 	// start from the same incoming way and via-way history.
 	var initial state
-	if k := len(o.Approach); k > 0 {
+	if k := len(stops) - len(o.Stops); k > 0 {
 		previous, err := g.search(ctx, stops[:k+1], nil, state{})
 		if err != nil {
 			return nil, err
 		}
 		initial = previous[len(previous)-1].state
-		stops = stops[k:]
+		stops, snaps = stops[k:], snaps[k:]
 	}
 	path, err := g.search(ctx, stops, nil, initial)
+	if errors.Is(err, errPath) && len(o.Approach) == 0 && len(g.hit) == 0 && g.reconnect(ctx, o.Stops, stops, snaps) {
+		path, err = g.search(ctx, stops, nil, initial)
+		warnings = append(warnings, "The closest road was disconnected. Using a nearby connected road.")
+	}
+	if slices.Max(snaps) > 12 {
+		warnings = append(warnings, "Check the connection from the road to your pin.")
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -380,7 +460,7 @@ func (g *graph) route(ctx context.Context, o Options) (*Result, error) {
 		warnings = append(warnings, "Roads or turns with unknown conditions were excluded.")
 	}
 	r := g.result(path, warnings)
-	r.SnapMeters = snaps[len(o.Approach):]
+	r.SnapMeters = snaps
 	if o.Alternatives {
 		used := map[*edge]bool{}
 		for _, p := range path {

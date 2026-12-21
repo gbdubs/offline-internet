@@ -945,6 +945,7 @@ func (m *routeMode) allows(e *routeEdge) bool {
 }
 
 type routeSnap struct {
+	oneway   int8
 	overview bool
 	p        routePt
 	a, b     int32
@@ -955,11 +956,16 @@ type routeSnap struct {
 
 // snap finds the nearest usable line to a position.
 func (g *routeGraph) snap(p routePt, m *routeMode, limit float64) (*routeSnap, bool) {
+	return g.snapExcept(p, m, limit, nil)
+}
+
+func (g *routeGraph) snapExcept(p routePt, m *routeMode, limit float64, skip *routeSnap) (*routeSnap, bool) {
 	tx, ty := int(p.x)/routeExtent, int(p.y)/routeExtent
 	best := int64(math.MaxInt64)
+	units := ppm(p.y)
 	var out routeSnap
 	var from, to routePt
-	reach := 1
+	reach := max(1, int(math.Ceil(limit*units/routeExtent)))
 	for dx := -reach; dx <= reach; dx++ {
 		for dy := -reach; dy <= reach; dy++ {
 			g.ensure(tx+dx, ty+dy)
@@ -969,7 +975,14 @@ func (g *routeGraph) snap(p routePt, m *routeMode, limit float64) (*routeSnap, b
 				}
 				for k := 0; k+1 < len(l.pts); k++ {
 					if d, q := pointSeg(p, l.pts[k], l.pts[k+1]); d < best {
-						out.overview = l.overview
+						// Never take a driver to the side of a motorway for a nearby pin.
+						if !m.foot && l.class == rcMotorway && float64(d) > 25*units*units {
+							continue
+						}
+						if skip != nil && float64(segLen(q, skip.p)) < 100*units*units {
+							continue
+						}
+						out.oneway, out.overview = l.oneway, l.overview
 						best, out.p, out.name, out.class, from, to = d, q, l.name, l.class, l.pts[k], l.pts[k+1]
 					}
 				}
@@ -1099,6 +1112,16 @@ func within(p routePt, circles []routeClosed) bool {
 func (g *routeGraph) search(ctx context.Context, a, b *routeSnap, m *routeMode, deadline time.Time, closed, local []routeClosed) ([]routePt, []routeEdge, error) {
 	start := g.tempNode(a, m)
 	goal := g.tempNode(b, m)
+	// Two positions on the same stretch need the interior connection too.
+	// Going via either end creates a detour or an illegal turnaround.
+	if start != goal && a.a == b.a && a.b == b.b && a.class == b.class && a.name == b.name && a.oneway == b.oneway {
+		from := routePt{g.xs[a.a], g.ys[a.a]}
+		if segLen(from, a.p) < segLen(from, b.p) {
+			g.joinSnap(start, goal, a, m)
+		} else {
+			g.joinSnap(goal, start, a, m)
+		}
+	}
 	best := map[int32]float64{start: 0}
 	prev := map[int32]routeStep{}
 	done := map[int32]bool{}
@@ -1173,20 +1196,22 @@ func (g *routeGraph) search(ctx context.Context, a, b *routeSnap, m *routeMode, 
 // tempNode joins a snapped position into the graph.
 func (g *routeGraph) tempNode(s *routeSnap, m *routeMode) int32 {
 	n := g.node(s.p)
-	name, ok := g.byName[s.name]
-	if !ok {
-		name = int32(len(g.names))
-		g.names = append(g.names, s.name)
-		g.byName[s.name] = name
-	}
-	for _, o := range []int32{s.a, s.b} {
-		if o != n {
-			d := float32(g.dist(n, o))
-			g.adj[n] = append(g.adj[n], routeEdge{o, d, s.class, 0, name})
-			g.adj[o] = append(g.adj[o], routeEdge{n, d, s.class, 0, name})
-		}
+	if n != s.a && n != s.b {
+		g.joinSnap(s.a, n, s, m)
+		g.joinSnap(n, s.b, s, m)
 	}
 	return n
+}
+
+func (g *routeGraph) joinSnap(a, b int32, s *routeSnap, m *routeMode) {
+	name := g.byName[s.name]
+	d := float32(g.dist(a, b))
+	if !m.oneway || s.oneway >= 0 {
+		g.adj[a] = append(g.adj[a], routeEdge{b, d, s.class, 0, name})
+	}
+	if !m.oneway || s.oneway <= 0 {
+		g.adj[b] = append(g.adj[b], routeEdge{a, d, s.class, 0, name})
+	}
 }
 
 // --- the public side ---
@@ -1200,19 +1225,20 @@ type RoutePart struct {
 
 // RouteResult is a path through the map.
 type RouteResult struct {
-	Provider string         `json:"provider"`
-	Guidance string         `json:"guidance"` // shape (estimated bends), overview (progress only), or none
-	Warnings []string       `json:"warnings"`
-	Segments []*RouteResult `json:"segments,omitempty"`
-	Points   [][2]float64   `json:"points"` // latitude, longitude
-	Meters   float64        `json:"meters"`
-	Minutes  float64        `json:"minutes"`
-	Parts    []RoutePart    `json:"parts,omitempty"`
-	Gaps     []int          `json:"gaps,omitempty"`    // legs joined by a straight line
-	Blocked  []int          `json:"blocked,omitempty"` // of those, legs where closures left no way
-	Avoided  int            `json:"avoided,omitempty"` // closures the way had to go around
-	Inside   int            `json:"inside,omitempty"`  // closed areas the route starts or ends in, and so passes through
-	Millis   int            `json:"millis"`
+	Provider   string         `json:"provider"`
+	Guidance   string         `json:"guidance"` // shape (estimated bends), overview (progress only), or none
+	Warnings   []string       `json:"warnings"`
+	SnapMeters []float64      `json:"snapMeters,omitempty"`
+	Segments   []*RouteResult `json:"segments,omitempty"`
+	Points     [][2]float64   `json:"points"` // latitude, longitude
+	Meters     float64        `json:"meters"`
+	Minutes    float64        `json:"minutes"`
+	Parts      []RoutePart    `json:"parts,omitempty"`
+	Gaps       []int          `json:"gaps,omitempty"`    // legs joined by a straight line
+	Blocked    []int          `json:"blocked,omitempty"` // of those, legs where closures left no way
+	Avoided    int            `json:"avoided,omitempty"` // closures the way had to go around
+	Inside     int            `json:"inside,omitempty"`  // closed areas the route starts or ends in, and so passes through
+	Millis     int            `json:"millis"`
 }
 
 // SnapResult is the nearest road or trail to a position.
@@ -1457,6 +1483,12 @@ func (m *Manager) RouteWithPriority(ctx context.Context, book, mode string, stop
 		seg.Guidance = "none"
 	}
 	snaps := make([]*routeSnap, len(stops))
+	// A hike can begin in town. Prefer nearby trails, then consider streets
+	// open to pedestrians. Keep the trail costs throughout the search.
+	access := md
+	if mode == "trail" {
+		access = routeModes["walk"]
+	}
 	for i, s := range stops {
 		if err := ctx.Err(); err != nil {
 			return nil, err
@@ -1464,10 +1496,14 @@ func (m *Manager) RouteWithPriority(ctx context.Context, book, mode string, stop
 		if time.Now().After(deadline) || len(detail.tiles) > maxRouteTile || len(detail.xs) > maxRouteNode {
 			return nil, errors.New("trip exceeds the offline detail limit, try a shorter stretch")
 		}
-		if x, ok := detail.snap(routeUnits(s[0], s[1]), md, maxSnapM); ok {
-			snaps[i] = x
+		p := routeUnits(s[0], s[1])
+		snaps[i], _ = detail.snap(p, md, maxSnapM)
+		if access != md && (snaps[i] == nil || snaps[i].meters > 80) {
+			snaps[i], _ = detail.snap(p, access, maxSnapM)
 		}
 	}
+	out.SnapMeters = make([]float64, len(stops))
+	reconnected := false
 	avoided, inside := map[int]bool{}, map[int]bool{}
 	for leg := 0; leg+1 < len(stops); leg++ {
 		if err := ctx.Err(); err != nil {
@@ -1512,6 +1548,29 @@ func (m *Manager) RouteWithPriority(ctx context.Context, book, mode string, stop
 		if from == detail {
 			cl = detail.closedFor(closed, ends...)
 			pts, edges, err = detail.search(ctx, a, b, md, deadline, cl, nil)
+			// An isolated service road or trail can be closest to a building.
+			// Retry the destination, then the start, never moving a previous leg.
+			if pts == nil && err == nil && len(cl) == 0 {
+				for _, i := range []int{leg + 1, leg} {
+					old := snaps[i]
+					if i == leg && leg > 0 || old.meters <= 5 || ctx.Err() != nil || time.Now().After(deadline) {
+						continue
+					}
+					p := stops[i]
+					next, ok := detail.snapExcept(routeUnits(p[0], p[1]), access, min(maxSnapM, old.meters+150), old)
+					if !ok {
+						continue
+					}
+					snaps[i] = next
+					pts, edges, err = detail.search(ctx, snaps[leg], snaps[leg+1], md, deadline, nil, nil)
+					if err != nil || len(pts) > 1 {
+						a, b = snaps[leg], snaps[leg+1]
+						reconnected = true
+						break
+					}
+					pts, snaps[i] = nil, old
+				}
+			}
 		}
 		if err != nil {
 			return nil, err
@@ -1541,6 +1600,10 @@ func (m *Manager) RouteWithPriority(ctx context.Context, book, mode string, stop
 		if seg.Inside > 0 {
 			seg.Guidance = "none"
 		}
+		if len(pts) < 2 {
+			return nil, fmt.Errorf("pins %d and %d reach the same point. Move or remove one", leg+1, leg+2)
+		}
+		out.SnapMeters[leg], out.SnapMeters[leg+1] = a.meters, b.meters
 		add(routeLatLon(pts[0]))
 		for i := range edges {
 			e := &edges[i]
@@ -1554,6 +1617,18 @@ func (m *Manager) RouteWithPriority(ctx context.Context, book, mode string, stop
 			seg.Minutes += float64(e.meters) / 1000 / speed * 60
 			minutes += float64(e.meters) / 1000 / speed * 60
 		}
+	}
+	if mode == "trail" && slices.ContainsFunc(snaps, func(s *routeSnap) bool { return s != nil && !md.snapTo[s.class] }) {
+		out.Warnings = append(out.Warnings, "A trail stop uses a street. Check pedestrian access.")
+	}
+	if reconnected {
+		out.Warnings = append(out.Warnings, "The closest road was disconnected. Using a nearby connected road.")
+	}
+	if slices.Max(out.SnapMeters) > 12 {
+		out.Warnings = append(out.Warnings, "Check the connection from the road to your pin.")
+	}
+	for _, segment := range out.Segments {
+		segment.Warnings = out.Warnings
 	}
 	if len(out.Gaps) > 0 || len(inside) > 0 {
 		out.Guidance = "none"

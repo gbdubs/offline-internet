@@ -318,3 +318,35 @@ testReplan().then(testTripMapSearch).catch(err => { console.error(err); process.
   assert.equal(parse([[0,0,"Start"]]), undefined);
   assert.equal(ctx.fmtMinutes(59.9), "1 h");
 }
+
+// Off-road pins retain their coordinates. Only matching snap distances
+// supplied by the router justify showing guidance for a distant pin.
+{
+  const points = [a, c], stops = [a, d];
+  const segs = ctx.tripSegments({ segments: [{ points, guidance: "shape" }], snapMeters: [0, 111.32] });
+  assert.equal(navProblem(segs, stops), "");
+  assert.ok(navProblem(segs, [a, [.005, .001]]));
+  assert.ok(navProblem([{ ...segs[0], guidance: "none" }], stops));
+  assert.match(ctx.tripOffsetNote(segs, stops), /Route ends .* from pin 2/);
+  const sheet = directionsSheet({ segs, waypoints: stops, mode: "drive" });
+  assert.match(sheet.rows.at(-1).detail, /0.001, 0.001 .*from pin 2 \(0.002, 0.001\)/);
+  assert.equal(ctx.tripOffsets([{ ...segs[0], gap: true }], stops).length, 0);
+}
+
+// The line, not the chord between pins, determines which leg is dragged.
+{
+  const map = { project: ([x,y]) => ({ x:x*100000, y:y*100000 }) };
+  const trip = { waypoints: [a,c,d], names:["Home","Lunch","Park"], segs:[road,tail] };
+  assert.equal(ctx.tripLegAt(trip, map, 3, 50), 0);
+  assert.equal(ctx.tripLegAt(trip, map, 100, 152), 1);
+  assert.equal(ctx.tripLegAt(trip, map, 50, 50), -1);
+  assert.equal(ctx.tripLegAt(trip, map, 100, 98), -1);
+  assert.equal(ctx.bendTrip(trip, 1, c), false);
+  assert.equal(ctx.bendTrip(trip, 1, b), true);
+  assert.equal(trip.waypoints.join(";"), [a,c,b,d].join(";"));
+  assert.equal(trip.names.join("/"), "Home/Lunch//Park");
+  assert.equal(trip.destination,"Park");
+  assert.equal(ctx.undoTripBend(trip), true);
+  assert.equal(trip.names.join("/"), "Home/Lunch/Park");
+  assert.equal(ctx.undoTripBend(trip), false);
+}

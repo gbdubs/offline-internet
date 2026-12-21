@@ -188,6 +188,16 @@ async function routeAtlas(host, params, coveragePanel) {
       line(seg.points, color(seg.gap ? "danger" : "accent"), 4);
       ctx.setLineDash([]);
     }
+    for (const { point, pin } of tripOffsets(preview || d.segs, previewStops || d.waypoints)) {
+      ctx.setLineDash([3, 5]);
+      line([point, pin], color("muted"), 2);
+      ctx.setLineDash([]);
+      const p = map.project([point[1], point[0]]);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+      ctx.fillStyle = color("accent");
+      ctx.fill();
+    }
     if (!options?.searching()) (previewStops || d.waypoints).forEach(([y, x], i) => {
       if (drag?.index === i && drag.point) [y, x] = drag.point;
       const p = map.project([x, y]);
@@ -227,7 +237,7 @@ async function routeAtlas(host, params, coveragePanel) {
     bar.hidden = !d.waypoints.length;
     host.querySelector("#atlas-fit").hidden = bar.hidden;
     bar.innerHTML = `<select aria-label="Travel mode">${FOLLOW_MODES.map(([k, label]) => `<option value="${k}" ${k === d.mode ? "selected" : ""}>${esc(label)}</option>`).join("")}</select>
-      <span class="grow">${esc(preview ? "Previewing a detour. Choose Insert stop or Back." : d.busy ? "Finding the way…" : d.error || (trip ? routeSummary(trip) + " · " + trip.guidance : d.segs.length ? fmtDistance(d.segs.reduce((n, s) => n + s.meters, 0) / 1000) + " · straight lines" : "Click the map or search to add stops."))}</span>
+      <span class="grow">${esc(preview ? "Previewing a detour. Choose Insert stop or Back." : d.busy ? "Finding the way…" : d.error || (trip ? [routeSummary(trip), trip.guidance, tripOffsetNote(d.segs, d.waypoints)].filter(Boolean).join(" · ") : d.segs.length ? fmtDistance(d.segs.reduce((n, s) => n + s.meters, 0) / 1000) + " · straight lines" : "Click the map or search to add stops."))}</span>
       <div class="row wrap">
         ${!preview && !d.busy && d.mode !== "straight" && !navProblem(d.segs, d.waypoints) ? `<button class="btn small" data-go="directions">${ic("list", "sm")}${esc(directionsLabel(d.segs))}</button>` : ""}
         <button class="btn small" data-go="undo" ${d.waypoints.length ? "" : "disabled"}>Undo</button><button class="btn small" data-go="clear">Clear</button><button class="btn small primary" data-go="options">Trip options</button></div>`;
@@ -288,6 +298,7 @@ async function routeAtlas(host, params, coveragePanel) {
       d.names ||= [];
       d.names[d.waypoints.length] = name;
       d.destination = name;
+      d.bend = null;
       d.waypoints.push(p);
       change();
     }
@@ -406,6 +417,7 @@ async function routeAtlas(host, params, coveragePanel) {
       },
     }
   );
+  routeDragging(host, canvas, map, () => !options.picking() && !preview && !matches.length ? d : null, change);
   host.querySelector("#atlas-plan").onclick = () => { options.open(); fitTrip(); };
   host.addEventListener("keydown", e => {
     if (e.key === "Escape" && !host.classList.contains("covering") && !e.target.closest("dialog") && options.escape()) e.preventDefault();
@@ -419,7 +431,9 @@ async function routeAtlas(host, params, coveragePanel) {
     const act = e.target.closest("[data-go]")?.dataset.go;
     if (act === "directions") return showDirections(host, d);
     if (act === "options") return host.querySelector("#atlas-plan").click();
-    if (act === "undo") { d.waypoints.pop(); d.names?.pop(); d.destination = d.names?.at(-1) || ""; }
+    if (act === "undo") {
+      if (!undoTripBend(d)) { d.waypoints.pop(); d.names?.pop(); d.destination = d.names?.at(-1) || ""; }
+    }
     else if (act === "clear") setTripStops(d, []);
     else return;
     change();
