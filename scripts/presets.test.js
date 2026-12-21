@@ -930,3 +930,20 @@ test("Maps offers location entry or an explicit skip only without detailed stree
   assert.equal(await next(), false);
   assert.equal(prompts, 2);
 });
+
+test("overview map ranks nearby towns before the suggestion cutoff and keeps worldwide searches neutral", async () => {
+  const calls = [];
+  const map = vm.createContext({ document: { addEventListener() {} }, URLSearchParams,
+    api: ctx.api, requestJSON: async path => { calls.push(new URL(path, "http://localhost").searchParams); return { pins: [] }; } });
+  for (const file of ["maptools", "coverage", "presets"])
+    vm.runInContext(fs.readFileSync("web/" + file + ".js", "utf8"), map);
+  const query = (center, zoom) => map.localLocations("Springfield", center, "", {}, true, true, zoom, 120);
+  const west = [44.05, -123.02], east = [42.1, -72.59];
+  assert.equal((await query(west, 12))[0].title, "Springfield, OR");
+  assert.equal((await query(east, 12))[0].title, "Springfield, MA");
+  assert.equal(calls[0].get("zoom"), "12");
+  assert.equal(calls[0].get("limit"), "120");
+  const world = await query(west, 2);
+  assert.ok(world.length > 12);
+  assert.deepEqual(world, await query(east, 2));
+});

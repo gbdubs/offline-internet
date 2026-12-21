@@ -128,4 +128,15 @@
 <symbol id="i-printer" viewBox="0 0 24 24"><path d="M7 8V3.5h10V8m-10 9H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2m0-5h.01"/><rect x="7" y="14" width="10" height="6.5" rx=".75"/></symbol>
 <symbol id="i-sidebar" viewBox="0 0 24 24"><path d="M11 4.5H6A2.5 2.5 0 0 0 3.5 7v8A2.5 2.5 0 0 0 6 17.5h.5V21l5-3.5H17a2.5 2.5 0 0 0 2.5-2.5v-3M17.5 2.5c.6 3.2 1.3 3.9 4.5 4.5-3.2.6-3.9 1.3-4.5 4.5C16.9 8.3 16.2 7.6 13 7c3.2-.6 3.9-1.3 4.5-4.5zM7.5 12.5h.1m3.15 0h.1m3.15 0h.1"/></symbol>
 <symbol id="i-volume-off" viewBox="0 0 24 24"><path d="M3.5 9.5H7l4.5-4v13l-4.5-4H3.5zm12 0 5 5m0-5-5 5"/></symbol>
+<symbol id="i-directions" viewBox="0 0 24 24"><path d="M10.8 3a1.7 1.7 0 0 1 2.4 0L21 10.8a1.7 1.7 0 0 1 0 2.4L13.2 21a1.7 1.7 0 0 1-2.4 0L3 13.2a1.7 1.7 0 0 1 0-2.4zM9 15v-3a1 1 0 0 1 1-1h6m-2.5-2.5L16 11l-2.5 2.5"/></symbol>
+<symbol id="i-walk" viewBox="0 0 24 24"><circle cx="14" cy="4.5" r="1.8"/><path d="m6.5 12 1.2-2.5L12 8l3 4 3 .8M12 8l-1.6 6 4.1 2 1.5 5M10.4 14 9 18l-3.5 3"/></symbol>
+<symbol id="i-bike" viewBox="0 0 24 24"><circle cx="6" cy="16.5" r="3.5"/><circle cx="18" cy="16.5" r="3.5"/><path d="m6 16.5 3.5-7h6l-4 7H6m5.5 0L8.5 7H6.7M18 16.5l-3-11h3"/></symbol>
+<symbol id="i-hike" viewBox="0 0 24 24"><circle cx="13.5" cy="4.5" r="1.7"/><path d="m7.5 7.5-1.7 6M6 21l4-7 2-6 3.5 4 3.5-1M10 14l4 2.5.5 4.5M19.5 8.5 18 21"/></symbol>
+<symbol id="i-straight" viewBox="0 0 24 24"><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="5.5" r="2.5"/><path d="m7.3 16.7 9.4-9.4"/></symbol>
+<symbol id="i-coffee" viewBox="0 0 24 24"><path d="M4 9h13v4.5a6.5 5 0 0 1-13 0zm13 1h1.5a2.5 2.5 0 0 1 0 5h-1.7M3 21h16M8 6V3m5 3V3"/></symbol>
+<symbol id="i-fuel" viewBox="0 0 24 24"><rect x="4" y="3.5" width="10" height="17" rx="1.5"/><path d="M3 20.5h12M4 10h10m0 3h1.5a2 2 0 0 1 2 2v2.5a1.75 1.75 0 0 0 3.5 0V9l-4-4m1 1v2a2 2 0 0 0 2 2h1"/></symbol>
+<symbol id="i-cart" viewBox="0 0 24 24"><path d="M2.5 4h3l2.7 11h10.3l2.7-8H6.5"/><circle cx="9" cy="19" r="1.25"/><circle cx="17.5" cy="19" r="1.25"/></symbol>
+<symbol id="i-store" viewBox="0 0 24 24"><path d="M3 10 5 4h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM5 13v7h14v-7m-9 7v-4h4v4"/></symbol>
+<symbol id="i-restroom" viewBox="0 0 24 24"><circle cx="6.5" cy="4.5" r="1.6"/><circle cx="17.5" cy="4.5" r="1.6"/><path d="M4 14v-4a2.5 2.5 0 0 1 5 0v4m-2.5-2v9m11-5v5m-3.5-5 2-7a1.6 1.6 0 0 1 3 0l2 7z"/></symbol>
+<symbol id="i-dining" viewBox="0 0 24 24"><path d="M4 3v5a3 3 0 0 0 6 0V3M7 3v18M19 21V3q-5 2-5 10h5"/></symbol>
 </svg>

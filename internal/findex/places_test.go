@@ -194,7 +194,8 @@ func TestStoresAndRestroomsAreFoundNearby(t *testing.T) {
 	}
 	// By chain name: both nearby stores, at their own positions, nearest first.
 	pins := find("starbucks")
-	if count(pins, "Starbucks") < 2 || pins[0].Title != "Starbucks" || distanceKM(pins[0].Lat, pins[0].Lon, la, lo) > 0.01 {
+	if count(pins, "Starbucks") != 3 || pins[0].Title != "Starbucks" ||
+		distanceKM(pins[0].Lat, pins[0].Lon, la, lo) > 0.01 || distanceKM(pins[1].Lat, pins[1].Lon, la+0.003, lo+0.002) > 0.01 {
 		t.Fatalf("by name: %+v", pins)
 	}
 	// By kind: every coffee shop around, named or not.

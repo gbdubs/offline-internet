@@ -158,6 +158,9 @@ func (g *graph) search(ctx context.Context, stops []*node, penalty map[*edge]boo
 	// Remaining straight-line distance is an admissible lower bound across all stops.
 	left := make([]float64, len(stops)+1)
 	speed := map[string]float64{"drive": 32, "bike": 6, "walk": 1.4, "trail": 1.4}[g.opt.Mode]
+	if g.opt.Priority == "short" {
+		speed = 1 // both the edge costs and lower bound are in meters
+	}
 	for i := len(stops) - 2; i >= 0; i-- {
 		left[i] = left[i+1] + dist(stops[i].p, stops[i+1].p)/speed
 	}
@@ -199,11 +202,18 @@ func (g *graph) search(ctx context.Context, stops []*node, penalty map[*edge]boo
 			if e.cost == 0 {
 				e.price(g.opt.Mode)
 			}
-			cost := cur.cost + e.cost
-			if penalty[e] {
-				cost += e.cost * 1.3
+			weight := e.cost
+			switch g.opt.Priority {
+			case "short":
+				weight = e.meters
+			case "fast":
+				weight = e.seconds
 			}
-			if cur.in != nil && cur.in.way != e.way && g.opt.Mode == "drive" {
+			cost := cur.cost + weight
+			if penalty[e] {
+				cost += weight * 1.3
+			}
+			if g.opt.Priority == "" && cur.in != nil && cur.in.way != e.way && g.opt.Mode == "drive" {
 				cost += 4
 			}
 			s := g.advance(cur.state, e)

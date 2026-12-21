@@ -33,46 +33,46 @@ const MAP_BASE_GROUPS = [
 // A mode replaces the base map and collection settings in any view. Omitted
 // settings take their normal defaults, even after a heavily customized mode.
 const MAP_MODES = [
-  { name: "Exploration", layers: {} },
-  { name: "Bike Navigation", layers: {
+  { name: "Exploration", art: "streets", icon: "compass", layers: {} },
+  { name: "Bike Navigation", art: "bike", icon: "bike", layers: {
     base: { trails: "hi", streets: "hi", poi: "off", airports: "off" },
     ark: { articles: "off", lands: "off", outdoors: "off", "drinking-water": "hi" },
     kinds: { "services.store": false, "services.health": false }, contours: "off",
   } },
-  { name: "Trail Navigation", layers: {
+  { name: "Trail Navigation", art: "hills", icon: "hike", layers: {
     base: { trails: "hi", buildings: "off", poi: "off", airports: "off" },
     ark: { outdoors: "hi", services: "off", articles: "off", lands: "off" },
   } },
-  { name: "Car Navigation", layers: {
+  { name: "Car Navigation", art: "roads", icon: "car", layers: {
     base: { highways: "hi", roads: "hi", trails: "off", poi: "off" },
     ark: { outdoors: "off", articles: "off", lands: "off", "drinking-water": "off" },
     relief: "off", contours: "off",
   } },
-  { name: "Stores", layers: {
+  { name: "Stores", art: "shops", icon: "store", layers: {
     base: { trails: "off" }, fade: 75, relief: "off", contours: "off",
     ark: { services: "hi", outdoors: "off", articles: "off", lands: "off", "drinking-water": "off" },
     kinds: { "services.health": false, "services.toilet": false },
   } },
-  { name: "Land Rights", layers: {
+  { name: "Land Rights", art: "land", icon: "polygon", layers: {
     base: { boundaries: "hi", poi: "off", parks: "off" }, fade: 60, relief: "off", contours: "off",
     ark: { lands: "hi", outdoors: "off", services: "off", articles: "off", "drinking-water": "off" },
   } },
-  { name: "Backcountry Navigation", layers: {
+  { name: "Backcountry Navigation", art: "mountains", icon: "mountain", layers: {
     base: { trails: "hi", water: "hi", buildings: "off", poi: "off", airports: "off" },
     ark: { services: "off", articles: "off" }, relief: "hi", contours: "hi", opacity: { "ark.lands": 55 },
   } },
-  { name: "Drinking Water", layers: {
+  { name: "Drinking Water", art: "river", icon: "droplet", layers: {
     base: { poi: "off" }, fade: 75, contours: "off",
     ark: { "drinking-water": "hi", outdoors: "off", services: "off", articles: "off", lands: "off" },
   } },
-  { name: "Health Care", layers: {
+  { name: "Health Care", art: "health", icon: "medical", layers: {
     base: { poi: "off", trails: "off" }, fade: 75, relief: "off", contours: "off",
     ark: { services: "hi", outdoors: "off", articles: "off", lands: "off", "drinking-water": "off" },
     kinds: { "services.food": false, "services.store": false, "services.toilet": false },
   } },
 ];
 
-function mapLayers({ map: viewer, own, panel, picker, overlays, reload, views }) {
+function mapLayers({ map: viewer, own, panel, picker, gallery, overlays, reload, views }) {
   // Wait for attach before changing the style, so we remember the original
   // filters and colors even when the view loads first.
   let attached = false;
@@ -116,7 +116,6 @@ function mapLayers({ map: viewer, own, panel, picker, overlays, reload, views })
     try { profileLocal.setItem(modesKey, JSON.stringify(next)); }
     catch { toast("Could not save map modes in this browser."); return false; }
     saved = next;
-    fillPicker();
     return true;
   }
   const findMode = name => MAP_MODES.find(m => m.name === name) || saved.find(m => m.name === name);
@@ -125,8 +124,22 @@ function mapLayers({ map: viewer, own, panel, picker, overlays, reload, views })
     return `<option value="" disabled>Custom</option><optgroup label="Map modes">${options(MAP_MODES)}</optgroup>` +
       (saved.length ? `<optgroup label="Saved modes">${options(saved)}</optgroup>` : "");
   }
-  function fillPicker() {
-    picker.innerHTML = modeOptions() + `<option data-save>Save current layers as a mode…</option>`;
+  // The artwork describes a preset, independent of the installed tile sets.
+  function thumbnail(preset) {
+    const builtIn = MAP_MODES.includes(preset);
+    return `<span class="mode-art ${builtIn ? preset.art : "custom"}">${ic(builtIn ? preset.icon : "layers")}</span>`;
+  }
+  function modeTiles(modes, active) {
+    return modes.map(m => `<button data-preset="${esc(m.name)}" aria-pressed="${m.name === active}">
+      ${thumbnail(m)}<span>${esc(m.name)}</span>${m.name === active ? ic("check","sm") : ""}</button>`).join("");
+  }
+  function showModes() {
+    gallery.innerHTML = `<div class="map-head"><b>Map modes</b>
+      <button class="map-x" aria-label="Close map modes">${ic("x","sm")}</button></div>
+      <div class="mode-grid">${modeTiles(MAP_MODES, picker.value)}</div>
+      ${saved.length ? `<b class="map-h">Saved modes</b><div class="mode-grid">${modeTiles(saved, picker.value)}</div>` : ""}
+      <div class="row wrap"><button class="btn small" data-customize>${ic("sliders","sm")}Layers</button>
+      <button class="btn small" data-save>${ic("plus","sm")}Save current mode</button></div>`;
   }
   function updateMode() {
     // Edits (including live sliders) leave the named snapshot untouched.
@@ -134,8 +147,10 @@ function mapLayers({ map: viewer, own, panel, picker, overlays, reload, views })
     const preset = findMode(mode || "Exploration");
     const name = preset && JSON.stringify(settings) === JSON.stringify(clean(preset.layers)) ? preset.name : "";
     picker.value = name;
-    picker.parentElement.querySelector("span").textContent = name || "Custom";
+    picker.innerHTML = thumbnail(name ? preset : null) + `<span>${esc(name || "Custom")}</span>`;
     picker.title = `Map mode · ${name || "Custom"}`;
+    picker.setAttribute("aria-label", picker.title);
+    if (gallery.matches(":popover-open")) showModes();
     const select = panel.querySelector("[data-a=mode]");
     if (select) {
       select.value = name;
@@ -173,11 +188,20 @@ function mapLayers({ map: viewer, own, panel, picker, overlays, reload, views })
     delete state.mode;
     save(); render();
   }
-  fillPicker();
   picker.disabled = true;
-  picker.addEventListener("change", () => {
-    if (picker.selectedOptions[0]?.hasAttribute("data-save")) { updateMode(); return saveMode(); }
-    chooseMode(picker.value);
+  gallery.addEventListener("beforetoggle", e => {
+    if (e.newState === "open") showModes();
+  });
+  gallery.addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    gallery.hidePopover();
+    if (b.hasAttribute("data-save")) return saveMode();
+    if (b.hasAttribute("data-customize")) {
+      if (panel.hidden) panel.parentElement.querySelector("#tlay").click();
+      return;
+    }
+    if (b.dataset.preset) chooseMode(b.dataset.preset);
   });
   updateMode();
 
@@ -294,6 +318,7 @@ function mapLayers({ map: viewer, own, panel, picker, overlays, reload, views })
   function applyArk(m) {
     for (const o of overlays) {
       const v = available.has(o.id) ? arkOf(o.id) : "on";
+      if (o.symbols) o.symbols(m, Object.fromEntries(o.kinds.map(([k, , c]) => [k, colorOf(`ark.${o.id}.${k}`, c)])), v === "hi");
       const hidden = (o.kinds || []).filter(([k]) => !kindOn(o.id, k)).map(([k]) => k);
       for (const id of o.layers) {
         if (!m.getLayer(id)) continue;

@@ -93,12 +93,12 @@ function directionsSheet(d) {
     const [lat, lon] = d.waypoints[i], gap = navMeters(point, [lat, lon]);
     return fmtCoords({ lat, lon }) + (gap > 15 ? " · Route passes " + navDistance(gap) + " from pin" : "");
   };
-  const steps = [{ at: 0, text: r.overview ? "Starting point" : "Head " + heading + (road ? " on " + road : ""), detail: pin(0, start) }];
+  const steps = [{ at: 0, text: r.overview ? "Starting point" : "Head " + heading + (road ? " on " + road : ""), detail: [d.names?.[0], pin(0, start)].filter(Boolean).join(" · ") }];
   let turn = 0;
   r.ends.forEach((at, i) => {
     while (r.steps[turn].at < at) steps.push(r.steps[turn++]);
     const last = i === r.ends.length - 1;
-    steps.push({ at, text: last ? "End of route" + (d.destination ? " · " + d.destination : "") : "Stop " + (i + 1),
+    steps.push({ at, text: last ? "End of route" + (d.destination ? " · " + d.destination : "") : ["Stop " + (i + 1), d.names?.[i + 1]].filter(Boolean).join(" · "),
       detail: pin(i + 1, d.segs[i].points.at(-1)) });
   });
   const rows = steps.map((step, i) => {

@@ -19,7 +19,7 @@ import (
 	"github.com/gbdubs/offline-internet/internal/userdata"
 )
 
-func serverWithPlacePack(t *testing.T) *Server {
+func serverWithPlacePack(t *testing.T, extra ...string) *Server {
 	t.Helper()
 	lib, err := library.Open(t.TempDir())
 	if err != nil {
@@ -33,6 +33,11 @@ func serverWithPlacePack(t *testing.T) *Server {
 	z := gzip.NewWriter(&data)
 	if _, err := z.Write([]byte(`{"Node":[1,397400000,-1049900000],"Kind":"address","Name":"1200 Bannock Street"}`)); err != nil {
 		t.Fatal(err)
+	}
+	for i, name := range extra {
+		if _, err := fmt.Fprintf(z, "\n"+`{"Node":[%d,397400000,%d],"Kind":"cafe","Name":%q}`, i+2, -1049900000+i*1000, name); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if err := z.Close(); err != nil {
 		t.Fatal(err)
@@ -165,5 +170,52 @@ func TestCoverageWithoutInbox(t *testing.T) {
 	info := res.(map[string]any)
 	if !slices.Contains(info["tiles"].([]routing.Tile), tile) || info["plan"].(routing.Plan).Download != 0 {
 		t.Fatal("installed tile is missing from the editor")
+	}
+}
+
+func TestRoutePriorityParameter(t *testing.T) {
+	h := serverWithPlacePack(t).Handler()
+	for _, priority := range []string{"", "fast", "short", "unknown"} {
+		v := url.Values{"priority": {priority}, "mode": {"drive"}, "points": {"39,-105;40,-105"}}
+		req := httptest.NewRequest("GET", "/api/map/route?"+v.Encode(), nil)
+		req.Host, req.RemoteAddr = "localhost", "127.0.0.1:1000"
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		// A valid priority reaches the router. This library only has places.
+		want := routing.ErrMissing.Error()
+		if priority == "unknown" {
+			want = "unknown route priority"
+		}
+		if w.Code == 200 || !strings.Contains(w.Body.String(), want) {
+			t.Fatalf("priority %q: %d %s", priority, w.Code, w.Body)
+		}
+	}
+}
+
+func TestMapPackLimitAndViewport(t *testing.T) {
+	var cafes []string
+	for i := 0; i < 135; i++ {
+		cafes = append(cafes, fmt.Sprintf("Shop %d", i))
+	}
+	s := serverWithPlacePack(t, cafes...)
+	for _, tc := range []struct {
+		query string
+		count int
+	}{
+		{"coffee&lat=39.74&lon=-104.99&zoom=14", 30},
+		{"coffee&lat=39.74&lon=-104.99&zoom=14&limit=45", 45},
+		{"coffee&lat=39.74&lon=-104.99&zoom=14&limit=9999", 120},
+		{"Bannock+near+me&lat=39.74&lon=-104.99&zoom=14&bbox=39.70,-105,39.80,-104.90&limit=1", 1},
+		{"Bannock+near+me&lat=39.74&lon=-104.99&zoom=2&limit=1", 0},
+		{"Bannock&lat=NaN&lon=0&zoom=NaN", 1},
+	} {
+		req := httptest.NewRequest("GET", "/api/find/map?q="+tc.query, nil)
+		got, err := s.apiFindMap(httptest.NewRecorder(), req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if pins := got.(map[string]any)["pins"].([]findex.MapPin); len(pins) != tc.count {
+			t.Errorf("%s: %+v", tc.query, pins)
+		}
 	}
 }

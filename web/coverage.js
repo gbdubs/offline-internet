@@ -80,29 +80,40 @@ function coverageBounds(zones) {
 }
 let atlasPromise;
 const getAtlas = () => (atlasPromise ||= api("/atlas.json"));
-async function localLocations(q, center, book, signal, live, planner = false) {
+async function localLocations(q, center, book, signal, live, planner = false, zoom, limit = 12) {
   const xy = q.trim().split(/[, ]+/).map(v => v ? Number(v) : NaN);
   if (xy.length === 2 && Math.abs(xy[0]) <= 85 && Math.abs(xy[1]) <= 180) return [{ title: q, lat: xy[0], lon: xy[1] }];
   const atlas = await getAtlas(),
     needle = q.trim().toLowerCase();
   if (signal.aborted) return [];
-  const cities = planner ? (await findPresetPlaces(q)).map(p => ({ ...p, title: p.name })) : atlas.cities
+  const reach = Math.max(5, 40075 * Math.cos(center[0] * Math.PI / 180) / 2 ** (zoom ?? 0));
+  const proximity = zoom > 3 ? p => Math.min(20, (zoom - 3) * 4) / (1 + haversineKm(center, [p.lat, p.lon]) / reach) : null;
+  const cities = planner ? (await findPresetPlaces(q, { proximity, limit: zoom == null ? 8 : limit })).map(p => ({ ...p, title: p.name })) : atlas.cities
     .filter((c) => c[0].toLowerCase().startsWith(needle))
     .slice(0, 5)
     .map(([name, lat, lon, country]) => ({ title: name + ", " + country, lat, lon }));
   const qs = new URLSearchParams({ q, book, lat: center[0], lon: center[1] });
+  if (zoom != null) { qs.set("zoom", Math.max(0, zoom)); qs.set("limit", limit); }
   if (live) qs.set("live", "1");
   const data = await requestJSON("/api/find/map?" + qs, undefined, signal).catch(err => {
     if (!cities.length) throw err;
     return {};
   });
-  return [...cities, ...(data.pins || [])].slice(0, 12);
+  const pins = data.pins || [];
+  // Allow nearby pack results ahead of distant town prefixes. Retain the
+  // server's order within each group, including exact address matches.
+  if (proximity && pins.length) {
+    const local = p => haversineKm(center, [p.lat, p.lon]) <= reach;
+    const preferred = p => local(p) || placeKey(p.title.split(",")[0]) === placeKey(q);
+    return [...cities.filter(preferred), ...pins.filter(local), ...cities.filter(p => !preferred(p)), ...pins.filter(p => !local(p))].slice(0, limit);
+  }
+  return [...cities, ...pins].slice(0, limit);
 }
 function offlineCoverage({ host, book, map, trip, gps, installed, mode, example = false, expanded = false, inlinePanel }) {
   host.insertAdjacentHTML("beforeend", '<svg class="coverage-map" aria-hidden="true" hidden></svg>');
   if (!inlinePanel) host.insertAdjacentHTML(
     "beforeend",
-    `<button class="btn small coverage-open">${ic("map", "sm")}Offline coverage</button>
+    `<button class="btn small coverage-open" aria-label="Offline coverage" title="Offline coverage">${ic("map", "sm")}<span>Offline coverage</span></button>
     <section class="map-mine coverage small" hidden aria-label="Offline coverage"></section>`
   );
   const panel = inlinePanel || host.querySelector(".coverage"),

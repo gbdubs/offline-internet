@@ -31,7 +31,7 @@ async function presetPlaceIndex() {
   }
   return presetIndex;
 }
-async function findPresetPlaces(query) {
+async function findPresetPlaces(query, { proximity, limit = 8 } = {}) {
   const { towns, zips } = await presetPlaceIndex();
   const key = placeKey(query);
   if (/^\d/.test(key)) return [zips.get(key)].filter(Boolean);
@@ -39,8 +39,10 @@ async function findPresetPlaces(query) {
   // Rank exact towns before prefixes, then favor cities with many ZIPs.
   const matches = towns.filter(t => t.key.startsWith(key));
   const rank = t => t.key === key ? 0 : t.town === key ? 1 : 2;
-  return matches.sort((a, b) => rank(a) - rank(b) || (b.place.count || 1) - (a.place.count || 1) ||
-    a.key.localeCompare(b.key)).slice(0, 8).map(t => t.place);
+  // Maps can break ties before a small town drops out of the suggestions.
+  const score = t => Math.log2(t.place.count || 1) + (proximity?.(t.place) || 0);
+  return matches.sort((a, b) => rank(a) - rank(b) || score(b) - score(a) ||
+    a.key.localeCompare(b.key)).slice(0, limit).map(t => t.place);
 }
 function placeKey(s) {
   return s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[.']/g, "").replace(/[,\s]+/g, " ").trim().replace(/^st /, "saint ");

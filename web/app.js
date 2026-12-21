@@ -2260,7 +2260,17 @@ async function music(params) {
 }
 
 // ---------- Maps ----------
-const PIN_COLORS = ["#c62f25", "#1f6fd1", "#1b8a4b", "#9b3fc4", "#d9730d", "#0f8b8d", "#c2277a", "#5b6472"];
+const PIN_COLORS = ["#c62f25", "#1f6fd1"];
+// Keep a place's color stable across searches, including OSM pack names.
+function mapPinTone(p) {
+  const type = (p.type || p.kind || "").toLowerCase().replaceAll("_", " ").split(" (")[0];
+  if (/^(coffee|cafe|fast food|restaurant|bakery|bar|pub|dining)$/.test(type)) return "food";
+  if (/^(lodging|hotel|motel|hostel|guest house)$/.test(type)) return "lodging";
+  if (/\b(park|forest|trail|trailhead|peak|camping|campsite|campground|camp site|wilderness|garden|nature reserve)\b/.test(type)) return "outdoors";
+  if (/\b(store|grocery|groceries|supermarket|convenience|market|hardware|electronics|fuel|gas station|charging|parking|bus station|transit|water|spring)\b/.test(type)) return "blue";
+  if (/^(landmark|museum|library|theatre|attraction|viewpoint)$/.test(type)) return "sight";
+  return "red";
+}
 const usesMiles = /^en-(US|GB|LR|MM)/i.test(navigator.language || "");
 function mapSpotFromLink(u) {
   const m = /^\/kiwix\/content\/(maps_[^/]+)\/index\.html#(.*)$/.exec(u || "");
@@ -2283,6 +2293,7 @@ const boxArea = b => ((b[1][0] - b[0][0] + 360) % 360 || 360) * (b[1][1] - b[0][
 
 // Draws Ark's pins on the map inside the viewer's frame.
 function mapPins(frame, onPick, onMoved) {
+  let tripPins = null;
   let map = null, win = null, layer = null, pins = [], spot = null, picked = -1, els = [], spotEl = null, inset = 0;
   const styleFns = [];
   const ready = new Promise(done => {
@@ -2291,14 +2302,21 @@ function mapPins(frame, onPick, onMoved) {
       if (!frame.isConnected) return;
       try { win = frame.contentWindow; map = win.__openzim_map; } catch { map = null; }
       if (!map) { if (Date.now() - started < 30000) setTimeout(wait, 100); return; }
-      // The archive creates its own MapLibre scale control.
-      if (usesMiles) map._controls?.find(c => c.setUnit)?.setUnit("imperial");
+      mapScale(frame, map);
       const doc = frame.contentDocument, style = doc.createElement("style");
-      style.textContent = `.ark-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+      style.textContent = `.maplibregl-ctrl-scale{display:none}
+        .ark-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
         .ark-pin{position:absolute;left:0;top:0;width:30px;height:40px;margin:-40px 0 0 -15px;pointer-events:auto;cursor:pointer;transform-origin:50% 100%;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
         .ark-pin svg{position:absolute;inset:0;width:30px;height:40px}.ark-pin b{position:absolute;left:0;right:0;top:6px;text-align:center;color:#fff;font:700 13px/18px -apple-system,system-ui,sans-serif}
         .ark-pin i{display:none;position:absolute;bottom:43px;left:50%;transform:translateX(-50%);white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis;background:#fff;color:#1d1c1a;border-radius:6px;padding:3px 8px;font:600 12px/16px -apple-system,system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.35)}
-        .button-container{left:auto!important;right:10px!important}.ark-pin:hover i,.ark-pin.on i,.ark-pin.spot i{display:block}.ark-pin:hover,.ark-pin.on{z-index:900}.ark-pin.on .p{transform-box:fill-box}`;
+        .button-container{left:auto!important;right:10px!important}.ark-pin:is(:hover,.on,.spot,.peek) i{display:block}
+        .ark-pin:is(:hover,.on,.peek){z-index:900!important}
+        .ark-pin.small:not(.on,.peek,:hover){z-index:1!important}
+        .ark-pin.small:not(.on,.peek){box-sizing:border-box;width:14px;height:14px;margin:-7px;border:2px solid white;border-radius:50%;background:var(--pin)}
+        .ark-pin.small:not(.on,.peek) :is(b,svg){display:none}
+        .ark-pin.on .p{fill:${getComputedStyle(frame).getPropertyValue("--pin-selected")}}
+        .ark-pin.triple b{font-size:10px}
+        .ark-pin.small:not(.on,.peek) i{bottom:18px}`;
       doc.head.append(style);
       layer = doc.createElement("div"); layer.className = "ark-layer";
       map.getCanvasContainer().append(layer);
@@ -2318,37 +2336,55 @@ function mapPins(frame, onPick, onMoved) {
   });
   function pinEl(color, number, label, cls) {
     const el = layer.ownerDocument.createElement("div");
-    el.className = "ark-pin " + cls;
-    el.innerHTML = `<svg viewBox="0 0 30 40"><path class="p" fill="${color}" stroke="#fff" stroke-width="2" d="M15 39S3 25.5 3 15a12 12 0 0 1 24 0c0 10.500-12 24-12 24z"/>${number ? "" : `<circle cx="15" cy="15" r="4.500" fill="#fff"/>`}</svg>${number ? `<b>${number}</b>` : ""}<i>${esc(label)}</i>`;
+    el.className = "ark-pin " + cls + (number >= 100 ? " triple" : "");
+    el.style.setProperty("--pin", color);
+    el.innerHTML = `<svg viewBox="0 0 30 40"><path class="p" fill="var(--pin)" stroke="#fff" stroke-width="2" d="M15 39S3 25.5 3 15a12 12 0 0 1 24 0c0 10.500-12 24-12 24z"/>${number ? "" : `<circle cx="15" cy="15" r="4.500" fill="#fff"/>`}</svg>${number ? `<b>${number}</b>` : ""}<i>${esc(label)}</i>`;
     layer.append(el);
     return el;
   }
   function place() {
+    // Keep the higher-ranked pin at full size where search results collide.
+    // A small pin still opens its card and expands on list hover or focus.
+    const occupied = [];
     const at = (el, p, scale) => {
       const q = map.project([p.lon, p.lat]);
+      if (!tripPins && el !== spotEl) {
+        const small = occupied.some(o => Math.abs(o.x - q.x) < 30 && Math.abs(o.y - q.y) < 39);
+        el.classList.toggle("small", small);
+        if (!small) occupied.push(q);
+      }
       el.style.transform = `translate(${q.x}px,${q.y}px) scale(${scale})`;
     };
-    els.forEach((el, i) => at(el, pins[i], i === picked ? 1.22 : 1));
-    if (spotEl) at(spotEl, spot, 1.1);
+    els.forEach((el, i) => at(el, el._pin, !tripPins && i === picked ? 1.22 : 1));
+    if (spotEl && spot) at(spotEl, spot, 1.1);
   }
   function draw() {
     if (!layer) return;
     layer.textContent = "";
-    els = pins.map((p, i) => {
-      const el = pinEl(p.color, i + 1, p.title, i === picked ? "on" : "");
+    els = (tripPins || pins).map((p, i) => {
+      const el = pinEl(p.color, p.number || i + 1, p.title, tripPins ? (p.active ? "peek" : "") : i === picked ? "on" : "");
+      el._pin = p;
       el.style.zIndex = 500 - i;
-      el.onclick = () => onPick?.(i, false);
+      el.onclick = () => p.pick ? p.pick() : onPick?.(i, false);
       return el;
     });
-    spotEl = spot ? pinEl("#c62f25", 0, spot.title, "spot") : null;
-    if (spotEl) spotEl.style.zIndex = 800;
+    spotEl = spot && !tripPins ? pinEl("#c62f25", 0, spot.title, "spot") : null;
+    if (spotEl) { spotEl.style.zIndex = 800; spotEl.style.pointerEvents = "none"; }
     place();
   }
   return {
     ready,
-    view: () => { if (!map) return null; const c = map.getCenter(); return { lat: c.lat, lon: c.lng, zoom: map.getZoom() }; },
+    view() {
+      if (!map) return null;
+      const c = map.getCenter(), b = map.getBounds();
+      return { lat: c.lat, lon: c.wrap().lng, zoom: map.getZoom(), bbox: [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].join(",") };
+    },
+    setTripPins(list) { tripPins = list; ready.then(draw); },
     setSpot(p) { spot = p; ready.then(draw); },
-    setPins(list) { pins = list; picked = -1; ready.then(draw); },
+    highlight(i) {
+      if (!tripPins) els.forEach((el, k) => el.classList.toggle("peek", k === i));
+    },
+    setPins(list, append = false) { pins = list; if (!append) picked = -1; ready.then(draw); },
     setInset(px) { inset = px; }, // how much of the map's left side the results cover
     map: () => map,
     onStyle(fn) { // layers must be added again whenever the style changes
@@ -2356,22 +2392,28 @@ function mapPins(frame, onPick, onMoved) {
       const run = () => { try { fn(); } catch (err) { console.error("map layers:", err); } };
       ready.then(() => { if (map?.isStyleLoaded()) run(); else map?.once("idle", run); });
     },
-    pick(i, fly) {
+    pick(i, fly, offsetY = 0) {
       picked = i;
       els.forEach((el, k) => { el.classList.toggle("on", k === i); el.style.zIndex = k === i ? 900 : 500 - k; });
       place();
-      if (fly && pins[i]) map?.flyTo({ center: [pins[i].lon, pins[i].lat], offset: [inset / 2, 0], zoom: Math.max(map.getZoom(), Math.min(pins[i].zoom || 14, 14)), duration: 700 });
+      if (fly && pins[i]) map?.flyTo({ center: [pins[i].lon, pins[i].lat], offset: [inset / 2, offsetY], zoom: Math.max(map.getZoom(), Math.min(pins[i].zoom || 14, 14)), duration: 700 });
     },
-    fit() {
+    fit(topInset = 0) {
       if (!map || !pins.length) return;
+      const offset = [inset / 2, topInset / 2];
       const top = pins[0], first = pins.slice(0, 12), b = map.getBounds();
       // Results already around the current view stay in place; otherwise show
       // the closest group, or everything when they're spread out.
-      if (map.getZoom() >= 9 && first.filter(p => b.contains([p.lon, p.lat])).length >= Math.min(3, pins.length)) return;
+      if (map.getZoom() >= 8 && b.contains([top.lon, top.lat])) {
+        const pos = map.project([top.lon, top.lat]);
+        if (pos.x < inset + 16 || pos.y < topInset + 44)
+          map.easeTo({ center: [top.lon, top.lat], offset, duration: 350 });
+        return;
+      }
       const group = first.filter(p => kmBetween(top, p) < 80), shown = group.length >= 2 || kmBetween(top, first[1] || top) > 400 ? group : first;
-      if (shown.length === 1) { map.flyTo({ center: [top.lon, top.lat], offset: [inset / 2, 0], zoom: Math.min(top.zoom || 14, 14), duration: 800 }); return; }
+      if (shown.length === 1) { map.flyTo({ center: [top.lon, top.lat], offset, zoom: Math.min(top.zoom || 14, 14), duration: 800 }); return; }
       const lons = shown.map(p => p.lon), lats = shown.map(p => p.lat);
-      map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: { top: 90, bottom: 70, right: 70, left: inset + 70 }, maxZoom: 14, duration: 800 });
+      map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: { top: Math.max(90, topInset + 44), bottom: 70, right: 70, left: inset + 70 }, maxZoom: 14, duration: 800 });
     },
   };
 }
@@ -2412,27 +2454,35 @@ async function maps(params) {
   main.innerHTML = `<div class="mapview"><div class="map-stage"><iframe id="mapf" title="Map" src="${esc(book.viewer || book.link)}/index.html${spot ? `#lat=${lat}&lon=${lon}&zoom=${zoom}` : ""}"></iframe></div>
     <button class="map-open" id="mopen" title="Search the map (/)" aria-label="Search the map" hidden>${ic("search")}</button>
     <div class="map-float" id="mfloat">
-      <form class="map-search" id="mf">${ic("search", "sm")}<input type="search" id="mq" placeholder="Search streets, addresses, places…" value="${esc(params.get("q") || "")}" autocomplete="off" spellcheck="false" aria-label="Search the map">
+      <form class="map-search" id="mf">${ic("search", "sm")}<input type="search" id="mq" placeholder="Search the map" value="${esc(params.get("q") || "")}" autocomplete="off" spellcheck="false" aria-label="Search the map">
+        <button type="button" class="btn small primary" id="mdirections">${ic("directions", "sm")}Directions</button>
         <button type="button" class="map-x" id="mhide" title="Hide search (Esc)" aria-label="Hide search">${ic("x", "sm")}</button></form>
       ${books.length > 1 ? `<select id="mbook" aria-label="Map">${books.map(b => `<option value="${esc(b.name)}" ${b === book ? "selected" : ""}>${esc(b.title)}</option>`).join("")}</select>` : ""}
-      <div class="map-panel" id="mpanel" data-resize="right" data-resize-target=".map-float" data-resize-key="map-results" data-resize-min="260" data-resize-max="70%" data-resize-label="Drag to change the width of the results" hidden><div class="map-head"><b id="mcount"></b><button class="linkish small" id="mfold"></button></div>
-        <div class="map-body" id="mbody"><div id="mspot"></div><button class="btn small" id="marea" hidden>${ic("refresh", "sm")}Search this area</button><div id="mnote"></div><div id="mres"></div><div id="mmore"></div></div></div>
+      <div class="map-near" id="mnear">${["Gas", "Coffee", "Groceries", "Pharmacy"].map(q => `<button class="chip" data-near="${esc(q)}">${ic(mapCategoryIcon(q),"sm")}${esc(q)}</button>`).join("")}</div>
+      <div class="map-panel" id="mpanel" data-resize="right" data-resize-target=".map-float" data-resize-key="map-results" data-resize-min="260" data-resize-max="70%" data-resize-label="Drag to change the width of the results" hidden><div class="map-head"><b id="mcount" aria-live="polite"></b><button class="linkish small" id="mfold"></button></div>
+        <button class="btn small" id="marea" hidden>${ic("refresh", "sm")}Search this area</button>
+        <div class="map-body" id="mbody"><div id="mnote"></div><div id="mres"></div><div id="mmore"></div></div>
+        <button class="btn small" id="mload" aria-controls="mres" hidden></button></div>
     </div></div>`;
   const input = $("#mq"), box = $("#mres"), note = $("#mnote"), area = $("#marea"), float = $("#mfloat"), panel = $("#mpanel"), body = $("#mbody"), more = $("#mmore"), opener = $("#mopen"), count = $("#mcount"), fold = $("#mfold");
+  const load = $("#mload"), pageSize = 30;
   let pins = [], run = 0, timer, ctl, folded = false;
   const libraryLink = q => `#/search?${new URLSearchParams({ q })}`;
-  const actions = p => `<div class="map-acts"><button class="btn small" data-act="route">${ic("route", "sm")}${tools.hasFix() ? "Route from my location" : "Route here"}</button>${p.article ? `<a class="btn small" href="${esc(resultHref({ link: p.article, title: p.title }))}">${ic("book", "sm")}Read article</a>` : ""}<button class="btn small" data-act="copy">${ic("copy", "sm")}Copy coordinates</button><button class="btn small" data-act="save">${ic("bookmark", "sm")}Bookmark</button></div>`;
-  const doAct = async (act, p, btn) => {
-    if (act === "copy") { if (await copyText(fmtCoords(p))) flashCopied(btn); }
-    else if (act === "route") tools.routeTo(p);
-    else if (act === "save") { await api("/api/saved/bookmarks", { id: "", link: p.link, title: p.title, section: p.near || "", fraction: 0, page: 0, note: "" }); toast("Bookmark saved"); }
-  };
   $("#mapf").addEventListener("load", e => arkLinks.watch(e.target.contentDocument));
   const view = mapPins($("#mapf"), (i, fly) => pick(i, fly), () => { if (input.value.trim() && !panel.hidden) area.hidden = false; });
-  const tools = mapTools({ view, book: book.name, host: $(".mapview") });
+  const tools = mapTools({ view, book: book.name, host: $(".mapview"), nearby });
+  $("#mdirections").onclick = () => tools.routeTo();
+  $("#mnear").onclick = e => { const q = e.target.closest("[data-near]")?.dataset.near; if (q) nearby(q); };
+  function nearby(q, center) {
+    showBar(true);
+    input.value = q;
+    clearTimeout(timer);
+    search({ center, useMap: true });
+  }
   // The search bar floats over the map. Results open beneath it only once there is something to show.
   function layout() {
     body.hidden = folded;
+    panel.classList.toggle("folded", folded);
     fold.textContent = folded ? "Show" : "Hide";
     const open = !float.hidden && !panel.hidden && !folded;
     view.setInset(open && innerWidth > 760 ? float.offsetWidth + 12 : 0);
@@ -2446,25 +2496,21 @@ async function maps(params) {
   }
   if (hasSpot && !covered) { note.innerHTML = `<div class="notice warn">${esc(params.get("label") || "This location")} (${esc(fmtCoords({ lat, lon }))}) is outside your installed maps. <a href="#/manage?tab=coverage&amp;item=maps-usa">Add a larger map</a></div>`; count.textContent = "Location"; showPanel(true); }
   if (spot) {
-    view.setSpot(spot);
-    $("#mspot").innerHTML = `<div class="map-card"><b>${esc(spot.title)}</b><div class="small muted">${esc(fmtCoords(spot))}</div>${actions(spot)}</div>`;
-    $("#mspot").onclick = e => { const b = e.target.closest("[data-act]"); if (b) doAct(b.dataset.act, spot, b); };
-    count.textContent = "Location"; showPanel(true);
+    tools.place(spot);
     if (!incognito) api("/api/saved/history", { link: spot.link, title: spot.title }).catch(() => {});
   }
   function pick(i, fly) {
+    const pin = pins[i];
+    if (!pin) return;
     if (folded) { folded = false; layout(); }
-    const pin = pins[i], water = pin.water || pin.type === "Mapped drinking water";
     $$(".map-row", box).forEach((r, k) => {
       r.classList.toggle("on", k === i);
-      r.querySelector(".map-acts")?.remove();
-      if (k === i) { if (!water) r.insertAdjacentHTML("beforeend", actions(pin)); r.scrollIntoView({ block: "nearest" }); }
+      if (k === i) r.scrollIntoView({ block: "nearest" });
     });
-    if (water) tools.showWater(pin);
-    view.pick(i, fly);
-    if (fly && innerWidth <= 760) { folded = true; layout(); } // in a narrow window the list would cover the spot
+    tools.place({ ...pin, type: kindText(pin) }, true);
+    view.pick(i, fly, innerWidth <= 760 ? float.offsetHeight / 2 + 26 : 0);
   }
-  const kindText = p => p.type || (({ place: "Place", landmark: p.source.split(" (")[0], intersection: "Intersection", street: "Street", trail: "Trail", coordinates: "" })[p.kind] ?? p.source);
+  const kindText = p => p.type || (({ place: "Place", landmark: (p.source || "").split(" (")[0], intersection: "Intersection", street: "Street", trail: "Trail", coordinates: "" })[p.kind] ?? p.source);
   function nothingFound(r, q, live) {
     if (r.drinkingWater === "install") return `<p class="map-tip">Add <a href="#/manage?tab=coverage&amp;item=places-drinking-water">US drinking water</a> to search for taps and fountains offline.</p>`;
     if (r.drinkingWater === "indexing") return `<p class="map-tip">Ark is preparing the US drinking water collection. Search again when indexing finishes.</p>`;
@@ -2478,11 +2524,10 @@ async function maps(params) {
       ${lib.length ? `<h4 class="map-h">In your library</h4>${lib.map(x => `<a class="map-link" href="${esc(resultHref(x))}">${ic(kindInfo(x)[1], "sm")}<span>${esc(x.title)}<small class="muted">${esc(x.source)}</small></span></a>`).join("")}` : ""}
       <a class="btn small map-all" href="${esc(libraryLink(q))}">${ic("search", "sm")}Search the whole library${e.libraryTotal > lib.length ? ` (${e.libraryTotal.toLocaleString()})` : ""}</a>`;
   }
-  function show(r, q, live) {
-    const center = view.view(), colors = new Map(), u = r.understood || {};
-    pins = r.pins.map(p => { if (!colors.has(p.title)) colors.set(p.title, PIN_COLORS[colors.size % PIN_COLORS.length]); return { ...p, color: colors.get(p.title) }; });
-    view.setPins(pins);
-    const top = pins[0], notes = [], fix = (r.corrections || []).map(c => `<b>${esc(c.to)}</b>`).join(", ");
+  function show(r, q, live, origin) {
+    const center = origin || view.view(), u = r.understood || {};
+    const colors = getComputedStyle(panel);
+    const top = r.pins[0], notes = [], fix = (r.corrections || []).map(c => `<b>${esc(c.to)}</b>`).join(", ");
     if (r.drinkingWater && /\b(?:near|around) me$/i.test(q) && !tools.hasFix()) notes.push(`<div class="s-note">Using the center of the map. Connect a GPS receiver and open Where am I? to use your location.</div>`);
     if (fix) notes.push(`<div class="s-note">Showing results for ${fix}.</div>`);
     if (r.relaxed === "place") notes.push(`<div class="s-note">Not found in that place. Showing matches elsewhere.</div>`);
@@ -2490,30 +2535,57 @@ async function maps(params) {
     if (u.house && top && (top.kind === "street" || top.kind === "intersection")) notes.push(`<div class="s-note">This map has street names but not house numbers, so the pin is on <b>${esc(top.title)}</b>, not at number ${esc(u.house)}.</div>`);
     if (!r.streets) notes.push(`<div class="notice">Street names are still being added to the search index. Places are searchable now.</div>`);
     note.innerHTML = notes.join("");
-    count.textContent = pins.length ? `${pins.length === 1 ? "1 result" : `${pins.length} results`}` : "No results";
-    box.innerHTML = pins.length ? pins.map((p, i) => `<div class="map-row" data-i="${i}"><button class="map-hit"><span class="map-num" style="background:${p.color}">${i + 1}</span><span class="map-t"><b>${esc(p.title)}</b><span class="small muted">${esc([p.near, kindText(p), p.water || p.type === "Mapped drinking water" ? waterAccessText(p.water) : "", center ? fmtDistance(kmBetween(center, p)) : ""].filter(Boolean).join(" · "))}</span></span></button></div>`).join("") : nothingFound(r, q, live);
+    // Page the same ranked snapshot even if the map has moved since the search.
+    pins = [];
+    box.innerHTML = r.pins.length ? "" : nothingFound(r, q, live);
+    body.scrollTop = 0;
+    function nextPage() {
+      const start = pins.length;
+      const batch = r.pins.slice(start, start + pageSize).map(p => ({ ...p, color: colors.getPropertyValue("--pin-" + mapPinTone(p)).trim() }));
+      pins.push(...batch);
+      view.setPins(pins, start > 0);
+      box.insertAdjacentHTML("beforeend", batch.map((p, j) => {
+        const i = start + j;
+        return `<div class="map-row" data-i="${i}"><button class="map-hit"><span class="map-num" style="--pin:${esc(p.color)}">${i + 1}</span><span class="map-t"><b>${esc(p.title)}</b><span class="small muted">${esc([p.near, kindText(p), p.water || p.type === "Mapped drinking water" ? waterAccessText(p.water) : "", center ? fmtDistance(kmBetween(center, p)) : ""].filter(Boolean).join(" · "))}</span></span></button>
+      <button class="map-x map-go" title="Directions" aria-label="Directions to ${esc(p.title)}">${ic("directions")}</button></div>`;
+      }).join(""));
+      count.textContent = pins.length === 1 ? "1 result" : pins.length ? pins.length + " results" : "No results";
+      const left = r.pins.length - pins.length;
+      load.hidden = !left;
+      load.textContent = "Show " + Math.min(pageSize, left) + " more";
+      if (start) {
+        const first = box.children[start].querySelector(".map-hit");
+        first.focus({ preventScroll: true });
+        first.scrollIntoView({ block: "start" });
+      }
+    }
+    load.onclick = nextPage;
+    nextPage();
     more.innerHTML = pins.length && !live ? `${(r.outside || []).length ? `<h4 class="map-h">Outside this map</h4>${r.outside.map(p => `<a class="map-link" href="${esc(resultHref({ link: p.article, title: p.title }))}">${ic("book", "sm")}<span>${esc(p.title)}<small class="muted">${esc(p.source)}</small></span></a>`).join("")}` : ""}<a class="small map-all" href="${esc(libraryLink(q))}">Search the whole library for “${esc(q)}”</a>` : "";
     showPanel(true);
   }
   function reset() {
     run++; ctl?.abort(); clearTimeout(timer); pins = []; view.setPins([]); box.innerHTML = ""; more.innerHTML = ""; area.hidden = true;
     if (covered || !hasSpot) note.innerHTML = "";
-    if (spot || (hasSpot && !covered)) count.textContent = "Location";
-    showPanel(!!spot || (hasSpot && !covered));
+    if (hasSpot && !covered) count.textContent = "Location";
+    showPanel(hasSpot && !covered);
   }
-  async function search({ live = false, fit = true, useMap = false } = {}) {
+  async function search({ live = false, fit = true, useMap = false, center } = {}) {
+    tools.closePlace();
     const q = input.value.trim(), id = ++run;
     ctl?.abort();
-    area.hidden = true;
+    area.hidden = load.hidden = true;
+    load.onclick = null;
     const destination = parseHash().params;
     destination.set("book", book.name);
+    for (const k of ["lat", "lon", "zoom", "label", "mode", "stops"]) destination.delete(k);
     if (q) destination.set("q", q); else destination.delete("q");
     history.replaceState(null, "", "#/maps?" + destination);
     if (!q) { reset(); return; }
     ctl = new AbortController();
     const fix = !useMap && /\b(?:near|around) me$/i.test(q) && tools.location();
-    const c = fix ? { lat: fix.lat, lon: fix.lon, zoom: 14 } : view.view() || (spot ? { lat, lon, zoom } : null);
-    const qs = new URLSearchParams({ q, book: book.name, ...(c ? { lat: c.lat, lon: c.lon, zoom: c.zoom } : {}), ...(live ? { live: 1 } : {}) });
+    const c = fix ? { lat: fix.lat, lon: fix.lon, zoom: 14 } : center || view.view() || (spot ? { lat, lon, zoom } : null);
+    const qs = new URLSearchParams({ q, book: book.name, limit: 120, ...c, ...(live ? { live: 1 } : {}) });
     let r;
     try { r = await requestJSON("/api/find/map?" + qs, undefined, ctl.signal); }
     catch (err) {
@@ -2525,20 +2597,24 @@ async function maps(params) {
       return;
     }
     if (id !== run || !input.isConnected || !r.pins) return;
-    show(r, q, live);
-    if (fit && pins.length) { await view.ready; if (id === run) view.fit(); }
+    show(r, q, live, c);
+    if (fit && pins.length) { await view.ready; if (id === run && area.hidden && !tools.planning()) view.fit(innerWidth <= 760 ? float.offsetHeight + 12 : 0); }
   }
+  for (const event of ["mouseover", "focusin"]) box.addEventListener(event, e => view.highlight(Number(e.target.closest(".map-row")?.dataset.i)));
+  for (const event of ["mouseleave", "focusout"]) box.addEventListener(event, () => view.highlight(-1));
   box.onclick = e => {
-    const b = e.target.closest("[data-act]"), row = e.target.closest(".map-row");
-    if (b) doAct(b.dataset.act, pins[+row.dataset.i], b);
-    else if (e.target.closest(".map-hit")) pick(+row.dataset.i, true);
+    const row = e.target.closest(".map-row");
+    if (!row) return;
+    view.highlight(-1);
+    if (e.target.closest(".map-go")) return tools.routeTo(pins[+row.dataset.i]);
+    pick(+row.dataset.i, true);
   };
   fold.onclick = () => { folded = !folded; layout(); };
   $("#mhide").onclick = () => showBar(false);
   opener.onclick = () => showBar(true, true);
   $("#mf").onsubmit = e => { e.preventDefault(); clearTimeout(timer); search(); };
   input.oninput = () => {
-    clearTimeout(timer); ctl?.abort(); run++;
+    clearTimeout(timer); ctl?.abort(); run++; load.hidden = true;
     if (!input.value.trim()) return search();
     timer = setTimeout(() => { if (input.isConnected) search({ live: true, fit: false }); }, 220);
   };
@@ -2546,14 +2622,16 @@ async function maps(params) {
   area.onclick = () => search({ fit: false, useMap: true });
   const onKey = e => {
     if (!input.isConnected) { document.removeEventListener("keydown", onKey); return; }
-    if (e.key === "/" && !e.metaKey && !e.ctrlKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "")) { e.preventDefault(); showBar(true, true); }
+    if (e.key === "/" && !tools.planning() && !e.metaKey && !e.ctrlKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "")) { e.preventDefault(); showBar(true, true); }
   };
   document.addEventListener("keydown", onKey);
   if ($("#mbook")) $("#mbook").onchange = e => { profileLocal.setItem("ark.map", e.target.value); location.hash = "#/maps?" + new URLSearchParams({ book: e.target.value, ...(input.value.trim() ? { q: input.value.trim() } : {}) }); };
   const wanted = input.value.trim();
   showBar(!!wanted || !!spot || profileLocal.getItem("ark.mapBar") !== "hidden", !wanted && !hasSpot);
   if (wanted) { count.textContent = "Searching…"; showPanel(true); await view.ready; if ($("#mq") === input) search(); }
-  if (params.has("coverage")) tools.coverage(params.get("coverage"));
+  const linked = linkedTrip(params);
+  if (linked) tools.openTrip(linked);
+  else if (params.has("coverage")) tools.coverage(params.get("coverage"));
   else if (params.has("view")) tools.showView(params.get("view"));
   else if (params.get("edit")) tools.edit(params.get("edit"));
   else if (params.get("show")) tools.showMap(params.get("show"));
