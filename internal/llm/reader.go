@@ -286,6 +286,9 @@ func (s *session) prepareReading(ctx context.Context, base string, lib passageLi
 	}
 
 	r.system = readerPrompt + "\nToday is " + time.Now().Format("January 2, 2006") + "."
+	if len(history) > 0 {
+		r.system += history[len(history)-1].Imperial.prompt()
+	}
 	msgs[0].Content = r.system
 	if len(packet) != 0 {
 		type numbered struct {

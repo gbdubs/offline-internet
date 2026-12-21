@@ -316,7 +316,7 @@ function geographicPacks(saving, setup, regional = [], projection = null, expand
       </tbody>
       <tbody class="geo-routing"></tbody>
       <tbody class="geo-radii" hidden><tr><td colspan="${showRegions ? 5 : 4}">
-        ${slider("large", "Large radius", 6, 1864)}${slider("small", "Small radius", 1, 155)}
+        ${slider("large", "Large radius", usesMiles ? 6 : 10, usesMiles ? 1864 : 3000)}${slider("small", "Small radius", 1, usesMiles ? 155 : 250)}
       </td></tr></tbody>
       <tbody>${other.filter(i => i.kind !== "places").map(i => packRow(i.title, [null, null, i], hints[i.id])).join("")}
       </tbody>

@@ -836,7 +836,7 @@ func (s *Server) apiChat(w http.ResponseWriter, r *http.Request) {
 	}
 	emit := modelStream(w)
 	done := s.track("assistant", "The assistant is answering", "#/ask")
-	err := s.LLM.Chat(r.Context(), &agentLibrary{s: s, profile: person(r)}, req.ModelChoice, req.Messages, emit)
+	err := s.LLM.Chat(r.Context(), s.chatLibrary(person(r), req.Messages), req.ModelChoice, req.Messages, emit)
 	done()
 	if err != nil && r.Context().Err() == nil {
 		emit(modelError(err))
@@ -887,8 +887,17 @@ func (s *Server) apiChatAttachment(w http.ResponseWriter, r *http.Request) (any,
 
 // agentLibrary adapts the library for the AI agent.
 type agentLibrary struct {
+	miles   bool
 	s       *Server
 	profile *personal
+}
+
+func (s *Server) chatLibrary(p *personal, history []llm.UIMessage) *agentLibrary {
+	a := &agentLibrary{s: s, profile: p}
+	if n := len(history); n > 0 && history[n-1].Imperial != nil {
+		a.miles = history[n-1].Imperial.Distance
+	}
+	return a
 }
 
 func (a *agentLibrary) Search(ctx context.Context, q, collection string, limit int) ([]llm.Hit, error) {

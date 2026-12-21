@@ -26,6 +26,18 @@ function haversineKm(a, b) {
   const r = Math.PI / 180, x = Math.sin((b[0] - a[0]) * r / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin((b[1] - a[1]) * r / 2) ** 2;
   return 12742 * Math.asin(Math.min(1, Math.sqrt(x)));
 }
+// Shared by the overview, street maps, directions, GPS and radio profiles.
+function fmtMeters(m) {
+  return usesMiles ? `${Math.round(m / 0.3048).toLocaleString()} ft` : `${Math.round(m).toLocaleString()} m`;
+}
+function fmtDistance(km) {
+  if (km < 0.1) return fmtMeters(km * 1000);
+  const v = usesMiles ? km / 1.609344 : km;
+  return `${v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString()} ${usesMiles ? "mi" : "km"}`;
+}
+function fmtSpeed(kmh) {
+  return usesMiles ? `${Math.round(kmh / 1.609344)} mph` : `${Math.round(kmh)} km/h`;
+}
 function fmtMinutes(minutes) {
   if (!minutes) return "";
   minutes = Math.max(1, Math.round(minutes));
@@ -401,12 +413,11 @@ function mapTools({ view, book, host, nearby }) {
     elevationOf(p, run);
   }
   // The ground's height, when the elevation source is installed.
-  const fmtHeight = m => usesMiles ? `${Math.round(m / 0.3048).toLocaleString()} ft` : `${Math.round(m).toLocaleString()} m`;
   async function elevationOf(p, run) {
     if (!layers.terrain() || p.elev !== undefined) return;
     const r = await getJSON(`/api/terrain/at?${new URLSearchParams({ lat: p.lat, lon: p.lon })}`);
     if (run !== cardRun) return;
-    p.elev = r?.known ? fmtHeight(r.meters) : "";
+    p.elev = r?.known ? fmtMeters(r.meters) : "";
     renderCard(p);
   }
   // A click away from labels drops a pin at the actual position.
@@ -786,10 +797,10 @@ function mapTools({ view, book, host, nearby }) {
     const x = d => pad + (d / len) * (W - 2 * pad), y = h => H - pad - ((h - lo) / (hi - lo)) * (H - 2 * pad - 14);
     const line = pr.points.map(([d, h], i) => `${i ? "L" : "M"}${x(d).toFixed(1)} ${y(h).toFixed(1)}`).join("");
     const grade = pr.length ? Math.round((pr.gain + pr.loss) / pr.length * 1000) / 10 : 0;
-    profBox.innerHTML = `<div class="prof-head"><b>${esc(title || "Elevation")}</b><span class="small muted">${fmtDistance(pr.length / 1000)} · climbs <b>${fmtHeight(pr.gain)}</b> · descends <b>${fmtHeight(pr.loss)}</b> · ${fmtHeight(pr.low)} to ${fmtHeight(pr.high)}${grade ? ` · ${grade}% average grade` : ""}${pr.covered ? "" : " · elevation not known for all of it"}</span>
+    profBox.innerHTML = `<div class="prof-head"><b>${esc(title || "Elevation")}</b><span class="small muted">${esc(fmtDistance(pr.length / 1000))} · climbs <b>${esc(fmtMeters(pr.gain))}</b> · descends <b>${esc(fmtMeters(pr.loss))}</b> · ${esc(fmtMeters(pr.low))} to ${esc(fmtMeters(pr.high))}${grade ? ` · ${grade}% average grade` : ""}${pr.covered ? "" : " · elevation not known for all of it"}</span>
         <span class="grow"></span><button class="map-x" data-pr="close" aria-label="Close">${ic("x", "sm")}</button></div>
       <div class="prof-chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Elevation along the path"><path class="prof-area" d="${line}L${x(len).toFixed(1)} ${H}L${x(0).toFixed(1)} ${H}Z"/><path class="prof-line" d="${line}" vector-effect="non-scaling-stroke"/><line class="prof-cursor" x1="0" x2="0" y1="0" y2="${H}" vector-effect="non-scaling-stroke" visibility="hidden"/></svg>
-        <span class="prof-y hi">${fmtHeight(pr.high)}</span><span class="prof-y lo">${fmtHeight(pr.low)}</span><span class="prof-tip small" hidden></span></div>`;
+        <span class="prof-y hi">${esc(fmtMeters(pr.high))}</span><span class="prof-y lo">${esc(fmtMeters(pr.low))}</span><span class="prof-tip small" hidden></span></div>`;
   }
   // Where on the map a distance along the profiled path falls.
   function probeAt(d) {
@@ -807,7 +818,7 @@ function mapTools({ view, book, host, nearby }) {
     const c = svg.querySelector(".prof-cursor"), W = svg.viewBox.baseVal.width;
     c.setAttribute("x1", f * W); c.setAttribute("x2", f * W); c.setAttribute("visibility", "visible");
     const tip = profBox.querySelector(".prof-tip");
-    tip.hidden = false; tip.textContent = `${fmtHeight(pts[k][1])} · ${fmtDistance(pts[k][0] / 1000)}`;
+    tip.hidden = false; tip.textContent = `${fmtMeters(pts[k][1])} · ${fmtDistance(pts[k][0] / 1000)}`;
     tip.style.left = `${Math.min(Math.max(e.clientX - r.left, 40), r.width - 40)}px`;
     setData("ark-probe", [{ type: "Feature", properties: {}, geometry: ptOf(probeAt(d)) }]);
   });
@@ -859,7 +870,7 @@ function mapTools({ view, book, host, nearby }) {
     const notes = [draft?.error ? esc(draft.error) : problem && esc(problem), segs[0]?.provider && esc(networkNames[segs[0].provider] + " · " + segs[0].guidance + " · © OpenStreetMap contributors, ODbL"), tripVia(segs) && `via ${esc(tripVia(segs))}`, segs.some(s => s.avoided) && "excludes marked closures", segs.some(s => s.inside) && "starts or ends inside a closed area, and leaves it the shortest way",
       blocked && `<span class="warn-text">closed roads block ${blocked === 1 ? "a stretch" : `${blocked} stretches`}, drawn straight</span>`,
       gaps && `<span class="warn-text">${gaps} straight where no connection was found</span>`].filter(Boolean);
-    bar.innerHTML = `${select}<span class="small grow">${n < 2 ? "<b>Click the map</b> to add points." : `<b>${fmtDistance(meters() / 1000)}</b>${minutes() ? ` · about ${fmtMinutes(minutes())}` : ""}${notes.map(x => ` · ${x}`).join("")}`}${draft?.busy ? " <span class='muted'>Finding the way…</span>" : ""}</span>
+    bar.innerHTML = `${select}<span class="small grow">${n < 2 ? "<b>Click the map</b> to add points." : `<b>${esc(fmtDistance(meters() / 1000))}</b>${minutes() ? ` · about ${fmtMinutes(minutes())}` : ""}${notes.map(x => ` · ${x}`).join("")}`}${draft?.busy ? " <span class='muted'>Finding the way…</span>" : ""}</span>
       ${!preview && mode !== "straight" && n > 1 && !draft.busy && !problem ? `
         <button class="btn small" data-d="directions">${ic("list", "sm")}${esc(directionsLabel(segs))}</button>
         <button class="btn small primary" data-d="navigate" hidden>${ic("compass", "sm")}Navigate</button>` : ""}
@@ -1135,11 +1146,11 @@ function mapTools({ view, book, host, nearby }) {
     gpsBox.hidden = false;
     const s = gps || { state: "searching" }, x = s.fix;
     let body;
-    if (x) body = `<b>${esc(fmtCoords(x))}</b><span class="small muted">±${Math.round(x.accuracy || 0)} m · ${x.sats} satellites${x.alt ? ` · ${Math.round(usesMiles ? x.alt * 3.281 : x.alt).toLocaleString()} ${usesMiles ? "ft" : "m"} up` : ""}${x.speed > 1 ? ` · ${fmtDistance(x.speed)}/h` : ""}</span>${gpsLand.note ? `<span class="small">${esc(gpsLand.note)}</span>` : ""}`;
+    if (x) body = `<b>${esc(fmtCoords(x))}</b><span class="small muted">±${esc(fmtMeters(x.accuracy || 0))} · ${esc(x.sats)} satellites${x.alt ? ` · ${esc(fmtMeters(x.alt))} up` : ""}${x.speed > 1 ? ` · ${esc(fmtSpeed(x.speed))}` : ""}</span>${gpsLand.note ? `<span class="small">${esc(gpsLand.note)}</span>` : ""}`;
     else if (s.state === "waiting") body = `<b>Waiting for satellites…</b><span class="small muted">${s.inView ? `${s.inView} in view. ` : ""}The receiver needs a clear view of the sky. The first fix can take a few minutes.</span>`;
     else body = `<b>Looking for a GPS receiver…</b><span class="small muted">${esc(s.message || "Plug a USB GPS receiver into this Mac.")} Many use a USB-A plug, so a USB-C Mac needs an adapter.</span>`;
     gpsBox.innerHTML = `<div class="grow">${body}</div><div class="map-gps-acts">${x ? `<button class="btn small" data-g="center">${ic("locate", "sm")}${follow ? "Following" : "Center"}</button>` : ""}
-      ${x ? `<button class="btn small" data-g="rec">${recording ? `Stop recording · ${fmtDistance(recording.meters / 1000)}` : "Record track"}</button>` : ""}
+      ${x ? `<button class="btn small" data-g="rec">${recording ? `Stop recording · ${esc(fmtDistance(recording.meters / 1000))}` : "Record track"}</button>` : ""}
       <button class="map-x" data-g="off" title="Turn off GPS" aria-label="Turn off GPS">${ic("stop", "sm")}</button></div>`;
   }
   async function pollGPS() {
@@ -1178,7 +1189,7 @@ function mapTools({ view, book, host, nearby }) {
   }
   function gpsOn() { if (gpsTimer) return; firstFix = true; gpsTimer = setInterval(pollGPS, 1000); pollGPS(); renderGPS(); }
   async function gpsOff() {
-    if (recording && recording.points.length > 1 && await modal({ title: "Save the recorded track?", body: `${fmtDistance(recording.meters / 1000)} recorded.`, ok: "Save", cancel: "Discard" }) === true) await saveTrack();
+    if (recording && recording.points.length > 1 && await modal({ title: "Save the recorded track?", body: `${esc(fmtDistance(recording.meters / 1000))} recorded.`, ok: "Save", cancel: "Discard" }) === true) await saveTrack();
     clearInterval(gpsTimer); gpsTimer = 0; gps = null; recording = null; follow = false;
     updateNavigationButton();
     btn.gps.classList.remove("on", "wait");

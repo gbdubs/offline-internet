@@ -25,7 +25,7 @@ function areaM2(pts) {
   return Math.abs(sum / 2);
 }
 function fmtArea(m2) {
-  if (usesMiles) return m2 < 2.59e6 ? `${(m2 / 4046.86).toLocaleString(undefined, { maximumFractionDigits: m2 < 40468 ? 1 : 0 })} acres` : `${(m2 / 2.59e6).toLocaleString(undefined, { maximumFractionDigits: 1 })} sq mi`;
+  if (imperialUnits.other) return m2 < 2.59e6 ? `${(m2 / 4046.86).toLocaleString(undefined, { maximumFractionDigits: m2 < 40468 ? 1 : 0 })} acres` : `${(m2 / 2.59e6).toLocaleString(undefined, { maximumFractionDigits: 1 })} sq mi`;
   return m2 < 1e6 ? `${(m2 / 1e4).toLocaleString(undefined, { maximumFractionDigits: 1 })} ha` : `${(m2 / 1e6).toLocaleString(undefined, { maximumFractionDigits: 1 })} km²`;
 }
 const lengthM = pts => pts.reduce((n, p, i) => i ? n + haversineKm(pts[i - 1], p) * 1000 : 0, 0);

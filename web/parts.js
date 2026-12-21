@@ -675,7 +675,7 @@ const parts = (() => {
       let label = dimensionLabel(r,k);
       if (k === "od" && r.f.id === "ring") label += " (calculated)";
       if (k === "pitch" && r.tpi) label += " · " + r.tpi + " TPI";
-      return `<div><dt>${esc(label)}</dt><dd>${esc(size(r,k,unit))}${full ? " / "+esc(size(r,k,"in")) : ""}</dd></div>`;
+      return `<div><dt>${esc(label)}</dt><dd>${esc(size(r,k,unit))}${full ? " / "+esc(size(r,k,unit === "in" ? "mm" : "in")) : ""}</dd></div>`;
     }).join("");
   }
 
@@ -688,7 +688,9 @@ const parts = (() => {
   function jobLinks(jobs) {
     return `<div class="pt-jobs">${jobs.map(j => compareLink(j.items,j.title)).join("")}</div>`;
   }
+  const defaultUnit = () => imperialUnits.other ? "in" : "mm";
   function detail(rows, sources, all, jobs) {
+    const unit = defaultUnit();
     const fields = [["features","Identifying features"],["measure","How to measure"],["properties","Properties"],
       ["uses","Common uses"],["environment","Exposure"],["join","Joining"],["tradeoff","Tradeoffs"],
       ["lookalikes","Similar items"],["limits","Limits"]];
@@ -697,7 +699,7 @@ const parts = (() => {
     const single = rows.length === 1;
     const guides = jobs.filter(j => rows.every(r => j.items.includes(r.id)));
     const guide = !single && guides[0];
-    const hint = guide ? guide.advice : next(rows);
+    const hint = guide ? guide.advice : next(rows, [], unit);
     const others = single ? related(first,all) : [];
     const relatedTitle = first.mm.seat ? (first.f.id === "tire" ? "Tube packets covering this marking" : "Tire markings in this range") :
       first.mm.inner && (first.mm.width || first.mm.stackHeight) ? "Same bore" : first.mm.lip ? "Same mating pipe diameter" :
@@ -708,8 +710,8 @@ const parts = (() => {
       ${hint ? `<p class="notice"><b>${esc(guide ? guide.title : "Next check")}</b> · ${esc(hint)}</p>` : ""}
       <section class="card pt-detail" style="--columns:${esc(rows.length)}">
       ${cells(r => `<a href="#/parts?family=${esc(r.f.id)}">${esc(r.f.name)}</a><h2>${single ? esc(r.name) : compareLink([r.id],r.name)}</h2>
-        <span class="small muted">${esc(r.aliases)}</span>${diagram(r)}
-        ${r.unit ? `<dl>${dimensions(r,"mm",true)}</dl>` : ""}`)}
+        <span class="small muted">${esc(r.aliases)}</span>${diagram(r,unit)}
+        ${r.unit ? `<dl>${dimensions(r,unit,true)}</dl>` : ""}`)}
       ${single && first.f.id === "tire" && !others.length ? '<p>No tube in this edition lists this combination of width and bead seat. Check the full packet.</p>' : ""}
       ${others.length ? `<div class="pt-shared pt-screen"><h3>${esc(relatedTitle)} · Compare</h3>
         <div class="row wrap">${others.map(p => compareLink([first.id,p.id],p.name)).join("")}</div></div>` : ""}
@@ -738,7 +740,7 @@ const parts = (() => {
       <svg class="pt-bar" viewBox="0 0 104 10" role="img" aria-label="Calibration bar, 100 millimeters between end ticks"><path d="M2 1v8M2 5h100M102 1v8" fill="none" stroke="currentColor" stroke-width=".4"/></svg>
       <b>100 mm calibration bar</b>
       <h2>What to measure</h2><p>Original Ark schematics at arbitrary scale. Use a ruler or calipers on a loose, disconnected part. Never size a part against the screen or drawings.</p>
-      <section>${sketches.map(r => `<div>${diagram(r)}<b>${esc(r.name)}</b><p>${esc(r.f.measure)}</p></div>`).join("")}</section>
+      <section>${sketches.map(r => `<div>${diagram(r,defaultUnit())}<b>${esc(r.name)}</b><p>${esc(r.f.measure)}</p></div>`).join("")}</section>
       <h2>Record your measurements</h2>
       <p>Part or marking _________________________ &nbsp; Units &nbsp; mm / in &nbsp; &nbsp; Tolerance ± __________</p>
       <p>Outside diameter ______________ Inside diameter ______________ Width _____________</p>
@@ -769,7 +771,7 @@ const parts = (() => {
       return {j,pair,category:f.kind === "material" ? f.name : groups.get(f).name,
         words:normalize([j.title,...pair.map(r => r.name)].join(" "))};
     });
-    let unit = saved?.unit || "mm";
+    let unit = saved?.unit || defaultUnit();
     const fields = saved?.fields || ["od","pitch"].map(key => ({key, value:null, tolerance:0.2}));
     const option = (id,name) => `<option value="${esc(id)}">${esc(name)}</option>`;
     main.innerHTML = `<a class="backlink" href="#/library">${ic("arrow-left","sm")}Library</a>${heading}
@@ -893,7 +895,7 @@ const parts = (() => {
           ${s.families.map(f => {
             const example = examples.get(f);
             return `<button class="card pt-family" data-group="${esc(f.id)}">
-              ${diagram(example)}<strong>${esc(f.name)} · ${esc(f.records.length)}</strong>
+              ${diagram(example,unit)}<strong>${esc(f.name)} · ${esc(f.records.length)}</strong>
               <span class="muted small">${esc(f.features)}</span></button>`;
           }).join("")}</div>`).join("");
       } else {
@@ -903,9 +905,9 @@ const parts = (() => {
           ${tests.some(t => t.key === "maxHead" || t.key === "maxRise") ? '<p class="small muted">You are matching an upper limit. An actual head can be smaller. Try the thread and drive size first.</p>' : ""}
           ${hint ? `<p class="notice"><b>Next check</b> · ${esc(hint)}</p>` : ""}`;
         results.innerHTML = `<div class="grid">${matches.slice(0,limit).map(({r,status}) => `<article class="card pt-item">
-          <a href="#/parts?id=${esc(r.id)}">${diagram(r,tests.length ? unit : r.unit)}<h3>${esc(r.name)}</h3></a>
+          <a href="#/parts?id=${esc(r.id)}">${diagram(r,unit)}<h3>${esc(r.name)}</h3></a>
           ${status ? `<b class="small">${esc(status)}</b>` : ""}
-          ${r.properties ? `<p class="small">${esc(r.properties)}</p>` : `<dl class="small">${dimensions(r,tests.length ? unit : r.unit)}</dl>`}
+          ${r.properties ? `<p class="small">${esc(r.properties)}</p>` : `<dl class="small">${dimensions(r,unit)}</dl>`}
           <label><input type="checkbox" data-choose="${esc(r.id)}" aria-label="Compare ${esc(r.name)}"> Compare</label></article>`).join("")}</div>
           ${matches.length > limit ? `<button id="pt-more" class="btn pt-screen">Show more · ${esc(matches.length-limit)} remaining</button>` : ""}`;
       }
@@ -952,7 +954,7 @@ const parts = (() => {
       query.value = family.value = "";
       chosen.clear();
       expanded.clear();
-      unit = "mm"; measure.open = guideList.open = false; clearMeasurements();
+      unit = defaultUnit(); measure.open = guideList.open = false; clearMeasurements();
     };
     $("#pt-shapes").onclick = results.onclick = e => {
       if (e.target.id === "pt-more") {

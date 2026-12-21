@@ -43,7 +43,7 @@ function routeSummary(r) {
 }
 function routeDetails(r) {
   return [
-    r.provider === "rd5" && Math.round(r.climb) + " m up",
+    r.provider === "rd5" && fmtMeters(r.climb) + " up",
     r.provider !== "zim" && (r.rough ? fmtDistance(r.rough / 1000) + " rough" : "No known rough sections"),
     networkNames[r.provider],
     r.version,
@@ -405,13 +405,12 @@ function alongSearch(section, book, d, trip, draw, ui, render) {
   function showResults() {
     const timed = results.some(p => p.added != null);
     const shared = results.every(p => p.source === results[0].source) && results[0].source;
-    const offset = meters => meters < 100 ? (usesMiles ? Math.round(meters / 0.3048) + " ft" : Math.round(meters) + " m") : fmtDistance(meters / 1000);
     list.innerHTML = `<label class="row">Sort by <select aria-label="Order stops">${timed ? '<option value="added">Least detour</option>' : ""}<option value="ahead">Travel order</option><option value="offset" ${timed ? "" : "selected"}>Closest to route</option></select></label>
       ${shared ? `<div class="muted trip-source">${esc(shared)}</div>` : ""}
       ${results.map((p, i) => `<div class="trip-stop">
         <button class="map-hit" data-preview="${i}"><span class="map-num">${i+1}</span><span class="map-t">
         <b>${esc(p.name || p.kind)}</b>${esc(p.kind)} · ${esc(fmtDistance(p.ahead / 1000))} from start
-        <span class="muted">${p.added == null ? esc(offset(p.offset)) + " off route in a straight line · Access unverified" : "+" + Math.ceil(p.added) + " min by network"}</span>
+        <span class="muted">${p.added == null ? esc(fmtDistance(p.offset / 1000)) + " off route in a straight line · Access unverified" : "+" + Math.ceil(p.added) + " min by network"}</span>
         ${shared ? "" : `<span class="muted">${esc(p.source)}</span>`}<strong>${ic("route","sm")} Preview detour</strong></span></button><div class="trip-preview"></div></div>`).join("")}`;
     ui.markers(results, previewStop);
   }

@@ -88,7 +88,7 @@ func (s *Server) openPerson(id string) *personal {
 		}
 		p := &personal{id: id, saved: saved}
 		chats := newChatRunner(saved, func(ctx context.Context, model llm.ModelChoice, history []llm.UIMessage, emit func(llm.Event)) error {
-			return s.LLM.Chat(ctx, &agentLibrary{s: s, profile: p}, model, history, emit)
+			return s.LLM.Chat(ctx, s.chatLibrary(p, history), model, history, emit)
 		}, func(link string) func() { return s.trackFor(id, "assistant", "The assistant is answering", link) })
 		p.chats = chats
 		h.open[id] = p

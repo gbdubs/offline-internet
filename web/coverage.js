@@ -1,10 +1,12 @@
 "use strict";
 // All geometry here and at the API boundary uses [latitude, longitude].
 const coverageLayer = { rd5: "BRouter", roads: "OSM roads", places: "Addresses & places" };
-// Plans, geometry and the API keep kilometers. Only the controls use miles.
-function coverageMiles(km) { return +(km / 1.609344).toFixed(1); }
-function coverageKm(miles) { return Math.max(1, Math.min(3000, miles * 1.609344)); }
-function circleRadius(center, edge) { return coverageKm(coverageMiles(haversineKm(center, edge))); }
+// Plans, geometry and the API keep kilometers. Convert at the controls.
+function coverageValue(km) { return +(usesMiles ? km / 1.609344 : km).toFixed(1); }
+function coverageLabel(km) { return coverageValue(km) + (usesMiles ? " mi" : " km"); }
+function coverageKm(value) { return Math.max(1, Math.min(3000, usesMiles ? value * 1.609344 : value)); }
+function defaultRadiusKm() { return usesMiles ? coverageKm(15) : 25; }
+function circleRadius(center, edge) { return coverageKm(coverageValue(haversineKm(center, edge))); }
 const coverageRect = ([s, w, n, e]) => [
   [s, w],
   [s, e],
@@ -262,7 +264,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     if (!initial) example = false;
     selected = 0;
     task = "";
-    const localRadius = grid ? coverageKm(15) : 25;
+    const localRadius = grid ? defaultRadiusKm() : 25;
     const layers = Object.keys(coverageLayer).filter((k) =>
       data.tiles.some((t) => t.layer === k && coverageHit({ type: "circle", points: [p], km: localRadius }, t.bounds))
     );
@@ -388,7 +390,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     if (preview) {
       drawZone(preview, "selected", []);
       const p = project(preview.points[0]);
-      html += `<text x="${p.x}" y="${p.y - 10}" text-anchor="middle">${esc(coverageMiles(preview.km))} mi</text>`;
+      html += `<text x="${p.x}" y="${p.y - 10}" text-anchor="middle">${esc(coverageLabel(preview.km))}</text>`;
     }
     overlay.innerHTML = html;
   }
@@ -432,9 +434,9 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     grid.querySelector(".geo-radii").hidden = !Object.values(plan.scopes).some(k => k === "small" || k === "large");
     for (const input of grid.querySelectorAll("input[type=range]")) {
       input.parentElement.hidden = !Object.values(plan.scopes).includes(input.id);
-      input.value = coverageMiles(plan[input.id]);
+      input.value = coverageValue(plan[input.id]);
       input.disabled = saving;
-      input.previousElementSibling.textContent = coverageMiles(plan[input.id]) + " mi";
+      input.previousElementSibling.textContent = coverageLabel(plan[input.id]);
     }
     grid.querySelector(".geo-routing").innerHTML = geographicTiles(choices, plan, changed, saving, showRegions);
     if (setup) {
@@ -591,8 +593,8 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
       return v.type === "circle" ? "Region " + (i + 1) : names[v.type];
     }
     const instruction = task === "pan" ? "Drag to move the map. Scroll to zoom."
-      : task ? "" : "Drag to draw a circle or click for a 15 mi radius. Scroll to zoom.";
-    const radius = z && usesRegion(z) && z.type !== "polygon" ? `<label>${names[z.type]} <input id="radius" type="number" min="0.6" max="1864.1" step="0.1" value="${esc(coverageMiles(z.km))}"> mi</label>` : "";
+      : task ? "" : `Drag to draw a circle or click for a ${coverageLabel(defaultRadiusKm())} radius. Scroll to zoom.`;
+    const radius = z && usesRegion(z) && z.type !== "polygon" ? `<label>${names[z.type]} <input id="radius" type="number" min="${coverageValue(1)}" max="${coverageValue(3000)}" step="0.1" value="${esc(coverageValue(z.km))}"> ${usesMiles ? "mi" : "km"}</label>` : "";
     const tools = `<div class="row">${grid ? "" : btn("add", "Pin region") + btn("polygon", "+ Polygon")}${btn("inspect", "Inspect")}</div>`;
     const search = `<form class="row"><input type="search" autocomplete="off" required aria-label="Find a region or home base" placeholder="${grid ? "Town, ZIP, address or lat, lon" : "City, address or lat, lon"}"><button class="btn small">Find</button></form><div id="homes" aria-live="polite"></div>`;
     const polygon = task === "polygon";
@@ -617,7 +619,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
         : layers.length ? "Choose My regions in the table to use this area" : "No available layers selected";
       return `<button type="button" data-region="${i}" aria-pressed="${i === selected}">
         <b>${i + 1}</b><span class="grow"><strong>${esc(name(v, i))}</strong><span class="muted">${v.exclude ? "Exclude · " : ""}${esc(label)}</span></span>
-        <span>${!usesRegion(v) ? "" : v.type === "polygon" ? esc(v.points.length) + " corners" : esc(coverageMiles(v.km)) + " mi"}</span></button>`;
+        <span>${!usesRegion(v) ? "" : v.type === "polygon" ? esc(v.points.length) + " corners" : esc(coverageLabel(v.km))}</span></button>`;
     }).join("")}</div>` : grid ? "" : "Find a place or pin a region on the map."}
     ${grid && z ? `<div class="row">${radius}<span class="spacer"></span>${btn("drop", "Remove region")}</div>` : ""}
     ${grid ? `${picked.length ? "" : '<div class="muted">Routing downloads change in size when your region reaches another tile.</div>'}
@@ -755,7 +757,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     render();
     showAll();
   }
-  function addCircle(p, name, km = coverageKm(15), fit = true) {
+  function addCircle(p, name, km = defaultRadiusKm(), fit = true) {
     addRegion({ type: "circle", name, km, points: [p], layers: ["rd5"] }, false, fit);
   }
   function addTrip(onlyTrip = false) {
@@ -1050,7 +1052,7 @@ function offlineCoverage({ host, book, map, trip, gps, installed, mode, example 
     if (z.type === "circle" && drag === 1) z.km = circleRadius(p, z.points[0]);
     else z.points[drag] = p;
     if (grid) {
-      if (drag === 1 && z.type === "circle" && panel.querySelector("#radius")) panel.querySelector("#radius").value = coverageMiles(z.km);
+      if (drag === 1 && z.type === "circle" && panel.querySelector("#radius")) panel.querySelector("#radius").value = coverageValue(z.km);
       drawGrid(quote(), true);
       paint();
     } else render();

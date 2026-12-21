@@ -268,10 +268,11 @@ func TestChatsKeepDraftedSheets(t *testing.T) {
 		return nil
 	}, func(string) func() { return func() {} })
 	open := &llm.SheetDraft{Title: "Water", Text: "stock = 30 L\n"}
-	if err := r.SendFrom("chat-a", "", "", "Make it 36 L", nil, nil, open); err != nil {
+	units := &llm.ImperialUnits{Temperature: true, Other: true}
+	if err := r.SendFrom("chat-a", "", "", "Make it 36 L", nil, nil, open, units); err != nil {
 		t.Fatal(err)
 	}
-	if h := <-asked; h[0].Calc == nil || h[0].Calc.Text != open.Text {
+	if h := <-asked; h[0].Calc == nil || h[0].Calc.Text != open.Text || h[0].Imperial == nil || *h[0].Imperial != *units {
 		t.Fatalf("the open sheet should reach the assistant: %+v", h)
 	}
 	v := waitIdle(t, r, "chat-a")
@@ -285,7 +286,7 @@ func TestChatsKeepDraftedSheets(t *testing.T) {
 	}
 	// A follow-up sees the sheet the assistant wrote, so it can change it.
 	r.Send("chat-a", "", "", "Now in weeks", nil, nil)
-	if h := <-asked; len(h) != 3 || !strings.Contains(h[1].Text, "stock = 36 L") {
+	if h := <-asked; len(h) != 3 || h[0].Imperial != nil || h[2].Imperial != nil || !strings.Contains(h[1].Text, "stock = 36 L") {
 		t.Fatalf("%+v", h)
 	}
 	waitIdle(t, r, "chat-a")

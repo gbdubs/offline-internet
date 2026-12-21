@@ -7,6 +7,23 @@ import (
 	"testing"
 )
 
+func TestUnitPreferences(t *testing.T) {
+	if (*ImperialUnits)(nil).prompt() != "" {
+		t.Fatal("unexpected defaults for legacy clients")
+	}
+	for _, tc := range []struct {
+		units ImperialUnits
+		want  string
+	}{
+		{ImperialUnits{Temperature: true}, "Fahrenheit for temperatures, kilometers and meters for distance, speed and elevation, and metric units"},
+		{ImperialUnits{Distance: true, Other: true}, "Celsius for temperatures, miles and feet for distance, speed and elevation, and imperial units"},
+	} {
+		if got := tc.units.prompt(); !strings.Contains(got, tc.want) {
+			t.Errorf("prompt %q missing %q", got, tc.want)
+		}
+	}
+}
+
 func TestHandbookAnswerUsesThePage(t *testing.T) {
 	if got := handbookAnswer(HelpPage{Text: "One.\nTwo.\nThree."}); got != "One. [1]\n\nTwo. [1]" {
 		t.Fatalf("got %q", got)

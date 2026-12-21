@@ -140,7 +140,18 @@ assert.equal(navReady({ state: "fix", fix: { ...fix(0, 0), got: new Date(0).toIS
 
 ctx.esc = value => String(value).replaceAll("<", "&lt;");
 ctx.fmtCoords = ({ lat, lon }) => lat + ", " + lon;
-ctx.fmtDistance = km => km.toFixed(1) + " km";
+// Overview and street maps share the same trip, detour and climb labels.
+{
+  const trip = { provider: "rd5", minutes: 25, meters: 5000, rough: 30, climb: 100 };
+  assert.equal(ctx.routeSummary(trip), "5.0 km · 25 min · 100 m up · 30 m rough · BRouter");
+  assert.equal(ctx.fmtSpeed(80), "80 km/h");
+  assert.equal(navDistance(5000, true), "5.0 kilometers");
+  ctx.usesMiles = true;
+  assert.equal(ctx.routeSummary(trip), "3.1 mi · 25 min · 328 ft up · 98 ft rough · BRouter");
+  assert.equal(ctx.fmtSpeed(80), "50 mph");
+  assert.equal(navDistance(5000, true), "3.1 miles");
+  ctx.usesMiles = false;
+}
 const draft = { mode: "drive", waypoints: [a, c, d], destination: "<Library>", segs: [road, tail] };
 const estimated = directionsHTML(directionsSheet(draft));
 assert.match(estimated, /Estimated directions/);

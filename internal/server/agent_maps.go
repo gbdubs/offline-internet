@@ -223,16 +223,30 @@ func (a *agentLibrary) mapRoute(ctx context.Context, args []byte) ([]llm.Hit, er
 		return nil, errors.New("no offline route")
 	}
 	m := userdata.Map{MapInfo: userdata.MapInfo{Name: req.Name}, Features: []userdata.Feature{track}}
-	m.Note = fmt.Sprintf("%s (%.1f km). %s", track.Title, track.Meters/1000, strings.Join(warnings, " "))
+	distance := func(km float64) string {
+		if a.miles {
+			return fmt.Sprintf("%.1f mi", km/1.609344)
+		}
+		return fmt.Sprintf("%.1f km", km)
+	}
+	reach := "2 km"
+	if a.miles {
+		reach = "about 1.24 mi"
+	}
+	m.Note = fmt.Sprintf("%s (%s). %s", track.Title, distance(track.Meters/1000), strings.Join(warnings, " "))
 	if category := strings.TrimSpace(req.Category); category != "" {
 		found, err := a.s.Find.PlacesAlong(ctx, track.Points, category)
 		if err != nil {
 			return nil, llm.NeedsInput("I couldn’t save a map with those stops. " + err.Error())
 		}
-		m.Note += fmt.Sprintf(" %d matches for %s within 2 km of the route in indexed Places datasets. Distances are straight-line offsets. Coverage may be incomplete. Check road access and opening hours.", len(found), category)
+		m.Note += fmt.Sprintf(" %d matches for %s within %s of the route in indexed Places datasets. Distances are straight-line offsets. Coverage may be incomplete. Check road access and opening hours.", len(found), category, reach)
 		for _, p := range found {
-			note := fmt.Sprintf("%.1f km from start, %.0f m from route. %s", p.Ahead, p.Offset*1000, p.Source)
-			m.Features = append(m.Features, userdata.Feature{Kind: "point", Title: shortTitle(fmt.Sprintf("%.1f km · %s", p.Ahead, p.Name)), Note: note, Points: [][2]float64{{p.Lat, p.Lon}}})
+			offset := fmt.Sprintf("%.0f m", p.Offset*1000)
+			if a.miles {
+				offset = fmt.Sprintf("%.0f ft", p.Offset*1000/0.3048)
+			}
+			note := fmt.Sprintf("%s from start, %s from route. %s", distance(p.Ahead), offset, p.Source)
+			m.Features = append(m.Features, userdata.Feature{Kind: "point", Title: shortTitle(distance(p.Ahead) + " · " + p.Name), Note: note, Points: [][2]float64{{p.Lat, p.Lon}}})
 		}
 	}
 	hits, err := a.saveAgentMap(ctx, m)

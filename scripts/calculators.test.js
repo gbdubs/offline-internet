@@ -203,3 +203,29 @@ test("every starter sheet works out without errors", () => {
   const power = evaluateSheet(starters.find(s => s.id === "power").text, { now }).lines.find(l => l.label === "Runtime");
   assert.deepEqual(power.values.map(v => display(v)), ["13.6 h", "0.566667 days"]);
 });
+
+test("independent unit defaults affect displayed answers without rewriting the calculation", () => {
+  const imperial = { temperature: true, distance: false, other: true };
+  const answer = text => evaluate(text, { imperial, strict: true }).text;
+  assert.equal(answer("20 °C"), "68 °F");
+  assert.equal(answer("20 °C - 10 °C"), "18 Δ°F");
+  assert.equal(answer("1 mi"), "1.60934 km");
+  assert.equal(answer("60 mph"), "96.5606 km/h");
+  assert.equal(answer("1 kg"), "2.20462 lb");
+  assert.equal(answer("4.54609 L"), "1 imp gal");
+  assert.equal(answer("4.54609 L to US gal"), "1.20095 US gal");
+  assert.equal(answer("32 °F to °C"), "0 °C");
+  assert.equal(answer("1 kg as g"), "1,000 g");
+  assert.equal(answer("5 km to mi"), "3.10686 mi");
+  const sheet = evaluateSheet("load = 1 kg\nload + 1 kg\nans to kg, g\nunit crate = 2 kg\n3 crate", { imperial });
+  assert.equal(display(sheet.vars.get("load")), "1 kg");
+  assert.equal(display(sheet.lines[1].value), "4.40925 lb");
+  assert.deepEqual(sheet.lines[2].values.map(q => display(q)), ["2 kg", "2,000 g"]);
+  assert.equal(display(sheet.lines[4].value), "3 crates");
+  imperial.temperature = imperial.other = false;
+  imperial.distance = true;
+  assert.equal(answer("32 °F"), "0 °C");
+  assert.equal(answer("1609.344 m"), "5,280 ft");
+  assert.equal(answer("1 lb"), "0.453592 kg");
+  assert.equal(answer("3 ft * 5 ft"), "1.39355 m²");
+});

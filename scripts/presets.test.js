@@ -512,6 +512,7 @@ test("download labels distinguish units and keep map controls readable aloud", (
 
 test("Computing groups both OpenStreetMap Wiki editions outside Maps", () => {
   const ui = vm.createContext({
+    usesMiles: false,
     state: { catalog: bundledCatalog(131072) },
     selectionInfo: () => ({ pending: new Set(), toInstall: [] }),
     manageChosen: () => new Set(), includedBy: () => null,
@@ -531,6 +532,7 @@ test("Computing groups both OpenStreetMap Wiki editions outside Maps", () => {
 
 test("Maps setup starts with broad choices and reveals local sizes on request", () => {
   const ui = vm.createContext({
+    usesMiles: false,
     state: { catalog: bundledCatalog(131072) },
     selectionInfo: () => ({ pending: new Set() }),
     manageChosen: () => new Set(["maps-usa"]), includedBy: () => null,
@@ -550,6 +552,9 @@ test("Maps setup starts with broad choices and reveals local sizes on request", 
   assert.match(custom, /class="geo-radii" hidden><tr><td colspan="5"/);
   assert.match(custom, /data-geo="maps-usa" data-regional/);
   assert.match(custom, /data-group="regional"/);
+  assert.match(custom, /id="large" min="10" max="3000"/);
+  ui.usesMiles = true;
+  assert.match(ui.geographicPacks(false, true), /id="large" min="6" max="1864"/);
   assert.doesNotMatch(custom, /data-action="regions"/);
 });
 
@@ -603,11 +608,19 @@ test("the coverage picker shows only available layers and prices the selected re
   assert.match(render([{ ...files[1], layer: "places" }]), /data-route="places"/);
 });
 
-test("mile controls preserve the kilometer geometry used by saved coverage plans", () => {
-  assert.equal(ctx.coverageMiles(25), 15.5);
-  assert.equal(ctx.coverageMiles(ctx.coverageKm(15)), 15);
+test("coverage controls convert at the boundary of saved kilometer plans", t => {
+  t.after(() => { ctx.usesMiles = false; });
+  assert.equal(ctx.coverageLabel(25), "25 km");
+  assert.equal(ctx.coverageKm(100), 100);
+  assert.equal(ctx.circleRadius([0, 0], [1, 0]), 111.2);
+  assert.equal(ctx.defaultRadiusKm(), 25);
+  ctx.usesMiles = true;
+  assert.equal(ctx.coverageLabel(25), "15.5 mi");
+  assert.equal(ctx.coverageLabel(ctx.defaultRadiusKm()), "15 mi");
+  assert.equal(ctx.coverageValue(25), 15.5);
+  assert.equal(ctx.coverageValue(ctx.coverageKm(15)), 15);
   assert.equal(ctx.coverageKm(100), 160.9344);
-  assert.equal(ctx.coverageMiles(ctx.circleRadius([0, 0], [1, 0])), 69.1);
+  assert.equal(ctx.coverageValue(ctx.circleRadius([0, 0], [1, 0])), 69.1);
   assert.equal(ctx.circleRadius([0, 0], [0, 0]), 1);
   assert.equal(ctx.circleRadius([0, 0], [0, 90]), 3000);
 });
@@ -632,6 +645,7 @@ test("major streets and regional street maps share one download and keep both ch
   const items = [map, major], ids = items.map(i => i.id);
   const selection = { pending: new Set(), toInstall: ids, download: map.size };
   const ui = vm.createContext({
+    usesMiles: false,
     state: { catalog: { items } }, ic: () => "", esc: String, fmtBytes: String, downloadSize: String,
     selectionInfo: () => selection, manageChosen: () => new Set(ids), includedBy: () => null,
   });
@@ -745,6 +759,7 @@ test("US place lists start collapsed and can be selected together with either sc
   const catalog = bundledCatalog(131072);
   const places = catalog.items.filter(i => i.category === "maps" && i.kind === "places").map(i => i.id);
   const ui = vm.createContext({
+    usesMiles: false,
     state: { catalog }, ic: () => "", esc: String, fmtBytes: String, downloadSize: String,
     selectionInfo: () => ({ pending: new Set(), toInstall: places }),
     manageChosen: () => new Set(places), includedBy: () => null,

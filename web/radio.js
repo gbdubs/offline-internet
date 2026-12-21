@@ -37,13 +37,12 @@ function radioTerrain(profile, band) {
   if (!profile?.points?.length) return "No installed elevation data covers this path.";
   if (!profile.covered) return "Installed elevation data covers only part of this path.";
   const { points, length, low, high } = profile;
-  const height = m => usesMiles ? `${Math.round(m / 0.3048).toLocaleString()} ft` : `${Math.round(m).toLocaleString()} m`;
   const range = Math.max(high - low, 1);
   const line = points.map(([d, h], i) => `${i ? "L" : "M"}${(2 + 596 * d / Math.max(length, 1)).toFixed(1)} ${(114 - 106 * (h - low) / range).toFixed(1)}`).join("");
   const description = band === "am" || band === "shortwave"
     ? "AM and shortwave can also travel far beyond this path via the ionosphere, especially at night."
     : "Hills can obstruct reception. Antenna heights and other signal conditions also matter.";
-  return `<div class="small"><b>Ground elevation</b> · ${esc(height(low))} to ${esc(height(high))}</div>
+  return `<div class="small"><b>Ground elevation</b> · ${esc(fmtMeters(low))} to ${esc(fmtMeters(high))}</div>
     <div class="prof-chart"><svg viewBox="0 0 600 120" preserveAspectRatio="none" role="img" aria-label="Ground elevation from listener to transmitter">
       <path class="prof-area" d="${esc(line)}L598 120L2 120Z"/><path class="prof-line" d="${esc(line)}" vector-effect="non-scaling-stroke"/>
     </svg></div><div class="radio-terrain-ends small muted"><span>Listener</span><span>Transmitter</span></div>
