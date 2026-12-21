@@ -157,6 +157,7 @@ button:disabled, select:disabled, textarea:disabled, input:disabled { opacity: .
   height: 34px; border: var(--control-border); border-radius: var(--control-radius); background: var(--bg); color: var(--muted); }
 .tb-search:has(input:focus) { background: var(--panel); }
 .tb-search input { flex: 1; min-width: 0; height: 100%; padding: 0; -webkit-user-select: text; user-select: text; }
+.tb-search .dictation-field { height: 100%; }
 .tb-search .suggest-box { position: absolute; top: calc(100% + 6px); left: 0; right: auto; width: max(100%, 420px); max-width: calc(100vw - 24px); z-index: 60; }
 body.no-tb-search:not(.show-address) .tb-search { display: none; }
 .show-address .tb-search input { text-overflow: ellipsis; font-size: .9rem; }
@@ -2170,16 +2171,19 @@ mark.misheard { background: var(--warn-bg); color: var(--warn); border-radius: 3
 .doc-preview { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
 
 /* Search, Calculate and Ask share a menu on the page and in the toolbar. */
-.search-options, .tb-search > :where(button:not([hidden])) { display: inline-flex; align-items: center; justify-content: center; flex: none; border: 0; background: none; color: var(--muted); cursor: pointer; border-radius: var(--tool-radius); padding: 0; }
+.search-options, .tb-search > :where(button:not([hidden], .cbox-btn)) { display: inline-flex; align-items: center; justify-content: center; flex: none; border: 0; background: none; color: var(--muted); cursor: pointer; border-radius: var(--tool-radius); padding: 0; }
 .search-options { height: 32px; gap: 4px; font-size: .85rem; font-weight: 550; }
 .search-field .search-options { padding-inline: 6px; margin-right: 4px; }
 .search-options .icon.xs { margin: 0; transform: rotate(90deg); }
 .tb-search .search-options { height: 26px; font-size: .8rem; }
 .tb-search[data-search-mode="page"] input:not(:focus) { color: var(--muted); }
 .tb-search .search-action:enabled { color: var(--accent); }
-.tb-search > button:not(.search-options) { width: 26px; height: 26px; }
+.tb-search > button:not(.search-options, .cbox-btn) { width: 26px; height: 26px; }
 [data-search-mode]:not([data-search-mode="page"]) .search-options { color: var(--accent); background: var(--accent-2); }
-.search-field .search-options:hover, .tb-search > button:enabled:hover { color: var(--text); background: var(--panel-2); }
+.search-field .search-options:hover, .tb-search > button:not(.cbox-btn):enabled:hover { color: var(--text); background: var(--panel-2); }
+@container (max-width: 360px) {
+  .tb-search .dictation-status { position: absolute; top: calc(100% + 6px); inset-inline: -26px auto; box-shadow: var(--shadow); }
+}
 @container (max-width: 270px) {
   .tb-search .search-options .icon.sm { display: none; }
   .tb-search .search-options { padding-inline: 2px; gap: 1px; }
@@ -2187,6 +2191,10 @@ mark.misheard { background: var(--warn-bg); color: var(--warn); border-radius: 3
 @container (max-width: 200px) {
   .tb-search .search-options .icon.sm { display: inline-block; }
   .tb-search .search-options span { display: none; }
+}
+@container (max-width: 160px) {
+  #tqmic { width: 26px; height: 26px; }
+  #tqmic:not([hidden]) ~ #restore-address { display: none; }
 }
 .pop-menu [role=menuitemradio] { position: relative; padding-left: 32px; }
 .pop-menu [role=menuitemradio] .icon { position: absolute; top: 9px; left: 9px; }

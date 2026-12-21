@@ -35,8 +35,14 @@ function setupToolbar() {
     calculate: ["calculator", "Calculate", "Calculate"]
   };
   const bar = $("#tb-search"), field = $("#tq"), copy = $("#copy-address"), star = $("#address-mark"), restore = $("#restore-address");
+  const mic = $("#tqmic");
+  mic.innerHTML = ic("mic");
+  // Keep an empty Ask draft open when the microphone is clicked.
+  mic.onmousedown = e => e.preventDefault();
+  arkSpeech.dictateInto(mic, field);
   let prefs, address = "", editing = false;
   function resetBar() {
+    if (field.readOnly) arkSpeech.cancelDictation();
     editing = false;
     delete bar.dataset.choice;
     delete bar.dataset.asText;
@@ -78,11 +84,12 @@ function setupToolbar() {
     e.preventDefault();
     focusAddress();
   });
-  field.addEventListener("blur", () => {
+  field.addEventListener("blur", e => {
+    if (e.relatedTarget === mic || field.readOnly) return;
     if (prefs.address && !field.value.trim() && !bar.dataset.choice) resetBar();
   });
   field.addEventListener("keydown", e => {
-    if (prefs.address && e.key === "Escape" && !e.isComposing) { e.preventDefault(); field.blur(); resetBar(); }
+    if (prefs.address && e.key === "Escape" && !e.defaultPrevented && !e.isComposing) { e.preventDefault(); field.blur(); resetBar(); }
   });
   restore.onclick = () => { field.blur(); resetBar(); };
   copy.onclick = async () => { if (await copyText(address)) toast("Ark address copied"); };
@@ -146,10 +153,12 @@ function setupToolbar() {
   const drafts = new WeakMap();
   function refreshSearchMode(form, event) {
     const input = $("input", form), action = $(".search-action", form), options = $(".search-options", form);
-    const q = input.value.trim(), link = /^ark:/i.test(q);
+    const q = input.value.trim(), link = /^ark:/i.test(q), dictating = form === bar && input.readOnly;
     if (event) {
       if (form === bar) editing = prefs.address || !!input.value;
-      if (!input.value) delete form.dataset.choice;
+      // A partial transcript can look like a calculation or search filter.
+      if (dictating) form.dataset.choice = "ask";
+      else if (!input.value) delete form.dataset.choice;
       if (!link || event.inputType === "insertFromPaste") delete form.dataset.asText;
     }
     const current = form === bar && prefs.address && !editing;
@@ -167,8 +176,9 @@ function setupToolbar() {
     const calculation = open || (fixed && fixed !== "calculate") ? null : searchCalculation(q, preferred !== "calculate");
     const mode = current ? "page" : open ? "address" : calculation ? "calculate"
       : fixed || typedSearchMode(q, preferred, draft?.canAsk);
-    action.disabled = !q || current;
+    action.disabled = current || (!q && !dictating);
     if (form === bar) {
+      mic.hidden = mode !== "ask" || (!dictating && !canDictate());
       copy.hidden = star.hidden = !current;
       restore.hidden = !prefs.address || current;
       action.hidden = current;
@@ -195,6 +205,7 @@ function setupToolbar() {
       options.onclick = () => {
         const mode = form.dataset.searchMode;
         const selectMode = value => {
+          if (form === bar && field.readOnly) arkSpeech.cancelDictation();
           if (mode === "page") input.value = "";
           if (form === bar) editing = true;
           if (value === "address") {

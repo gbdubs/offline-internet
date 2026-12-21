@@ -165,8 +165,8 @@ function searchUI(prefs = {}, result = "") {
     },
   };
   page.children.namedItem = id => page.children.find(b => b.id === id);
-  const copy = {}, star = {}, restore = {};
-  const elements = { "#tb-page": page, "#tb-search": bar, "#tq": bar.input, "#copy-address": copy, "#address-mark": star, "#restore-address": restore };
+  const copy = {}, star = {}, restore = {}, mic = {};
+  const elements = { "#tb-page": page, "#tb-search": bar, "#tq": bar.input, "#tqmic": mic, "#copy-address": copy, "#address-mark": star, "#restore-address": restore };
   const classes = new Set();
   let saved = JSON.stringify(prefs), menu;
   Object.assign(ctx, {
@@ -176,6 +176,21 @@ function searchUI(prefs = {}, result = "") {
     parseHash() {}, bookmarks: { paint() {} }, location: {}, toast(message) { ctx.message = message; },
     freshSearch: q => q, goSearch(q) { ctx.searched = q; }, currentRoute: "",
     state: { status: { llm: { models: [] } } },
+    canDictate: () => !!ctx.speechAvailable,
+    arkSpeech: {
+      dictateInto(button, input) {
+        button.click = () => {
+          input.readOnly = true;
+          input.dispatchEvent(new Event("input"));
+        };
+      },
+      finishDictation(input, send) {
+        if (!input.readOnly) return false;
+        ctx.send = send;
+        return true;
+      },
+      cancelDictation() { bar.input.readOnly = false; },
+    },
     openSidebar: async q => { ctx.asked = q; return ctx.available; },
     $: (sel, form) => form ? form[sel] : elements[sel] || page.children.namedItem(sel.slice(1)) || {},
     $$: sel => sel === "#tb-search, #sf" ? forms : [],
@@ -193,8 +208,47 @@ function searchUI(prefs = {}, result = "") {
     form.menu = () => { form[".search-options"].onclick(); return menu; };
     form.choose = label => form.menu().find(([name]) => name.startsWith(label))[1]();
   }
-  return { ctx, bar, home, copy, star, restore, toolbar: ctx.toolbar, saved: () => JSON.parse(saved) };
+  return { ctx, bar, home, copy, star, restore, mic, toolbar: ctx.toolbar, saved: () => JSON.parse(saved) };
 }
+
+test("the toolbar offers dictation only in Ask with speech available", () => {
+  const { ctx, bar, mic, toolbar } = searchUI({ searchMode: "search" });
+  bar.choose("Ask");
+  assert.equal(mic.hidden, true);
+  ctx.speechAvailable = true;
+  toolbar.refreshSearchMode(bar);
+  assert.equal(mic.hidden, false);
+  bar.choose("Search");
+  assert.equal(mic.hidden, true);
+  ctx.state.status.llm.models.push({});
+  bar.type("");
+  bar.type("Why?");
+  assert.equal(mic.hidden, false);
+  bar.type("2+2");
+  assert.equal(mic.hidden, true);
+  toolbar.resetBar();
+  assert.equal(mic.hidden, true);
+});
+
+test("toolbar dictation keeps Ask selected and waits for the final words on submit", () => {
+  const { ctx, bar, mic, toolbar } = searchUI();
+  ctx.speechAvailable = true;
+  toolbar.focusSearch();
+  mic.click();
+  assert.equal(bar[".search-action"].disabled, false);
+  bar.type("2+2");
+  assert.equal(bar.dataset.searchMode, "ask");
+  bar.submit();
+  assert.equal(ctx.asked, undefined);
+  bar.input.readOnly = false;
+  bar.type("2+2 equals what?");
+  ctx.send();
+  assert.equal(ctx.asked, "2+2 equals what?");
+  mic.click();
+  toolbar.resetBar();
+  assert.equal(bar.input.readOnly, false);
+  assert.equal(bar.input.value, ctx.address);
+});
 
 test("the default toolbar keeps the other actions hidden and available to customize", () => {
   const { ctx } = searchUI();

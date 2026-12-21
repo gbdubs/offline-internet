@@ -585,6 +585,7 @@ async function loadStatus() {
     const noticesChanged = status.driveMissing !== state.status?.driveMissing || JSON.stringify(status.notices) !== JSON.stringify(state.status?.notices);
     offlineMode.disabled = false;
     state.status = status;
+    toolbar.refreshSearchMode($("#tb-search"));
     const label = contentLabel();
     for (const el of $$("[data-content-label]")) {
       if (el.textContent === label) continue;
@@ -906,6 +907,7 @@ function attachSearch(form, queryFor = freshSearch) {
   const close = () => { cancel(); hide(); };
   const submit = q => {
     close();
+    if (bar && arkSpeech.finishDictation(input, () => submit(input.value.trim()))) return;
     if (mic && arkSpeech.finishDictation(input)) return;
     if (!q) return;
     if (!learn) toolbar.refreshSearchMode(form);
