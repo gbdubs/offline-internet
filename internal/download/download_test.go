@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"math/rand"
 	"net/http"
 	"net/http/httptest"
@@ -15,8 +16,112 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"testing/fstest"
+	"testing/synctest"
 	"time"
 )
+
+type slowFile struct {
+	writes, syncs     int
+	writeErr, syncErr error
+}
+
+func (f *slowFile) WriteAt(b []byte, off int64) (int, error) {
+	f.writes++
+	time.Sleep(35 * time.Second)
+	if f.writeErr != nil {
+		return 0, f.writeErr
+	}
+	return len(b), nil
+}
+
+func (f *slowFile) Sync() error {
+	f.syncs++
+	time.Sleep(45 * time.Second)
+	return f.syncErr
+}
+
+func TestSlowStorage(t *testing.T) {
+	// Local range responses and a virtual clock let writes outlast both
+	// the mirror race and the network watchdog without real delays.
+	const size = 2 * ChunkSize
+	old := Client
+	defer func() { Client = old }()
+	Client = &http.Client{Transport: http.NewFileTransportFS(fstest.MapFS{
+		"data.bin": {Data: make([]byte, size)},
+	})}
+	diskErr := errors.New("disk failure")
+	for _, tc := range []struct {
+		name    string
+		file    slowFile
+		wantErr error
+	}{
+		{"success", slowFile{}, nil},
+		{"pause during write", slowFile{}, context.Canceled},
+		{"write failure", slowFile{writeErr: diskErr}, diskErr},
+		{"sync failure", slowFile{syncErr: diskErr}, diskErr},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "state.json")
+			synctest.Test(t, func(t *testing.T) {
+				st := &partState{Size: size, Chunk: ChunkSize, Done: []byte{0}}
+				start := time.Now()
+				before := ReadTotals().NetBytes
+				var last int64
+				var fullAt time.Duration
+				req := Request{URLs: []string{"file:///data.bin"}, Progress: func(p Progress) {
+					if p.Done < last || p.Done > size || p.Done%ChunkSize != 0 {
+						t.Errorf("invalid progress %d after %d", p.Done, last)
+					}
+					if p.Done == size && last != size {
+						fullAt = time.Since(start)
+					}
+					last = p.Done
+				}}
+				ctx, cancel := context.WithCancel(t.Context())
+				defer cancel()
+				if tc.wantErr == context.Canceled {
+					time.AfterFunc(15*time.Second, cancel)
+				}
+				err := downloadChunks(ctx, req, &tc.file, path, st)
+				if !errors.Is(err, tc.wantErr) {
+					t.Fatalf("got %v, want %v", err, tc.wantErr)
+				}
+				if n := ReadTotals().NetBytes - before; n != size {
+					t.Errorf("received %d bytes for a %d byte download", n, size)
+				}
+				if err == diskErr {
+					if _, err := os.Stat(path); !os.IsNotExist(err) {
+						t.Error("published a checkpoint for unsynced data")
+					}
+					return
+				}
+				b, err := os.ReadFile(path)
+				var saved partState
+				if err != nil || json.Unmarshal(b, &saved) != nil || len(saved.Done) != 1 {
+					t.Fatalf("invalid checkpoint %s, %v", b, err)
+				}
+				if tc.wantErr == context.Canceled {
+					if last != ChunkSize || tc.file.writes != 1 || saved.isDone(0) == saved.isDone(1) {
+						t.Errorf("pause should save only the in-progress write, got %d bytes, %s", last, b)
+					}
+					return
+				}
+				// The first sync runs from 40 to 85 seconds. The second write
+				// finishes at 70 seconds and must be visible during that sync.
+				if fullAt < 70*time.Second || fullAt >= 85*time.Second {
+					t.Errorf("reported completion at %v", fullAt)
+				}
+				if tc.file.writes != 2 || tc.file.syncs != 2 || time.Since(start) < 130*time.Second {
+					t.Errorf("got %d writes, %d syncs after %v", tc.file.writes, tc.file.syncs, time.Since(start))
+				}
+				if !saved.isDone(0) || !saved.isDone(1) {
+					t.Errorf("incomplete checkpoint %s", b)
+				}
+			})
+		})
+	}
+}
 
 func payload(n int) ([]byte, string) {
 	b := make([]byte, n)

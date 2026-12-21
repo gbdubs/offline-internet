@@ -281,6 +281,17 @@ func fetchChunked(ctx context.Context, req Request, size int64, part string) err
 		return err
 	}
 
+	return downloadChunks(ctx, req, f, statePath, st)
+}
+
+type chunkFile interface {
+	io.WriterAt
+	Sync() error
+}
+
+func downloadChunks(ctx context.Context, req Request, f chunkFile, statePath string, st *partState) error {
+	size := st.Size
+	nChunks := int((size + ChunkSize - 1) / ChunkSize)
 	var done atomic.Int64
 	todo := make(chan int, nChunks)
 	for i := 0; i < nChunks; i++ {
@@ -302,9 +313,7 @@ func fetchChunked(ctx context.Context, req Request, size int64, part string) err
 	}
 	// pick chooses the mirror with the best expected throughput, skipping
 	// `not` (used when racing a slow chunk on a second mirror).
-	pick := func(not *mirror) *mirror {
-		mu.Lock()
-		defer mu.Unlock()
+	pick := func(not *mirror) *mirror { // caller holds mu
 		var best *mirror
 		bestScore := -1.0
 		for _, m := range mirrors {
@@ -327,25 +336,32 @@ func fetchChunked(ctx context.Context, req Request, size int64, part string) err
 	}
 	// Data is flushed before the record of it, so a power cut can't leave a
 	// chunk marked done that never reached the disk.
-	saveState := func() {
+	saved := done.Load()
+	saveState := func() error {
 		mu.Lock()
+		n := done.Load()
+		if n == saved {
+			mu.Unlock()
+			return nil
+		}
 		snapshot := append([]byte(nil), st.Done...)
 		mu.Unlock()
-		if f.Sync() != nil {
-			return
+		if err := f.Sync(); err != nil {
+			return err
 		}
 		b, _ := json.Marshal(&partState{URL: st.URL, Size: st.Size, Chunk: st.Chunk, Done: snapshot})
 		tmp := statePath + ".tmp"
-		if os.WriteFile(tmp, b, 0o644) == nil {
-			_ = os.Rename(tmp, statePath)
+		if os.WriteFile(tmp, b, 0o644) == nil && os.Rename(tmp, statePath) == nil {
+			saved = n
 		}
+		return nil
 	}
 
 	type flight struct {
 		started time.Time
 		mirror  *mirror
 		cancels []context.CancelFunc
-		dup     bool
+		active  int
 	}
 	inflight := map[int]*flight{}
 
@@ -354,85 +370,101 @@ func fetchChunked(ctx context.Context, req Request, size int64, part string) err
 	var left atomic.Int64
 	left.Store(remaining)
 	errCh := make(chan error, workers)
+	// Serialize whole chunks without holding the scheduler lock across I/O.
+	writing := make(chan struct{}, 1)
+	writeChunk := func(i int, data []byte) bool {
+		select {
+		case <-ctx.Done():
+			return false
+		case writing <- struct{}{}:
+		}
+		defer func() { <-writing }()
+		if ctx.Err() != nil {
+			return false
+		}
+		if _, err := f.WriteAt(data, int64(i)*ChunkSize); err != nil {
+			errCh <- err
+			cancel()
+			return false
+		}
+		totals.written.Add(int64(len(data)))
+		mu.Lock()
+		st.setDone(i)
+		done.Add(int64(len(data)))
+		mu.Unlock()
+		return true
+	}
+
 	var wg sync.WaitGroup
 	for w := 0; w < workers; w++ {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
+			// Reuse at most one chunk per worker. Finish the network request
+			// before writing, so slow storage never trips a mirror timeout.
+			var buf []byte
 			for {
-				var i int
-				dup := false
-				select {
-				case <-ctx.Done():
+				if ctx.Err() != nil {
 					return
+				}
+				mu.Lock()
+				var i int
+				var m *mirror
+				select {
 				case i = <-todo:
+					m = pick(nil)
 				default:
-					// Queue empty. "Endgame": race the oldest slow chunk on another
-					// mirror so one sluggish server can't hold up the finish.
-					mu.Lock()
-					found := -1
-					var oldest time.Time
+					// Race a slow request only while it is still on the network.
+					i = -1
 					for ci, fl := range inflight {
-						if !fl.dup && time.Since(fl.started) > 4*time.Second && (found < 0 || fl.started.Before(oldest)) {
-							found, oldest = ci, fl.started
+						if len(fl.cancels) != 1 || time.Since(fl.started) <= 4*time.Second {
+							continue
+						}
+						if i < 0 || fl.started.Before(inflight[i].started) {
+							i = ci
 						}
 					}
-					var avoid *mirror
-					if found >= 0 {
-						inflight[found].dup = true
-						avoid = inflight[found].mirror
+					if i >= 0 {
+						m = pick(inflight[i].mirror)
 					}
-					mu.Unlock()
-					if found < 0 {
+					if m == nil {
+						mu.Unlock()
 						select {
 						case <-ctx.Done():
 							return
-						case i = <-todo:
 						case <-time.After(time.Second):
 							continue
 						}
-					} else {
-						i, dup = found, true
-						_ = avoid
 					}
 				}
-				var avoid *mirror
-				mu.Lock()
-				if fl := inflight[i]; dup && fl != nil {
-					avoid = fl.mirror
-				}
-				mu.Unlock()
-				m := pick(avoid)
 				if m == nil {
+					mu.Unlock()
 					errCh <- errors.New("all download mirrors failed; check your connection and try again")
 					cancel()
 					return
 				}
 				cctx, ccancel := context.WithCancel(ctx)
-				mu.Lock()
-				if st.isDone(i) {
-					m.active--
-					mu.Unlock()
-					ccancel()
-					continue
-				}
 				fl := inflight[i]
 				if fl == nil {
 					fl = &flight{started: time.Now(), mirror: m}
 					inflight[i] = fl
 				}
 				fl.cancels = append(fl.cancels, ccancel)
+				fl.active++
 				mu.Unlock()
 
+				n := chunkLen(i, size)
+				if int64(cap(buf)) < n {
+					buf = make([]byte, n)
+				}
 				start := time.Now()
-				n, err := fetchChunk(cctx, m.url, f, i, size, &done)
-				aborted := cctx.Err() != nil // lost a race or the whole download stopped
+				err := fetchChunk(cctx, m.url, i, buf[:n])
 				ccancel()
 				mu.Lock()
 				m.active--
-				if st.isDone(i) {
-					// The other racer won; our bytes were already uncounted.
-					mu.Unlock()
+				fl.active--
+				if inflight[i] != fl {
+					mu.Unlock() // the other racer won
 					continue
 				}
 				if err != nil {
@@ -440,24 +472,20 @@ func fetchChunked(ctx context.Context, req Request, size int64, part string) err
 						mu.Unlock()
 						return
 					}
-					if !aborted || errors.Is(err, errStalled) {
-						m.fails++
-						if m.fails >= 8 {
-							m.dead = true
-						}
-						if m.speed == 0 {
-							m.speed = 1 // no longer "untested": stop preferring it
-						}
-						m.speed /= 2
+					m.fails++
+					if m.fails >= 8 {
+						m.dead = true
 					}
-					// Requeue unless a racer is still working on it.
-					if fl := inflight[i]; fl != nil {
-						fl.cancels = fl.cancels[:0]
+					if m.speed == 0 {
+						m.speed = 1 // no longer "untested": stop preferring it
+					}
+					m.speed /= 2
+					if fl.active == 0 {
 						delete(inflight, i)
+						todo <- i
 					}
 					fails := m.fails
 					mu.Unlock()
-					todo <- i
 					time.Sleep(time.Duration(min(fails, 5)) * time.Second)
 					continue
 				}
@@ -468,14 +496,15 @@ func fetchChunked(ctx context.Context, req Request, size int64, part string) err
 				} else {
 					m.speed = 0.7*m.speed + 0.3*sp
 				}
-				st.setDone(i)
-				if fl := inflight[i]; fl != nil {
-					for _, c := range fl.cancels {
-						c() // stop the losing racer
-					}
-					delete(inflight, i)
+				delete(inflight, i)
+				for _, c := range fl.cancels {
+					c()
 				}
 				mu.Unlock()
+
+				if !writeChunk(i, buf[:n]) {
+					return
+				}
 				if left.Add(-1) == 0 {
 					cancel()
 					return
@@ -484,20 +513,35 @@ func fetchChunked(ctx context.Context, req Request, size int64, part string) err
 		}()
 	}
 
-	ticker := time.NewTicker(500 * time.Millisecond)
-	defer ticker.Stop()
-	lastSave := time.Now()
+	// A full sync can take minutes on a USB stick. Serialize checkpoints
+	// off the progress loop and join the final one before closing the file.
 	finished := make(chan struct{})
 	go func() { wg.Wait(); close(finished) }()
+	synced := make(chan error, 1)
+	go func() {
+		for {
+			select {
+			case <-finished:
+				synced <- saveState()
+				return
+			case <-time.After(10 * time.Second):
+				_ = saveState() // retry a failed sync at the next checkpoint
+			}
+		}
+	}()
+	ticker := time.NewTicker(500 * time.Millisecond)
+	defer ticker.Stop()
+	report := func() {
+		if req.Progress != nil {
+			req.Progress(Progress{Done: done.Load(), Total: size, Phase: "downloading"})
+		}
+	}
 	for {
 		select {
-		case <-finished:
-			saveState()
-			if req.Progress != nil {
-				req.Progress(Progress{Done: done.Load(), Total: size, Phase: "downloading"})
-			}
-			if left.Load() == 0 {
-				return f.Sync()
+		case err := <-synced:
+			report()
+			if err != nil || left.Load() == 0 {
+				return err
 			}
 			select {
 			case err := <-errCh:
@@ -506,13 +550,7 @@ func fetchChunked(ctx context.Context, req Request, size int64, part string) err
 			}
 			return context.Canceled
 		case <-ticker.C:
-			if req.Progress != nil {
-				req.Progress(Progress{Done: done.Load(), Total: size, Phase: "downloading"})
-			}
-			if time.Since(lastSave) > 10*time.Second {
-				saveState()
-				lastSave = time.Now()
-			}
+			report()
 		}
 	}
 }
@@ -562,9 +600,9 @@ func chunkLen(i int, size int64) int64 {
 	return min(ChunkSize, size-start)
 }
 
-func fetchChunk(ctx context.Context, url string, f *os.File, i int, size int64, done *atomic.Int64) (int64, error) {
+func fetchChunk(ctx context.Context, url string, i int, buf []byte) error {
 	start := int64(i) * ChunkSize
-	end := start + chunkLen(i, size) - 1
+	end := start + int64(len(buf)) - 1
 	// A stalled connection should not hold a chunk forever: abort if no
 	// bytes arrive for 30 seconds.
 	cctx, cancel := context.WithCancelCause(ctx)
@@ -575,50 +613,33 @@ func fetchChunk(ctx context.Context, url string, f *os.File, i int, size int64, 
 	r.Header.Set("Range", fmt.Sprintf("bytes=%d-%d", start, end))
 	resp, err := Client.Do(r)
 	if err != nil {
-		return 0, err
+		return err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusPartialContent {
-		return 0, fmt.Errorf("range not honoured: HTTP %d", resp.StatusCode)
+		return fmt.Errorf("range not honoured: HTTP %d", resp.StatusCode)
 	}
 	if cr := resp.Header.Get("Content-Range"); !strings.HasPrefix(cr, fmt.Sprintf("bytes %d-%d/", start, end)) {
-		return 0, fmt.Errorf("unexpected Content-Range %q", cr)
+		return fmt.Errorf("unexpected Content-Range %q", cr)
 	}
-	buf := make([]byte, 256<<10)
-	off := start
-	var written int64
-	for off <= end {
-		n, rerr := resp.Body.Read(buf)
+	for len(buf) > 0 {
+		n, err := resp.Body.Read(buf)
 		if n > 0 {
 			totals.net.Add(int64(n))
+			buf = buf[n:]
 			watchdog.Reset(30 * time.Second)
-			if int64(n) > end-off+1 {
-				n = int(end - off + 1)
-			}
-			if _, err := f.WriteAt(buf[:n], off); err != nil {
-				done.Add(-written)
-				return 0, err
-			}
-			totals.written.Add(int64(n))
-			off += int64(n)
-			written += int64(n)
-			done.Add(int64(n))
 		}
-		if rerr != nil {
-			if rerr == io.EOF && off > end {
-				break
-			}
-			done.Add(-written)
-			if rerr == io.EOF {
-				rerr = io.ErrUnexpectedEOF
-			}
+		if err != nil && len(buf) > 0 {
 			if context.Cause(cctx) == errStalled {
-				rerr = errStalled
+				return errStalled
 			}
-			return 0, rerr
+			if err == io.EOF {
+				return io.ErrUnexpectedEOF
+			}
+			return err
 		}
 	}
-	return written, nil
+	return nil
 }
 
 // fetchStream is the fallback for servers without range support.
