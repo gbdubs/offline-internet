@@ -17,13 +17,13 @@ type Closure struct {
 	Radius float64
 }
 type Options struct {
-	Mode, Provider  string
-	Stops, Approach []Point
-	TownCenters     map[Point]bool // label positions, which can be well off the road
-	Closed          []Closure
-	Avoid           map[string]bool
-	Departure       time.Time
-	Alternatives    bool
+	Mode, Provider, Priority string
+	Stops, Approach          []Point
+	TownCenters              map[Point]bool // label positions, which can be well off the road
+	Closed                   []Closure
+	Avoid                    map[string]bool
+	Departure                time.Time
+	Alternatives             bool
 }
 type tags map[string]string
 type node struct {

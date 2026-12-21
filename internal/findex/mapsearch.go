@@ -189,6 +189,7 @@ type mapShard struct {
 	db     *streetDB
 	pl     *placeIndex
 	lists  map[string][]tm
+	local  func(uint32) bool // cached for this search
 	total  float64
 }
 
@@ -541,6 +542,7 @@ func (ms *mapSearch) placeTerms(c *mapShard, words []string, last bool) []*mapTe
 }
 
 type mapAnchor struct {
+	rank  float64
 	place int32
 	exact bool
 }
@@ -573,7 +575,8 @@ func placeFit(tokens []string, terms []*mapTerm) (hit uint32, exact bool) {
 	return hit, exact
 }
 
-// anchors finds the places a set of terms names, biggest first.
+// Resolve same-named towns before capping the anchors used by street,
+// landmark and category searches. Exact names always precede partial ones.
 func (ms *mapSearch) anchors(c *mapShard, terms []*mapTerm) []mapAnchor {
 	if len(terms) == 0 {
 		return nil
@@ -591,7 +594,8 @@ func (ms *mapSearch) anchors(c *mapShard, terms []*mapTerm) []mapAnchor {
 		}
 		seen[i] = true
 		if hit, exact := placeFit(c.pl.tokens[i], terms); hit == all {
-			out = append(out, mapAnchor{i, exact})
+			lat, lon := streetLatLon(c.pl.x[i], c.pl.y[i])
+			out = append(out, mapAnchor{place: i, exact: exact, rank: scoreAnchor*sizeScore(c.pl, i) + ms.proximity(lat, lon, 0.6)})
 		}
 	}
 	slices.SortFunc(out, func(a, b mapAnchor) int {
@@ -601,7 +605,7 @@ func (ms *mapSearch) anchors(c *mapShard, terms []*mapTerm) []mapAnchor {
 			}
 			return 1
 		}
-		return cmp.Compare(c.pl.size[b.place], c.pl.size[a.place])
+		return cmp.Or(cmp.Compare(b.rank, a.rank), cmp.Compare(c.pl.size[b.place], c.pl.size[a.place]), cmp.Compare(a.place, b.place))
 	})
 	return out
 }
@@ -808,15 +812,38 @@ const (
 	splitPenalty  = 30.0 // reading some words as a town, when none were marked
 )
 
-// proximity favors what is near the map's center, more as one zooms in.
-func (ms *mapSearch) proximity(lat, lon float64, strength float64) float64 {
-	if ms.opt.Near == nil {
+// SearchCenter suppresses incidental proximity in a world view, including
+// when looking up places in routing packs or a map still being indexed.
+func (opt MapOptions) SearchCenter() *[2]float64 {
+	if opt.Zoom <= 3 || opt.Bounds != nil && opt.Bounds[3]-opt.Bounds[1] >= 300 {
+		return nil
+	}
+	return opt.Near
+}
+
+// Measure distance in half-screens. Give even the corners most of the
+// bonus, then taper it off beyond the visible area. A small distance term
+// separates nearby branches and keeps the transition at the edge smooth.
+func (ms *mapSearch) proximity(lat, lon, strength float64) float64 {
+	p := ms.opt.SearchCenter()
+	if p == nil {
 		return 0
 	}
-	zoom := ms.opt.Zoom
-	reach := 40075 / math.Pow(2, max(zoom, 0)) * 1.5
-	weight := min(60, 8+max(zoom-4, 0)*6.5) * strength
-	return weight / (1 + distanceKM(ms.opt.Near[0], ms.opt.Near[1], lat, lon)/reach)
+	km := distanceKM(p[0], p[1], lat, lon)
+	reach := max(0.5, 40075*math.Cos(p[0]*math.Pi/180)/math.Exp2(ms.opt.Zoom))
+	edge := km / reach
+	if b := ms.opt.Bounds; b != nil {
+		height := b[2] - p[0]
+		if lat < p[0] {
+			height = p[0] - b[0]
+		}
+		width := (b[3] - b[1]) / 2
+		if height > 0 && width > 0 {
+			edge = max(math.Abs(lat-p[0])/height, math.Abs(math.Remainder(lon-p[1], 360))/width)
+		}
+	}
+	weight := min(76, 11*(ms.opt.Zoom-3)) * strength
+	return weight * (0.72/(1+2*max(0, edge-1)) + 0.28/(1+km/reach))
 }
 
 // nameFit measures how well a name and the query's words explain each other.
@@ -1003,9 +1030,76 @@ func (ms *mapSearch) matchDocs(c *mapShard, terms []*mapTerm, place []*mapTerm, 
 	}
 	slices.SortFunc(out, func(a, b mapDoc) int { return cmp.Or(cmp.Compare(b.pre, a.pre), cmp.Compare(a.id, b.id)) })
 	if len(out) > limit {
+		// The global shortlist is ordered by text and importance alone. Keep
+		// it intact and also read a bounded number of local matches. Their
+		// actual positions (not the hints) decide the final score.
+		tail := out[limit:]
 		out = out[:limit]
+		if p := ms.opt.SearchCenter(); p != nil && len(place) == 0 && ms.opt.Zoom >= 7 && (ms.q.state == nil || ms.q.state.has(p[0], p[1])) {
+			if c.local == nil {
+				local, err := c.localNames(*p)
+				if err != nil {
+					return nil, err
+				}
+				c.local = local
+			}
+			for _, d := range tail {
+				if c.local(d.id) {
+					out = append(out, d)
+					if len(out) >= limit+min(60, limit) {
+						break
+					}
+				}
+			}
+		}
 	}
 	return out, nil
+}
+
+// localNames uses existing index data so installed maps need no rebuild.
+// Places sets have a precise spatial grid. On street maps the extra field
+// lists nearby towns and neighborhoods for each name.
+func (c *mapShard) localNames(center [2]float64) (func(uint32) bool, error) {
+	x, y := unitsOf(center[0], center[1])
+	if c.points {
+		keys := map[uint64]bool{}
+		if g := c.sh.owner.placesGrid(); g != nil {
+			const cells = worldUnits >> 8
+			for dx := -1; dx <= 1; dx++ {
+				for dy := -1; dy <= 1; dy++ {
+					k := cellKey(uint32((int(x>>8)+dx+cells)%cells), uint32(int(y>>8)+dy))
+					for _, i := range g.cells[k] {
+						keys[azKey(Fold(g.names[g.rec[i]]))] = true
+					}
+				}
+			}
+		}
+		return func(id uint32) bool { return keys[c.s.azOf(id)] }, nil
+	}
+	near, town := c.pl.nearest(x, y)
+	var lists [][]tm
+	for _, i := range []int32{near, town} {
+		if i < 0 || len(c.pl.tokens[i]) == 0 {
+			continue
+		}
+		word := slices.MinFunc(c.pl.tokens[i], func(a, b string) int { return cmp.Compare(c.df(a), c.df(b)) })
+		l, err := wordList(c.s, word, maskExtra, postingBudget)
+		if err != nil {
+			return nil, err
+		}
+		lists = append(lists, l)
+		if near == town {
+			break
+		}
+	}
+	return func(id uint32) bool {
+		for _, l := range lists {
+			if findTM(l, id) != nil {
+				return true
+			}
+		}
+		return false
+	}, nil
 }
 
 // placeMatcher scores how well a position fits the town asked for.
@@ -1195,6 +1289,9 @@ func (ms *mapSearch) evalStreets(c *mapShard, r *mapReading, need float64) ([]ma
 					continue
 				}
 				s += scorePlace*f + scoreAnchor*sizeScore(c.pl, at) + pm.centered(lat, lon)
+				if len(r.anchors) > 1 {
+					s += ms.proximity(lat, lon, 0.5)
+				}
 				explicit = true
 			}
 			if isPlace {
@@ -1213,8 +1310,10 @@ func (ms *mapSearch) evalStreets(c *mapShard, r *mapReading, need float64) ([]ma
 			}
 			key := o.town
 			switch {
-			case c.points && isStore(feature): // the nearest few of a chain, not one per region
-				key = -2 - int32(o.x>>4)<<14 - int32(o.y>>4)
+			case c.points && isStore(feature):
+				// Branches can share a tile. Rank each occurrence before
+				// deduplication at the collection's precise coordinates.
+				key = -2 - int32(k)
 			case key < 0:
 				key = -2 - int32(o.x>>9)
 			}
@@ -1240,10 +1339,10 @@ func (ms *mapSearch) evalStreets(c *mapShard, r *mapReading, need float64) ([]ma
 		for _, x := range byTown {
 			found = append(found, x)
 		}
-		slices.SortFunc(found, func(a, b *mapCand) int { return cmp.Compare(b.score, a.score) })
-		keep := 12
+		slices.SortFunc(found, func(a, b *mapCand) int { return compareCandidates(*a, *b) })
+		keep := max(12, ms.opt.Limit)
 		if pm != nil {
-			keep = 3
+			keep = min(keep, max(3, len(r.anchors)))
 		}
 		var grid *placesGrid
 		if c.points {
@@ -1377,7 +1476,7 @@ func (ms *mapSearch) evalCross(c *mapShard, r *mapReading) ([]mapCand, error) {
 						if ms.q.crossSur {
 							score += 14
 						}
-						if pm == nil {
+						if pm == nil || len(r.anchors) > 1 {
 							score += ms.proximity(mla, mlo, 1)
 						}
 						key := fmt.Sprint(core, "|", s.core, "|", o.town)
@@ -1585,8 +1684,8 @@ func (ms *mapSearch) evalLandmarks(words []string, place []mapAnchor, c *mapShar
 			if ms.q.state != nil && ms.q.state.has(lat, lon) {
 				score += scoreState
 			}
-			if !loc {
-				score += ms.proximity(lat, lon, 0.6)
+			if !loc || len(place) > 1 {
+				score += ms.proximity(lat, lon, 0.9)
 			}
 			if ms.opt.Live {
 				score += 26 * float64(s.imp[x.id]) / 255 // while typing, the well-known come first
@@ -1655,11 +1754,12 @@ var areaWords = func() map[string]bool {
 
 // MapOptions steer a map search.
 type MapOptions struct {
-	Book  string
-	Near  *[2]float64
-	Zoom  float64
-	Live  bool
-	Limit int
+	Book   string
+	Near   *[2]float64
+	Bounds *[4]float64 // south, west, north, east (longitude may wrap past 180)
+	Zoom   float64
+	Live   bool
+	Limit  int
 }
 
 // MapResponse is what a map search found.
@@ -1784,7 +1884,7 @@ func (m *Manager) SearchMap(ctx context.Context, raw string, opt MapOptions) *Ma
 	}
 	if publicSpringQuery(q) {
 		cands := ms.nearby(m, streets, true)
-		slices.SortStableFunc(cands, func(a, b mapCand) int { return cmp.Compare(b.score, a.score) })
+		slices.SortStableFunc(cands, compareCandidates)
 		resp.Total = len(cands)
 		resp.Pins, _ = dedupeCands(cands, streets, limit)
 		return resp
@@ -1869,8 +1969,8 @@ func (m *Manager) SearchMap(ctx context.Context, raw string, opt MapOptions) *Ma
 	if legacy != nil {
 		pq := ParseQuery(strings.Join(wordsOf(q.words), " "))
 		pq.In, pq.Types = legacy, []string{"place"}
-		r := m.Search(ctx, pq, Options{Live: opt.Live, Limit: 60, Near: opt.Near})
-		for _, p := range MapPins(r, opt.Near, opt.Zoom, limit) {
+		r := m.Search(ctx, pq, Options{Live: opt.Live, Limit: max(60, limit), Near: opt.SearchCenter()})
+		for _, p := range MapPins(r, opt.SearchCenter(), opt.Zoom, limit) {
 			cands = append(cands, mapCand{MapPin: p, score: 60 + p.score, town: -1, core: Fold(p.Title)})
 		}
 	}
@@ -1893,7 +1993,7 @@ func (m *Manager) SearchMap(ctx context.Context, raw string, opt MapOptions) *Ma
 			}
 		}
 	}
-	slices.SortStableFunc(cands, func(a, b mapCand) int { return cmp.Compare(b.score, a.score) })
+	slices.SortStableFunc(cands, compareCandidates)
 	resp.Total = len(cands)
 	pins, outside := dedupeCands(cands, streets, limit)
 	if q.state != nil { // the state asked for is a safe label even near a border
@@ -1980,7 +2080,7 @@ func (ms *mapSearch) landmarks(streets []*mapShard, relax bool) []mapCand {
 	var out []mapCand
 	got := map[string]bool{}
 	for i := range hits {
-		if len(out) == 24 || ms.ctx.Err() != nil {
+		if len(out) == max(24, ms.opt.Limit) || ms.ctx.Err() != nil {
 			break
 		}
 		h := &hits[i]
@@ -1996,12 +2096,77 @@ func (ms *mapSearch) landmarks(streets []*mapShard, relax bool) []mapCand {
 	return out
 }
 
+// MergePackPins ranks routing-pack matches alongside indexed names. A
+// verified house number or shared road node beats an approximate street.
+// A substring in a distant address should not displace a local place.
+func (r *MapResponse) MergePackPins(raw string, opt MapOptions, extra []MapPin) {
+	ms := mapSearch{opt: opt, q: parseMapQuery(raw)}
+	q := Fold(raw)
+	words := wordsOf(ms.q.words)
+	_, categories := categoryKinds(words)
+	center := opt.SearchCenter()
+	for _, p := range extra {
+		if st := ms.q.state; st != nil && !ms.q.ambiguousState && !st.has(p.Lat, p.Lon) {
+			continue
+		}
+		name := Fold(p.Title)
+		switch {
+		case p.Type == "shared road node" || ms.q.house != "" && strings.HasPrefix(p.Type, "address"):
+			p.score = 225
+			if strings.Contains(p.Type, "approximate") {
+				p.score -= 1
+			}
+		case name == q:
+			p.score = scoreName + scoreExact + 12
+		case strings.HasPrefix(p.Type, "address"):
+			p.score = 20
+		case strings.HasPrefix(name, q):
+			p.score = 85
+		default:
+			p.score = 60
+		}
+		p.score += ms.proximity(p.Lat, p.Lon, 1)
+		if p.Kind == "feature" && categories > 0 && categories == len(words) && center != nil && opt.Zoom >= 8 {
+			// Compare pack POIs with the distance scores used by nearby().
+			if km := distanceKM(center[0], center[1], p.Lat, p.Lon); km <= 40 {
+				p.score = nearbyCategoryScore + 20 - 3*km + ms.proximity(p.Lat, p.Lon, 0.2)
+			}
+		}
+		r.Pins = append(r.Pins, p)
+		r.Total++
+	}
+	slices.SortStableFunc(r.Pins, func(a, b MapPin) int { return cmp.Compare(b.score, a.score) })
+	// The same business may be in both an installed collection and a pack.
+	limit := opt.Limit
+	if limit <= 0 {
+		limit = 30
+	}
+	kept := r.Pins[:0]
+	for _, p := range r.Pins {
+		if slices.ContainsFunc(kept, func(k MapPin) bool {
+			return strings.EqualFold(k.Title, p.Title) && distanceKM(k.Lat, k.Lon, p.Lat, p.Lon) < 0.075
+		}) {
+			continue
+		}
+		kept = append(kept, p)
+		if len(kept) == limit {
+			break
+		}
+	}
+	r.Pins = kept
+}
+
+func compareCandidates(a, b mapCand) int {
+	return cmp.Or(cmp.Compare(b.score, a.score), cmp.Compare(a.Title, b.Title), cmp.Compare(a.Lat, b.Lat), cmp.Compare(a.Lon, b.Lon))
+}
+
 // dedupeCands keeps the best of near-duplicates: one name written two ways, or
 // an article about a town the map also lists. Articles become attached to the
 // map's own entry, and those outside the map are set aside.
 func dedupeCands(cands []mapCand, streets []*mapShard, limit int) (pins, outside []MapPin) {
 	pins = []MapPin{}
 	var kept []*mapCand
+	var titles []string
 	sameArea := func(a, b *mapCand, km float64) bool { return distanceKM(a.Lat, a.Lon, b.Lat, b.Lon) < km }
 	locate := func(c *mapCand) bool {
 		if len(streets) == 0 {
@@ -2031,9 +2196,10 @@ next:
 			}
 			continue
 		}
-		for _, k := range kept {
+		fc := Fold(c.Title)
+		for j, k := range kept {
 			same := k.core == c.core
-			fc, fk := Fold(c.Title), Fold(k.Title)
+			fk := titles[j]
 			switch {
 			case c.Water != nil && k.Water != nil:
 				if sameArea(c, k, 0.008) {
@@ -2072,6 +2238,8 @@ next:
 			}
 		}
 		kept = append(kept, c)
+		titles = append(titles, fc)
+		c.MapPin.score = c.score
 		pins = append(pins, c.MapPin)
 	}
 	for i := range pins {

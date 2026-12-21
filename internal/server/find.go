@@ -199,14 +199,17 @@ func (s *Server) apiFindMap(w http.ResponseWriter, r *http.Request) (any, error)
 	v := r.URL.Query()
 	raw := strings.TrimSpace(v.Get("q"))
 	book := v.Get("book")
-	opt := findex.MapOptions{Book: book, Live: v.Get("live") == "1", Limit: 30, Zoom: 4}
-	if z, err := strconv.ParseFloat(v.Get("zoom"), 64); err == nil {
+	opt := findex.MapOptions{Book: book, Live: v.Get("live") == "1", Limit: intParam(r, "limit", 30, 1, 120), Zoom: 4}
+	if z, err := strconv.ParseFloat(v.Get("zoom"), 64); err == nil && z >= 0 && z <= 30 {
 		opt.Zoom = z
 	}
 	lat, e1 := strconv.ParseFloat(v.Get("lat"), 64)
 	lon, e2 := strconv.ParseFloat(v.Get("lon"), 64)
-	if e1 == nil && e2 == nil {
+	if e1 == nil && e2 == nil && math.Abs(lat) <= 90 && math.Abs(lon) <= 180 {
 		opt.Near = &[2]float64{lat, lon}
+		if b, _, err := mapView(r); err == nil && b[0] >= -90 && b[0] < lat && lat < b[2] && b[2] <= 90 && b[1] < b[3] && b[3]-b[1] <= 360 {
+			opt.Bounds = &b
+		}
 	}
 	resp := s.Find.SearchMap(r.Context(), raw, opt)
 	if !opt.Live && len(raw) >= 2 {

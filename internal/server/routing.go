@@ -149,22 +149,38 @@ func (s *Server) apiCoverage(w http.ResponseWriter, r *http.Request) (any, error
 	return map[string]any{"layers": layers, "tiles": tiles, "active": active, "providers": routing.Providers, "limit": limit, "free": free, "plan": plan}, nil
 }
 func (s *Server) packPins(ctx context.Context, q string, opt findex.MapOptions, resp *findex.MapResponse) {
+	if resp.DrinkingWater != "" || len(resp.Pins) > 0 && resp.Pins[0].Kind == "coordinates" {
+		return
+	}
 	dir := s.Lib.Path("routing")
 	active, _ := routing.Installed(dir)
 	ctx, cancel := context.WithTimeout(ctx, 2500*time.Millisecond)
 	defer cancel()
-	places, _ := routing.Places(ctx, dir, active, q, opt.Near, nil)
+	if opt.SearchCenter() != nil {
+		for _, suffix := range []string{" near me", " around me", " near here", " around here"} {
+			if strings.HasSuffix(strings.ToLower(q), suffix) {
+				q = strings.TrimSpace(q[:len(q)-len(suffix)])
+				break
+			}
+		}
+	}
+	places, _ := routing.MapPlaces(ctx, dir, active, q, opt.SearchCenter(), opt.Limit)
 	if len(places) == 0 {
 		return
 	}
 	var pins []findex.MapPin
-	for _, p := range places[:min(len(places), 20)] {
+	for _, p := range places[:min(len(places), 5000)] {
 		pin := findex.MapPin{Title: p.Name, Kind: "place", Type: p.Kind, Near: p.Source, Source: p.Source, Lat: p.Point[0], Lon: p.Point[1], Zoom: 17}
+		if p.MatchesKind(q) {
+			pin.Kind = "feature"
+			if pin.Title == "" {
+				pin.Title = p.Kind
+			}
+		}
 		pin.SetMapLink(opt.Book)
 		pins = append(pins, pin)
 	}
-	resp.Pins = append(pins, resp.Pins...)
-	resp.Total += len(pins)
+	resp.MergePackPins(q, opt, pins)
 }
 func positions(raw string) ([]routing.Point, error) {
 	var stops []routing.Point
@@ -205,7 +221,11 @@ func (s *Server) offlineRoute(r *http.Request, v url.Values) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	o := routing.Options{Mode: v.Get("mode"), Provider: v.Get("provider"), Stops: stops, Approach: approach, Avoid: map[string]bool{}, Alternatives: v.Get("alternatives") == "1"}
+	priority := v.Get("priority")
+	if priority != "" && priority != "short" && priority != "fast" {
+		return nil, errors.New("unknown route priority")
+	}
+	o := routing.Options{Mode: v.Get("mode"), Priority: priority, Provider: v.Get("provider"), Stops: stops, Approach: approach, Avoid: map[string]bool{}, Alternatives: v.Get("alternatives") == "1"}
 	for _, k := range strings.Split(v.Get("avoid"), ",") {
 		if k != "" {
 			o.Avoid[k] = true
@@ -244,7 +264,10 @@ func (s *Server) planRoute(parent context.Context, p *personal, o routing.Option
 			if q == "" {
 				return trip, nil
 			}
-			if v.Get("alternative") == "1" && len(trip.Alternatives) > 0 {
+			if v.Get("alternative") == "1" {
+				if len(trip.Alternatives) == 0 {
+					return nil, errors.New("the selected alternative is no longer available, recalculate the route")
+				}
 				trip = trip.Alternatives[0]
 			}
 			places, err := routing.Places(ctx, dir, active, q, nil, graph)
@@ -263,7 +286,7 @@ func (s *Server) planRoute(parent context.Context, p *personal, o routing.Option
 	if o.Provider != "" && o.Provider != "zim" || o.Mode == "bike" || len(o.Avoid) > 0 || len(approach) > 0 {
 		return nil, errors.New("no compatible network for this mode, approach or avoidance")
 	}
-	result, err := s.Find.Route(ctx, v.Get("book"), o.Mode, stops, closed)
+	result, err := s.Find.RouteWithPriority(ctx, v.Get("book"), o.Mode, stops, closed, o.Priority)
 	if err != nil {
 		return nil, err
 	}

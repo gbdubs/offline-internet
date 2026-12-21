@@ -90,3 +90,12 @@ test("Markdown recognizes pasted and labeled Ark links and escapes their text", 
   assert.ok(html.includes('<a href="ark://settings">Settings</a>'));
   assert.ok(html.includes('<a href="ark://search?q=wood&amp;type=article">ark://search?q=wood&amp;type=article</a>.'));
 });
+
+test("trip addresses preserve named stops and mode across map editions", () => {
+  const stops = JSON.stringify([[39.75, -105, "Station & 1st"], [40, -105, "Cafe #2"]]);
+  const uri = address("maps", { book: "maps_us_2025-09", mode: "walk", stops });
+  const p = new URLSearchParams(hash(uri).split("?")[1]);
+  assert.equal(p.get("book"), "maps_us");
+  assert.equal(p.get("mode"), "walk");
+  assert.equal(p.get("stops"), stops);
+});

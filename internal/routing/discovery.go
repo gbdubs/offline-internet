@@ -19,7 +19,11 @@ type Place struct {
 	Insert int      `json:"insert"`
 }
 
-var alias = map[string]string{"fuel": "gas station", "supermarket": "groceries", "convenience": "groceries", "camp_site": "camping", "drinking_water": "water", "charging_station": "charging"}
+var alias = map[string]string{
+	"fuel": "gas station", "supermarket": "groceries", "convenience": "groceries",
+	"camp_site": "camping", "drinking_water": "water", "charging_station": "charging",
+	"cafe": "coffee", "coffee": "cafe", "toilets": "restroom bathroom", "restroom": "toilets bathroom",
+}
 
 func matches(q, kind, name string) bool {
 	kind = strings.ToLower(kind)
@@ -32,20 +36,32 @@ func matches(q, kind, name string) bool {
 	return strings.Contains(strings.ToLower(kind+" "+alias[strings.Split(kind, " (")[0]]+" "+name), q) || q == "fuel" && strings.Contains(kind, "gas station")
 }
 
+// MatchesKind distinguishes a category hit (including aliases like coffee
+// for cafe) from a name that happens to contain the search string.
+func (p Place) MatchesKind(q string) bool {
+	kind, _, _ := strings.Cut(p.Kind, " (")
+	return matches(strings.ToLower(q), kind, "")
+}
+
 // Scan only place shards intersecting the requested area. Intersections
 // require identical OSM nodes on both named ways, never a line crossing.
 func Places(ctx context.Context, dir string, active []Tile, query string, near *Point, route *graph) ([]Place, error) {
 	if route != nil {
 		// Only search ahead, even when the graph includes earlier approach samples.
-		return places(ctx, dir, active, query, near, route.opt.Stops, route.radius)
+		return places(ctx, dir, active, query, near, route.opt.Stops, route.radius, 0)
 	}
-	return places(ctx, dir, active, query, near, nil, 0)
+	return MapPlaces(ctx, dir, active, query, near, 30)
+}
+
+// MapPlaces collects enough candidates for the requested map result list.
+func MapPlaces(ctx context.Context, dir string, active []Tile, query string, near *Point, limit int) ([]Place, error) {
+	return places(ctx, dir, active, query, near, nil, 0, max(30, limit))
 }
 
 // PreviewAlong uses the displayed path, without loading a road network or
 // computing detours. Only a full search can determine where to insert a stop.
 func PreviewAlong(ctx context.Context, dir string, active []Tile, path []Point, extra []Place, query string) ([]Place, error) {
-	found, err := places(ctx, dir, active, query, nil, path, 0)
+	found, err := places(ctx, dir, active, query, nil, path, 0, 0)
 	if err != nil {
 		return nil, err
 	}
@@ -54,7 +70,7 @@ func PreviewAlong(ctx context.Context, dir string, active []Tile, path []Point, 
 	return list[:min(7, len(list))], ctx.Err()
 }
 
-func places(ctx context.Context, dir string, active []Tile, query string, near *Point, path []Point, radius float64) ([]Place, error) {
+func places(ctx context.Context, dir string, active []Tile, query string, near *Point, path []Point, radius float64, limit int) ([]Place, error) {
 	q := strings.ToLower(strings.TrimSpace(query))
 	if len(q) < 2 {
 		return nil, nil
@@ -80,7 +96,7 @@ func places(ctx context.Context, dir string, active []Tile, query string, near *
 			continue
 		}
 		if err := ctx.Err(); err != nil {
-			return nil, err
+			return out, err
 		}
 		if path != nil && !nearPath(t.center(), path, radius+dist(t.center(), Point{t.Bounds[0], t.Bounds[1]})+2000) {
 			continue
@@ -115,7 +131,7 @@ func places(ctx context.Context, dir string, active []Tile, query string, near *
 		if err != nil {
 			return out, err
 		}
-		if path == nil && len(out) >= 30 || len(out) > 5000 {
+		if limit > 0 && len(out) >= limit || len(out) > 5000 {
 			break
 		}
 	}

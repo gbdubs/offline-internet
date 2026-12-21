@@ -2,7 +2,7 @@
 "use strict";
 async function routeAtlas(host, params, coveragePanel) {
   const atlas = await getAtlas();
-  const detail = coveragePanel && await api("/atlas-detail.json");
+  const detail = await api("/atlas-detail.json").catch(() => null);
   const towns = [];
   if (detail) {
     // Paths use thousandths of a degree east and south of (0, 0).
@@ -25,7 +25,8 @@ async function routeAtlas(host, params, coveragePanel) {
     <div class="atlas-tools small"><div class="row"><b>Overview map</b><span class="spacer"></span><a href="#/manage?tab=coverage&amp;item=maps-usa">Add street map</a></div>
     <form class="row"><input type="search" autocomplete="off" required placeholder="City, address or lat, lon" aria-label="Find point"><button class="btn small">Find</button></form>
     <div id="atlas-results" aria-live="polite"></div>
-    <div class="row">${zoomTools}<button class="btn small" id="atlas-fit">Fit trip</button></div></div>
+    <div class="row"><button class="btn small primary" id="atlas-plan">${ic("directions","sm")}Directions</button><button class="btn small" id="atlas-fit">Fit trip</button></div></div>
+    <div class="atlas-zoom">${zoomTools}</div>
     <div class="map-bottom"><div class="map-draw small"></div></div>`}`;
   const canvas = host.querySelector("canvas"),
     ctx = canvas.getContext("2d"),
@@ -38,6 +39,7 @@ async function routeAtlas(host, params, coveragePanel) {
     lat = 0;
     lng = 0;
   }
+  let matches = [], selectMatch, place, labels = [];
   let zoom = 6,
     drag,
     coverage,
@@ -137,7 +139,7 @@ async function routeAtlas(host, params, coveragePanel) {
       ctx.fillStyle = color("muted");
       ctx.fillText(+y.toFixed(4) + "°", 8, map.project([0, y]).y - 6);
     }
-    const labels = [];
+    labels = [];
     if (ruler) {
       // Choose a round distance that fits in 95 pixels at the center latitude.
       const pixels = scale() * 1.609344 / (111.32 * stretch());
@@ -152,13 +154,21 @@ async function routeAtlas(host, params, coveragePanel) {
       if (detail && (p.y < 8 || p.y > h - 26 || (p.y < 62 && p.x < 240))) return;
       const right = p.x + 18 + ctx.measureText(name).width;
       if (right > w || labels.some(q => Math.abs(q.y - p.y) < 22 && p.x < q.right && right > q.x)) return;
-      labels.push({ ...p, right });
+      labels.push({ ...p, right, title: name, lat: y, lon: x });
       ctx.fillStyle = color("text");
       ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
       ctx.strokeStyle = color("bg");
       ctx.lineWidth = 3;
       ctx.strokeText(name, p.x + 10, p.y + 4);
       ctx.fillText(name, p.x + 10, p.y + 4);
+    }
+    if (place) {
+      const p = map.project([place.lon, place.lat]);
+      ctx.fillStyle = color("pin-selected");
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+      ctx.fill();
+      label(place.title, place.lat, place.lon);
     }
     for (const [name, y, x, , rank] of atlas.cities) {
       if (rank <= zoom + 2) label(name, y, x);
@@ -170,6 +180,9 @@ async function routeAtlas(host, params, coveragePanel) {
         if (zoom >= 6 || count >= (zoom >= 5 ? 3 : 6)) label(name, y, x);
       }
     }
+    if (options?.visible() && !preview) (d.routes || []).forEach((r, i) => {
+      if (i !== d.choice) line(r.points, color("muted"), 4);
+    });
     for (const seg of preview || d.segs) {
       ctx.setLineDash(seg.gap ? [6, 7] : []);
       line(seg.points, color(seg.gap ? "danger" : "accent"), 4);
@@ -182,7 +195,20 @@ async function routeAtlas(host, params, coveragePanel) {
       ctx.fillStyle = color("text");
       ctx.fill();
       ctx.fillStyle = color("panel");
-      ctx.fillText(i + 1, p.x - 4, p.y + 4);
+      ctx.textAlign = "center";
+      ctx.fillText(d.endOnly ? 2 : i + 1, p.x, p.y + 4);
+      ctx.textAlign = "left";
+    });
+    matches.forEach(({point: [y,x]}, i) => {
+      const p = map.project([x,y]);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 11, 0, Math.PI * 2);
+      ctx.fillStyle = color("accent");
+      ctx.fill();
+      ctx.fillStyle = color("on-accent");
+      ctx.textAlign = "center";
+      ctx.fillText(i + 1, p.x, p.y + 4);
+      ctx.textAlign = "left";
     });
     coverage?.paint();
   }
@@ -192,6 +218,8 @@ async function routeAtlas(host, params, coveragePanel) {
     if (preview) fitTrip();
     else draw();
     const trip = d.routes?.[d.choice || 0];
+    bar.hidden = !d.waypoints.length;
+    host.querySelector("#atlas-fit").hidden = bar.hidden;
     bar.innerHTML = `<select aria-label="Travel mode">${FOLLOW_MODES.map(([k, label]) => `<option value="${k}" ${k === d.mode ? "selected" : ""}>${esc(label)}</option>`).join("")}</select>
       <span class="grow">${esc(preview ? "Previewing a detour. Choose Insert stop or Back." : d.busy ? "Finding the way…" : d.error || (trip ? routeSummary(trip) + " · " + trip.guidance : d.segs.length ? fmtDistance(d.segs.reduce((n, s) => n + s.meters, 0) / 1000) + " · straight lines" : "Click the map or search to add stops."))}</span>
       <div class="row wrap">
@@ -202,6 +230,7 @@ async function routeAtlas(host, params, coveragePanel) {
     routeDraft(d, "", d.mode, () => {
       redraw();
       options.render();
+      if (options.visible() && !d.busy && d.waypoints.length > 1) fitTrip();
     });
   const trip = () => (d.segs.length ? d.segs.flatMap((s) => s.points) : d.waypoints);
   coverage = offlineCoverage({
@@ -219,8 +248,44 @@ async function routeAtlas(host, params, coveragePanel) {
     installed: coveragePanel ? loadStatus : change,
     inlinePanel: coveragePanel,
   });
-  function add(p) {
+  function mapPick(e) {
+    if (!coveragePanel && !host.classList.contains("covering")) {
+      const x = e.offsetX, y = e.offsetY;
+      if (options.visible() && !options.picking() && !preview && !matches.length) {
+        // Test the same projected paths that are drawn above, in CSS pixels.
+        for (const [i, r] of (d.routes || []).entries()) {
+          if (i === d.choice) continue;
+          const path = new Path2D();
+          for (const [lat, lon] of r.points) {
+            const p = map.project([lon, lat]);
+            path.lineTo(p.x, p.y);
+          }
+          ctx.lineWidth = 14;
+          if (ctx.isPointInStroke(path, x * devicePixelRatio, y * devicePixelRatio)) return options.choose(i);
+        }
+      }
+      const hit = labels.find(l => Math.abs(y - l.y) <= 10 && x >= l.x - 6 && x <= l.right);
+      if (hit && !options.visible()) return details(hit);
+      if (hit && options.picking()) return options.pick([hit.lat, hit.lon], hit.title);
+    }
+    add(point(e));
+  }
+  function add(p, name = "") {
     if (!coverage.click(p)) {
+      if (options?.visible()) {
+        const q = map.project([p[1],p[0]]);
+        const match = matches.findIndex(({point:[y,x]}) => {
+          const pos = map.project([x,y]);
+          return Math.hypot(q.x - pos.x, q.y - pos.y) <= 12;
+        });
+        if (match >= 0) return selectMatch(match);
+        if (!options.pick(p, name)) toast("Choose Add stop or a location field first.");
+        return;
+      }
+      if (place) { place = null; host.querySelector("#atlas-results").textContent = ""; }
+      d.names ||= [];
+      d.names[d.waypoints.length] = name;
+      d.destination = name;
       d.waypoints.push(p);
       change();
     }
@@ -247,7 +312,7 @@ async function routeAtlas(host, params, coveragePanel) {
   canvas.onpointerup = (e) => {
     if (!drag || !e.isPrimary) return;
     if (drag.circle && drag.moved) coverage.finishCircle(drag.center, point(e));
-    else if (!drag.moved) add(point(e));
+    else if (!drag.moved) mapPick(e);
     drag = null;
   };
   canvas.onpointercancel = (e) => {
@@ -293,8 +358,23 @@ async function routeAtlas(host, params, coveragePanel) {
     () => d,
     change,
     redraw,
-    (corridor) => coverage.open(corridor)
+    (corridor) => coverage.open(corridor),
+    {
+      fit: fitTrip,
+      search: (q, signal, live) => localLocations(q, [lat, lng], "", signal, live, true, zoom),
+      gps: async () => { const x = (await api("/api/gps")).fix; return x && [x.lat, x.lon]; },
+      markers(list, select) { matches = list; selectMatch = select; draw(); },
+      visible(on) {
+        if (!on) d.endOnly = false;
+        else { place = null; host.querySelector("#atlas-results").textContent = ""; }
+        draw();
+      },
+    }
   );
+  host.querySelector("#atlas-plan").onclick = () => { options.open(); fitTrip(); };
+  host.addEventListener("keydown", e => {
+    if (e.key === "Escape" && !host.classList.contains("covering") && !e.target.closest("dialog") && options.escape()) e.preventDefault();
+  });
   bar.onchange = (e) => {
     d.mode = e.target.value;
     profileLocal.setItem("ark.mapFollow", d.mode);
@@ -303,47 +383,94 @@ async function routeAtlas(host, params, coveragePanel) {
   bar.onclick = (e) => {
     const act = e.target.closest("[data-go]")?.dataset.go;
     if (act === "directions") return showDirections(host, d);
-    if (act === "options") return options.open();
-    if (act === "undo") d.waypoints.pop();
-    else if (act === "clear") d.waypoints = [];
+    if (act === "options") return host.querySelector("#atlas-plan").click();
+    if (act === "undo") { d.waypoints.pop(); d.names?.pop(); d.destination = d.names?.at(-1) || ""; }
+    else if (act === "clear") setTripStops(d, []);
     else return;
     change();
   };
   function fitTrip() {
-    const pts = preview ? preview.flatMap((s) => s.points).concat(previewStops) : trip();
+    const pts = (preview || d.segs).flatMap(s => s.points).concat(previewStops || d.waypoints);
     if (!pts.length) return;
     const [s, w, n, e] = pts.reduce(
       ([s, w, n, e], [y, x]) => [Math.min(s, y), Math.min(w, x), Math.max(n, y), Math.max(e, x)],
       [90, 180, -90, -180]
     );
     lat = (s + n) / 2;
-    const offset = host.querySelector(".trip-panel").hidden ? 0 : 205;
+    const narrow = canvas.clientWidth <= 760;
+    const offset = !options.visible() || narrow ? 0 : (host.querySelector(".trip-panel").offsetWidth + 24) / 2;
+    const top = options.visible() && narrow ? host.querySelector(".trip-panel").offsetHeight + 16 : 0;
     const width = Math.max(160, canvas.clientWidth - 2 * offset);
-    zoom = 16;
-    while (zoom > 0 && (((n - s) * scale()) / stretch() > canvas.clientHeight * 0.6 || (e - w) * scale() > width * 0.68))
+    zoom = pts.length === 1 ? 9 : 16;
+    while (zoom > 0 && (((n - s) * scale()) / stretch() > (canvas.clientHeight - top) * 0.75 || (e - w) * scale() > width * 0.68))
       zoom -= 0.25;
-    lng = (w + e) / 2 + offset / scale();
+    lng = (w + e) / 2 - offset / scale();
+    lat += top / 2 * stretch() / scale();
     draw();
   }
   host.querySelector("#atlas-fit").onclick = fitTrip;
   const box = host.querySelector("#atlas-results");
-  liveSearch(host.querySelector(".atlas-tools form input"), box, (q, signal, live) => localLocations(q, [lat, lng], "", signal, live), (list, q, live) => {
-    box.innerHTML =
-      list
-        .map((p, i) => `<div>${esc(p.title)} ${esc(p.type)} <button class="linkish" data-add="${i}">Add stop</button></div>`)
-        .join("") || (live ? "No suggestions yet. Choose Find to search installed packs." : "No match.");
-    box.onclick = (ev) => {
-      const p = list[ev.target.dataset.add];
-      if (!p) return;
-      lat = p.lat;
-      lng = p.lon;
-      zoom = 13;
+  function details(p) {
+    place = p;
+    const address = arkAddress.format({ route: "maps", params: new URLSearchParams({ lat: p.lat, lon: p.lon, label: p.title }) });
+    box.innerHTML = `<div class="row"><b class="grow">${esc(p.title)}</b><button class="map-x" data-place="close" aria-label="Close place details">${ic("x","sm")}</button></div>
+      <div class="muted">${esc([p.type, p.near, fmtCoords(p)].filter(Boolean).join(" · "))}</div>
+      <div class="row wrap"><button class="btn small primary" data-place="to">${ic("directions","sm")}Directions</button>
+        <button class="btn small" data-place="add">${ic(d.waypoints.length ? "plus" : "flag","sm")}${d.waypoints.length ? "Add stop" : "Start here"}</button>
+        <button class="linkish" data-place="copy">${ic("link","sm")} Copy link</button>
+        <a href="#/search?${esc(new URLSearchParams({q:p.title}))}">Search library</a></div>`;
+    box.onclick = async e => {
+      const b = e.target.closest("[data-place]");
+      if (!b) return;
+      const act = b.dataset.place;
+      if (act === "copy") {
+        if (await copyText(address)) flashCopied(b);
+        return;
+      }
+      place = null;
       box.textContent = "";
-      add([lat, lng]);
-      draw();
+      if (act === "to") {
+        const stops = tripStops(d);
+        stops[stops.length - 1] = { point: [p.lat, p.lon], name: p.title };
+        setTripStops(d, stops);
+        options.open();
+        change();
+        fitTrip();
+      } else if (act === "add") {
+        add([p.lat, p.lon], p.title);
+        options.open();
+        fitTrip();
+      } else draw();
     };
-  });
+    map.easeTo({ center: [p.lon, p.lat], zoom: 10 });
+  }
+  liveSearch(host.querySelector(".atlas-tools form input"), box, (q, signal, live) => localLocations(q, [lat, lng], "", signal, live, true, zoom, 120), (list, q, live) => {
+    let shown = 0;
+    box.innerHTML = "";
+    function nextPage() {
+      const start = shown;
+      shown = Math.min(list.length, start + 12);
+      box.insertAdjacentHTML("beforeend", list.slice(start, shown).map((p, i) => `<button class="map-hit" data-place="${start+i}"><span style="color:var(--pin-${esc(mapPinTone(p))})">${ic("pin","sm")}</span>
+      <span class="map-t"><b>${esc(p.title)}</b><span class="muted">${esc([p.type,p.near,fmtCoords(p)].filter(Boolean).join(" · "))}</span></span></button>`).join(""));
+      if (shown < list.length) box.insertAdjacentHTML("beforeend", '<button class="btn small" data-more>Show more</button>');
+      if (start) box.children[start].focus();
+      else box.scrollTop = 0;
+    }
+    if (list.length) nextPage();
+    else box.textContent = live ? "No suggestions yet. Choose Find to search installed packs." : "No match.";
+    box.onclick = e => {
+      const more = e.target.closest("[data-more]");
+      if (more) { more.remove(); nextPage(); return; }
+      const p = list[e.target.closest("[data-place]")?.dataset.place];
+      if (p) details(p);
+    };
+  }, { reset() { place = null; draw(); } });
   redraw();
-  if (params.has("lat")) map.easeTo({ center: [lng, lat], zoom: 12 });
+  const linked = linkedTrip(params);
+  if (linked) {
+    Object.assign(d, linked);
+    options.open();
+    change();
+  } else if (params.has("lat") && params.has("lon")) details({lat, lon: lng, title: params.get("label") || "Dropped pin"});
   else if (params.has("coverage")) coverage.open(false,params.get("coverage"));
 }

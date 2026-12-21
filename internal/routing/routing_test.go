@@ -345,3 +345,45 @@ func TestTownCenterSnap(t *testing.T) {
 		t.Fatal("exceeded town snap radius")
 	}
 }
+
+func TestRoutePriority(t *testing.T) {
+	pts := []Point{{0, 0}, {.0007, .001}, {0, .002}}
+	for _, mode := range []string{"drive", "bike"} {
+		route := func(priority string) *Result {
+			o := Options{Mode: mode, Stops: []Point{pts[0], pts[2]}, Priority: priority}
+			g := fixture(o, pts)
+			direct, detour := "service", "primary"
+			if mode == "bike" {
+				direct, detour = "primary", "cycleway"
+			}
+			g.link(g.nodes[1], g.nodes[3], 1, tags{"highway": direct}, nil)
+			g.link(g.nodes[1], g.nodes[2], 2, tags{"highway": detour}, nil)
+			g.link(g.nodes[2], g.nodes[3], 2, tags{"highway": detour}, nil)
+			r, err := g.route(t.Context(), o)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return r
+		}
+		short, fast, suggested := route("short"), route("fast"), route("")
+		if short.Meters >= suggested.Meters || fast.Minutes > short.Minutes || (mode == "drive" && fast.Minutes >= short.Minutes) {
+			t.Fatalf("%s: short %+v, fast %+v, suggested %+v", mode, short, fast, suggested)
+		}
+	}
+}
+
+func TestAlongCategoryNames(t *testing.T) {
+	path := []Point{{0, 0}, {0, .01}}
+	trip := &Result{Segments: []Segment{{Points: path}}}
+	places := []Place{
+		{Name: "A", Kind: "cafe (approximate building point)", Point: Point{0, .002}},
+		{Name: "B", Kind: "toilets", Point: Point{0, .003}},
+		{Name: "C", Kind: "fuel", Point: Point{0, .004}},
+	}
+	for query, want := range map[string]string{"Coffee": "A", "Restroom": "B", "Gas": "C"} {
+		found := Along(t.Context(), nil, trip, Options{}, places, query)
+		if len(found) != 1 || found[0].Name != want || found[0].Added != nil {
+			t.Fatalf("%s: %+v", query, found)
+		}
+	}
+}

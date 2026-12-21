@@ -5,6 +5,26 @@ const vm = require("node:vm");
 const ctx = vm.createContext({ document: { addEventListener() {} }, usesMiles: false });
 for (const file of ["maptools", "navigation", "discovery", "geography", "coverage"]) vm.runInContext(fs.readFileSync("web/" + file + ".js", "utf8"), ctx);
 
+// Both rulers measure the same map, with a separate round length for each.
+{
+  const labels = meters => Array.from(ctx.mapScaleBars(meters), bar => bar.label);
+  assert.deepEqual(labels(400), ["200 m", "1000 ft"]);
+  assert.deepEqual(labels(1000), ["1 km", "2000 ft"]);
+  assert.deepEqual(labels(1609.344), ["1 km", "1 mi"]);
+  assert.deepEqual(labels(0), []);
+  for (const meters of [0.8, 40, 400, 2500, 6000000]) {
+    for (const { label, fraction } of ctx.mapScaleBars(meters)) {
+      const [value, unit] = label.split(" ");
+      const length = value * { m: 1, km: 1000, ft: 0.3048, mi: 1609.344 }[unit];
+      assert.ok(fraction > 0 && fraction <= 1);
+      assert.ok(Math.abs(length / meters - fraction) < 1e-9);
+    }
+  }
+  ctx.usesMiles = true;
+  assert.deepEqual(labels(400), ["1000 ft", "200 m"]);
+  ctx.usesMiles = false;
+}
+
 // A broad routing region and a small place search area can overlap. A second
 // town should add its own files without expanding either layer everywhere.
 {
@@ -160,7 +180,7 @@ assert.equal(navDistance(90, true), "300 feet");
 async function testReplan() {
   const controller = new AbortController(), requests = [];
   ctx.URLSearchParams = URLSearchParams;
-  ctx.profileLocal = { getItem: key => key === "ark.avoid" ? "rough" : "" };
+  ctx.profileLocal = { getItem: key => key === "ark.avoid" ? "rough" : key === "ark.tripPriority" ? "short" : "" };
   ctx.requestJSON = async (path, body, signal) => {
     requests.push(new URL(path, "http://localhost").searchParams);
     assert.equal(signal, controller.signal);
@@ -177,11 +197,62 @@ async function testReplan() {
   assert.equal(requests[0].get("approach"), a.join(","));
   assert.equal(requests[0].get("provider"), "roads");
   assert.equal(requests[0].get("avoid"), "rough");
+  assert.equal(requests[0].get("priority"), "short");
   assert.equal(next.steps[0].at, next.ends[0]);
   assert.equal(next.steps[0].text, "Turn left");
   await replan("zim");
   assert.equal(requests[1].has("approach"), false);
   controller.abort();
   await assert.rejects(replan("rd5"), { name: "AbortError" });
+
+  // A slow first response must not replace a more recent route.
+  ctx.AbortController = AbortController;
+  let finish, firstSignal;
+  ctx.requestJSON = (_, body, signal) => new Promise(resolve => { finish = resolve; firstSignal = signal; });
+  const trip = { waypoints: [a, c] };
+  const earlier = ctx.routeDraft(trip, "map", "bike", () => {});
+  ctx.requestJSON = async () => ({ ...road, meters: 240, alternatives: [{ ...road, meters: 201 }] });
+  await ctx.routeDraft(trip, "map", "walk", () => {});
+  assert.equal(firstSignal.aborted, true);
+  finish({ ...road, meters: 100 });
+  await earlier;
+  assert.equal(trip.mode, "walk");
+  assert.equal(trip.choice, 1);
+  assert.equal(trip.segs[0].meters, 201);
+  assert.equal(trip.busy, false);
 }
 testReplan().catch(err => { console.error(err); process.exitCode = 1; });
+
+// A destination can be specified before a start. Changing route priority must
+// keep the provider's index for searching along an alternative.
+{
+  const trip = { mode: "walk" };
+  const start = { name: "Station", point: a }, end = { name: "Library", point: c };
+  ctx.setTripStops(trip, [null, end]);
+  assert.equal(ctx.tripStops(trip)[0], null);
+  assert.equal(ctx.tripStops(trip)[1].name, end.name);
+  assert.equal(trip.waypoints.length, 1);
+  ctx.setTripStops(trip, [start, end]);
+  trip.routes = [{...road, meters: 205, minutes: 4}, {...road, meters: 230, minutes: 3},
+    {...road, meters: 100, minutes: 1, gaps: [0]}];
+  assert.equal(ctx.tripOrder(trip, "fast")[0].index, 1);
+  assert.equal(ctx.tripOrder(trip, "short")[0].index, 0);
+  ctx.selectTrip(trip, 1);
+  assert.equal(trip.segs[0].meters, 230);
+  assert.equal(trip.routes[0].meters, 205);
+  const stops = ctx.tripStops(trip);
+  stops.splice(1, 0, { point: b, name: "Lunch" });
+  ctx.setTripStops(trip, stops.reverse());
+  assert.equal(trip.destination, "Station");
+  assert.equal(trip.names.join("/"), "Library/Lunch/Station");
+  assert.equal(trip.waypoints.join(";"), [c, b, a].join(";"));
+  const named = directionsHTML(directionsSheet({ ...draft, names: ["Start & <here>", "<Cafe>", "Library"] }));
+  assert.match(named, /Start & &lt;here>/);
+  assert.match(named, /Stop 1 · &lt;Cafe>/);
+  const parse = stops => ctx.linkedTrip(new URLSearchParams({mode: "drive", stops: JSON.stringify(stops)}));
+  assert.equal(parse([[0,0,"Start"],[1,2,"Finish"]]).destination, "Finish");
+  ctx.toast = () => {};
+  assert.equal(parse([[0,0,"Start"],[1,181,"Bad longitude"]]), undefined);
+  assert.equal(parse([[0,0,"Start"]]), undefined);
+  assert.equal(ctx.fmtMinutes(59.9), "1 h");
+}

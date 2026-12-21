@@ -806,3 +806,105 @@ func TestEnglishPassages(t *testing.T) {
 		}
 	}
 }
+
+func TestRoutePriority(t *testing.T) {
+	// The service road is direct, but the extra distance on the primary is faster.
+	m := routeManager(t, map[string]string{"tiles/14/8000/8000.pbf": roadTile([]tileLine{
+		{class: "service", name: "Short", pts: [][2]int{{100, 1000}, {500, 1000}, {3500, 1000}, {4000, 1000}}},
+		{class: "primary", name: "Fast", pts: [][2]int{{500, 1000}, {2000, 2200}, {3500, 1000}}},
+	}, nil)})
+	at := func(x int32) [2]float64 {
+		return routeLatLon(routePt{8000*routeExtent + x, 8000*routeExtent + 1000})
+	}
+	stops := [][2]float64{at(200), at(3900)}
+	route := func(priority string, closed ...RouteClosure) *RouteResult {
+		r, err := m.RouteWithPriority(t.Context(), "m", "drive", stops, closed, priority)
+		if err != nil || len(r.Gaps) != 0 {
+			t.Fatalf("%s: %v %+v", priority, err, r)
+		}
+		return r
+	}
+	fast, short := route("fast"), route("short")
+	if fast.Meters <= short.Meters || fast.Minutes >= short.Minutes || route("").Meters != fast.Meters {
+		t.Fatalf("fast %+v, short %+v", fast, short)
+	}
+	p := at(2000)
+	if r := route("short", RouteClosure{Lat: p[0], Lon: p[1], Meters: 20}); r.Meters != fast.Meters {
+		t.Fatalf("short route ignored closure: %+v", r)
+	}
+}
+
+func TestMapViewportSearch(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "maps_en_view_2026-01.zim")
+	// A small local street below both the live and submitted name cutoffs.
+	var far []tileFeature
+	for i := 0; i < 165; i++ {
+		far = append(far, tileFeature{"Orchard " + strconv.Itoa(i) + " Road", "primary", 100, 100})
+	}
+	urls := []string{"tiles/14/3413/6203.pbf", "tiles/14/4960/6049.pbf"}
+	tiles := []string{
+		vectorTile([]tileFeature{{"Orchard Finch Road", "minor", 100, 100}, {"Elm Street", "minor", 100, 100}}, []tileFeature{{"Foxton", "village", 300, 300}}),
+		vectorTile(append(far, tileFeature{"Elm Street", "primary", 100, 100}), []tileFeature{{"Bigtown", "city", 300, 300}}),
+	}
+	for i := 0; i < 40; i++ {
+		urls = append(urls, "tiles/14/"+strconv.Itoa(5100+i*32)+"/6049.pbf")
+		tiles = append(tiles, vectorTile([]tileFeature{{"Elm Street", "minor", 100, 100}}, []tileFeature{{"Town " + strconv.Itoa(i), "town", 300, 300}}))
+	}
+	m := NewManager(filepath.Join(dir, "index"), Hooks{
+		Archives: func() []ArchiveInfo {
+			return []ArchiveInfo{{Path: path, Book: "maps_en_view_2026-01", Category: "maps", ItemID: "maps"}}
+		},
+		Deep: func() bool { return true },
+	})
+	writeTileZim(t, path, urls, tiles)
+	m.Start()
+	defer m.Close()
+	for deadline := time.Now().Add(10 * time.Second); m.Status().Deep < 1; time.Sleep(20 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("not indexed: %+v", m.Status())
+		}
+	}
+	lat, lon := streetLatLon(3413*unitsPerTile, 6203*unitsPerTile)
+	opt := MapOptions{Book: "maps_en_view_2026-01", Near: &[2]float64{lat, lon}, Zoom: 13, Limit: 60}
+	for _, live := range []bool{true, false} {
+		opt.Live = live
+		for q, want := range map[string]string{"orchard": "Foxton", "elm street": "Foxton", "elm street bigtown": "Bigtown"} {
+			got := m.SearchMap(t.Context(), q, opt).Pins
+			if len(got) == 0 || !strings.HasPrefix(got[0].Near, want) {
+				t.Errorf("%s live=%v: want %s, got %+v", q, live, want, got[:min(len(got), 1)])
+			}
+		}
+	}
+	if got := m.SearchMap(t.Context(), "elm street", opt).Pins; len(got) != 42 {
+		t.Errorf("only %d of 42 distinct streets available", len(got))
+	}
+	opt.Zoom = 2
+	if got := (&mapSearch{opt: opt}).proximity(lat, lon, 1); got != 0 {
+		t.Errorf("world view added %v points", got)
+	}
+}
+
+func TestViewportShapeAndPackRanking(t *testing.T) {
+	opt := MapOptions{Near: &[2]float64{60, 179.9}, Bounds: &[4]float64{59.97, 179.6, 60.03, 180.2}, Zoom: 11, Limit: 2}
+	ms := mapSearch{opt: opt}
+	// The far end of this wide screen crosses the date line. A closer
+	// point beyond the narrow north edge should receive less weight.
+	if ms.proximity(60, -179.85, 1) <= ms.proximity(60.1, 179.9, 1) {
+		t.Error("expected the on-screen match to get the larger bonus")
+	}
+	opt.Near = &[2]float64{39.74, -104.99}
+	opt.Bounds = nil
+	local := MapPin{Title: "Bannock Street", Kind: "street", Lat: 39.74, Lon: -104.99, score: 190}
+	far := MapPin{Title: "1200 Bannock Street", Type: "address", Lat: 42, Lon: -71}
+	r := MapResponse{Pins: []MapPin{local}}
+	r.MergePackPins("Bannock", opt, []MapPin{far, {Title: "Bannock Street", Lat: 39.7401, Lon: -104.99}})
+	if len(r.Pins) != 2 || r.Pins[0].Kind != "street" || r.Pins[1].Title != far.Title {
+		t.Errorf("duplicate or distant address first: %+v", r.Pins)
+	}
+	r = MapResponse{Pins: []MapPin{local}}
+	r.MergePackPins("1200 Bannock", opt, []MapPin{far})
+	if r.Pins[0].Title != far.Title {
+		t.Errorf("explicit house number lost: %+v", r.Pins)
+	}
+}

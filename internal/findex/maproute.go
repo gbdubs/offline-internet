@@ -69,12 +69,13 @@ var roadClasses = map[string]uint8{"motorway": rcMotorway, "trunk": rcTrunk, "pr
 // routeMode says what each class of road costs, as a speed in km/h. Zero means
 // it can't be used. Lower speeds make a road less attractive.
 type routeMode struct {
-	speed   [rcCount]float64
-	travel  float64 // real speed for time estimates, 0 to use speed
-	foot    bool
-	oneway  bool
-	snapTo  [rcCount]bool
-	maxFast float64
+	speed    [rcCount]float64
+	travel   float64 // real speed for time estimates, 0 to use speed
+	foot     bool
+	oneway   bool
+	snapTo   [rcCount]bool
+	maxFast  float64
+	priority string
 	// mainRoads lets a long way keep to the main roads away from its ends.
 	// Trails don't: they rarely follow main roads.
 	mainRoads bool
@@ -1101,7 +1102,16 @@ func (g *routeGraph) search(ctx context.Context, a, b *routeSnap, m *routeMode, 
 	best := map[int32]float64{start: 0}
 	prev := map[int32]routeStep{}
 	done := map[int32]bool{}
-	h := func(n int32) float64 { return g.dist(n, goal) / m.maxFast * 1.35 } // slightly greedy, for speed
+	// Suggested routes use a slightly greedy estimate for speed. For
+	// explicit priorities, use the same units as the edge weights.
+	factor := 1.35 / m.maxFast
+	distance := m.priority == "short" || m.priority == "fast" && m.travel > 0
+	if distance {
+		factor = 1 // estimated walking and trail speeds are constant
+	} else if m.priority == "fast" {
+		factor = 1 / m.maxFast
+	}
+	h := func(n int32) float64 { return g.dist(n, goal) * factor }
 	q := &pq{{start, h(start)}}
 	steps := 0
 	for q.Len() > 0 {
@@ -1145,7 +1155,11 @@ func (g *routeGraph) search(ctx context.Context, a, b *routeSnap, m *routeMode, 
 				}
 				slow = k
 			}
-			c := best[n] + float64(e.meters)/m.speed[e.class]*slow
+			weight := float64(e.meters)
+			if !distance {
+				weight /= m.speed[e.class]
+			}
+			c := best[n] + weight*slow
 			if old, ok := best[e.to]; !ok || c < old {
 				best[e.to] = c
 				prev[e.to] = routeStep{n, *e}
@@ -1371,10 +1385,21 @@ func (m *Manager) SnapToRoad(book, mode string, lat, lon float64) (*SnapResult, 
 // that can't be connected is drawn straight and reported, so a path is never
 // silently wrong.
 func (m *Manager) Route(ctx context.Context, book, mode string, stops [][2]float64, closed []RouteClosure) (*RouteResult, error) {
+	return m.RouteWithPriority(ctx, book, mode, stops, closed, "")
+}
+
+// RouteWithPriority changes path selection without changing access, snapping
+// or the actual speed used to estimate travel time.
+func (m *Manager) RouteWithPriority(ctx context.Context, book, mode string, stops [][2]float64, closed []RouteClosure, priority string) (*RouteResult, error) {
 	start := time.Now()
 	md := routeModes[mode]
 	if md == nil {
 		return nil, errors.New("unknown way of traveling")
+	}
+	if priority != "" {
+		local := *md
+		local.priority = priority
+		md = &local
 	}
 	if len(stops) < 2 || len(stops) > 100 {
 		return nil, errors.New("a route needs between 2 and 100 points")
@@ -1750,6 +1775,8 @@ func categoryKinds(words []string) (map[uint8]bool, int) {
 	return wanted, k
 }
 
+const nearbyCategoryScore = 235.0
+
 // nearby answers "water" or "campsites near Estes Park" from the map's detail,
 // including things that have no name and so can't be found by searching names.
 func (ms *mapSearch) nearby(m *Manager, streets []*mapShard, publicSprings bool) []mapCand {
@@ -1769,7 +1796,7 @@ func (ms *mapSearch) nearby(m *Manager, streets []*mapShard, publicSprings bool)
 	}
 	base := 190.0
 	if k == len(words) { // nothing but kinds of thing: these are the answer, not names containing those words
-		base = 235
+		base = nearbyCategoryScore
 	}
 	c := streets[0]
 	center, ok := ms.nearbyCenter(streets, words[k:], 8)
@@ -1822,7 +1849,7 @@ func (ms *mapSearch) nearby(m *Manager, streets []*mapShard, publicSprings bool)
 				}
 			}
 		}
-		if len(found) >= 20 {
+		if len(found) >= max(20, ms.opt.Limit) {
 			break
 		}
 	}
@@ -1834,6 +1861,13 @@ func (ms *mapSearch) nearby(m *Manager, streets []*mapShard, publicSprings bool)
 		near, town := c.pl.nearest(x, y)
 		found = append(found, mapCand{MapPin: MapPin{Title: h.name, Kind: "feature", Type: ft.label, Lat: h.lat, Lon: h.lon, Zoom: ft.zoom, Near: c.pl.label(near, town, h.name),
 			Link: mapLink(book, h.lat, h.lon, 14), Source: h.source, Water: h.water}, score: base - 2 - 3*h.km + bonus, town: -1, core: nearbyCore(h.name, [2]float64{h.lat, h.lon})})
+	}
+	if k == len(words) {
+		// Favor visible places on wide or tall screens. A named town
+		// supplies its own center, independent of the viewport.
+		for i := range found {
+			found[i].score += ms.proximity(found[i].Lat, found[i].Lon, 0.2)
+		}
 	}
 	return found
 }

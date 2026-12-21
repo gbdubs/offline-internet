@@ -12,7 +12,7 @@ const arkAddress = (() => {
     learn: "g s topic plan", ask: "c", music: "c q",
     calculators: "tool sheet starter new folder q title ai",
     parts: "family q id sheet", manage: "tab item cat coverage lat lon", storage: "cat m safe sort",
-    maps: "book lat lon zoom label q coverage view edit show",
+    maps: "book lat lon zoom label q coverage view edit show mode stops",
     radio: "q kind band country sort same state area", "weather-radio": "q country sort state area",
     saved: "tab f q offset", documents: "file folder starred", workshop: "p", help: "p q",
     browse: "book at pos", read: "page at query", file: "page query", related: "t query"
