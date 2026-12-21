@@ -306,6 +306,7 @@ body:not(.offline) .offline-only, .offline :is(.internet-only, #refresh, [data-u
 
 .notice { border-radius: 10px; padding: 10px 14px; margin: 10px 0; background: var(--accent-2); }
 .notice.warn { background: var(--warn-bg); color: var(--warn); }
+.notice [data-load-model] { white-space: normal; overflow-wrap: anywhere; }
 .notice.error { background: var(--danger-bg); color: var(--danger); }
 
 .pill { display: inline-flex; align-items: center; font-size: .75rem; padding: 1px 8px; border-radius: 99px; background: var(--panel-2); color: var(--muted); white-space: nowrap; }

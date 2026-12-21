@@ -823,7 +823,7 @@ func (s *Server) apiClone(w http.ResponseWriter, r *http.Request) (any, error) {
 
 func (s *Server) apiChat(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Model    string          `json:"model"`
+		llm.ModelChoice
 		Messages []llm.UIMessage `json:"messages"`
 	}
 	if err := decode(r, &req); err != nil {
@@ -832,11 +832,17 @@ func (s *Server) apiChat(w http.ResponseWriter, r *http.Request) {
 	}
 	emit := modelStream(w)
 	done := s.track("assistant", "The assistant is answering", "#/ask")
-	err := s.LLM.Chat(r.Context(), &agentLibrary{s: s, profile: person(r)}, req.Model, req.Messages, emit)
+	err := s.LLM.Chat(r.Context(), &agentLibrary{s: s, profile: person(r)}, req.ModelChoice, req.Messages, emit)
 	done()
 	if err != nil && r.Context().Err() == nil {
-		emit(llm.Event{Type: "error", Text: err.Error()})
+		emit(modelError(err))
 	}
+}
+
+func modelError(err error) llm.Event {
+	ev := llm.Event{Type: "error", Text: err.Error()}
+	errors.As(err, &ev.Memory)
+	return ev
 }
 
 func modelStream(w http.ResponseWriter) func(llm.Event) {

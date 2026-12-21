@@ -3,6 +3,7 @@ package sysinfo
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"os/exec"
 	"regexp"
 	"strconv"
@@ -159,4 +160,43 @@ func DiskAt(path string) (Disk, error) {
 	}
 	finishDisk(&d)
 	return d, nil
+}
+
+// AvailableMemory estimates what macOS can supply without swapping. Count
+// reclaimable file cache as well as free pages. Inactive pages overlap the
+// file cache and can also contain app memory, so don't add them again.
+func AvailableMemory() (int64, bool) {
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, "/usr/bin/vm_stat").Output()
+	if err != nil {
+		return 0, false
+	}
+	return parseVMStat(out)
+}
+
+func parseVMStat(out []byte) (int64, bool) {
+	var size, free, files int64
+	free, files = -1, -1
+	for _, line := range bytes.Split(out, []byte("\n")) {
+		key, value, _ := bytes.Cut(line, []byte(":"))
+		switch string(key) {
+		case "Mach Virtual Memory Statistics":
+			fmt.Sscanf(string(value), " (page size of %d bytes)", &size)
+		case "Pages free", "File-backed pages":
+			n, err := strconv.ParseInt(string(bytes.TrimSuffix(bytes.TrimSpace(value), []byte("."))), 10, 64)
+			if err != nil {
+				return 0, false
+			}
+			if string(key) == "Pages free" {
+				free = n
+			} else {
+				files = n
+			}
+		}
+	}
+	if size <= 0 || free < 0 || files < 0 {
+		return 0, false
+	}
+	return (free + files) * size, true
 }

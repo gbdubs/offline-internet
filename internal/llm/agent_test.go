@@ -115,7 +115,7 @@ func TestSearchingAndReadingAttachedFiles(t *testing.T) {
 }
 
 func TestChatRejectsRemoteImage(t *testing.T) {
-	err := new(Engine).Chat(t.Context(), nil, "", []UIMessage{{Images: []string{"https://example.com/image.jpg"}}}, nil)
+	err := new(Engine).Chat(t.Context(), nil, ModelChoice{}, []UIMessage{{Images: []string{"https://example.com/image.jpg"}}}, nil)
 	if err == nil || !strings.Contains(err.Error(), "local image") {
 		t.Fatal(err)
 	}

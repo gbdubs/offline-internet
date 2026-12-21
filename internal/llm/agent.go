@@ -61,11 +61,12 @@ type File struct {
 }
 
 type Event struct {
-	Type    string      `json:"type"` // status, tool, sources, thinking, delta, sheet, done, error
-	Text    string      `json:"text,omitempty"`
-	Sources []Source    `json:"sources,omitempty"`
-	Sheet   *SheetDraft `json:"sheet,omitempty"` // a calculator sheet the assistant wrote
-	Reading *Reading    `json:"reading,omitempty"`
+	Type    string         `json:"type"` // status, tool, sources, thinking, delta, sheet, done, error
+	Text    string         `json:"text,omitempty"`
+	Sources []Source       `json:"sources,omitempty"`
+	Sheet   *SheetDraft    `json:"sheet,omitempty"` // a calculator sheet the assistant wrote
+	Reading *Reading       `json:"reading,omitempty"`
+	Memory  *MemoryWarning `json:"memory,omitempty"`
 }
 
 type Source struct {
@@ -362,7 +363,7 @@ func truncate(s string, n int) string {
 }
 
 // Chat answers the last user message, streaming events to emit.
-func (e *Engine) Chat(ctx context.Context, lib Library, modelID string, history []UIMessage, emit func(Event)) error {
+func (e *Engine) Chat(ctx context.Context, lib Library, choice ModelChoice, history []UIMessage, emit func(Event)) error {
 	if len(history) == 0 {
 		return fmt.Errorf("empty conversation")
 	}
@@ -377,17 +378,10 @@ func (e *Engine) Chat(ctx context.Context, lib Library, modelID string, history 
 		return err
 	}
 	defer e.release()
-	st := e.Status()
-	if modelID == "" {
-		modelID = st.Default
+	if choice.Model == "" {
+		choice.Model = e.DefaultModel()
 	}
-	if st.Unsupported != "" {
-		return errors.New(st.Unsupported)
-	}
-	if !st.Running || (modelID != "" && st.Model != modelID) {
-		emit(Event{Type: "status", Text: "Loading the model into memory. This can take a minute or more."})
-	}
-	base, vision, err := e.ensure(ctx, modelID)
+	base, vision, err := e.ensure(ctx, choice, emit)
 	if err != nil {
 		return err
 	}
@@ -497,7 +491,7 @@ func (e *Engine) Chat(ctx context.Context, lib Library, modelID string, history 
 	var reading *Reading
 	useReader := false
 	followup := len(saved) > 0 && fileFollowup.MatchString(history[newest].Text)
-	if passages, ok := lib.(passageLibrary); !direct && !followup && len(s.local) == 0 && ok && canRead(modelID, passages, history) {
+	if passages, ok := lib.(passageLibrary); !direct && !followup && len(s.local) == 0 && ok && canRead(choice.Model, passages, history) {
 		reading, useReader = s.prepareReading(ctx, base, passages, history, msgs, r)
 		if err := ctx.Err(); err != nil {
 			return err

@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"strings"
 
+	"github.com/gbdubs/offline-internet/internal/llm"
 	"github.com/gbdubs/offline-internet/internal/sysinfo"
 	"github.com/gbdubs/offline-internet/internal/workshop"
 )
@@ -14,12 +15,17 @@ func (s *Server) newWorkshop() *workshop.Manager {
 	return workshop.New(s.Lib, s.Handler, s.workshopModels, s.LLM.Stop)
 }
 
-// workshopModels offers installed models, sized to leave this Mac usable.
-func (s *Server) workshopModels() []workshop.Model {
+func workshopContext() int {
 	ctx := 32768
 	if ram := int(sysinfo.MemoryBytes() >> 30); ram > 0 && ram < 16 {
 		ctx = 16384
 	}
+	return ctx
+}
+
+// workshopModels offers installed models, sized to leave this Mac usable.
+func (s *Server) workshopModels() []workshop.Model {
+	ctx := workshopContext()
 	out := []workshop.Model{}
 	for _, m := range s.LLM.Models() {
 		if m.Weights != "" {
@@ -103,7 +109,7 @@ func (s *Server) apiWorkshopDiff(w http.ResponseWriter, r *http.Request) (any, e
 
 func (s *Server) apiWorkshopAction(w http.ResponseWriter, r *http.Request) (any, error) {
 	var req struct {
-		Model      string `json:"model"`
+		llm.ModelChoice
 		Internet   bool   `json:"internet"`
 		Label      string `json:"label"`
 		Checkpoint string `json:"checkpoint"`
@@ -120,6 +126,16 @@ func (s *Server) apiWorkshopAction(w http.ResponseWriter, r *http.Request) (any,
 	case "pi":
 		if req.Internet && s.offline() {
 			return nil, errOffline
+		}
+		if req.Model != "" && !req.LoadAnyway {
+			models := s.LLM.Models()
+			for _, model := range models {
+				if model.ID == req.Model && model.Weights != "" {
+					if warning := llm.CheckMemory(model, models, workshopContext()); warning != nil {
+						return map[string]any{"memory": warning}, nil
+					}
+				}
+			}
 		}
 		err = m.OpenPi(id, req.Model, req.Internet)
 	case "preview":

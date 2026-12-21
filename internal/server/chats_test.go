@@ -22,7 +22,7 @@ func newFakeRunner(t *testing.T) (*chatRunner, *fakeAssistant, *userdata.Store) 
 	t.Helper()
 	f := &fakeAssistant{asked: make(chan []llm.UIMessage, 10), release: make(chan struct{})}
 	store := userdata.Open(t.TempDir())
-	r := newChatRunner(store, func(ctx context.Context, model string, h []llm.UIMessage, emit func(llm.Event)) error {
+	r := newChatRunner(store, func(ctx context.Context, model llm.ModelChoice, h []llm.UIMessage, emit func(llm.Event)) error {
 		f.asked <- h
 		emit(llm.Event{Type: "tool", Text: "Searching"})
 		select {
@@ -130,7 +130,7 @@ func TestChatsStopUnqueueAndRetry(t *testing.T) {
 	if len(v.Chat) != 4 || v.Chat[1].Error != stoppedEarly || v.Chat[3].Text != "re: Two" {
 		t.Fatalf("%+v", v.Chat)
 	}
-	if err := r.Retry("chat-a", ""); err != nil {
+	if err := r.Retry("chat-a", llm.ModelChoice{}); err != nil {
 		t.Fatal(err)
 	}
 	f.next(t)
@@ -260,7 +260,7 @@ func TestChatsKeepAttachedFiles(t *testing.T) {
 func TestChatsKeepDraftedSheets(t *testing.T) {
 	store := userdata.Open(t.TempDir())
 	asked := make(chan []llm.UIMessage, 4)
-	r := newChatRunner(store, func(ctx context.Context, model string, h []llm.UIMessage, emit func(llm.Event)) error {
+	r := newChatRunner(store, func(ctx context.Context, model llm.ModelChoice, h []llm.UIMessage, emit func(llm.Event)) error {
 		asked <- h
 		emit(llm.Event{Type: "sheet", Sheet: &llm.SheetDraft{Title: "Water", Text: "stock = 36 L\n", Checked: true}})
 		emit(llm.Event{Type: "delta", Text: "It lasts 3 days."})
@@ -356,7 +356,7 @@ func TestConversationCopiedWithCitations(t *testing.T) {
 func TestChatKeepsReadingForFollowUpsOnly(t *testing.T) {
 	store := userdata.Open(t.TempDir())
 	reading := &llm.Reading{Queries: []string{"lookup"}, Excerpts: []llm.Excerpt{{Title: "Manual", Link: "/files/manual.pdf", Text: "Selected fact"}}}
-	answer := func(ctx context.Context, model string, h []llm.UIMessage, emit func(llm.Event)) error {
+	answer := func(ctx context.Context, model llm.ModelChoice, h []llm.UIMessage, emit func(llm.Event)) error {
 		emit(llm.Event{Type: "delta", Text: "Reply [1]"})
 		emit(llm.Event{Type: "done", Sources: []llm.Source{{N: 1, Title: "Manual", Link: "/files/manual.pdf"}}, Reading: reading})
 		return nil
@@ -374,7 +374,7 @@ func TestChatKeepsReadingForFollowUpsOnly(t *testing.T) {
 	// Restart with an empty in-memory cache. Only the same conversation
 	// should see the saved search, even after serving a browser view.
 	f := &fakeAssistant{asked: make(chan []llm.UIMessage, 2)}
-	r = newChatRunner(store, func(ctx context.Context, model string, h []llm.UIMessage, emit func(llm.Event)) error {
+	r = newChatRunner(store, func(ctx context.Context, model llm.ModelChoice, h []llm.UIMessage, emit func(llm.Event)) error {
 		f.asked <- h
 		return answer(ctx, model, h, emit)
 	}, track)
@@ -392,4 +392,66 @@ func TestChatKeepsReadingForFollowUpsOnly(t *testing.T) {
 			t.Fatalf("leaked reading: %+v", h)
 		}
 	}
+}
+
+func TestChatMemoryRetry(t *testing.T) {
+	r := newChatRunner(userdata.Open(t.TempDir()), func(ctx context.Context, choice llm.ModelChoice, h []llm.UIMessage, emit func(llm.Event)) error {
+		if !choice.LoadAnyway {
+			return &llm.MemoryWarning{Model: choice.Model, Message: "Quit other apps."}
+		}
+		emit(llm.Event{Type: "delta", Text: choice.Model + ": " + h[len(h)-1].Text})
+		return nil
+	}, func(string) func() { return func() {} })
+	if err := r.Send("chat-a", "", "big", "first", nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	v := waitIdle(t, r, "chat-a")
+	if len(v.Chat) != 2 || v.Chat[1].Memory == nil || v.Chat[1].Memory.Model != "big" {
+		t.Fatalf("missing warning: %+v", v.Chat)
+	}
+	seen := chatSeen{list: -1, ver: -1}
+	r.watch("chat-a", &seen)
+	if err := r.Retry("chat-a", llm.ModelChoice{Model: "big", LoadAnyway: true}); err != nil {
+		t.Fatal(err)
+	}
+	waitIdle(t, r, "chat-a")
+	_, update, _ := r.watch("chat-a", &seen)
+	if update == nil || len(update.Chat) != 1 || update.Chat[0].Text != "big: first" || update.Chat[0].Memory != nil {
+		t.Fatalf("retry didn't replace warning: %+v", update)
+	}
+	if err := r.Send("chat-a", "", "big", "second", nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	if v := waitIdle(t, r, "chat-a"); len(v.Chat) != 4 || v.Chat[3].Memory == nil {
+		t.Fatalf("approval carried over: %+v", v.Chat)
+	}
+}
+
+func TestUnqueueRemovesOnlyThatApproval(t *testing.T) {
+	r, f, _ := newFakeRunner(t)
+	if err := r.Send("chat-a", "", "big", "First", nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	f.next(t)
+	f.release <- struct{}{}
+	waitIdle(t, r, "chat-a")
+	// Hold a different chat open while the approved retry waits in the queue.
+	r.Send("chat-b", "", "small", "Other", nil, nil)
+	f.next(t)
+	if err := r.Retry("chat-a", llm.ModelChoice{Model: "big", LoadAnyway: true}); err != nil {
+		t.Fatal(err)
+	}
+	r.Send("chat-a", "", "small", "Second", nil, nil)
+	if err := r.Unqueue("chat-a", 0); err != nil {
+		t.Fatal(err)
+	}
+	r.mu.Lock()
+	if len(r.queue) != 1 || r.queue[0].choice != (llm.ModelChoice{Model: "small"}) {
+		t.Errorf("wrong turn left in queue: %+v", r.queue)
+	}
+	r.mu.Unlock()
+	f.release <- struct{}{}
+	f.next(t)
+	f.release <- struct{}{}
+	waitIdle(t, r, "chat-a")
 }

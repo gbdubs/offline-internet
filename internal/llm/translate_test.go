@@ -33,19 +33,25 @@ func TestTranslationFigures(t *testing.T) {
 
 func TestTranslationModel(t *testing.T) {
 	st := Status{Models: []Model{{ID: "large", Fits: true, Weights: "l"}, {ID: "llm-small", Fits: true, Weights: "s"}}}
-	if translationModel(st) != "llm-small" {
+	if translationModel(st, "") != "llm-small" {
 		t.Fatal("expected Small on cold start")
 	}
 	st.Running, st.Model = true, "large"
-	if translationModel(st) != "large" {
+	if translationModel(st, "") != "large" {
 		t.Fatal("should reuse running model")
 	}
+	if translationModel(st, "llm-small") != "llm-small" {
+		t.Fatal("ignored the smaller model selected in the warning")
+	}
 	st.Models[0].Fits = false
-	if translationModel(st) != "llm-small" {
+	if translationModel(st, "large") != "" {
+		t.Fatal("should reject oversized selection")
+	}
+	if translationModel(st, "") != "llm-small" {
 		t.Fatal("should skip oversized model")
 	}
 	st.Models[1].Weights = ""
-	if translationModel(st) != "" {
+	if translationModel(st, "") != "" {
 		t.Fatal("should reject missing weights")
 	}
 }
@@ -123,7 +129,7 @@ func TestTranslationRetriesOnlyCutOffText(t *testing.T) {
 		fmt.Fprintf(w, "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"hidden\",\"content\":%q},\"finish_reason\":%q}]}\n\ndata: [DONE]\n\n", reply, finish)
 	})
 	var events []string
-	err := e.Translate(t.Context(), first+"\n"+second, "English", "Spanish", func(ev Event) {
+	err := e.Translate(t.Context(), first+"\n"+second, "English", "Spanish", ModelChoice{}, func(ev Event) {
 		if ev.Type != "status" {
 			events = append(events, ev.Type+ev.Text)
 		}
@@ -137,7 +143,7 @@ func TestTranslationRejectsIncompleteStream(t *testing.T) {
 	e := translationEngine(t, func(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprintln(w, `data: {"choices":[{"delta":{"content":"partial"}}]}`)
 	})
-	if err := e.Translate(t.Context(), "a phrase", "", "French", func(ev Event) {
+	if err := e.Translate(t.Context(), "a phrase", "", "French", ModelChoice{}, func(ev Event) {
 		if ev.Type == "done" {
 			t.Error("unexpected success")
 		}
@@ -153,12 +159,12 @@ func TestTranslationSharesModelWithChat(t *testing.T) {
 		fmt.Fprintln(w, `data: {"choices":[{"delta":{"content":"hola"},"finish_reason":"stop"}]}`)
 	})
 	waiting := false
-	err := e.Translate(ctx, "a phrase", "", "Spanish", func(ev Event) {
+	err := e.Translate(ctx, "a phrase", "", "Spanish", ModelChoice{}, func(ev Event) {
 		if ev.Type != "delta" {
 			return
 		}
 		// An Ask request for a different model must wait, and be cancellable.
-		err := e.Chat(ctx, nil, "other", []UIMessage{{Role: "user", Text: "hello"}}, func(ev Event) {
+		err := e.Chat(ctx, nil, ModelChoice{Model: "other"}, []UIMessage{{Role: "user", Text: "hello"}}, func(ev Event) {
 			if strings.Contains(ev.Text, "Waiting") {
 				waiting = true
 				cancel()
@@ -175,7 +181,7 @@ func TestTranslationSharesModelWithChat(t *testing.T) {
 
 func TestInvalidTranslation(t *testing.T) {
 	for _, args := range [][3]string{{"", "", "French"}, {"text", "German", "German"}, {"text", "invalid", "French"}, {"text", "", ""}, {strings.Repeat("a", 129<<10), "", "Spanish"}} {
-		if err := new(Engine).Translate(t.Context(), args[0], args[1], args[2], func(Event) {}); err == nil {
+		if err := new(Engine).Translate(t.Context(), args[0], args[1], args[2], ModelChoice{}, func(Event) {}); err == nil {
 			t.Fatal("accepted invalid translation")
 		}
 	}
