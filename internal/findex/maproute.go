@@ -1427,8 +1427,8 @@ func (m *Manager) RouteWithPriority(ctx context.Context, book, mode string, stop
 		local.priority = priority
 		md = &local
 	}
-	if len(stops) < 2 || len(stops) > 100 {
-		return nil, errors.New("a route needs between 2 and 100 points")
+	if len(stops) < 2 {
+		return nil, errors.New("a route needs at least 2 points")
 	}
 	maps := m.routeArchives(book)
 	if len(maps) == 0 {
@@ -1490,6 +1490,12 @@ func (m *Manager) RouteWithPriority(ctx context.Context, book, mode string, stop
 		access = routeModes["walk"]
 	}
 	for i, s := range stops {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		if time.Now().After(deadline) || len(detail.tiles) > maxRouteTile || len(detail.xs) > maxRouteNode {
+			return nil, errors.New("trip exceeds the offline detail limit, try a shorter stretch")
+		}
 		p := routeUnits(s[0], s[1])
 		snaps[i], _ = detail.snap(p, md, maxSnapM)
 		if access != md && (snaps[i] == nil || snaps[i].meters > 80) {
@@ -1500,6 +1506,9 @@ func (m *Manager) RouteWithPriority(ctx context.Context, book, mode string, stop
 	reconnected := false
 	avoided, inside := map[int]bool{}, map[int]bool{}
 	for leg := 0; leg+1 < len(stops); leg++ {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		seg = &RouteResult{Provider: "zim", Guidance: "shape", Warnings: out.Warnings}
 		out.Segments = append(out.Segments, seg)
 		a, b := snaps[leg], snaps[leg+1]

@@ -39,7 +39,7 @@ async function routeAtlas(host, params, coveragePanel) {
     lat = 0;
     lng = 0;
   }
-  let matches = [], selectMatch, place, labels = [];
+  let matches = [], selectMatch, highlight = -1, place, labels = [];
   let zoom = 6,
     drag,
     coverage,
@@ -198,7 +198,8 @@ async function routeAtlas(host, params, coveragePanel) {
       ctx.fillStyle = color("accent");
       ctx.fill();
     }
-    (previewStops || d.waypoints).forEach(([y, x], i) => {
+    if (!options?.searching()) (previewStops || d.waypoints).forEach(([y, x], i) => {
+      if (drag?.index === i && drag.point) [y, x] = drag.point;
       const p = map.project([x, y]);
       ctx.beginPath();
       ctx.arc(p.x, p.y, 11, 0, Math.PI * 2);
@@ -209,17 +210,22 @@ async function routeAtlas(host, params, coveragePanel) {
       ctx.fillText(d.endOnly ? 2 : i + 1, p.x, p.y + 4);
       ctx.textAlign = "left";
     });
-    matches.forEach(({point: [y,x]}, i) => {
+    function drawMatch({point: [y,x]}, i) {
       const p = map.project([x,y]);
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 11, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, highlight === i ? 15 : 11, 0, Math.PI * 2);
       ctx.fillStyle = color("accent");
       ctx.fill();
+      ctx.strokeStyle = color("panel");
+      ctx.lineWidth = 2;
+      ctx.stroke();
       ctx.fillStyle = color("on-accent");
       ctx.textAlign = "center";
       ctx.fillText(i + 1, p.x, p.y + 4);
       ctx.textAlign = "left";
-    });
+    }
+    for (let i = matches.length - 1; i >= 0; i--) if (i !== highlight) drawMatch(matches[i], i);
+    if (matches[highlight]) drawMatch(matches[highlight], highlight);
     coverage?.paint();
   }
   function redraw(segs, stops) {
@@ -240,7 +246,7 @@ async function routeAtlas(host, params, coveragePanel) {
     routeDraft(d, "", d.mode, () => {
       redraw();
       options.render();
-      if (keepView !== true && options.visible() && !d.busy && d.waypoints.length > 1) fitTrip();
+      if (keepView !== true && options.visible() && !options.searching() && !d.busy && d.waypoints.length) fitTrip();
     });
   const trip = () => (d.segs.length ? d.segs.flatMap((s) => s.points) : d.waypoints);
   coverage = offlineCoverage({
@@ -261,6 +267,8 @@ async function routeAtlas(host, params, coveragePanel) {
   function mapPick(e) {
     if (!coveragePanel && !host.classList.contains("covering")) {
       const x = e.offsetX, y = e.offsetY;
+      const match = matches[highlight] && nearPin(matches[highlight].point, e) ? highlight : matches.findIndex(m => nearPin(m.point, e));
+      if (match >= 0) return selectMatch(match);
       if (options.visible() && !options.picking() && !preview && !matches.length) {
         // Test the same projected paths that are drawn above, in CSS pixels.
         for (const [i, r] of (d.routes || []).entries()) {
@@ -283,12 +291,6 @@ async function routeAtlas(host, params, coveragePanel) {
   function add(p, name = "") {
     if (!coverage.click(p)) {
       if (options?.visible()) {
-        const q = map.project([p[1],p[0]]);
-        const match = matches.findIndex(({point:[y,x]}) => {
-          const pos = map.project([x,y]);
-          return Math.hypot(q.x - pos.x, q.y - pos.y) <= 12;
-        });
-        if (match >= 0) return selectMatch(match);
         if (!options.pick(p, name)) toast("Choose Add stop or a location field first.");
         return;
       }
@@ -305,16 +307,35 @@ async function routeAtlas(host, params, coveragePanel) {
     const { lat, lng } = map.unproject([e.offsetX, e.offsetY]);
     return [lat, lng];
   }
+  function nearPin([y,x], e) {
+    const pos = map.project([x,y]);
+    return Math.hypot(e.offsetX - pos.x, e.offsetY - pos.y) <= 13;
+  }
+  function pinAt(e) {
+    if (!options?.visible() || options.searching() || preview || matches.length || host.classList.contains("covering")) return -1;
+    return d.waypoints.findLastIndex(p => nearPin(p, e));
+  }
   canvas.onpointerdown = (e) => {
     if (!e.isPrimary || e.button !== 0) return;
     canvas.setPointerCapture(e.pointerId);
-    drag = { x: e.offsetX, y: e.offsetY, lat, lng, center: point(e), circle: coverage.drawing() };
+    drag = { index: pinAt(e), x: e.offsetX, y: e.offsetY, lat, lng, center: point(e), circle: coverage.drawing() };
   };
   canvas.onpointermove = (e) => {
-    if (!drag || !e.isPrimary) return;
+    if (!e.isPrimary) return;
+    if (!drag) {
+      canvas.style.cursor = pinAt(e) >= 0 ? "grab" : matches.some(m => nearPin(m.point, e)) ? "pointer" : "";
+      return;
+    }
     const dx = e.offsetX - drag.x, dy = e.offsetY - drag.y;
     if (!drag.moved && Math.hypot(dx, dy) < 4) return;
     drag.moved = true;
+    if (drag.index >= 0) {
+      const [y, x] = d.waypoints[drag.index], p = map.project([x, y]);
+      const pos = map.unproject([p.x + dx, p.y + dy]);
+      drag.point = [+pos.lat.toFixed(6), +pos.lng.toFixed(6)];
+      canvas.style.cursor = "grabbing";
+      return draw();
+    }
     if (drag.circle) return coverage.previewCircle(drag.center, point(e));
     lat = Math.max(-85, Math.min(85, drag.lat + (dy * Math.cos(drag.lat * Math.PI / 180)) / scale()));
     lng = Math.max(-180, Math.min(180, drag.lng - dx / scale()));
@@ -322,6 +343,12 @@ async function routeAtlas(host, params, coveragePanel) {
   };
   canvas.onpointerup = (e) => {
     if (!drag || !e.isPrimary) return;
+    if (drag.index >= 0) {
+      const index = d.endOnly ? 1 : drag.index, p = drag.point;
+      drag = null;
+      canvas.style.cursor = "";
+      return p ? options.moveSlot(index, p) : options.editSlot(index);
+    }
     if (drag.circle && drag.moved) coverage.finishCircle(drag.center, point(e));
     else if (!drag.moved) mapPick(e);
     drag = null;
@@ -329,7 +356,9 @@ async function routeAtlas(host, params, coveragePanel) {
   canvas.onpointercancel = (e) => {
     if (!e.isPrimary) return;
     drag = null;
+    canvas.style.cursor = "";
     coverage.previewCircle(null);
+    draw();
   };
   const magnify = (n, anchor) => {
     const p = anchor && map.unproject(anchor);
@@ -372,9 +401,15 @@ async function routeAtlas(host, params, coveragePanel) {
     (corridor) => coverage.open(corridor),
     {
       fit: fitTrip,
-      search: (q, signal, live) => localLocations(q, [lat, lng], "", signal, live, true, zoom),
+      async search(q, signal, live) {
+        const center = { lat, lon: lng };
+        const places = await localLocations(q, [lat, lng], "", signal, live, true, zoom, live ? 12 : 120);
+        return { places, center };
+      },
+      fitPlaces: places => fitPoints(mapResultGroup(places).map(p => [p.lat, p.lon])),
+      highlight(i) { if (i !== highlight) { highlight = i; draw(); } },
       gps: async () => { const x = (await api("/api/gps")).fix; return x && [x.lat, x.lon]; },
-      markers(list, select) { matches = list; selectMatch = select; draw(); },
+      markers(list, select, active = -1) { highlight = active; matches = list; selectMatch = select; draw(); },
       visible(on) {
         if (!on) d.endOnly = false;
         else { place = null; host.querySelector("#atlas-results").textContent = ""; }
@@ -404,7 +439,9 @@ async function routeAtlas(host, params, coveragePanel) {
     change();
   };
   function fitTrip() {
-    const pts = (preview || d.segs).flatMap(s => s.points).concat(previewStops || d.waypoints);
+    fitPoints((preview || d.segs).flatMap(s => s.points).concat(previewStops || d.waypoints));
+  }
+  function fitPoints(pts) {
     if (!pts.length) return;
     const [s, w, n, e] = pts.reduce(
       ([s, w, n, e], [y, x]) => [Math.min(s, y), Math.min(w, x), Math.max(n, y), Math.max(e, x)],

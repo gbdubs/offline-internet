@@ -133,7 +133,7 @@ func Unconnected(err error) bool {
 // required even when all pins lie inside covered rectangles.
 func Load(ctx context.Context, dir string, active []Tile, o Options) (*graph, *Result, error) {
 	start := time.Now()
-	if len(o.Stops) < 2 || len(o.Stops) > 100 || len(o.Approach) > 32 {
+	if len(o.Stops) < 2 || len(o.Approach) > 32 {
 		return nil, nil, errors.New("invalid number of route points")
 	}
 	var last error = ErrMissing

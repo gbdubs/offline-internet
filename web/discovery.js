@@ -99,6 +99,9 @@ function setTripStops(d, stops) {
   d.endOnly = !stops[0] && chosen.length === 1;
   d.destination = stops.at(-1)?.name || "";
 }
+function tripSlotLabel(i, count) {
+  return !i ? "Starting point" : i === count - 1 ? "Destination" : "Stop " + i;
+}
 function tripLabel(stop) {
   return stop?.name || (stop ? fmtCoords({ lat: stop.point[0], lon: stop.point[1] }) : "");
 }
@@ -111,7 +114,7 @@ function linkedTrip(params) {
   if (!params.has("stops")) return;
   try {
     const stops = JSON.parse(params.get("stops")), mode = params.get("mode");
-    if (FOLLOW_MODES.some(([id]) => id === mode) && Array.isArray(stops) && stops.length >= 2 && stops.length <= 100 &&
+    if (FOLLOW_MODES.some(([id]) => id === mode) && Array.isArray(stops) && stops.length >= 2 &&
         stops.every(s => Array.isArray(s) && Number.isFinite(s[0]) && Math.abs(s[0]) <= 85 &&
           Number.isFinite(s[1]) && Math.abs(s[1]) <= 180 && typeof s[2] === "string")) {
       const d = { mode, segs: [] };
@@ -120,6 +123,199 @@ function linkedTrip(params) {
     }
   } catch {}
   toast("This trip link has invalid stops or travel mode.");
+}
+
+function tripPinDrag(el, pin, map, place) {
+  el.classList.add("move");
+  let drag;
+  // Keep the viewer from panning underneath a mouse or touch drag.
+  el.onmousedown = el.ontouchstart = e => e.stopPropagation();
+  el.onpointerdown = e => {
+    if (e.button || !e.isPrimary) return;
+    e.stopPropagation();
+    map.stop();
+    const tip = map.project([pin.lon, pin.lat]);
+    drag = { x: e.clientX, y: e.clientY, tip };
+    el.setPointerCapture(e.pointerId);
+  };
+  el.onpointermove = e => {
+    if (!drag || !e.isPrimary) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.point && Math.hypot(dx, dy) < 4) return;
+    const x = drag.tip.x + dx, y = drag.tip.y + dy;
+    el.style.transform = `translate(${x}px,${y}px)`;
+    const p = map.unproject([x, y]).wrap();
+    drag.point = [Math.max(-85, Math.min(85, +p.lat.toFixed(6))), +p.lng.toFixed(6)];
+  };
+  el.onpointerup = e => {
+    if (!drag || !e.isPrimary) return;
+    const { point } = drag;
+    drag = null;
+    if (point) pin.move(point);
+    else pin.pick();
+  };
+  el.onlostpointercapture = el.onpointercancel = () => { if (drag) { drag = null; place(); } };
+  el.onclick = e => e.stopPropagation();
+}
+
+// Drag the numbered handle, leaving text selection and scrolling on the input alone.
+function tripReorder(panel, move) {
+  const fields = panel.querySelector(".trip-fields"), rows = [...fields.children];
+  let drag, frame;
+  function finish(commit) {
+    if (!drag) return;
+    cancelAnimationFrame(frame);
+    const { row, from, to } = drag;
+    drag = null;
+    row.classList.remove("moving");
+    row.style.transform = "";
+    rows[to].classList.remove("drop-before", "drop-after");
+    if (commit && from !== to) move(from, to);
+  }
+  function position() {
+    const { row, from, y, start, scroll } = drag;
+    const dy = y - start + panel.scrollTop - scroll;
+    row.style.transform = `translateY(${dy}px)`;
+    const center = drag.center + dy;
+    let to = from;
+    while (to > 0 && center < drag.centers[to - 1] + 12) to--;
+    while (to < rows.length - 1 && center > drag.centers[to + 1] - 12) to++;
+    rows[drag.to].classList.remove("drop-before", "drop-after");
+    drag.to = to;
+    if (to !== from) rows[to].classList.add(to < from ? "drop-before" : "drop-after");
+  }
+  function scrollEdge() {
+    if (!drag || !fields.isConnected) return;
+    const rect = panel.getBoundingClientRect(), before = panel.scrollTop;
+    if (drag.y < rect.top + 76 && drag.y !== drag.start) panel.scrollTop -= 10;
+    else if (drag.y > rect.bottom - 32 && drag.y !== drag.start && fields.getBoundingClientRect().bottom > rect.bottom) panel.scrollTop += 10;
+    if (before !== panel.scrollTop) position();
+    frame = requestAnimationFrame(scrollEdge);
+  }
+  fields.onpointerdown = e => {
+    const handle = e.target.closest("[data-move]");
+    if (!handle || e.button || !e.isPrimary) return;
+    const from = +handle.dataset.move, row = rows[from];
+    const centers = rows.map(r => { const b = r.querySelector("form").getBoundingClientRect(); return b.top + b.height / 2; });
+    drag = { from, to: from, row, centers, center: centers[from], start: e.clientY, y: e.clientY, scroll: panel.scrollTop };
+    handle.setPointerCapture(e.pointerId);
+    row.classList.add("moving");
+    frame = requestAnimationFrame(scrollEdge);
+  };
+  fields.onpointermove = e => {
+    if (!drag || !e.isPrimary) return;
+    drag.y = e.clientY;
+    position();
+  };
+  fields.onpointerup = e => { if (e.isPrimary) finish(true); };
+  fields.onlostpointercapture = fields.onpointercancel = () => finish(false);
+  fields.onkeydown = e => {
+    if (e.target.dataset.move == null || !["ArrowUp", "ArrowDown"].includes(e.key)) return;
+    e.preventDefault();
+    const from = +e.target.dataset.move, to = from + (e.key === "ArrowUp" ? -1 : 1);
+    if (rows[to]) move(from, to);
+  };
+  return () => finish(false);
+}
+
+async function tripMapSearch(book, center, q, signal, live) {
+  const params = new URLSearchParams({ q, book, ...center, ...(live ? { live: 1 } : { limit: 120 }) });
+  const r = await requestJSON("/api/find/map?" + params, undefined, signal);
+  const notes = [];
+  if (r.corrections?.length) notes.push("Showing results for " + r.corrections.map(c => c.to).join(", ") + ".");
+  if (r.relaxed === "place") notes.push("No matches in that place. Showing matches elsewhere.");
+  if (r.relaxed === "words") notes.push("No exact match. These fit some of your words.");
+  if (!r.streets) notes.push("Street names are still being indexed.");
+  const places = (r.pins || []).map(p => r.understood?.house && ["street","intersection"].includes(p.kind) ? { ...p, approximate: "Street only, check house number" } : p);
+  return { places, notes, center };
+}
+
+// Full searches get their own results list. Previewing a match never edits
+// the route, so the user can compare pins or back out with the trip intact.
+function tripLocationSearch(panel, label, query, ui, pick) {
+  panel.innerHTML = `<div class="row trip-head"><button class="map-x" data-act="back" aria-label="Back to directions" title="Back to directions">${ic("arrow-left")}</button>
+      <h3>Search on map</h3><span class="spacer"></span><b>${esc(label)}</b></div>
+    <form class="row"><input type="search" aria-label="Search on map" placeholder="Place, address or coordinates" autocomplete="off" spellcheck="false" value="${esc(query)}">
+      <button class="btn small primary">${ic("search","sm")} Find</button></form>
+    <div class="row wrap trip-categories">${["Gas", "Coffee", "Groceries", "Pharmacy"].map(q => `<button class="chip" data-query="${esc(q)}">${ic(mapCategoryIcon(q),"sm")}${esc(q)}</button>`).join("")}</div>
+    <div class="row trip-count"><b role="status"></b><span class="spacer"></span><button class="linkish" data-area>${ic("refresh","sm")} Search this area</button></div>
+    <div class="trip-results"></div><div class="trip-use"></div>`;
+  const get = s => panel.querySelector(s), input = get("input"), box = get(".trip-results"), use = get(".trip-use");
+  const count = get("[role=status]"), area = get("[data-area]"), categories = get(".trip-categories");
+  let results = [], selected = -1, keepView = false;
+  function reset() {
+    results = [];
+    selected = -1;
+    ui.markers([], null);
+    count.textContent = use.textContent = "";
+    categories.hidden = !!input.value.trim();
+    area.parentElement.hidden = !categories.hidden;
+    box.scrollTop = 0;
+  }
+  function select(i) {
+    const p = results[i];
+    if (!p) return;
+    get(".map-row.on")?.classList.remove("on");
+    selected = i;
+    const row = get(`[data-result="${i}"]`);
+    row.classList.add("on");
+    use.innerHTML = `<b>${i+1} · ${esc(p.title)}</b><span class="muted">${esc([p.near, p.approximate, fmtCoords(p)].filter(Boolean).join(" · "))}</span>
+      <button class="btn small primary">${ic("check","sm")} Use as ${esc(label.toLowerCase())}</button>`;
+    use.querySelector("button").onclick = () => pick([p.lat, p.lon], p.title);
+    row.scrollIntoView({block:"nearest"});
+    ui.highlight(i);
+    ui.fitPlaces([p]);
+  }
+  const cancel = liveSearch(input, box, async (q, signal) => {
+    const areaOnly = keepView;
+    keepView = false;
+    return { ...await ui.search(q, signal, false, areaOnly), areaOnly };
+  }, ({ places, notes, center, areaOnly }, q) => {
+    results = places;
+    count.textContent = places.length === 1 ? "1 result" : places.length + " results";
+    box.innerHTML = (notes || []).map(note => `<div class="s-note">${esc(note)}</div>`).join("") +
+      (places.map((p, i) => {
+        const details = [p.type || p.kind, p.near, p.approximate, center && fmtDistance(kmBetween(center, p)), p.source].filter(Boolean);
+        return `<div class="map-row" data-result="${i}"><button class="map-hit"><span class="map-num">${i+1}</span>
+          <span class="map-t"><b>${esc(p.title)}</b><span class="muted">${esc(details.join(" · ") || fmtCoords(p))}</span></span></button></div>`;
+      }).join("") || `No offline matches for “${esc(q)}”. Try adding a town, zooming out or entering coordinates.`);
+    if (places.length) {
+      ui.markers(places.map(p => ({ point: [p.lat, p.lon], name: p.title })), select);
+      if (!areaOnly) ui.fitPlaces(places);
+    }
+  }, { delay: 300, reset });
+  box.onclick = e => {
+    const row = e.target.closest("[data-result]");
+    if (!row) return;
+    select(+row.dataset.result);
+    if (!e.detail) use.querySelector("button").focus();
+  };
+  input.onkeydown = e => {
+    const first = box.querySelector(".map-hit");
+    if (e.key === "ArrowDown" && first) { e.preventDefault(); first.focus(); }
+  };
+  box.onkeydown = e => {
+    if (!["ArrowUp", "ArrowDown"].includes(e.key)) return;
+    e.preventDefault();
+    const row = e.target.closest("[data-result]");
+    const next = e.key === "ArrowUp" ? row.previousElementSibling : row.nextElementSibling;
+    (next?.querySelector(".map-hit") || (e.key === "ArrowUp" ? input : e.target)).focus();
+  };
+  for (const event of ["mouseover","focusin"]) box.addEventListener(event, e => {
+    const row = e.target.closest("[data-result]");
+    if (row) ui.highlight(+row.dataset.result);
+  });
+  for (const event of ["mouseleave","focusout"]) box.addEventListener(event, () => ui.highlight(selected));
+  area.onclick = () => { keepView = true; input.form.requestSubmit(); };
+  categories.onclick = e => {
+    const q = e.target.closest("[data-query]")?.dataset.query;
+    if (q) { input.value = q; input.form.requestSubmit(); }
+  };
+  input.focus();
+  input.select();
+  if (query) input.form.requestSubmit();
+  else reset();
+  return () => { cancel(); ui.markers([], null); };
 }
 
 // Pick the actual leg, even where a curved route doubles back past other pins.
@@ -179,7 +375,6 @@ function routeDragging(host, canvas, map, current, changed) {
     if (e.button || !e.isPrimary || e.ctrlKey || e.shiftKey || host.classList.contains("covering")) return;
     const d = current();
     if (!d?.segs.length || d.busy) return;
-    if (d.waypoints.length >= 100) return;
     const x = e.offsetX, y = e.offsetY;
     // Avoid projecting a long street route on ordinary map pans.
     if (map.queryRenderedFeatures && (!map.getLayer("ark-draft-line") ||
@@ -242,16 +437,38 @@ function tripPanel(host, book, current, changed, draw, coverage, ui) {
   host.append(panel);
   const get = s => panel.querySelector(s);
   let active = -1, inserting = false, folded = false, settings = false, examples;
-  let cleanup = () => {};
+  let cleanup = () => {}, searching = false;
   const modes = [["drive", "Drive", "car"], ["walk", "Walk", "walk"], ["bike", "Bike", "bike"], ["trail", "Trail", "hike"], ["straight", "Line", "straight"]];
   const priorities = [["suggested", "Suggested"], ["fast", "Fastest"], ["short", "Shortest"]];
   const icon = (action, image, label) => `<button type="button" class="map-x" data-act="${esc(action)}" title="${esc(label)}" aria-label="${esc(label)}">${ic(image, "sm")}</button>`;
-  function edit(stops) {
+  function searchMap(i, q) {
+    cleanup();
+    active = i;
+    searching = true;
+    panel.classList.add("trip-searching");
+    panel.scrollTop = 0;
+    const label = tripSlotLabel(i, slots().length);
+    const cancel = tripLocationSearch(panel, label, q, ui, pick);
+    cleanup = () => {
+      searching = false;
+      panel.classList.remove("trip-searching");
+      cancel();
+    };
+  }
+  function backToTrip() {
+    cleanup();
+    cleanup = () => {};
+    render();
+    focusSlot();
+    ui.fit();
+  }
+  function edit(stops, keepView = false) {
+    if (searching) { cleanup(); cleanup = () => {}; }
     const d = current();
     setTripStops(d, stops);
     inserting = false;
     active = tripStops(d).indexOf(null);
-    changed();
+    changed(keepView);
     if (active >= 0) focusSlot();
     else panel.scrollTop = 0;
   }
@@ -263,8 +480,10 @@ function tripPanel(host, book, current, changed, draw, coverage, ui) {
   function pick(point, name = "") {
     if (panel.hidden || active < 0) return false;
     const list = slots();
-    list[active] = { point, name };
+    const index = active;
+    list[index] = { point, name };
     edit(list);
+    if (active < 0) get(`[data-slot="${index}"]`)?.closest(".trip-field").scrollIntoView({ block: "nearest" });
     return true;
   }
   function focusSlot() {
@@ -281,6 +500,7 @@ function tripPanel(host, book, current, changed, draw, coverage, ui) {
     ui.fit();
   }
   function render() {
+    if (searching) return;
     cleanup();
     cleanup = () => {};
     const d = current();
@@ -288,12 +508,13 @@ function tripPanel(host, book, current, changed, draw, coverage, ui) {
     const { provider, avoid, priority: preference } = tripOptions(book, d.mode), list = slots(), trip = d.routes?.[d.choice];
     const focused = panel.contains(document.activeElement) && document.activeElement.dataset.slot === String(active) ? document.activeElement : null;
     const typed = focused?.value;
+    const handleFocus = panel.contains(document.activeElement) ? document.activeElement.dataset.move : null;
     const priority = preference || "suggested";
     const order = tripOrder(d, priority);
     const problem = order.find(o => o.index === d.choice)?.problem;
     const status = d.busy ? "Finding the way…" : d.error ? d.error + ". Dashed lines show gaps." : problem;
     const canGuide = trip && !problem && active < 0;
-    const along = canGuide && list.length < 100;
+    const along = canGuide;
     const title = trip ? tripTitle(trip) : "Directions";
     panel.classList.toggle("folded", folded);
     panel.innerHTML = `<div class="row trip-head">${ic("directions")}<h3>${esc(folded ? title : "Directions")}</h3><span class="spacer"></span>
@@ -304,10 +525,11 @@ function tripPanel(host, book, current, changed, draw, coverage, ui) {
       <div class="trip-modes" role="group" aria-label="Travel mode">${modes.map(([key, label, glyph]) =>
         `<button data-mode="${key}" aria-pressed="${d.mode === key}" title="${esc(FOLLOW_MODES.find(([id]) => id === key)[1])}">${ic(glyph)}${esc(label)}</button>`).join("")}</div>
       <div class="trip-fields">${list.map((stop, i) => {
-        const label = !i ? "Starting point" : i === list.length - 1 ? "Destination" : "Stop " + i;
-        return `<div class="trip-field"><form class="row"><span class="trip-letter">${i + 1}</span>
-          <input type="search" data-slot="${i}" aria-label="${label}" placeholder="${label}" value="${esc(tripLabel(stop))}" autocomplete="off" spellcheck="false">
-          ${list.length > 2 && i && !inserting ? icon("up", "arrow-left", "Move " + label.toLowerCase() + " up") : ""}
+        const label = tripSlotLabel(i, list.length);
+        const handle = stop && !inserting ? `<button type="button" class="trip-letter" data-move="${i}" title="Drag to reorder or use the up and down arrow keys" aria-label="Move ${esc(label.toLowerCase())}, ${esc(tripLabel(stop))}">${i + 1}</button>` : `<span class="trip-letter">${i + 1}</span>`;
+        return `<div class="trip-field"><form class="row">${handle}
+          <input type="search" data-slot="${i}" aria-label="${esc(label)}" placeholder="${esc(label)}" value="${esc(tripLabel(stop))}" autocomplete="off" spellcheck="false">
+          <button type="submit" class="map-x" title="Search on map" aria-label="Search on map for ${esc(label.toLowerCase())}">${ic("search","sm")}</button>
           ${list.length > 2 ? icon("remove", "x", "Remove " + label.toLowerCase()) : !i ? icon("swap", "swap", "Reverse trip") : ""}
           </form><div class="trip-suggest" aria-live="polite"></div></div>`;
       }).join("")}</div>
@@ -315,11 +537,11 @@ function tripPanel(host, book, current, changed, draw, coverage, ui) {
         ${active >= 0 ? `<span class="muted">Search or click the map</span><button class="linkish" data-act="gps">${ic("locate","sm")} My location</button>
           ${profileLocal.getItem("ark.coverage.home") ? '<button class="linkish" data-act="home">Home</button>' : ""}
           ${list[active] || inserting ? '<button class="linkish" data-act="cancel">Cancel</button>' : ""}` :
-          `${list.length < 100 ? `<button class="linkish" data-act="add">${ic("plus","sm")} Add stop</button>` : ""}
+          `<button class="linkish" data-act="add">${ic("plus","sm")} Add stop</button>
            ${list.length > 2 ? '<button class="linkish" data-act="swap">Reverse trip</button>' : ""}
            <button class="linkish" data-act="link">${ic("link","sm")} Copy trip link</button>`}
       </div>
-      ${active < 0 && list.length < 100 ? '<div class="muted">Drag the route to add a stop.</div>' : ""}
+      ${active < 0 ? '<div class="muted trip-hint">Drag the route to add a stop, a pin to move it or a number to reorder.</div>' : ""}
       ${d.bend && active < 0 ? `<button class="linkish" data-act="unbend">${ic("undo","sm")} Undo route drag</button>` : ""}
       ${d.mode === "straight" ? "" : `<details class="trip-options" ${settings ? "open" : ""}>
         <summary>Trip options${avoid ? " · Avoid " + esc(avoid.replaceAll(",", ", ")) : ""}</summary>
@@ -360,6 +582,12 @@ function tripPanel(host, book, current, changed, draw, coverage, ui) {
     if (get("details")) get("details").ontoggle = e => { if (e.target.isConnected) settings = e.target.open; };
     const cancel = [];
     const inputs = [...panel.querySelectorAll("[data-slot]")];
+    cancel.push(tripReorder(panel, (from, to) => {
+      const stops = tripStops(d);
+      stops.splice(to, 0, stops.splice(from, 1)[0]);
+      edit(stops);
+      get(`[data-move="${to}"]`)?.focus();
+    }));
     inputs.forEach((input, i) => {
       const box = input.form.nextElementSibling;
       input.onkeydown = e => {
@@ -377,18 +605,20 @@ function tripPanel(host, book, current, changed, draw, coverage, ui) {
           focusSlot();
         }
       };
-      cancel.push(liveSearch(input, box, (q, signal, live) => ui.search(q, signal, live), (places, q, live) => {
+      cancel.push(liveSearch(input, box, (q, signal) => ui.search(q, signal, true), ({ places }) => {
         box.innerHTML = places.slice(0, 8).map((p, k) =>
-          `<button class="map-hit" data-result="${k}">${ic(mapCategoryIcon(p.type || p.kind),"sm")}<span class="map-t"><b>${esc(p.title)}</b><span class="muted">${esc([p.type || p.kind, p.near, p.approximate, fmtCoords(p)].filter(Boolean).join(" · "))}</span></span></button>`).join("") ||
-          (live ? "Press Return for a full search." : "No offline matches. Try a town or coordinates.");
+          `<button class="map-hit" data-result="${k}">${ic(mapCategoryIcon(p.type || p.kind),"sm")}<span class="map-t"><b>${esc(p.title)}</b><span class="muted">${esc([p.type || p.kind, p.near, p.approximate, fmtCoords(p)].filter(Boolean).join(" · "))}</span></span></button>`).join("");
+        box.insertAdjacentHTML("beforeend", `<button class="linkish" data-full>${ic("search","sm")} Search on map</button>`);
         box.onclick = e => {
+          if (e.target.closest("[data-full]")) return input.form.requestSubmit();
           const p = places[e.target.closest("[data-result]")?.dataset.result];
           if (p) pick([p.lat, p.lon], p.title);
         };
-      }, { delay: 180 }));
+      }, { delay: 180, submit: q => searchMap(i, q) }));
     });
     if (get(".trip-along")) cancel.push(alongSearch(get(".trip-along"), book, d, trip, draw, ui, render));
     cleanup = () => cancel.forEach(fn => fn());
+    if (handleFocus != null && !folded) get(`[data-move="${handleFocus}"]`)?.focus({ preventScroll: true });
     if (focused && !folded && inputs[active]) {
       const input = inputs[active];
       input.focus();
@@ -425,6 +655,7 @@ function tripPanel(host, book, current, changed, draw, coverage, ui) {
     const b = e.target.closest("button"), d = current();
     if (!b || !d) return;
     const { act, choice, mode } = b.dataset;
+    if (act === "back") return backToTrip();
     if (act === "unbend" && undoTripBend(d)) return changed(true);
     if (act === "auto" || act === "allow") {
       profileLocal.setItem(act === "auto" ? "ark.network" : "ark.avoid", "");
@@ -443,11 +674,7 @@ function tripPanel(host, book, current, changed, draw, coverage, ui) {
       render();
       focusSlot();
     } else if (act === "cancel") cancelEdit();
-    else if (act === "up") {
-      const stops = tripStops(d), i = +b.form.querySelector("input").dataset.slot;
-      [stops[i-1], stops[i]] = [stops[i], stops[i-1]];
-      edit(stops);
-    } else if (act === "remove") {
+    else if (act === "remove") {
       const list = slots();
       list.splice(+b.form.querySelector("input").dataset.slot, 1);
       edit(list);
@@ -496,11 +723,20 @@ function tripPanel(host, book, current, changed, draw, coverage, ui) {
     picking: () => !panel.hidden && active >= 0,
     escape() {
       if (panel.hidden) return false;
-      if (panel.classList.contains("previewing")) get("[data-back]")?.click();
+      if (searching) backToTrip();
+      else if (panel.classList.contains("previewing")) get("[data-back]")?.click();
       else if (inserting || (active >= 0 && slots()[active])) cancelEdit();
       else { close(); ui.exit?.(); }
       return true;
     },
+    moveSlot(i, point) {
+      if (panel.hidden || searching) return;
+      const stops = tripStops(current());
+      if (!stops[i]) return;
+      stops[i] = { point, name: "" };
+      edit(stops, true);
+    },
+    searching: () => searching,
     editSlot(i) {
       active = i;
       folded = inserting = false;
@@ -509,7 +745,6 @@ function tripPanel(host, book, current, changed, draw, coverage, ui) {
     },
     insert(point, name) {
       const stops = tripStops(current());
-      if (stops.length >= 100) return toast("A trip can have up to 100 stops.");
       stops.splice(stops.length - 1, 0, { point, name });
       edit(stops);
     },

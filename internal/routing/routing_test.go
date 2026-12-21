@@ -287,6 +287,12 @@ func TestActivation(t *testing.T) {
 	if _, _, err := Load(t.Context(), dir, got, o); !errors.Is(err, ErrMissing) {
 		t.Fatal("switched an explicit provider", err)
 	}
+	o.Provider = ""
+	o.Mode = "walk"
+	o.Stops = slices.Repeat(o.Stops, 51)
+	if _, r, err := Load(t.Context(), dir, got, o); err != nil || len(r.Segments) != len(o.Stops)-1 {
+		t.Fatalf("route through %d stops: %v %+v", len(o.Stops), err, r)
+	}
 	if err := rd5(t.Context(), path, tile, nil); err == nil {
 		t.Fatal("corrupt RD5")
 	}
