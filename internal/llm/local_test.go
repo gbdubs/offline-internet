@@ -87,7 +87,7 @@ data: [DONE]
 	var saved []Source
 	var reply string
 	history := []UIMessage{{Role: "user", Text: "Create a spreadsheet"}}
-	err := e.Chat(t.Context(), lib, readerModel, history, func(ev Event) {
+	err := e.Chat(t.Context(), lib, ModelChoice{Model: readerModel}, history, func(ev Event) {
 		if ev.Type == "sources" {
 			saved = ev.Sources
 		} else if ev.Type == "delta" {
@@ -101,11 +101,11 @@ data: [DONE]
 		t.Fatal(reply)
 	}
 	history = append(history, UIMessage{Role: "assistant", Text: reply, Saved: saved}, UIMessage{Role: "user", Text: "Who's doing laundry?"})
-	if err := e.Chat(t.Context(), lib, readerModel, history, func(Event) {}); err != nil {
+	if err := e.Chat(t.Context(), lib, ModelChoice{Model: readerModel}, history, func(Event) {}); err != nil {
 		t.Fatal(err)
 	}
 	history[2].Text = "Read the sheet to check."
-	if err := e.Chat(t.Context(), lib, readerModel, history, func(Event) {}); err != nil {
+	if err := e.Chat(t.Context(), lib, ModelChoice{Model: readerModel}, history, func(Event) {}); err != nil {
 		t.Fatal(err)
 	}
 	s := newTestSession()
@@ -118,7 +118,7 @@ data: [DONE]
 	lib.fail = "Which destination did you mean?"
 	reply = ""
 	var done bool
-	err = e.Chat(t.Context(), lib, readerModel, history[:1], func(ev Event) {
+	err = e.Chat(t.Context(), lib, ModelChoice{Model: readerModel}, history[:1], func(ev Event) {
 		if ev.Type == "delta" {
 			reply += ev.Text
 		}

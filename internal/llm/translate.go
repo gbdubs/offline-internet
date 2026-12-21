@@ -33,10 +33,16 @@ func sameFigures(source, translated string) bool {
 	return slices.Equal(a, b)
 }
 
-func translationModel(st Status) string {
+func translationModel(st Status, requested string) string {
 	var best string
 	for _, m := range st.Models {
 		if !m.Fits || m.Weights == "" {
+			continue
+		}
+		if requested != "" {
+			if m.ID == requested {
+				return m.ID
+			}
 			continue
 		}
 		if st.Running && st.Model == m.ID {
@@ -52,7 +58,7 @@ func translationModel(st Status) string {
 // Translate streams plain text. A part event commits the preceding deltas.
 // On retry, reset discards only the unfinished part. Never enter the Ask
 // agent, give the model tools, or add this request to a conversation.
-func (e *Engine) Translate(ctx context.Context, text, from, to string, emit func(Event)) error {
+func (e *Engine) Translate(ctx context.Context, text, from, to string, choice ModelChoice, emit func(Event)) error {
 	if !slices.Contains(TranslationLanguages, to) || from != "" && !slices.Contains(TranslationLanguages, from) || from == to {
 		return errors.New("choose two different languages or detect the source automatically")
 	}
@@ -65,8 +71,9 @@ func (e *Engine) Translate(ctx context.Context, text, from, to string, emit func
 		if err := e.acquire(ctx, emit); err != nil {
 			return err
 		}
-		n, err := e.translatePart(ctx, text, from, to, 100*(total-len(text))/total, emit)
+		n, err := e.translatePart(ctx, text, from, to, choice, 100*(total-len(text))/total, emit)
 		e.release()
+		choice.LoadAnyway = false
 		if err != nil {
 			return err
 		}
@@ -80,19 +87,16 @@ func (e *Engine) Translate(ctx context.Context, text, from, to string, emit func
 	return nil
 }
 
-func (e *Engine) translatePart(ctx context.Context, text, from, to string, percent int, emit func(Event)) (int, error) {
+func (e *Engine) translatePart(ctx context.Context, text, from, to string, choice ModelChoice, percent int, emit func(Event)) (int, error) {
 	st := e.Status()
 	if st.Unsupported != "" {
 		return 0, errors.New(st.Unsupported)
 	}
-	id := translationModel(st)
-	if id == "" {
+	choice.Model = translationModel(st, choice.Model)
+	if choice.Model == "" {
 		return 0, errors.New("add a model that fits this Mac in Get Content to use Translate")
 	}
-	if !st.Running || st.Model != id {
-		emit(Event{Type: "status", Text: "Loading the model into memory…"})
-	}
-	base, _, err := e.ensure(ctx, id)
+	base, _, err := e.ensure(ctx, choice, emit)
 	if err != nil {
 		return 0, err
 	}

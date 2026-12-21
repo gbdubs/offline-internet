@@ -44,3 +44,22 @@ func TestParseMedia(t *testing.T) {
 		}
 	}
 }
+
+func TestParseVMStat(t *testing.T) {
+	const sample = `Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                                  32.
+Pages active:                                55.
+Pages inactive:                             200.
+Pages speculative:                           10.
+File-backed pages:                          150.
+Anonymous pages:                            115.
+`
+	if got, ok := parseVMStat([]byte(sample)); !ok || got != (32+150)*16384 {
+		t.Fatalf("available = %d, ok = %v", got, ok)
+	}
+	for _, s := range []string{"", "Pages free: 1.\nFile-backed pages: 2.", "Mach Virtual Memory Statistics: (page size of 4096 bytes)\nPages free: 10."} {
+		if _, ok := parseVMStat([]byte(s)); ok {
+			t.Errorf("accepted incomplete output %q", s)
+		}
+	}
+}

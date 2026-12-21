@@ -2609,9 +2609,24 @@ async function saveConversation(id, title, chat) {
   return saveTextFile(title || "Conversation", text, ".md");
 }
 
+// A warning leaves the request stopped until someone chooses how to retry.
+function memoryNotice(w) {
+  return `<div class="notice warn small" role="alert">${esc(w.message)}
+    <div class="row wrap" style="margin-top:10px">
+      <button type="button" class="btn small" data-load-model="${esc(w.model)}">Try again</button>
+      ${w.smaller ? `<button type="button" class="btn small primary" data-load-model="${esc(w.smaller)}">Use ${esc(w.smallerTitle)}</button>` : ""}
+      <button type="button" class="btn small" data-load-model="${esc(w.model)}" data-anyway>Load anyway</button>
+    </div></div>`;
+}
+function memoryChoice(e) {
+  const b = e.target.closest("[data-load-model]");
+  return b && { model: b.dataset.loadModel, loadAnyway: b.hasAttribute("data-anyway") };
+}
+
 function msgHTML(m, i) {
   const last = i === state.chat.length - 1;
-  const retry = last && m.role === "assistant" && !m.pending && !state.chatState && (m.error || !m.text) ? `<button class="msg-copy" data-retry>${ic("refresh", "xs")}Ask again</button>` : "";
+  const canRetry = last && m.role === "assistant" && !m.pending && !state.chatState;
+  const retry = canRetry && !m.memory && (m.error || !m.text) ? `<button class="msg-copy" data-retry>${ic("refresh", "xs")}Ask again</button>` : "";
   const copy = i === undefined || !m.text || m.pending ? "" : `<button class="msg-copy" data-copy-msg="${i}">${ic("copy", "xs")}Copy</button>`;
   const listen = copy && m.role === "assistant" && canSpeak() ? `<button class="msg-copy" data-say-msg="${i}">${ic("volume", "xs")}Listen</button>` : "";
   const acts = copy || retry ? `<div class="msg-actions">${copy}${listen}${retry}</div>` : "";
@@ -2636,7 +2651,7 @@ function msgHTML(m, i) {
     ${saved.length ? `<div class="sources"><span class="muted small">Saved in Ark Documents</span>${saved.map(s => `<a href="${esc(s.link)}">[${esc(s.n)}] ${esc(s.title)}</a>`).join("")}</div>` : ""}
     ${m.sheet ? calculatorView.draftCard(m.sheet, i, m.pending) : ""}
     ${(m.notices || []).map(n => `<div class="notice warn small">${ic("info", "xs")} ${esc(n)}</div>`).join("")}
-    ${m.error ? `<div class="notice error">${esc(m.error)}</div>` : ""}${acts}
+    ${m.memory && canRetry ? memoryNotice(m.memory) : m.error ? `<div class="notice ${m.memory ? "warn" : "error"}">${esc(m.error)}</div>` : ""}${acts}
     ${srcs.length ? `<div class="sources">${consulted ? `<span class="muted small">Consulted:</span>` : ""}${srcs.map(s => s.link ? `<a href="${esc(resultHref(s))}" title="${esc(s.book)}">[${s.n}] ${esc(s.title)}</a>` : `<span title="${esc(s.book)}">[${s.n}] ${esc(s.title)}</span>`).join("")}</div>` : ""}</div>`;
 }
 
@@ -3038,7 +3053,15 @@ async function ask(params, returning, side = null) {
     if (one && await copyText(messageText(state.chat[+one.dataset.copyMsg]))) flashCopied(one);
     const un = e.target.closest("[data-unqueue]");
     if (un) api(`/api/conversations/${state.convId}/unqueue`, { index: +un.dataset.unqueue }).catch(err => toast(err.message));
-    if (e.target.closest("[data-retry]")) api(`/api/conversations/${state.convId}/retry`, { model: $("#model").value }).catch(err => toast(err.message));
+    const choice = memoryChoice(e);
+    if (choice || e.target.closest("[data-retry]")) {
+      const menu = $("#model", target);
+      if (choice && choice.model === state.chat.at(-1)?.memory?.smaller && models.some(m => m.id === choice.model)) {
+        menu.value = choice.model;
+        menu.dispatchEvent(new Event("change"));
+      }
+      api(`/api/conversations/${state.convId}/retry`, choice || { model: menu.value }).catch(err => toast(err.message));
+    }
   };
   const saveChat = id => saveConversation(id, findConv(id)?.title, id === state.convId ? state.chat : null).catch(documentError);
   const copyChat = async id => {
@@ -4639,7 +4662,22 @@ async function workshopProject(id) {
   run("#wchk", () => act("check"));
   run("#wbuild", () => act("build"));
   run("#wstop", () => act("stop"));
-  run("#wpi", async () => { const model = $("#wmodel").value; profileLocal.setItem("ark.piModel", model); await act("pi", { model, internet: $("#wnet").checked }); toast("Pi is opening in Terminal"); });
+  run("#wpi", async () => {
+    const internet = $("#wnet").checked;
+    let model = $("#wmodel").value, loadAnyway = false;
+    while (live()) {
+      const { memory } = await act("pi", { model, internet, loadAnyway });
+      if (!memory) {
+        profileLocal.setItem("ark.piModel", model);
+        return toast("Pi is opening in Terminal");
+      }
+      const answer = await modal({ title: "Low memory", body: esc(memory.message), ok: "Load anyway", danger: true,
+        extra: memory.smaller ? "Use " + memory.smallerTitle : "", extraStyle: "primary" });
+      if (!answer || !live()) return;
+      loadAnyway = answer === true;
+      if (!loadAnyway) $("#wmodel").value = model = memory.smaller;
+    }
+  });
   if (!live()) return;
   run("#wsave", async () => { let label = ""; if (await modal({ title: "Save checkpoint", ok: "Save", body: `<label class="fld">Name<input id="wl" placeholder="What works now?"></label>`, onOk: r => { label = $("#wl", r).value; } }) === true) await act("checkpoint", { label }); });
   if (!live()) return;

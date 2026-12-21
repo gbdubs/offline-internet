@@ -14,6 +14,7 @@ import (
 
 func (s *Server) apiTranslate(w http.ResponseWriter, r *http.Request) {
 	var req struct {
+		llm.ModelChoice
 		Text string `json:"text"`
 		From string `json:"from"`
 		To   string `json:"to"`
@@ -34,15 +35,15 @@ func (s *Server) apiTranslate(w http.ResponseWriter, r *http.Request) {
 		emit(llm.Event{Type: "status", Text: "Reading the PDF page…"})
 		text, err := s.translationPage(ctx, req.PDF, req.Page)
 		if err != nil {
-			emit(llm.Event{Type: "error", Text: err.Error()})
+			emit(modelError(err))
 			return
 		}
 		req.Text = text
 	}
 	done := s.track("assistant", "Translating text", "")
 	defer done()
-	if err := s.LLM.Translate(ctx, req.Text, req.From, req.To, emit); err != nil && ctx.Err() == nil {
-		emit(llm.Event{Type: "error", Text: err.Error()})
+	if err := s.LLM.Translate(ctx, req.Text, req.From, req.To, req.ModelChoice, emit); err != nil && ctx.Err() == nil {
+		emit(modelError(err))
 	}
 }
 

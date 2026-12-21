@@ -272,7 +272,7 @@ const arkTranslate = (() => {
       swap.disabled = busy || !from.value;
       swap.title = from.value ? "Swap languages" : "Choose a source language to swap";
       if (!busy && !retry && pick?.value === "selection" && !selection) pick.value = "visible";
-      start.hidden = busy || (!retry && (inViewportMode() ? follow.checked : layers.length > 0));
+      start.hidden = busy || !!retry?.memory || (!retry && (inViewportMode() ? follow.checked : layers.length > 0));
       stop.hidden = !busy || (inViewportMode() && follow.checked);
       if (follow) follow.parentElement.hidden = !inViewportMode();
       start.textContent = retry ? "Retry" : pick?.value === "visible" ? "Translate this page" :
@@ -375,6 +375,12 @@ const arkTranslate = (() => {
     }
     copy.onclick = async () => { if (await copyText(translated())) flashCopied(copy); };
     stop.onclick = () => view.job?.abort();
+    status.onclick = e => {
+      const choice = memoryChoice(e);
+      if (!choice || !retry?.memory || view.job) return;
+      if (retry.viewport) translateViewport(choice);
+      else run(retry.keep, retry.parts, false, choice);
+    };
     start.onclick = () => {
       if (pick?.value === "visible") translateViewport();
       else if (retry) run(retry.keep, retry.parts);
@@ -414,7 +420,7 @@ const arkTranslate = (() => {
       return { readable, parts: passages.flatMap(p => splitText(p.text.trim(), p)) };
     }
 
-    function translateViewport() {
+    function translateViewport(choice) {
       overlayMode(true);
       viewportChanged = false;
       const { readable, parts } = viewportRequests();
@@ -424,7 +430,7 @@ const arkTranslate = (() => {
         controls();
         return;
       }
-      run(layers.length, parts, true);
+      run(layers.length, parts, true, choice);
     }
 
     function queueViewport() {
@@ -620,7 +626,7 @@ const arkTranslate = (() => {
       return target;
     }
 
-    async function run(keep, parts, viewport = false) {
+    async function run(keep, parts, viewport = false, choice) {
       retry = null;
       const overlay = viewport || !!parts[0]?.passage?.el;
       removeLayers(keep);
@@ -653,7 +659,7 @@ const arkTranslate = (() => {
             target = overlay ? cover(passage) : result(container, passage);
           }
           let done = false;
-          for await (const ev of modelEvents("/api/translate", { ...part, from: from.value, to: to.value }, job.signal)) {
+          for await (const ev of modelEvents("/api/translate", { ...part, from: from.value, to: to.value, ...choice }, job.signal)) {
             if (job.signal.aborted) throw new Error("Stopped.");
             if (ev.type === "status") status.textContent = (!viewport && parts.length > 1 ? `Part ${i+1} of ${parts.length} · ` : "") + ev.text;
             if (ev.type === "delta") {
@@ -669,10 +675,11 @@ const arkTranslate = (() => {
             if (ev.type === "part") block = null;
             if (ev.type === "reset") { block?.remove(); block = null; }
             if (ev.type === "notice") warning.textContent = ev.text;
-            if (ev.type === "error") throw new Error(ev.text);
+            if (ev.type === "error") throw Object.assign(new Error(ev.text), { memory: ev.memory });
             if (ev.type === "done") done = true;
           }
           if (job.signal.aborted || !done) throw new Error("Translation interrupted.");
+          choice = undefined; // approval covers only the load we just requested
           block = null;
           if (viewport && passage !== parts[i + 1]?.passage) {
             finishedLayers = layers.length;
@@ -696,6 +703,10 @@ const arkTranslate = (() => {
         } else {
           retry = { keep, parts };
           status.textContent = job.signal.aborted ? "Stopped. Translation may be incomplete." : e.message;
+        }
+        if (retry && e.memory) {
+          retry.memory = e.memory;
+          status.innerHTML = memoryNotice(e.memory);
         }
       } finally {
         if (view.job === job) {

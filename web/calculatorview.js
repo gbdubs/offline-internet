@@ -623,11 +623,10 @@ const calculatorView = (() => {
           ${waiting ? `<div class="small muted">${ic("clock", "xs")}${esc(waiting)}</div>` : ""}
           ${steps.length ? `<div class="calc-ai-steps small muted">${steps.map(s => `<div>${esc(s)}</div>`).join("")}</div>` : ""}
           ${m?.text ? `<div class="calc-ai-reply">${renderMarkdown(m.text, m.sources)}</div>` : ""}
-          ${m?.error ? `<div class="notice error small">${esc(m.error)}</div>` : ""}`;
+          ${m?.memory ? memoryNotice(m.memory) : m?.error ? `<div class="notice error small">${esc(m.error)}</div>` : ""}`;
       };
-      ai.onsubmit = async e => {
-        e.preventDefault();
-        const asked = q.value.trim();
+      ai.onsubmit = e => { e.preventDefault(); askCalculator(q.value.trim()); };
+      async function askCalculator(asked, retry) {
         if (!asked || asking) return;
         if (review) settle(true); // build on the draft that is showing
         asking = true;
@@ -635,14 +634,15 @@ const calculatorView = (() => {
         ready();
         progress(asked, null, "Sending…");
         try {
-          await api(`/api/conversations/${chat}/send`, { model: profileLocal.getItem("ark.model") || state.status.llm.default || "", text: asked,
+          if (retry) await api(`/api/conversations/${chat}/retry`, retry);
+          else await api(`/api/conversations/${chat}/send`, { model: profileLocal.getItem("ark.model") || state.status.llm.default || "", text: asked,
             calc: { title: title.value.trim() || titleFrom(text.value), text: text.value } });
         } catch (err) {
           asking = false;
           ready();
           return progress(asked, { error: err.message });
         }
-        q.value = "";
+        if (!retry) q.value = "";
         if (id) save(); // remember which conversation revises this sheet
         watchChat(chat, ev => {
           if (ev.type !== "chat" || !main.contains(log)) return;
@@ -654,11 +654,15 @@ const calculatorView = (() => {
           unwatchChat();
           asking = false;
           api(`/api/conversations/${chat}/read`, {}).catch(() => {});
+          if (m.memory) log.onclick = e => {
+            const choice = memoryChoice(e);
+            if (choice) askCalculator(asked, choice);
+          };
           if (m.sheet) propose(m.sheet, m.text);
           ready(true);
           if (!m.sheet && !m.error) log.insertAdjacentHTML("beforeend", '<p class="small muted">The assistant didn’t write a calculation this time. Try describing the numbers you have and what you want to know.</p>');
         });
-      };
+      }
       if (askFirst || (canAsk && !sheet.id && !text.value.trim())) show(true);
     }
 

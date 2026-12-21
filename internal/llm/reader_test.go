@@ -105,7 +105,7 @@ func readerEngine(t *testing.T, route, selection string, checkAnswer func(string
 func readTurn(t *testing.T, e *Engine, lib *readerLibrary, history []UIMessage) (done Event, notice bool) {
 	t.Helper()
 	var text string
-	err := e.Chat(t.Context(), lib, readerModel, history, func(ev Event) {
+	err := e.Chat(t.Context(), lib, ModelChoice{Model: readerModel}, history, func(ev Event) {
 		switch ev.Type {
 		case "done":
 			done = ev
@@ -237,7 +237,7 @@ func TestReaderHistoryAndLimits(t *testing.T) {
 func TestReaderContextAndCancellation(t *testing.T) {
 	e := readerEngine(t, `{"action":"search","query":"fact"}`, `{"blocks":[0]}`, func(string, bool) { t.Error("unexpected answer") })
 	lib := &readerLibrary{hits: []Hit{{Link: "/files/manual", Passage: "Useful fact"}}}
-	base, _, err := e.ensure(t.Context(), readerModel)
+	base, _, err := e.ensure(t.Context(), ModelChoice{Model: readerModel}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -262,7 +262,7 @@ func TestReaderContextAndCancellation(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	lib.onSearch = cancel
-	err = e.Chat(ctx, lib, readerModel, []UIMessage{{Role: "user", Text: "Question"}}, func(Event) {})
+	err = e.Chat(ctx, lib, ModelChoice{Model: readerModel}, []UIMessage{{Role: "user", Text: "Question"}}, func(Event) {})
 	if !errors.Is(err, context.Canceled) {
 		t.Errorf("got %v", err)
 	}

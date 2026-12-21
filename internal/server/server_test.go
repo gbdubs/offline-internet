@@ -316,3 +316,40 @@ func TestRegionalInstallValidation(t *testing.T) {
 		}
 	}
 }
+
+func TestMemoryWarningBeforeModelLaunch(t *testing.T) {
+	lib, err := library.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("ARK_RUNTIME", t.TempDir())
+	if err := os.MkdirAll(lib.RuntimeDir()+"/llama", 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(lib.RuntimeDir()+"/llama/llama-server", nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := New(lib)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Shutdown()
+	for id, size := range map[string]int64{"big": 1 << 50, "small": 1 << 30} {
+		item := &catalog.Item{ID: id, Title: id, Kind: catalog.KindModel, Model: &catalog.ModelInfo{}}
+		if err := lib.Put(&library.Installed{ID: id, Item: item, Files: []library.File{{Path: id, Size: size}}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h := s.Handler()
+	for path, body := range map[string]string{
+		"/api/chat":                         `{"model":"big","messages":[{"role":"user","text":"Hello"}]}`,
+		"/api/translate":                    `{"model":"big","text":"Hello","to":"French"}`,
+		"/api/workshop/projects/example/pi": `{"model":"big"}`,
+	} {
+		w := speechRequest(h, "POST", path, body, "127.0.0.1:5000")
+		got := w.Body.String()
+		if w.Code != 200 || !strings.Contains(got, `"memory":{"model":"big"`) || !strings.Contains(got, `"smaller":"small"`) || strings.Contains(got, "Loading the model into memory") {
+			t.Errorf("%s: %d %s", path, w.Code, got)
+		}
+	}
+}

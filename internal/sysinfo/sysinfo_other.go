@@ -3,6 +3,10 @@
 package sysinfo
 
 import (
+	"fmt"
+	"os"
+	"strings"
+
 	"golang.org/x/sys/unix"
 )
 
@@ -38,4 +42,18 @@ func DiskAt(path string) (Disk, error) {
 	}
 	finishDisk(&d)
 	return d, nil
+}
+
+// AvailableMemory includes the cache Linux estimates it can reclaim.
+func AvailableMemory() (int64, bool) {
+	b, err := os.ReadFile("/proc/meminfo")
+	if err == nil {
+		for _, line := range strings.Split(string(b), "\n") {
+			var kb int64
+			if n, err := fmt.Sscanf(line, "MemAvailable: %d kB", &kb); n == 1 && err == nil && kb >= 0 {
+				return kb << 10, true
+			}
+		}
+	}
+	return 0, false
 }

@@ -79,6 +79,7 @@ type Engine struct {
 	inUse    chan struct{} // one answer or translation chunk at a time
 	mu       sync.Mutex
 	cmd      *exec.Cmd
+	exited   <-chan struct{}
 	port     int
 	model    string
 	vision   bool
@@ -241,7 +242,8 @@ func modelContext(m Model, ram int) int {
 }
 
 // ensure starts llama-server with the given model. The caller holds inUse.
-func (e *Engine) ensure(ctx context.Context, modelID string) (string, bool, error) {
+func (e *Engine) ensure(ctx context.Context, choice ModelChoice, emit func(Event)) (string, bool, error) {
+	modelID := choice.Model
 	if msg := e.Unsupported(); msg != "" {
 		return "", false, errors.New(msg)
 	}
@@ -257,8 +259,9 @@ func (e *Engine) ensure(ctx context.Context, modelID string) (string, bool, erro
 	if e.cmd != nil && e.model == modelID {
 		return fmt.Sprintf("http://127.0.0.1:%d", e.port), e.vision, nil
 	}
+	models := e.Models()
 	var m *Model
-	for _, x := range e.Models() {
+	for _, x := range models {
 		if x.ID == modelID {
 			x := x
 			m = &x
@@ -271,11 +274,19 @@ func (e *Engine) ensure(ctx context.Context, modelID string) (string, bool, erro
 		return "", false, errors.New("the llama.cpp server is not installed yet")
 	}
 	e.stopLocked()
+	ctxSize := modelContext(*m, ramGB())
+	if !choice.LoadAnyway {
+		if warning := CheckMemory(*m, models, ctxSize); warning != nil {
+			return "", false, warning
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		return "", false, err
+	}
 	port, err := freePort()
 	if err != nil {
 		return "", false, err
 	}
-	ctxSize := modelContext(*m, ramGB())
 	args := []string{"-m", m.Weights, "--host", "127.0.0.1", "--port", fmt.Sprint(port),
 		"--jinja", "-c", fmt.Sprint(ctxSize), "-ngl", "999", "--no-webui"}
 	if m.ID == readerModel {
@@ -294,6 +305,7 @@ func (e *Engine) ensure(ctx context.Context, modelID string) (string, bool, erro
 	e.loading = m.Title
 	e.loadStart, e.loadBytes = time.Now(), m.Size
 	if err := cmd.Start(); err != nil {
+		logf.Close()
 		e.loading = ""
 		return "", false, err
 	}
@@ -303,6 +315,7 @@ func (e *Engine) ensure(ctx context.Context, modelID string) (string, bool, erro
 	base := fmt.Sprintf("http://127.0.0.1:%d", port)
 	// Loading a large model from a USB drive can take a few minutes.
 	e.mu.Unlock()
+	emit(Event{Type: "status", Text: "Loading the model into memory. This can take a minute or more."})
 	err = waitHealthy(ctx, base, exited)
 	e.mu.Lock()
 	e.loading = ""
@@ -312,6 +325,7 @@ func (e *Engine) ensure(ctx context.Context, modelID string) (string, bool, erro
 		e.lastErr = fmt.Sprintf("The model failed to start: %v. %s", err, tail)
 		return "", false, errors.New(e.lastErr)
 	}
+	e.exited = exited
 	e.cmd, e.port, e.model, e.vision, e.nctx, e.lastErr = cmd, port, modelID, m.MMProj != "", ctxSize, ""
 	if secs := time.Since(e.loadStart).Seconds(); secs > 1 && e.loadBytes > 0 {
 		e.loadRate = float64(e.loadBytes) / secs
@@ -387,9 +401,15 @@ func (e *Engine) idleLoop() {
 
 func (e *Engine) stopLocked() {
 	if e.cmd != nil && e.cmd.Process != nil {
-		e.cmd.Process.Kill()
+		// On a switch, measure memory after the old model has exited.
+		if e.cmd.Process.Kill() == nil && e.exited != nil {
+			select {
+			case <-e.exited:
+			case <-time.After(time.Second):
+			}
+		}
 	}
-	e.cmd, e.model = nil, ""
+	e.cmd, e.exited, e.model = nil, nil, ""
 }
 
 func (e *Engine) Stop() {

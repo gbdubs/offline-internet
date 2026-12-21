@@ -24,20 +24,21 @@ import (
 // /api/conversations/events rather than holding the answer themselves.
 
 type chatMessage struct {
-	Role     string          `json:"role"`
-	Text     string          `json:"text"`
-	Images   []string        `json:"images,omitempty"`
-	Files    []llm.File      `json:"files,omitempty"` // attached files, as text; pages see only their names
-	Calc     *llm.SheetDraft `json:"calc,omitempty"`  // the calculator sheet open when this was asked from the calculator
-	Sheet    *llm.SheetDraft `json:"sheet,omitempty"` // a calculator sheet the assistant wrote
-	Steps    []string        `json:"steps,omitempty"`
-	Notices  []string        `json:"notices,omitempty"` // what the model had no room for
-	Sources  []llm.Source    `json:"sources,omitempty"`
-	Reading  *llm.Reading    `json:"reading,omitempty"`
-	Thinking string          `json:"thinking,omitempty"`
-	Error    string          `json:"error,omitempty"`
-	Pending  bool            `json:"pending,omitempty"` // the answer being written
-	Queued   bool            `json:"queued,omitempty"`  // a question waiting its turn
+	Role     string             `json:"role"`
+	Text     string             `json:"text"`
+	Images   []string           `json:"images,omitempty"`
+	Files    []llm.File         `json:"files,omitempty"` // attached files, as text; pages see only their names
+	Calc     *llm.SheetDraft    `json:"calc,omitempty"`  // the calculator sheet open when this was asked from the calculator
+	Sheet    *llm.SheetDraft    `json:"sheet,omitempty"` // a calculator sheet the assistant wrote
+	Steps    []string           `json:"steps,omitempty"`
+	Notices  []string           `json:"notices,omitempty"` // what the model had no room for
+	Sources  []llm.Source       `json:"sources,omitempty"`
+	Reading  *llm.Reading       `json:"reading,omitempty"`
+	Thinking string             `json:"thinking,omitempty"`
+	Error    string             `json:"error,omitempty"`
+	Memory   *llm.MemoryWarning `json:"memory,omitempty"`
+	Pending  bool               `json:"pending,omitempty"` // the answer being written
+	Queued   bool               `json:"queued,omitempty"`  // a question waiting its turn
 }
 
 const (
@@ -56,9 +57,12 @@ type liveChat struct {
 	deleted bool
 }
 
-type chatTurn struct{ conv, model string }
+type chatTurn struct {
+	conv   string
+	choice llm.ModelChoice
+}
 
-type answerFunc func(ctx context.Context, model string, history []llm.UIMessage, emit func(llm.Event)) error
+type answerFunc func(ctx context.Context, model llm.ModelChoice, history []llm.UIMessage, emit func(llm.Event)) error
 
 type chatRunner struct {
 	store  *userdata.Store
@@ -245,11 +249,11 @@ func (r *chatRunner) SendFrom(id, folder, model, text string, images []string, f
 	c.model = model
 	c.msgs = append(c.msgs, chatMessage{Role: "user", Text: text, Images: images, Files: files, Calc: calc, Queued: true})
 	c.info.Updated = time.Now()
-	return r.enqueueLocked(c, before, model)
+	return r.enqueueLocked(c, before, llm.ModelChoice{Model: model})
 }
 
 // Never start a turn if its question could not be written.
-func (r *chatRunner) enqueueLocked(c *liveChat, before liveChat, model string) error {
+func (r *chatRunner) enqueueLocked(c *liveChat, before liveChat, model llm.ModelChoice) error {
 	if err := r.saveLocked(c); err != nil {
 		*c = before
 		return err
@@ -265,7 +269,7 @@ func validChatID(id string) bool { return chatID.MatchString(id) }
 var chatID = regexp.MustCompile(`^[a-z0-9-]{6,48}$`)
 
 // Retry asks again after an answer failed or was stopped.
-func (r *chatRunner) Retry(id, model string) error {
+func (r *chatRunner) Retry(id string, model llm.ModelChoice) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	c, err := r.getLocked(id)
@@ -278,7 +282,7 @@ func (r *chatRunner) Retry(id, model string) error {
 	}
 	before := *c
 	before.msgs = slices.Clone(c.msgs)
-	c.model = model
+	c.model = model.Model
 	c.msgs = c.msgs[:n-1]
 	c.msgs[n-2].Queued = true
 	c.info.Updated = time.Now()
@@ -293,12 +297,24 @@ func (r *chatRunner) Unqueue(id string, index int) error {
 	if c == nil || index < 0 || index >= len(c.msgs) || !c.msgs[index].Queued {
 		return errors.New("that question is no longer waiting")
 	}
+	// Remove the matching turn so its model and approval can't pass to
+	// a later question in the same conversation.
+	position := 0
+	for _, m := range c.msgs[:index] {
+		if m.Queued {
+			position++
+		}
+	}
 	c.msgs = slices.Delete(c.msgs, index, index+1)
-	for i := len(r.queue) - 1; i >= 0; i-- { // questions in one conversation are answered in order
-		if r.queue[i].conv == id {
+	for i, turn := range r.queue {
+		if turn.conv != id {
+			continue
+		}
+		if position == 0 {
 			r.queue = slices.Delete(r.queue, i, i+1)
 			break
 		}
+		position--
 	}
 	r.changedLocked(c, true)
 	return r.saveLocked(c)
@@ -444,7 +460,7 @@ func (r *chatRunner) work() {
 		r.mu.Unlock()
 
 		done := r.track("#/ask?c=" + t.conv)
-		err := r.answer(context.WithValue(ctx, answeringChat{}, t.conv), t.model, history, func(e llm.Event) {
+		err := r.answer(context.WithValue(ctx, answeringChat{}, t.conv), t.choice, history, func(e llm.Event) {
 			r.mu.Lock()
 			defer r.mu.Unlock()
 			m := &c.msgs[at]
@@ -483,6 +499,9 @@ func (r *chatRunner) work() {
 			}
 		case err != nil:
 			m.Error = err.Error()
+			if errors.As(err, &m.Memory) {
+				m.Steps = nil
+			}
 			c.info.Unread = true
 		default:
 			c.info.Unread = true
@@ -642,6 +661,11 @@ func (r *chatRunner) watch(id string, seen *chatSeen) (list bool, view *chatView
 		return
 	}
 	from := min(seen.from, activeFrom(c.msgs))
+	// A retry may finish between events, replacing the last answer without
+	// changing the number of messages.
+	if from > 0 && from == len(c.msgs) && c.msgs[from-1].Role == "assistant" {
+		from--
+	}
 	v := r.viewLocked(id, c, from)
 	seen.ver, seen.from = c.ver, activeFrom(c.msgs)
 	return list, &v, next
@@ -718,13 +742,11 @@ func (s *Server) apiChatSend(w http.ResponseWriter, r *http.Request) (any, error
 }
 
 func (s *Server) apiChatRetry(w http.ResponseWriter, r *http.Request) (any, error) {
-	var req struct {
-		Model string `json:"model"`
-	}
+	var req llm.ModelChoice
 	if err := decode(r, &req); err != nil {
 		return nil, err
 	}
-	return map[string]bool{"ok": true}, person(r).chats.Retry(r.PathValue("id"), req.Model)
+	return map[string]bool{"ok": true}, person(r).chats.Retry(r.PathValue("id"), req)
 }
 
 func (s *Server) apiChatUnqueue(w http.ResponseWriter, r *http.Request) (any, error) {
