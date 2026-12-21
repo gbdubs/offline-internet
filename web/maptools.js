@@ -1247,6 +1247,7 @@ function mapTools({ view, book, host, nearby }) {
   };
   const files = mapFiles(ctx, panel);
 
+  view.onResults(layers.setSearching);
   view.onStyle(() => { addLayers(); const m = map(); if (m && !m._arkClick) { m._arkClick = true; m.on("click", mapClick); m.on("move", coverage.paint); } });
   const loaded = load();
   window.addEventListener("hashchange", () => navigation?.end());

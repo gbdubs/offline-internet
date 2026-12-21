@@ -22,11 +22,6 @@
   --danger-bg: #fbe9e7;
   --pin-red: #d32f2f;
   --pin-selected: #a50e0e;
-  --pin-food: #b95000;
-  --pin-outdoors: #14834b;
-  --pin-blue: #1967d2;
-  --pin-lodging: #a32986;
-  --pin-sight: #8242b2;
   --radius: 12px;
   --control-radius: 9px;
   --tool-radius: 6px;
@@ -1158,8 +1153,7 @@ table.simple td, table.simple th { text-align: left; padding: 6px 8px; border-bo
 .map-panel :is(#marea, #mload) { flex: none; margin: 0 10px 9px; justify-content: center; color: var(--accent); }
 .map-panel #mload { margin-top: 8px; }
 .map-panel.folded :is(#marea, #mload), .map-panel > button[hidden] { display: none; }
-.map-row .map-num { background: var(--pin); font-variant-numeric: tabular-nums; }
-.map-row.on .map-num { background: var(--pin-selected); }
+.map-hit .map-num { background: var(--pin-red); font-variant-numeric: tabular-nums; }
 .map-body [hidden] { display: none; }
 .map-h { margin: 10px 4px 2px; font-size: .74rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 .map-link { display: flex; gap: 8px; align-items: flex-start; padding: 6px 4px; border-radius: 8px; color: inherit; text-decoration: none; line-height: 1.25; }

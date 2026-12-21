@@ -150,7 +150,7 @@ func TestStoresAndRestroomsAreFoundNearby(t *testing.T) {
 	dir := t.TempDir()
 	mapPath := filepath.Join(dir, "maps_en_test_2026-01.zim")
 	writeTileZim(t, mapPath, []string{"tiles/14/3383/6184.pbf"}, []string{
-		vectorTile([]tileFeature{{"Elkhorn Avenue", "minor", 100, 100}}, []tileFeature{{"Estes Park", "town", 300, 300}}),
+		vectorTile([]tileFeature{{"Elkhorn Avenue", "minor", 100, 100}, {"Juniper Coffee Road", "primary", 100, 100}, {"Market Street", "primary", 100, 100}}, []tileFeature{{"Estes Park", "town", 300, 300}, {"Street", "village", 700, 700}}),
 	})
 	la, lo := streetLatLon(3383*unitsPerTile+8, 6184*unitsPerTile+8)
 	setPath := filepath.Join(dir, "places-stores"+places.Ext)
@@ -161,6 +161,8 @@ func TestStoresAndRestroomsAreFoundNearby(t *testing.T) {
 		{Name: "Coffee", Lat: la - 0.004, Lon: lo, Type: "Coffee"},
 		{Name: "Shell", Lat: la + 0.01, Lon: lo, Type: "Gas station"},
 		{Name: "Starbucks", Lat: 47, Lon: -120, Type: "Coffee"},
+		{Name: "Juniper Coffee", Lat: la + 0.08, Lon: lo, Type: "Coffee"},
+		{Name: "Village Grocer", Lat: la + 0.03, Lon: lo, Type: "Grocery"},
 		{Name: "Restroom", Lat: la, Lon: lo + 0.005, Type: "Toilet"},
 	}, 20000); err != nil {
 		t.Fatal(err)
@@ -191,6 +193,25 @@ func TestStoresAndRestroomsAreFoundNearby(t *testing.T) {
 			}
 		}
 		return n
+	}
+	// The first live category query includes stores whose name does not
+	// mention the category. A distant branch should not survive Show more.
+	opt := MapOptions{Book: "maps_en_test_2026-01", Near: here, Zoom: 14, Live: true, Limit: 120}
+	coffee := m.SearchMap(t.Context(), "coffee", opt)
+	coffee.FilterDistant(opt)
+	if count(coffee.Pins, "Starbucks") != 2 || count(coffee.Pins, "Coffee") != 1 {
+		t.Fatalf("local coffee: %+v", coffee.Pins)
+	}
+	for _, live := range []bool{true, false} {
+		for q, want := range map[string]string{"juniper coffee": "Juniper Coffee", "juniper coffee road": "Juniper Coffee Road", "market street": "Market Street", "market near Street": "Village Grocer"} {
+			res := m.SearchMap(t.Context(), q, MapOptions{Book: "maps_en_test_2026-01", Near: here, Zoom: 14, Live: live})
+			if len(res.Pins) == 0 || res.Pins[0].Title != want {
+				t.Errorf("%q live=%v: want %s, got %+v", q, live, want, res.Pins)
+			}
+			if q == "market street" && count(res.Pins, "Village Grocer") != 0 {
+				t.Errorf("road read as a category search: %+v", res.Pins)
+			}
+		}
 	}
 	// By chain name: both nearby stores, at their own positions, nearest first.
 	pins := find("starbucks")

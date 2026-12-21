@@ -2295,16 +2295,6 @@ async function music(params) {
 
 // ---------- Maps ----------
 const PIN_COLORS = ["#c62f25", "#1f6fd1"];
-// Keep a place's color stable across searches, including OSM pack names.
-function mapPinTone(p) {
-  const type = (p.type || p.kind || "").toLowerCase().replaceAll("_", " ").split(" (")[0];
-  if (/^(coffee|cafe|fast food|restaurant|bakery|bar|pub|dining)$/.test(type)) return "food";
-  if (/^(lodging|hotel|motel|hostel|guest house)$/.test(type)) return "lodging";
-  if (/\b(park|forest|trail|trailhead|peak|camping|campsite|campground|camp site|wilderness|garden|nature reserve)\b/.test(type)) return "outdoors";
-  if (/\b(store|grocery|groceries|supermarket|convenience|market|hardware|electronics|fuel|gas station|charging|parking|bus station|transit|water|spring)\b/.test(type)) return "blue";
-  if (/^(landmark|museum|library|theatre|attraction|viewpoint)$/.test(type)) return "sight";
-  return "red";
-}
 const usesMiles = /^en-(US|GB|LR|MM)/i.test(navigator.language || "");
 function mapSpotFromLink(u) {
   const m = /^\/kiwix\/content\/(maps_[^/]+)\/index\.html#(.*)$/.exec(u || "");
@@ -2327,7 +2317,7 @@ const boxArea = b => ((b[1][0] - b[0][0] + 360) % 360 || 360) * (b[1][1] - b[0][
 
 // Draws Ark's pins on the map inside the viewer's frame.
 function mapPins(frame, onPick, onMoved) {
-  let tripPins = null;
+  let tripPins = null, onResults;
   let map = null, win = null, layer = null, pins = [], spot = null, picked = -1, els = [], spotEl = null, inset = 0;
   const styleFns = [];
   const ready = new Promise(done => {
@@ -2345,12 +2335,12 @@ function mapPins(frame, onPick, onMoved) {
         .ark-pin i{display:none;position:absolute;bottom:43px;left:50%;transform:translateX(-50%);white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis;background:#fff;color:#1d1c1a;border-radius:6px;padding:3px 8px;font:600 12px/16px -apple-system,system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.35)}
         .button-container{left:auto!important;right:10px!important}.ark-pin:is(:hover,.on,.spot,.peek) i{display:block}
         .ark-pin:is(:hover,.on,.peek){z-index:900!important}
-        .ark-pin.small:not(.on,.peek,:hover){z-index:1!important}
-        .ark-pin.small:not(.on,.peek){box-sizing:border-box;width:14px;height:14px;margin:-7px;border:2px solid white;border-radius:50%;background:var(--pin)}
-        .ark-pin.small:not(.on,.peek) :is(b,svg){display:none}
-        .ark-pin.on .p{fill:${getComputedStyle(frame).getPropertyValue("--pin-selected")}}
+        .ark-pin.small:not(.on,.peek){box-sizing:border-box;width:22px;height:22px;margin:-11px;translate:var(--nudge);border:2px solid white;border-radius:50%;background:var(--pin)}
+        .ark-pin.small:not(.on,.peek) svg{display:none}
+        .ark-pin.small:not(.on,.peek) b{top:0;font-size:11px}
         .ark-pin.triple b{font-size:10px}
-        .ark-pin.small:not(.on,.peek) i{bottom:18px}`;
+        .ark-pin.triple.small:not(.on,.peek) b{font-size:9px}
+        .ark-pin.small:not(.on,.peek) i{bottom:26px}`;
       doc.head.append(style);
       layer = doc.createElement("div"); layer.className = "ark-layer";
       map.getCanvasContainer().append(layer);
@@ -2376,16 +2366,23 @@ function mapPins(frame, onPick, onMoved) {
     layer.append(el);
     return el;
   }
+  // A compact badge can shift within its radius and still cover its location.
+  const nudges = [[0,0], [0,10], [10,0], [-10,0], [0,-10], [7,7], [-7,7], [7,-7], [-7,-7]];
   function place() {
     // Keep the higher-ranked pin at full size where search results collide.
     // A small pin still opens its card and expands on list hover or focus.
     const occupied = [];
+    const clear = (x, y, radius) => !occupied.some(o => (o.x - x) ** 2 + (o.y - y) ** 2 < (o.radius + radius) ** 2);
     const at = (el, p, scale) => {
       const q = map.project([p.lon, p.lat]);
       if (!tripPins && el !== spotEl) {
-        const small = occupied.some(o => Math.abs(o.x - q.x) < 30 && Math.abs(o.y - q.y) < 39);
+        const small = !clear(q.x, q.y - 25, 15);
         el.classList.toggle("small", small);
-        if (!small) occupied.push(q);
+        if (small) {
+          const [dx, dy] = nudges.find(([x, y]) => clear(q.x + x, q.y + y, 11)) || nudges[0];
+          el.style.setProperty("--nudge", `${dx}px ${dy}px`);
+          occupied.push({ x: q.x + dx, y: q.y + dy, radius: 11 });
+        } else occupied.push({ x: q.x, y: q.y - 25, radius: 15 });
       }
       el.style.transform = `translate(${q.x}px,${q.y}px) scale(${scale})`;
     };
@@ -2394,9 +2391,11 @@ function mapPins(frame, onPick, onMoved) {
   }
   function draw() {
     if (!layer) return;
+    onResults?.(!tripPins && pins.length > 0);
+    const red = getComputedStyle(frame).getPropertyValue("--pin-red");
     layer.textContent = "";
     els = (tripPins || pins).map((p, i) => {
-      const el = pinEl(p.color, p.number || i + 1, p.title, tripPins ? (p.active ? "peek" : "") : i === picked ? "on" : "");
+      const el = pinEl(tripPins ? p.color : red, p.number || i + 1, p.title, tripPins ? (p.active ? "peek" : "") : i === picked ? "on" : "");
       el._pin = p;
       el.style.zIndex = 500 - i;
       el.onclick = () => p.pick ? p.pick() : onPick?.(i, false);
@@ -2413,6 +2412,7 @@ function mapPins(frame, onPick, onMoved) {
       const c = map.getCenter(), b = map.getBounds();
       return { lat: c.lat, lon: c.wrap().lng, zoom: map.getZoom(), bbox: [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].join(",") };
     },
+    onResults(fn) { onResults = fn; },
     setTripPins(list) { tripPins = list; ready.then(draw); },
     setSpot(p) { spot = p; ready.then(draw); },
     highlight(i) {
@@ -2560,7 +2560,6 @@ async function maps(params) {
   }
   function show(r, q, live, origin) {
     const center = origin || view.view(), u = r.understood || {};
-    const colors = getComputedStyle(panel);
     const top = r.pins[0], notes = [], fix = (r.corrections || []).map(c => `<b>${esc(c.to)}</b>`).join(", ");
     if (r.drinkingWater && /\b(?:near|around) me$/i.test(q) && !tools.hasFix()) notes.push(`<div class="s-note">Using the center of the map. Connect a GPS receiver and open Where am I? to use your location.</div>`);
     if (fix) notes.push(`<div class="s-note">Showing results for ${fix}.</div>`);
@@ -2575,12 +2574,13 @@ async function maps(params) {
     body.scrollTop = 0;
     function nextPage() {
       const start = pins.length;
-      const batch = r.pins.slice(start, start + pageSize).map(p => ({ ...p, color: colors.getPropertyValue("--pin-" + mapPinTone(p)).trim() }));
+      const size = start ? pageSize : Math.min(pageSize, r.initialCount || pageSize);
+      const batch = r.pins.slice(start, start + size);
       pins.push(...batch);
       view.setPins(pins, start > 0);
       box.insertAdjacentHTML("beforeend", batch.map((p, j) => {
         const i = start + j;
-        return `<div class="map-row" data-i="${i}"><button class="map-hit"><span class="map-num" style="--pin:${esc(p.color)}">${i + 1}</span><span class="map-t"><b>${esc(p.title)}</b><span class="small muted">${esc([p.near, kindText(p), p.water || p.type === "Mapped drinking water" ? waterAccessText(p.water) : "", center ? fmtDistance(kmBetween(center, p)) : ""].filter(Boolean).join(" · "))}</span></span></button>
+        return `<div class="map-row" data-i="${i}"><button class="map-hit"><span class="map-num">${i + 1}</span><span class="map-t"><b>${esc(p.title)}</b><span class="small muted">${esc([p.near, kindText(p), p.water || p.type === "Mapped drinking water" ? waterAccessText(p.water) : "", center ? fmtDistance(kmBetween(center, p)) : ""].filter(Boolean).join(" · "))}</span></span></button>
       <button class="map-x map-go" title="Directions" aria-label="Directions to ${esc(p.title)}">${ic("directions")}</button></div>`;
       }).join(""));
       count.textContent = pins.length === 1 ? "1 result" : pins.length ? pins.length + " results" : "No results";

@@ -75,7 +75,7 @@ const MAP_MODES = [
 function mapLayers({ map: viewer, own, panel, picker, gallery, overlays, reload, views }) {
   // Wait for attach before changing the style, so we remember the original
   // filters and colors even when the view loads first.
-  let attached = false;
+  let attached = false, searching = false;
   const map = () => attached ? viewer() : null;
   const KEY = "ark.mapLayers";
   const blank = () => ({ base: {}, ark: {}, kinds: {}, colors: {}, opacity: {}, fade: 100, labels: true, relief: "on", contours: "on", terrain3d: false });
@@ -254,6 +254,7 @@ function mapLayers({ map: viewer, own, panel, picker, gallery, overlays, reload,
   const hiColor = new Map(); // the color each highlight was drawn in
   function applyBase(m) {
     const hiddenClasses = {}, hiddenLayers = new Set();
+    if (searching) hiddenLayers.add("poi");
     for (const g of MAP_BASE_GROUPS) {
       if (baseOf(g.id) !== "off") continue;
       for (const sl of g.layers) {
@@ -279,7 +280,7 @@ function mapLayers({ map: viewer, own, panel, picker, gallery, overlays, reload,
     const under = firstOf(m, l => l.type === "symbol");
     for (const g of MAP_BASE_GROUPS) {
       const ids = [`ark-hi-${g.id}`, `ark-hi-${g.id}-line`, `ark-hi-${g.id}-glow`, `ark-hi-${g.id}-dot`];
-      const on = baseOf(g.id) === "hi", color = colorOf(`base.${g.id}`, g.color);
+      const on = baseOf(g.id) === "hi" && !(searching && g.id === "poi"), color = colorOf(`base.${g.id}`, g.color);
       if (on && m.getLayer(ids[0]) && hiColor.get(g.id) === color) continue;
       for (const id of ids) if (m.getLayer(id)) m.removeLayer(id);
       if (!on || !m.getSource("openmaptiles")) continue;
@@ -318,6 +319,7 @@ function mapLayers({ map: viewer, own, panel, picker, gallery, overlays, reload,
   function applyArk(m) {
     for (const o of overlays) {
       const v = available.has(o.id) ? arkOf(o.id) : "on";
+      const muted = searching && ["services", "outdoors", "drinking-water", "articles"].includes(o.id);
       if (o.symbols) o.symbols(m, Object.fromEntries(o.kinds.map(([k, , c]) => [k, colorOf(`ark.${o.id}.${k}`, c)])), v === "hi");
       const hidden = (o.kinds || []).filter(([k]) => !kindOn(o.id, k)).map(([k]) => k);
       for (const id of o.layers) {
@@ -325,7 +327,7 @@ function mapLayers({ map: viewer, own, panel, picker, gallery, overlays, reload,
         const fades = o.fade ? OPACITY[m.getLayer(id).type] || [] : [];
         if (!arkOrig.has(id)) arkOrig.set(id, { filter: m.getFilter(id), paint: Object.fromEntries([...Object.keys(o.hi?.[id] || {}), ...(o.paint?.[id] || []), ...fades].map(p => [p, m.getPaintProperty(id, p)])) });
         const a = arkOrig.get(id);
-        set(m.setLayoutProperty.bind(m), id, "visibility", v === "off" ? "none" : "visible");
+        set(m.setLayoutProperty.bind(m), id, "visibility", muted || v === "off" ? "none" : "visible");
         if (o.kinds && (!o.kindLayers || o.kindLayers.includes(id))) {
           const f = hidden.length ? ["!", ["in", ["get", o.kindProp || "group"], ["literal", hidden]]] : null;
           set(m.setFilter.bind(m), id, f ? (a.filter ? ["all", a.filter, f] : f) : a.filter);
@@ -515,6 +517,14 @@ function mapLayers({ map: viewer, own, panel, picker, gallery, overlays, reload,
   checkTerrain();
   return {
     attach, render, loadContours, checkTerrain,
+    // Search pins temporarily replace background points of interest.
+    // Keep the view settings intact, including edits made during a search.
+    setSearching(on) {
+      if (searching === on) return;
+      searching = on;
+      const m = map();
+      if (m) { applyBase(m); applyArk(m); }
+    },
     // The view changed: show the map as it says.
     useState(from) { state = clean(from); picker.disabled = false; updateMode(); if (map()) { apply(); reload(); } render(); },
     shown: id => !available.has(id) || arkOf(id) !== "off",

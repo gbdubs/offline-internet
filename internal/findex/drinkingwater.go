@@ -106,7 +106,8 @@ func (ms *mapSearch) searchDrinkingWater(resp *MapResponse, set *archiveIndex, s
 		}
 		resp.Pins = append(resp.Pins, MapPin{
 			Title: h.name, Kind: "feature", Type: featureTypes[h.kind].label, Lat: h.lat, Lon: h.lon,
-			Zoom: 15, Near: near, Link: mapLink(ms.book, h.lat, h.lon, 15), Source: h.source, Water: h.water,
+			score: nearbyCategoryScore - 3*h.km,
+			Zoom:  15, Near: near, Link: mapLink(ms.book, h.lat, h.lon, 15), Source: h.source, Water: h.water,
 		})
 		resp.DrinkingWater = "results"
 	}

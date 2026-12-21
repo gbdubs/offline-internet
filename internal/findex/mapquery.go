@@ -207,6 +207,18 @@ func isStreetType(w string) bool {
 	return wordClass[Stem(w)] == termType && len(wordForms[Stem(w)]) > 0
 }
 
+// Strong road cues only. Words like Square, Hill and Bridge are common
+// in names of landmarks too. wordForms puts the full form first.
+func roadSuffix(word string) bool {
+	if forms := wordForms[word]; len(forms) > 0 {
+		switch forms[0] {
+		case "street", "avenue", "road", "drive", "lane", "boulevard", "highway", "parkway", "freeway", "expressway", "turnpike":
+			return true
+		}
+	}
+	return false
+}
+
 func isRoadPrefix(w string) bool { _, ok := roadPrefixes[w]; return ok }
 
 // parseMapQuery separates the parts of what was typed.

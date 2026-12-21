@@ -844,9 +844,14 @@ func TestMapViewportSearch(t *testing.T) {
 	}
 	urls := []string{"tiles/14/3413/6203.pbf", "tiles/14/4960/6049.pbf"}
 	tiles := []string{
-		vectorTile([]tileFeature{{"Orchard Finch Road", "minor", 100, 100}, {"Elm Street", "minor", 100, 100}}, []tileFeature{{"Foxton", "village", 300, 300}}),
+		vectorTile([]tileFeature{{"Orchard Finch Road", "minor", 100, 100}, {"Elm Street", "minor", 100, 100}, {"City Park Road", "primary", 100, 100}}, []tileFeature{{"Foxton", "village", 300, 300}}),
 		vectorTile(append(far, tileFeature{"Elm Street", "primary", 100, 100}), []tileFeature{{"Bigtown", "city", 300, 300}}),
 	}
+	// The road at the center is named after a park just outside the view.
+	var park bytes.Buffer
+	pbBytes(&park, 3, vectorLayer("park", []tileFeature{{"City Park", "park", 100, 100}}))
+	urls = append(urls, "tiles/14/3416/6203.pbf")
+	tiles = append(tiles, park.String())
 	for i := 0; i < 40; i++ {
 		urls = append(urls, "tiles/14/"+strconv.Itoa(5100+i*32)+"/6049.pbf")
 		tiles = append(tiles, vectorTile([]tileFeature{{"Elm Street", "minor", 100, 100}}, []tileFeature{{"Town " + strconv.Itoa(i), "town", 300, 300}}))
@@ -869,6 +874,12 @@ func TestMapViewportSearch(t *testing.T) {
 	opt := MapOptions{Book: "maps_en_view_2026-01", Near: &[2]float64{lat, lon}, Zoom: 13, Limit: 60}
 	for _, live := range []bool{true, false} {
 		opt.Live = live
+		for q, want := range map[string]string{"city park": "feature", "city park road": "street", "city park rd": "street"} {
+			got := m.SearchMap(t.Context(), q, opt).Pins
+			if len(got) == 0 || got[0].Kind != want {
+				t.Errorf("%s live=%v: want %s, got %+v", q, live, want, got)
+			}
+		}
 		for q, want := range map[string]string{"orchard": "Foxton", "elm street": "Foxton", "elm street bigtown": "Bigtown"} {
 			got := m.SearchMap(t.Context(), q, opt).Pins
 			if len(got) == 0 || !strings.HasPrefix(got[0].Near, want) {
@@ -876,12 +887,98 @@ func TestMapViewportSearch(t *testing.T) {
 			}
 		}
 	}
-	if got := m.SearchMap(t.Context(), "elm street", opt).Pins; len(got) != 42 {
-		t.Errorf("only %d of 42 distinct streets available", len(got))
+	if got := m.SearchMap(t.Context(), "elm street", opt); len(got.Pins) != 42 || got.InitialCount(opt) != 1 {
+		t.Errorf("want one local match and all 42 available, got %d of %d", got.InitialCount(opt), len(got.Pins))
 	}
 	opt.Zoom = 2
 	if got := (&mapSearch{opt: opt}).proximity(lat, lon, 1); got != 0 {
 		t.Errorf("world view added %v points", got)
+	}
+}
+
+func TestMapInitialCount(t *testing.T) {
+	for _, tc := range []struct {
+		scores []float64
+		want   int
+	}{
+		{nil, 0},
+		{[]float64{165, 137, 135}, 1},
+		{[]float64{202, 200, 198, 172, 172}, 3},
+		{[]float64{160, 149, 138, 127, 116}, 3},
+		{make([]float64, 45), 30}, // tied or unscored results
+	} {
+		var r MapResponse
+		for _, score := range tc.scores {
+			r.Pins = append(r.Pins, MapPin{score: score})
+		}
+		if got := r.InitialCount(MapOptions{}); got != tc.want {
+			t.Errorf("scores %v: got %d, want %d", tc.scores, got, tc.want)
+		}
+	}
+	opt := MapOptions{Near: &[2]float64{40, -105}, Zoom: 14}
+	r := MapResponse{Pins: []MapPin{{Lat: 40, Lon: -105, score: 156}, {Lat: 42, Lon: -79, score: 155}}}
+	if r.InitialCount(opt) != 1 || r.InitialCount(MapOptions{}) != 2 {
+		t.Error("distant namesake should be on the next page only in the local view")
+	}
+}
+
+func TestMapFilterDistant(t *testing.T) {
+	denver := [2]float64{39.7392, -104.9903}
+	view := MapOptions{Near: &denver, Zoom: 14, Bounds: &[4]float64{39.726, -105.019, 39.752, -104.961}}
+	for _, tc := range []struct {
+		name        string
+		zoom, score float64
+		relaxed     string
+		want        int
+	}{
+		{"local park", 14, 183, "", 2},
+		{"regional view", 7, 183, "", 3},
+		{"world view", 2, 183, "", 3},
+		{"weak local match", 14, 130, "", 3},
+		{"relaxed query", 14, 183, "words", 3},
+	} {
+		view.Zoom = tc.zoom
+		r := MapResponse{Total: 3, Relaxed: tc.relaxed, Pins: []MapPin{
+			{Title: "City Park", Lat: 39.7454, Lon: -104.9503, score: tc.score},
+			{Title: "Park City", Lat: 40.646, Lon: -111.498, score: 125},
+			{Title: "City Park Road", Lat: 39.744, Lon: -104.956, score: 120},
+		}}
+		r.FilterDistant(view)
+		if len(r.Pins) != tc.want || r.Total != tc.want || r.Pins[len(r.Pins)-1].Title != "City Park Road" {
+			t.Errorf("%s: %+v", tc.name, r)
+		}
+	}
+	// Strong matches well away from the screen must still work.
+	r := MapResponse{Pins: []MapPin{{Title: "Market Street", Lat: 37.78, Lon: -122.41, score: 255}, {Title: "Market Street", Lat: 37.71, Lon: -122.44, score: 230}}}
+	r.FilterDistant(view)
+	if len(r.Pins) != 2 {
+		t.Error("lost matches in a different city")
+	}
+}
+
+func TestMapNameQualifiers(t *testing.T) {
+	p := &placeIndex{}
+	if !p.qualifiedLandmark("United States Capitol", "capitol", 38.89, -77.01) ||
+		p.qualifiedLandmark("Capitol Supermarket", "Capitol", 38.89, -77.01) ||
+		p.qualifiedLandmark("Colorado State Capitol", "State Capitol", 38.89, -77.01) {
+		t.Error("only a matching geographical qualifier may be omitted")
+	}
+	terms := []*mapTerm{{word: "whole"}, {word: Stem("foods")}}
+	if !storeName("Whole Foods Market", terms, "Grocery") || storeName("Whole Foods Drive", terms, "Grocery") ||
+		storeName("Whole Foods Market", terms, "Pharmacy") {
+		t.Error("store suffix must name the store's category")
+	}
+}
+
+func TestMapPackExactName(t *testing.T) {
+	opt := MapOptions{Near: &[2]float64{40, -105}, Zoom: 14}
+	var r MapResponse
+	r.MergePackPins("Juniper Coffee", opt, []MapPin{
+		{Title: "Juniper Coffee Road", Lat: 40, Lon: -105},
+		{Title: "Juniper Coffee", Lat: 40.2, Lon: -105},
+	})
+	if len(r.Pins) != 2 || r.Pins[0].Title != "Juniper Coffee" {
+		t.Errorf("nearby prefix displaced exact pack match: %+v", r.Pins)
 	}
 }
 

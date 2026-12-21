@@ -1780,12 +1780,28 @@ const nearbyCategoryScore = 235.0
 // nearby answers "water" or "campsites near Estes Park" from the map's detail,
 // including things that have no name and so can't be found by searching names.
 func (ms *mapSearch) nearby(m *Manager, streets []*mapShard, publicSprings bool) []mapCand {
-	words := slices.DeleteFunc(wordsOf(ms.q.words), func(w string) bool { return fillerWords[w] })
+	var words []string
+	boundary := -1
+	for _, w := range ms.q.words {
+		if fillerWords[w.text] {
+			continue
+		}
+		if boundary < 0 && w.seg != ms.q.words[0].seg {
+			boundary = len(words)
+		}
+		words = append(words, w.text)
+	}
 	if len(words) == 0 || len(streets) == 0 {
 		return nil
 	}
 	wanted, k := categoryKinds(words)
 	if k == 0 {
+		return nil
+	}
+	// "Market Street" is a road, even if a town named Street exists.
+	// An explicit separator ("market near Street") changes the reading.
+	separate := boundary == k
+	if !separate && k < len(words) && roadSuffix(words[k]) {
 		return nil
 	}
 	if publicSprings {
@@ -1795,11 +1811,11 @@ func (ms *mapSearch) nearby(m *Manager, streets []*mapShard, publicSprings bool)
 		delete(wanted, featureByLabel(mappedDrinkingWater))
 	}
 	base := 190.0
-	if k == len(words) { // nothing but kinds of thing: these are the answer, not names containing those words
+	if k == len(words) || separate { // a category alone or with an explicit location
 		base = nearbyCategoryScore
 	}
 	c := streets[0]
-	center, ok := ms.nearbyCenter(streets, words[k:], 8)
+	center, ok := ms.nearbyCenter(streets, words[k:], 7)
 	if !ok {
 		return nil
 	}
