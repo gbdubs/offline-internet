@@ -74,7 +74,6 @@ first use may need additional key access prompts.
 ```sh
 scripts/release.py notary
 scripts/release.py github
-scripts/release.py check
 ```
 
 * For Apple, use a [new app-specific password](https://support.apple.com/en-us/102654)
@@ -90,10 +89,41 @@ scripts/release.py check
   uses the API directly, independent of the Mac's Git credentials, `gh`
   login and environment tokens. The script checks the token type, not the
   repository selection. Verify that selection on GitHub.
-* The check signs a disposable executable and update manifest, verifies the
-  signatures, reads notarization history and checks GitHub repository access.
-  It creates no tag, release or notarization submission. An actual upload
-  is the first test of write access.
+
+### 4. Authorize the release tools once
+
+On the deployment Mac, run this in your own Terminal after setup, after
+replacing a credential, or if an older installation prompts on each signature.
+
+```sh
+scripts/release.py authorize
+```
+
+Expect several **one-time** prompts. Enter the Ark release keychain password
+in the macOS unlock dialog. Approve the Ark helper's request to change the
+signing key's access control. Apple's `security` tool may then prompt separately
+in Terminal for each item needing a partition update. Never pass a password
+on the command line. Repeating the command skips grants already in place.
+
+The command requires the pinned Developer ID identity and just one private
+key in this keychain. It authorizes `/usr/bin/codesign` for the signing key
+and `/usr/bin/security` for the two Ark items listed above (update signing
+and GitHub). It preserves existing trusted apps and partition IDs, and
+leaves the notary profile alone. It never grants all applications access.
+Other processes running as this user can invoke these tools while the keychain
+is unlocked. Use a trusted deployment account.
+
+Both `authorize` and `check` run two passes in a single unlock session.
+Each signs a disposable executable and update manifest, checks the signatures,
+reads notarization history and checks GitHub repository access. Neither creates
+a tag, release or notarization submission. An actual upload is the first test
+of write access.
+
+After setup, verify in a fresh session with `scripts/release.py check`.
+Expect only the initial unlock prompt across both passes. Success verifies
+the operations, so also check the prompt count. A regular release checks
+permissions without changing them and locks the keychain again on exit.
+Sleep or the four-hour timeout can require an additional unlock.
 
 Back up the locked Ark keychain and the Ark Release folder securely, separately
 from the password. Test recovery before relying on them. The release command
@@ -101,7 +131,7 @@ never provisions keys. Restore the same update key on a replacement deployment
 Mac. Changing the public key silently would strand installed copies. To replace
 an expiring token, remove only Ark's GitHub item in Keychain Access and repeat
 `github`. To replace the Apple profile, repeat `notary`. Rotate or revoke only
-the corresponding Ark credential.
+the corresponding Ark credential. Run `authorize` after replacing an item.
 
 ## Publish a version
 

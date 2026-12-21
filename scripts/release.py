@@ -234,8 +234,7 @@ def release(version):
                 raise ValueError(f"Expected an Apple Silicon binary at {binary}")
         if check_source(version) != commit:
             raise ValueError("The checkout changed during the build.")
-        with keys.session():
-            signer = keys.identity()
+        with keys.deployment_session() as signer:
             check_credentials(signer, tmp)
             check_remote(commit, version)
             out.mkdir()
@@ -245,7 +244,7 @@ def release(version):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", metavar="init|certificate|notary|github|check|X.Y.Z")
+    parser.add_argument("action", metavar="init|certificate|notary|github|authorize|check|X.Y.Z")
     parser.add_argument("file", type=Path, nargs="?")
     args = parser.parse_args()
     if (args.action == "certificate") != bool(args.file):
@@ -262,14 +261,14 @@ def main():
     elif args.action == "github":
         keys.github()
     else:
-        if args.action != "check" and not VERSION.fullmatch(args.action):
+        if args.action not in ("authorize", "check") and not VERSION.fullmatch(args.action):
             parser.error("Use a setup command, check, or a version such as 0.3.0.")
         if not keys.PUBLIC.is_file():
             raise ValueError("Missing Ark update public key. See docs/releases.md for first-time setup.")
         pub = keys.PUBLIC.read_text().strip()
         if len(base64.b64decode(pub, validate=True)) != 32:
             raise ValueError("Invalid Ark update public key.")
-        if args.action == "check":
+        if args.action in ("authorize", "check"):
             with tempfile.TemporaryDirectory() as directory:
                 tmp = Path(directory)
                 server = tmp / "ark"
@@ -277,9 +276,13 @@ def main():
                     "-o", server, "./cmd/ark")
                 app = tmp / "Ark.app"
                 app.mkdir()
-                with keys.session():
-                    manifest(server, app, tmp / "release")
-                    check_credentials(keys.identity(), tmp)
+                with keys.deployment_session(authorize=args.action == "authorize") as signer:
+                    for attempt in (1, 2):
+                        print(f"Credential check {attempt}/2", flush=True)
+                        trial = tmp / str(attempt)
+                        trial.mkdir()
+                        manifest(server, app, trial / "release")
+                        check_credentials(signer, trial)
                 print("Credential checks passed. Nothing was published.")
         else:
             release(args.action)

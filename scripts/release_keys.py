@@ -3,6 +3,7 @@ import contextlib
 import fcntl
 import getpass
 import hashlib
+import json
 from pathlib import Path
 import re
 import secrets
@@ -74,16 +75,52 @@ def session(create=False):
 
 
 @contextlib.contextmanager
-def store_helper():
+def helper(name):
     with tempfile.TemporaryDirectory() as tmp:
-        tool = Path(tmp) / "store-key"
-        run("/usr/bin/swiftc", "-suppress-warnings", ROOT / "scripts/store-release-key.swift",
+        tool = Path(tmp) / name
+        run("/usr/bin/swiftc", "-suppress-warnings", ROOT / "scripts" / (name + ".swift"),
             "-o", tool)
         yield tool
 
 
+def authorize_tools(tool):
+    print("Approve access for /usr/bin/codesign on Ark’s signing key if macOS asks.", flush=True)
+    edits = json.loads(output(tool, "authorize", KEYCHAIN))
+    for edit in edits:
+        name = edit["name"]
+        if name in (UPDATE, GITHUB):
+            command = ["set-generic-password-partition-list", "-a", "ark", "-s", name]
+            required = "apple-tool:"
+        elif name == "signing" and edit.get("label"):
+            command = ["set-key-partition-list", "-s", "-t", "private", "-l", edit["label"]]
+            required = "apple:"
+        else:
+            raise ValueError("Unexpected Ark keychain item.")
+        partitions = edit["partitions"]
+        if required not in partitions.split(","):
+            raise ValueError("Missing required tool partition.")
+        print(f"Enter the Ark keychain password in Terminal to authorize {name}.", flush=True)
+        # Apple reads the password directly from the TTY. Never use -k.
+        run(SECURITY, *command, "-S", partitions, KEYCHAIN, stdout=subprocess.DEVNULL)
+
+
+@contextlib.contextmanager
+def deployment_session(authorize=False):
+    if authorize and not sys.stdin.isatty():
+        raise ValueError("Run scripts/release.py authorize in your own Terminal.")
+    with helper("release-access") as tool, session():
+        signer = identity()
+        if authorize:
+            authorize_tools(tool)
+        try:
+            run(tool, "check", KEYCHAIN)
+        except subprocess.CalledProcessError:
+            raise ValueError("Check Ark's permissions with scripts/release.py authorize in Terminal.") from None
+        yield signer
+
+
 def initialize():
-    with store_helper() as tool, session(create=True):
+    with helper("store-release-key") as tool, session(create=True):
         # certtool generates the RSA key in this keychain with a default ACL.
         # RSA 2048, signing only, SHA-256, challenge, common name, five blanks.
         name = "Ark Developer ID Application"
@@ -129,7 +166,7 @@ def github():
     token = getpass.getpass("Ark fine-grained GitHub token: ")
     if not re.fullmatch("github_pat_[A-Za-z0-9_]+", token):
         raise ValueError("Expected a fine-grained GitHub token restricted to Ark.")
-    with store_helper() as tool, session():
+    with helper("store-release-key") as tool, session():
         run(tool, KEYCHAIN, GITHUB, input=token.encode())
 
 

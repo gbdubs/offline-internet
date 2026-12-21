@@ -1,5 +1,8 @@
 """Offline tests. No Keychain, Apple or GitHub access."""
+from contextlib import nullcontext
+import json
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -30,6 +33,69 @@ class ReleaseTests(unittest.TestCase):
                              ["lock-keychain", "unlock-keychain", "lock-keychain"])
             for call in run.call_args_list:
                 self.assertEqual(call.args[-1], keys.KEYCHAIN)
+
+    def test_authorization_only_in_terminal(self):
+        with patch("sys.stdin.isatty", return_value=False), patch.object(keys, "session") as unlock:
+            with self.assertRaisesRegex(ValueError, "Terminal"):
+                with keys.deployment_session(authorize=True):
+                    self.fail("should not enter the release session")
+            unlock.assert_not_called()
+
+    def test_authorization_scopes_partition_changes(self):
+        edits = [{"name": "signing", "label": "Ark Developer ID Application", "partitions": "apple:"}]
+        edits.extend({"name": name, "partitions": "cdhash:abc,apple-tool:"}
+                     for name in (keys.UPDATE, keys.GITHUB))
+        with patch.object(keys, "output", return_value=json.dumps(edits)) as plan, \
+                patch.object(keys, "run") as change:
+            keys.authorize_tools("helper")
+            plan.assert_called_once_with("helper", "authorize", keys.KEYCHAIN)
+            self.assertEqual(change.call_count, 3)
+            self.assertEqual(change.call_args_list[0].args, (
+                keys.SECURITY, "set-key-partition-list", "-s", "-t", "private", "-l",
+                "Ark Developer ID Application", "-S", "apple:", keys.KEYCHAIN))
+            for call, name in zip(change.call_args_list[1:], (keys.UPDATE, keys.GITHUB)):
+                self.assertEqual(call.args, (keys.SECURITY, "set-generic-password-partition-list",
+                                           "-a", "ark", "-s", name, "-S", "cdhash:abc,apple-tool:", keys.KEYCHAIN))
+            change.reset_mock()
+            plan.return_value = "[]"
+            keys.authorize_tools("helper")
+            for bad in [{"name": "signing"}, {"name": "other"}, {"name": keys.UPDATE, "partitions": "other"}]:
+                plan.return_value = json.dumps([bad])
+                with self.assertRaises(ValueError):
+                    keys.authorize_tools("helper")
+            change.assert_not_called()
+
+    def test_preflight_fails_closed_and_relocks(self):
+        def fail_check(tool, operation, *args, **kwargs):
+            if operation == "check":
+                raise subprocess.CalledProcessError(1, [tool, operation])
+
+        with tempfile.TemporaryDirectory() as tmp, patch.object(keys, "STATE", Path(tmp)), \
+                patch.object(keys, "KEYCHAIN", Path(tmp) / "ark-release.keychain-db"), \
+                patch.object(keys, "run", side_effect=fail_check) as run, \
+                patch.object(keys, "helper", return_value=nullcontext("helper")), \
+                patch.object(keys, "identity", return_value="A" * 40), \
+                patch.object(keys, "authorize_tools") as authorize:
+            keys.KEYCHAIN.touch()
+            with self.assertRaisesRegex(ValueError, "authorize"):
+                with keys.deployment_session():
+                    self.fail("release continued without permission")
+            authorize.assert_not_called()
+            self.assertEqual([c.args[1] for c in run.call_args_list],
+                             ["lock-keychain", "unlock-keychain", "check", "lock-keychain"])
+
+    def test_two_checks_one_session_without_publishing(self):
+        for action in ("check", "authorize"):
+            with patch("sys.argv", ["release.py", action]), patch("os.chdir"), \
+                    patch.object(keys, "deployment_session", return_value=nullcontext("signer")) as session, \
+                    patch.object(release, "run"), patch.object(release, "manifest") as manifest, \
+                    patch.object(release, "check_credentials") as check, patch.object(release, "publish") as publish:
+                release.main()
+                session.assert_called_once_with(authorize=action == "authorize")
+                self.assertEqual(manifest.call_count, 2)
+                self.assertEqual(check.call_count, 2)
+                self.assertNotEqual(check.call_args_list[0].args[1], check.call_args_list[1].args[1])
+                publish.assert_not_called()
 
     def test_no_ambient_github_token(self):
         with patch.dict("os.environ", GH_TOKEN="ambient", GITHUB_TOKEN="ambient"), \
