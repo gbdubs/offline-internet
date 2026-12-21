@@ -63,6 +63,8 @@ offline. A street map is a separate download for street detail and search.
   for tile names. No stops or search terms are sent to a routing service.
 - In **Maps**, choose the path tool on a street map or add stops to the
   overview. **Trip options** selects the network, avoidances and route.
+  Drag a route line to add a stop on that leg. Release to recalculate or
+  choose **Undo route drag** to remove the new stop.
   **Cover this trip** proposes a corridor with an editable 6.2 mi buffer.
   Undo restores earlier zones. Installing reruns the draft.
 - Search for a name, fuel, drinking water, hospital, groceries, charging or
@@ -166,9 +168,13 @@ edge, including index zero after a stop. Arrival belongs to navigation.
 Guidance is turns, shape, overview or none. Warnings and provenance are separate.
 The continuous solver uses a directed graph, incoming edges and via-way history.
 It tries a single road-pack date, then a single compatible RD5 version for
-supported modes. With missing coverage it can use ZIM estimates for compatible
-requests. Explicit providers stay fixed. Failed network searches do not
-silently bypass turn restrictions or closures with drawing data.
+supported modes. A failed snapshot can give way to another complete one.
+With a compatible street map, Best available reserves the last five seconds
+of the 15 second budget for a ZIM estimate if coverage is missing or detail
+limits intervene. After a failed access or connectivity check, a map estimate
+is for planning only (guidance none on every leg) and requires no marked
+closures. Explicit providers stay fixed. Bicycles, avoidances and approach
+history never fall back to drawing data.
 
 - The old ZIM engine infers crossings from drawing lines. No inferred crossing
   or gap is advertised as turn guidance. Base map search and existing place
@@ -182,7 +188,13 @@ silently bypass turn restrictions or closures with drawing data.
   snap within 25 m get added minutes. Distances to other places are straight
   offsets. Overlap penalties yield at most one alternative, below 85% shared
   distance and twice the estimated duration.
-- Snap limits are 45 m driving and 80 m otherwise. Building matches prefer a
+- Planned pins can snap up to 600 m away. GPS approach matching keeps its
+  45 m driving and 80 m walking or cycling limits. When the closest road is
+  disconnected, an off-road pin can move up to 150 m farther within the
+  same 600 m limit. Both engines return `snapMeters` in stop order. The
+  original pins are preserved. Beyond 15 m, dotted lines and directions
+  identify the remaining distance, excluded from route totals.
+  Building matches prefer a
   mapped public entrance, then flag a perimeter point as approximate. Neither
   curb side nor the final connection across a median, fence or private lot
   is guaranteed. Access defaults are conservative in some cases and may miss

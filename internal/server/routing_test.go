@@ -3,6 +3,7 @@ package server
 import (
 	"bytes"
 	"compress/gzip"
+	"context"
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
@@ -219,6 +220,57 @@ func TestMapPackLimitAndViewport(t *testing.T) {
 		}
 		if initial := got.(map[string]any)["initialCount"]; initial != min(tc.count, 30) {
 			t.Errorf("%s: first page after merging pack results: %v", tc.query, initial)
+		}
+	}
+}
+
+func TestStreetEstimate(t *testing.T) {
+	for _, o := range []routing.Options{
+		{Mode: "bike"},
+		{Mode: "drive", Avoid: map[string]bool{"tolls": true}},
+		{Mode: "walk", Approach: []routing.Point{{0, 0}}},
+	} {
+		if supportsStreetEstimate(o) {
+			t.Fatalf("ignored route constraint: %+v", o)
+		}
+	}
+	// A real failed access check, with a pack containing only a private road.
+	s := serverWithPlacePack(t)
+	var data bytes.Buffer
+	z := gzip.NewWriter(&data)
+	if _, err := z.Write([]byte(`{"Way":1,"Path":[[1,0,0],[2,0,500000]],"Tags":{"highway":"residential","access":"private"}}`)); err != nil {
+		t.Fatal(err)
+	}
+	if err := z.Close(); err != nil {
+		t.Fatal(err)
+	}
+	tile := routing.Tile{ID: "roads_0_0", Zone: "UTC", Version: "2026-12-01", Bounds: [4]float64{0, 0, .1, .1}, Layer: "roads", SHA: fmt.Sprintf("%x", sha256.Sum256(data.Bytes())), Size: int64(data.Len())}
+	if err := library.WriteFileAtomic(s.Lib.Path("routing", "inbox", tile.ID+".gz"), data.Bytes()); err != nil {
+		t.Fatal(err)
+	}
+	plan := routing.Plan{Pending: []routing.Tile{tile}}
+	if err := plan.Install(t.Context(), s.Lib.Path("routing"), nil); err != nil {
+		t.Fatal(err)
+	}
+	o := routing.Options{Mode: "drive", Stops: []routing.Point{{0, 0}, {0, .05}}}
+	_, _, access := routing.Load(t.Context(), s.Lib.Path("routing"), []routing.Tile{tile}, o)
+	if !routing.Unconnected(access) || !supportsStreetEstimate(o) {
+		t.Fatal(access)
+	}
+	for _, tc := range []struct {
+		cause             error
+		guidance, warning string
+	}{
+		{access, "none", "planning only"},
+		{routing.ErrMissing, "shape", "covers"},
+		{context.DeadlineExceeded, "shape", "limits"},
+	} {
+		r := &findex.RouteResult{Guidance: "shape", Segments: []*findex.RouteResult{{Guidance: "shape"}, {Guidance: "shape"}}}
+		markStreetEstimate(r, tc.cause)
+		for _, leg := range append(r.Segments, r) {
+			if leg.Guidance != tc.guidance || !strings.Contains(strings.Join(leg.Warnings, " "), tc.warning) {
+				t.Fatalf("%v: %+v", tc.cause, leg)
+			}
 		}
 	}
 }

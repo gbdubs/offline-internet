@@ -187,22 +187,12 @@ func (a *agentLibrary) mapRoute(ctx context.Context, args []byte) ([]llm.Hit, er
 	if err != nil {
 		return nil, err
 	}
-	o := routing.Options{Mode: req.Mode, TownCenters: make(map[routing.Point]bool)}
+	o := routing.Options{Mode: req.Mode}
 	for _, p := range pins {
-		point := routing.Point{p.Lat, p.Lon}
-		o.Stops = append(o.Stops, point)
-		if p.Kind == "place" && p.Type == "" {
-			o.TownCenters[point] = true
-		}
+		o.Stops = append(o.Stops, routing.Point{p.Lat, p.Lon})
 	}
 	v := url.Values{"book": {book}}
 	result, err := a.s.planRoute(ctx, a.profile, o, v)
-	if book != "" && o.Mode != "bike" && routing.ExceedsDetail(err) {
-		// Estimate the entire trip with the street map. Never splice
-		// networks or retry around access restrictions or closures.
-		o.Provider = "zim"
-		result, err = a.s.planRoute(ctx, a.profile, o, v)
-	}
 	if err != nil {
 		return nil, llm.NeedsInput(fmt.Sprintf("I couldn’t plan this trip offline (%s). Check street map and routing coverage or try a shorter stretch.", err))
 	}
@@ -212,13 +202,10 @@ func (a *agentLibrary) mapRoute(ctx context.Context, args []byte) ([]llm.Hit, er
 	case *routing.Result:
 		track.Points, track.Meters, warnings = trip.Points, trip.Meters, trip.Warnings
 	case *findex.RouteResult:
-		if len(trip.Gaps) > 0 {
+		if trip.Guidance == "none" {
 			return nil, llm.NeedsInput("I couldn’t find a continuous route in the offline map. Check coverage and closures.")
 		}
 		track.Points, track.Meters, warnings = trip.Points, trip.Meters, trip.Warnings
-		if o.Provider == "zim" {
-			warnings = append(warnings, "Trip exceeds detailed routing limits. Using a street map estimate.")
-		}
 	default:
 		return nil, errors.New("no offline route")
 	}

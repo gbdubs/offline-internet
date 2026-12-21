@@ -843,6 +843,10 @@ function mapTools({ view, book, host, nearby }) {
       if (i !== draft.choice) f.push({ type: "Feature", properties: { choice: i, gap: false, color: MAP_COLORS[6] }, geometry: lineOf(r.points) });
     });
     for (const s of preview || draft.segs) f.push({ type: "Feature", properties: { gap: !!s.gap, ...(options.visible() ? { route: true, color: isDark() ? "#60aeff" : "#3584f4" } : { color: draft.color }) }, geometry: lineOf(s.points) });
+    for (const { point, pin } of tripOffsets(preview || draft.segs, stops || draft.waypoints)) {
+      f.push({ type: "Feature", properties: { gap: true, color: MAP_COLORS[6] }, geometry: lineOf([point, pin]) },
+        { type: "Feature", properties: {}, geometry: ptOf(point) });
+    }
     (stops || draft.waypoints).forEach(p => f.push({ type: "Feature", properties: {}, geometry: ptOf(p) }));
     setData("ark-draft", f);
   }
@@ -867,7 +871,7 @@ function mapTools({ view, book, host, nearby }) {
     const n = draft?.waypoints.length || 0, segs = draft?.segs || [];
     const blocked = segs.filter(s => s.blocked).length, gaps = segs.filter(s => s.gap && !s.blocked).length;
     const problem = mode !== "straight" && n > 1 && !draft.busy ? navProblem(segs, draft.waypoints) : "";
-    const notes = [draft?.error ? esc(draft.error) : problem && esc(problem), segs[0]?.provider && esc(networkNames[segs[0].provider] + " · " + segs[0].guidance + " · © OpenStreetMap contributors, ODbL"), tripVia(segs) && `via ${esc(tripVia(segs))}`, segs.some(s => s.avoided) && "excludes marked closures", segs.some(s => s.inside) && "starts or ends inside a closed area, and leaves it the shortest way",
+    const notes = [draft?.error ? esc(draft.error) : esc(problem || tripOffsetNote(segs, draft.waypoints)), segs[0]?.provider && esc(networkNames[segs[0].provider] + " · " + segs[0].guidance + " · © OpenStreetMap contributors, ODbL"), tripVia(segs) && `via ${esc(tripVia(segs))}`, segs.some(s => s.avoided) && "excludes marked closures", segs.some(s => s.inside) && "starts or ends inside a closed area, and leaves it the shortest way",
       blocked && `<span class="warn-text">closed roads block ${blocked === 1 ? "a stretch" : `${blocked} stretches`}, drawn straight</span>`,
       gaps && `<span class="warn-text">${gaps} straight where no connection was found</span>`].filter(Boolean);
     bar.innerHTML = `${select}<span class="small grow">${n < 2 ? "<b>Click the map</b> to add points." : `<b>${esc(fmtDistance(meters() / 1000))}</b>${minutes() ? ` · about ${fmtMinutes(minutes())}` : ""}${notes.map(x => ` · ${x}`).join("")}`}${draft?.busy ? " <span class='muted'>Finding the way…</span>" : ""}</span>
@@ -886,19 +890,20 @@ function mapTools({ view, book, host, nearby }) {
     return d.segs;
   }
   async function addWaypoint(p) {
+    draft.bend = null;
     draft.waypoints.push(p);
     if (draft.destination && draft.waypoints.length > 2) draft.destination = "";
     await reroute();
     if (draft && profDraft && !profBox.hidden) showProfile(draftPoints(), "This path", true);
   }
-  async function reroute() {
+  async function reroute(keepView = false) {
     const d = draft;
     if (!d) return;
     routeRun++;
     await routeDraft(d, book, d.mode || profileLocal.getItem("ark.mapFollow") || "trail", () => {
       if (draft === d) {
         drawDraft(); renderBar(); options.render();
-        if (!d.busy && options.visible()) fitTrip();
+        if (!d.busy && options.visible() && keepView !== true) fitTrip();
       }
     });
   }
@@ -997,7 +1002,10 @@ function mapTools({ view, book, host, nearby }) {
     if (d === "cancel") cancelTool();
     if (d === "close") closeTool();
     if (d === "profile" && draft?.waypoints.length > 1 && !draft.busy) showProfile(draftPoints(), "This path", true);
-    if (d === "undo" && draft?.waypoints.length) { draft.destination = ""; draft.waypoints.pop(); draft.names?.pop(); reroute(); }
+    if (d === "undo" && draft?.waypoints.length) {
+      if (!undoTripBend(draft)) { draft.destination = ""; draft.waypoints.pop(); draft.names?.pop(); }
+      reroute();
+    }
     if (d === "save" && draft?.waypoints.length > 1 && !draft.busy) {
       const points = draftPoints();
       const saved = await saveFeature({ kind: "track", title: "", points, waypoints: draft.waypoints, mode: draft.mode, meters: Math.round(meters()) });
@@ -1092,7 +1100,8 @@ function mapTools({ view, book, host, nearby }) {
     const body = overview ? "This route uses simplified main roads. Ark will show progress without turn cues." :
       navHasTurns(draft.segs) ? "Check the route and follow posted signs." :
       "Ark estimates bends from the drawn route. It cannot check turn restrictions, traffic or road access. Follow posted signs.";
-    const ok = await modal({ title: "Start navigation?", body: `${esc(body)}<p>Keep Maps open and this Mac awake. A USB GPS receiver is required. Ark will try to reroute if you leave the path.</p>`, ok: "Start" });
+    const offset = tripOffsetNote(draft.segs, draft.waypoints);
+    const ok = await modal({ title: "Start navigation?", body: `${esc(body)} ${esc(offset)}<p>Keep Maps open and this Mac awake. A USB GPS receiver is required. Ark will try to reroute if you leave the path.</p>`, ok: "Start" });
     if (!ok || !host.isConnected || run !== routeRun || !draft || tool !== "path") return;
     if (!navReady(gps)) return toast("Waiting for an accurate GPS position.");
     const planned = options.visible();
@@ -1259,7 +1268,16 @@ function mapTools({ view, book, host, nearby }) {
   const files = mapFiles(ctx, panel);
 
   view.onResults(layers.setSearching);
-  view.onStyle(() => { addLayers(); const m = map(); if (m && !m._arkClick) { m._arkClick = true; m.on("click", mapClick); m.on("move", coverage.paint); } });
+  view.onStyle(() => {
+    addLayers();
+    const m = map();
+    if (!m || m._arkClick) return;
+    m._arkClick = true;
+    m.on("click", mapClick);
+    m.on("move", coverage.paint);
+    routeDragging(host, m.getCanvas(), m, () =>
+      tool === "path" && !editing && !navigation && !options.picking() && !alongPins.length ? draft : null, reroute);
+  });
   const loaded = load();
   window.addEventListener("hashchange", () => navigation?.end());
   window.addEventListener("pagehide", () => { if (host.isConnected) { files.flushViews(); editing?.flush(); } });

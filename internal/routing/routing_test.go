@@ -278,6 +278,15 @@ func TestActivation(t *testing.T) {
 	if _, _, err := Load(t.Context(), dir, nil, o); !errors.Is(err, ErrMissing) {
 		t.Fatal(err)
 	}
+	// A newer snapshot whose file is unavailable must not prevent trying
+	// another complete snapshot. An explicit provider still stays fixed.
+	if _, r, err := Load(t.Context(), dir, []Tile{update, tile}, o); err != nil || r.Version != tile.Version {
+		t.Fatalf("working snapshot skipped: %+v %v", r, err)
+	}
+	o.Provider = "rd5"
+	if _, _, err := Load(t.Context(), dir, got, o); !errors.Is(err, ErrMissing) {
+		t.Fatal("switched an explicit provider", err)
+	}
 	if err := rd5(t.Context(), path, tile, nil); err == nil {
 		t.Fatal("corrupt RD5")
 	}
@@ -326,23 +335,18 @@ func TestAddressNumbers(t *testing.T) {
 	}
 }
 
-func TestTownCenterSnap(t *testing.T) {
+func TestOffRoadSnap(t *testing.T) {
 	road := []Point{{0, 0}, {0, .01}}
 	o := Options{Mode: "drive", Stops: []Point{road[0], {.002, .01}}}
 	run := func() (*Result, error) {
 		return fixture(o, road, [3]int{1, 2, 1}).route(t.Context(), o)
 	}
-	if _, err := run(); err == nil {
-		t.Fatal("moved a precise destination hundreds of meters")
-	}
-	o.TownCenters = map[Point]bool{o.Stops[1]: true}
 	if r, err := run(); err != nil || r.SnapMeters[1] < 200 || !slices.Contains(r.Warnings, "Check the connection from the road to your pin.") {
 		t.Fatal(r, err)
 	}
 	o.Stops[1] = Point{.006, .01}
-	o.TownCenters[o.Stops[1]] = true
 	if _, err := run(); err == nil {
-		t.Fatal("exceeded town snap radius")
+		t.Fatal("exceeded pin snap radius")
 	}
 }
 
@@ -385,5 +389,42 @@ func TestAlongCategoryNames(t *testing.T) {
 		if len(found) != 1 || found[0].Name != want || found[0].Added != nil {
 			t.Fatalf("%s: %+v", query, found)
 		}
+	}
+}
+
+func TestReconnectOffRoadPin(t *testing.T) {
+	pts := []Point{{0, 0}, {0, .01}, {.001, .008}, {.001, .01}}
+	o := Options{Mode: "drive", Stops: []Point{pts[0], {.0009, .009}}}
+	run := func() (*Result, error) {
+		g := fixture(o, pts, [3]int{1, 2, 1}, [3]int{3, 4, 2})
+		return g.route(t.Context(), o)
+	}
+	r, err := run()
+	if err != nil || r.SnapMeters[1] < 90 || r.Points[len(r.Points)-1][0] != 0 {
+		t.Fatal(r, err)
+	}
+	o.Stops[1] = pts[3]
+	if _, err := run(); !errors.Is(err, errPath) {
+		t.Fatal("moved an on-road pin", err)
+	}
+	o.Stops[1] = Point{.0009, .009}
+	o.Closed = []Closure{{o.Stops[1], 20}}
+	if _, err := run(); err == nil {
+		t.Fatal("moved a pin out of a closure")
+	}
+}
+
+func TestSnapApproach(t *testing.T) {
+	pts := []Point{{0, 0}, {0, .001}, {0, .002}}
+	o := Options{Mode: "drive", Approach: []Point{pts[0], pts[0], pts[1]}, Stops: []Point{pts[1], {.002, .002}}}
+	run := func() (*Result, error) {
+		return fixture(o, pts, [3]int{1, 2, 1}, [3]int{2, 3, 2}).route(t.Context(), o)
+	}
+	if r, err := run(); err != nil || !slices.Equal(r.Points, pts[1:]) || len(r.SnapMeters) != 2 {
+		t.Fatal(r, err)
+	}
+	o.Approach[1] = Point{.002, 0}
+	if _, err := run(); err == nil {
+		t.Fatal("matched a distant GPS sample")
 	}
 }

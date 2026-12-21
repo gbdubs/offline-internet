@@ -242,7 +242,7 @@ func (s *Server) offlineRoute(r *http.Request, v url.Values) (any, error) {
 
 func (s *Server) planRoute(parent context.Context, p *personal, o routing.Options, v url.Values) (any, error) {
 	dir, q := s.Lib.Path("routing"), strings.TrimSpace(v.Get("along"))
-	stops, approach := o.Stops, o.Approach
+	stops := o.Stops
 	closed := mapClosures(p.saved)
 	for _, c := range closed {
 		o.Closed = append(o.Closed, routing.Closure{Center: routing.Point{c.Lat, c.Lon}, Radius: c.Meters})
@@ -256,10 +256,19 @@ func (s *Server) planRoute(parent context.Context, p *personal, o routing.Option
 	if len(q) > 0 && len(q) < 2 {
 		return nil, errors.New("enter a place or category")
 	}
+	var fallback error
 	if o.Provider != "zim" && len(active) > 0 {
 		s.routeMu.Lock()
 		defer s.routeMu.Unlock()
-		graph, trip, e := routing.Load(ctx, dir, active, o)
+		canEstimate := o.Provider == "" && v.Get("book") != "" && supportsStreetEstimate(o)
+		detail := ctx
+		if canEstimate {
+			// Leave time for a whole-trip street map estimate on dense trips.
+			var stop context.CancelFunc
+			detail, stop = context.WithTimeout(ctx, 10*time.Second)
+			defer stop()
+		}
+		graph, trip, e := routing.Load(detail, dir, active, o)
 		if e == nil {
 			if q == "" {
 				return trip, nil
@@ -276,25 +285,36 @@ func (s *Server) planRoute(parent context.Context, p *personal, o routing.Option
 			}
 			return routing.Along(ctx, graph, trip, o, append(places, s.routePlaces(ctx, trip.Points)...), q), nil
 		}
-		if o.Provider != "" || v.Get("book") == "" || ctx.Err() != nil || o.Mode == "bike" || !errors.Is(e, routing.ErrMissing) {
+		if !canEstimate || ctx.Err() != nil {
 			return nil, e
 		}
+		if routing.Unconnected(e) {
+			if len(closed) > 0 || q != "" {
+				return nil, e
+			}
+		} else if !errors.Is(e, routing.ErrMissing) && !routing.ExceedsDetail(e) && !errors.Is(e, context.DeadlineExceeded) {
+			return nil, e
+		}
+		fallback = e
 	}
 	if v.Get("book") == "" {
 		return nil, routing.ErrMissing
 	}
-	if o.Provider != "" && o.Provider != "zim" || o.Mode == "bike" || len(o.Avoid) > 0 || len(approach) > 0 {
+	if o.Provider != "" && o.Provider != "zim" || !supportsStreetEstimate(o) {
 		return nil, errors.New("no compatible network for this mode, approach or avoidance")
 	}
 	result, err := s.Find.RouteWithPriority(ctx, v.Get("book"), o.Mode, stops, closed, o.Priority)
 	if err != nil {
+		if fallback != nil && ctx.Err() == nil {
+			return nil, fallback
+		}
 		return nil, err
 	}
-	if len(active) > 0 && o.Provider == "" {
-		result.Warnings = append(result.Warnings, "No single installed network covers these stops and mode. Using visual map estimates.")
-		for _, seg := range result.Segments {
-			seg.Warnings = result.Warnings
+	if fallback != nil {
+		if len(result.Gaps) == len(result.Segments) {
+			return nil, fallback
 		}
+		markStreetEstimate(result, fallback)
 	}
 	if q != "" {
 		trip := &routing.Result{}
@@ -306,6 +326,31 @@ func (s *Server) planRoute(parent context.Context, p *personal, o routing.Option
 	}
 	return result, nil
 }
+
+func supportsStreetEstimate(o routing.Options) bool {
+	return o.Mode != "bike" && len(o.Avoid) == 0 && len(o.Approach) == 0
+}
+
+// Never turn a failed access check into navigable directions by switching
+// to drawing tiles. Carry the warning through both the summary and each leg.
+func markStreetEstimate(result *findex.RouteResult, cause error) {
+	warning := "Trip exceeds detailed routing limits. Using a street map estimate."
+	previewOnly := routing.Unconnected(cause)
+	if previewOnly {
+		warning = "The routing pack found no accessible connection. This street map estimate is for planning only."
+		result.Guidance = "none"
+	} else if errors.Is(cause, routing.ErrMissing) {
+		warning = "No single installed network covers these stops and mode. Using a street map estimate."
+	}
+	result.Warnings = append(result.Warnings, warning)
+	for _, seg := range result.Segments {
+		seg.Warnings = result.Warnings
+		if previewOnly {
+			seg.Guidance = "none"
+		}
+	}
+}
+
 func (s *Server) routePlaces(ctx context.Context, path []routing.Point) []routing.Place {
 	var out []routing.Place
 	cells := map[[2]int]bool{}

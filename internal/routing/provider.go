@@ -123,6 +123,12 @@ func ExceedsDetail(err error) bool {
 	return errors.Is(err, errLarge) || errors.Is(err, errZones)
 }
 
+// Unconnected means a detailed search could not establish access. A
+// drawing-based estimate in this case is for inspection only.
+func Unconnected(err error) bool {
+	return errors.Is(err, errPath) || errors.Is(err, errSnap)
+}
+
 // Never splice revisions, providers or local time zones. A complete path is
 // required even when all pins lie inside covered rectangles.
 func Load(ctx context.Context, dir string, active []Tile, o Options) (*graph, *Result, error) {
@@ -131,6 +137,12 @@ func Load(ctx context.Context, dir string, active []Tile, o Options) (*graph, *R
 		return nil, nil, errors.New("invalid number of route points")
 	}
 	var last error = ErrMissing
+	remember := func(err error) {
+		// A subsequent size limit must not mask a failed access check.
+		if !Unconnected(last) {
+			last = err
+		}
+	}
 	for _, provider := range Providers {
 		if o.Provider != "" && o.Provider != provider.ID || !slices.Contains(provider.Modes, o.Mode) {
 			continue
@@ -147,7 +159,14 @@ func Load(ctx context.Context, dir string, active []Tile, o Options) (*graph, *R
 		}
 		slices.Sort(dates)
 		slices.Reverse(dates)
+	versionsLoop:
 		for _, date := range dates {
+			if err := ctx.Err(); err != nil {
+				if Unconnected(last) {
+					return nil, nil, last
+				}
+				return nil, nil, err
+			}
 			tiles := versions[date]
 			covers := func(p Point) bool { return slices.ContainsFunc(tiles, func(t Tile) bool { return t.Contains(p) }) }
 			if slices.ContainsFunc(o.Stops, func(p Point) bool { return !covers(p) }) || slices.ContainsFunc(o.Approach, func(p Point) bool { return !covers(p) }) {
@@ -162,17 +181,20 @@ func Load(ctx context.Context, dir string, active []Tile, o Options) (*graph, *R
 				}
 				if t.Zone != "" && zone != t.Zone {
 					if zone != "" {
-						return nil, nil, errZones
+						remember(errZones)
+						continue versionsLoop
 					}
 					z, err := time.LoadLocation(t.Zone)
 					if err != nil {
-						return nil, nil, err
+						remember(err)
+						continue versionsLoop
 					}
 					g.zone = z
 					zone = t.Zone
 				}
 				if err := provider.load(ctx, t.file(dir), t, g); err != nil {
-					return nil, nil, err
+					remember(err)
+					continue versionsLoop
 				}
 			}
 			for _, n := range g.nodes {
@@ -188,10 +210,7 @@ func Load(ctx context.Context, dir string, active []Tile, o Options) (*graph, *R
 				r.Millis = time.Since(start).Milliseconds()
 				return g, r, nil
 			}
-			if ctx.Err() != nil {
-				return nil, nil, ctx.Err()
-			}
-			last = err
+			remember(err)
 		}
 	}
 	return nil, nil, last
