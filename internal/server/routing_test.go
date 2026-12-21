@@ -217,5 +217,8 @@ func TestMapPackLimitAndViewport(t *testing.T) {
 		if pins := got.(map[string]any)["pins"].([]findex.MapPin); len(pins) != tc.count {
 			t.Errorf("%s: %+v", tc.query, pins)
 		}
+		if initial := got.(map[string]any)["initialCount"]; initial != min(tc.count, 30) {
+			t.Errorf("%s: first page after merging pack results: %v", tc.query, initial)
+		}
 	}
 }

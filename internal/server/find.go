@@ -215,10 +215,11 @@ func (s *Server) apiFindMap(w http.ResponseWriter, r *http.Request) (any, error)
 	if !opt.Live && len(raw) >= 2 {
 		s.packPins(r.Context(), raw, opt, resp)
 	}
+	resp.FilterDistant(opt)
 	if resp.DrinkingWater == "install" && s.Lib.Get(places.DrinkingWaterSet) != nil {
 		resp.DrinkingWater = "indexing"
 	}
-	out := map[string]any{"pins": resp.Pins, "outside": resp.Outside, "total": resp.Total, "corrections": resp.Corrections, "understood": resp.Understood,
+	out := map[string]any{"pins": resp.Pins, "initialCount": resp.InitialCount(opt), "outside": resp.Outside, "total": resp.Total, "corrections": resp.Corrections, "understood": resp.Understood,
 		"relaxed": resp.Relaxed, "streets": book == "" || s.Find.HasStreets(book), "millis": resp.Millis}
 	if resp.DrinkingWater != "" {
 		out["drinkingWater"] = resp.DrinkingWater

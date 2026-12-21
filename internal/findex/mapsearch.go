@@ -804,6 +804,8 @@ const (
 	scorePlace    = 62.0
 	scoreState    = 26.0
 	scoreExact    = 16.0
+	scoreFeature  = 12.0
+	scoreLandmark = 22.0
 	scoreImport   = 10.0
 	scoreTownSize = 11.0
 	scoreAnchor   = 26.0 // a bigger town is the likelier one of its name
@@ -866,7 +868,7 @@ func (c *mapShard) nameFit(name string, terms []*mapTerm, hits []*tm) (fit, deta
 	}
 	var nameTotal, nameGot float64
 	var coreWords []string
-	allCovered := true
+	ordered, pos := true, 0
 	dirWanted, typeWanted := false, false
 	for i, t := range terms {
 		dirWanted = dirWanted || t.class == termDirection
@@ -885,6 +887,12 @@ func (c *mapShard) nameFit(name string, terms []*mapTerm, hits []*tm) (fit, deta
 		if x.Extra || IsStop(x.Text) {
 			continue
 		}
+		// Optional road types and directions still matter for exactness.
+		// Neither "Park City" nor "City Park Road" is "City Park".
+		if pos >= len(terms) || terms[pos].word != x.Text && !slices.Contains(wordForms[terms[pos].word], x.Text) {
+			ordered = false
+		}
+		pos++
 		w := c.idf(c.df(x.Text))
 		cl, generic := wordClass[x.Text]
 		if generic {
@@ -902,13 +910,8 @@ func (c *mapShard) nameFit(name string, terms []*mapTerm, hits []*tm) (fit, deta
 		}
 		if matched {
 			nameGot += w
-		} else {
-			if !generic {
-				allCovered = false
-			}
-			if generic && (cl == termDirection && dirWanted || cl == termType && typeWanted) {
-				conflict = true
-			}
+		} else if generic && (cl == termDirection && dirWanted || cl == termType && typeWanted) {
+			conflict = true
 		}
 	}
 	q := got / max(total, 1e-9)
@@ -922,7 +925,23 @@ func (c *mapShard) nameFit(name string, terms []*mapTerm, hits []*tm) (fit, deta
 	if conflict {
 		detail -= 14
 	}
-	return q * q * (0.45 + 0.55*n), detail, strings.Join(coreWords, " "), allCovered && q > 0.98 && !conflict
+	return q * q * (0.45 + 0.55*n), detail, strings.Join(coreWords, " "), ordered && pos == len(terms) && !conflict
+}
+
+// A store may append its category to its trading name ("CVS Pharmacy").
+// Require an ordered name and the store's own category, so an arbitrary
+// business with the same first word does not get this credit.
+func storeName(name string, terms []*mapTerm, label string) bool {
+	tokens := Tokenize(name)
+	if len(tokens) != len(terms)+1 || !slices.Contains(categoryWords[tokens[len(terms)].Text], label) {
+		return false
+	}
+	for i, t := range terms {
+		if t.word != tokens[i].Text {
+			return false
+		}
+	}
+	return true
 }
 
 // cleanName picks the part of a multi-valued name that the query is about.
@@ -1216,6 +1235,9 @@ func (ms *mapSearch) evalStreets(c *mapShard, r *mapReading, need float64) ([]ma
 	if r.stateIsPlace {
 		st = nil
 	}
+	road := ms.q.house != "" || r.street[0].word == "rue" || slices.ContainsFunc(r.street, func(t *mapTerm) bool {
+		return t.class == termType && roadSuffix(t.word)
+	})
 	var out []mapCand
 	book := c.sh.owner.info.Book
 	for i := range docs {
@@ -1238,6 +1260,8 @@ func (ms *mapSearch) evalStreets(c *mapShard, r *mapReading, need float64) ([]ma
 		isPlace := c.s.kind[d.id] == KindPlace
 		kindName, baseZoom, typeLabel := "street", 14, ""
 		switch c.s.kind[d.id] {
+		case KindPlace:
+			kindName = "place"
 		case KindTrail:
 			kindName = "trail"
 		case KindFeature:
@@ -1249,8 +1273,29 @@ func (ms *mapSearch) evalStreets(c *mapShard, r *mapReading, need float64) ([]ma
 		if exact {
 			base += scoreExact
 		}
-		if kindName == "feature" && exact {
-			base += 12 // a named peak or campsite over a street named after it
+		// Keep the full viewport preference between equally good names.
+		// A partial road match should not win solely by crossing the center.
+		strength := 1.0
+		switch {
+		case road && kindName == "street":
+			base += scoreFeature
+		case road:
+			strength = 0.5
+		case kindName == "feature" && exact:
+			base += scoreFeature
+			last := r.street[len(r.street)-1].word
+			if slices.Contains(categoryWords[last], typeLabel) || slices.Contains(strings.Fields(featureTypes[feature].words), last) {
+				base += scoreFeature
+			}
+		case kindName == "feature" && isStore(feature) && storeName(name, r.street, typeLabel):
+			base += scoreName*(1-fit) + scoreFeature
+		case (kindName == "street" || kindName == "trail") && !exact && len(r.street) == 1 && core == r.street[0].word:
+			// A bare name can mean any segment, e.g. North Broadway.
+			base += scoreExact
+		case (kindName == "street" || kindName == "trail") && !exact && len(r.street) > 1:
+			strength = 0.4
+		case !exact:
+			strength = min(1, fit)
 		}
 		if kindName == "trail" && slices.ContainsFunc(r.street, func(t *mapTerm) bool { return t.word == "trail" || t.word == "trl" || t.word == "path" }) {
 			base += 18 // someone asking for a trail means the footpath, not a subdivision street
@@ -1302,11 +1347,11 @@ func (ms *mapSearch) evalStreets(c *mapShard, r *mapReading, need float64) ([]ma
 			if r.toward >= 0 {
 				s += 70 / (1 + c.pl.distKM(r.toward, lat, lon)/80)
 			} else if !explicit {
-				strength := 1.0
+				weight := strength
 				if st != nil {
-					strength = 0.5
+					weight *= 0.5
 				}
-				s += ms.proximity(lat, lon, strength)
+				s += ms.proximity(lat, lon, weight)
 			}
 			key := o.town
 			switch {
@@ -1654,14 +1699,14 @@ func (ms *mapSearch) evalLandmarks(words []string, place []mapAnchor, c *mapShar
 			q := got / max(all, 1e-9)
 			tl := max(int(s.tlen[x.id]), 1)
 			cover := min(1, float64(titled)/float64(tl))
-			exact := titled == tl && titled == len(terms) || named[x.id] && all >= 7 // a common word isn't enough for a nickname
+			exact := titled == tl && titled == len(terms) && q > 0.98 || named[x.id] && all >= 7 // a common word isn't enough for a nickname
 			fit := q * q * (0.35 + 0.65*cover)
 			if exact {
 				fit = 1
 			}
 			score := scoreName*fit + 18*float64(s.imp[x.id])/255 + 8*float64(s.size[x.id])/255 - penalty - sourcePenalty
 			if exact {
-				score += scoreExact + 22
+				score += scoreExact + scoreLandmark
 			}
 			loc := false
 			if len(place) > 0 && c != nil {
@@ -1710,7 +1755,21 @@ func containsAll(words, want []string) bool {
 	return true
 }
 
-func (ms *mapSearch) landmarkCand(h *landmarkHit) (mapCand, bool) {
+// A local search may omit a geographic qualifier in an article title,
+// e.g. "Philadelphia City Hall". Check the prefix against the map.
+func (p *placeIndex) qualifiedLandmark(title, query string, lat, lon float64) bool {
+	prefix, ok := strings.CutSuffix(Fold(title), " "+Fold(query))
+	if !ok {
+		return false
+	}
+	if state := stateByName[prefix]; prefix == "united states" || state != nil && state.has(lat, lon) {
+		return true
+	}
+	near, town := p.nearest(unitsOf(lat, lon))
+	return near >= 0 && Fold(p.names[near]) == prefix || town >= 0 && Fold(p.names[town]) == prefix
+}
+
+func (ms *mapSearch) landmarkCand(h *landmarkHit, streets []*mapShard) (mapCand, bool) {
 	a := h.sh.owner
 	if a.zim == nil {
 		return mapCand{}, false
@@ -1732,6 +1791,13 @@ func (ms *mapSearch) landmarkCand(h *landmarkHit) (mapCand, bool) {
 		}
 	}
 	score := h.score
+	if !h.exact && !h.split && len(streets) > 0 && ms.opt.SearchCenter() != nil &&
+		streets[0].pl.qualifiedLandmark(title, ms.q.raw, h.lat, h.lon) {
+		// Restore the exact article score locally, tapering off for
+		// places outside the view and at wider zooms.
+		local := min(1, ms.proximity(h.lat, h.lon, 1)/42)
+		score += local * (scoreName*(1-h.fit) + scoreExact + scoreLandmark)
+	}
 	if last := ms.q.lastWord(); ms.opt.Live && len(last) < 3 && len(ms.q.all) > 1 {
 		if slices.ContainsFunc(Tokenize(title), func(t Token) bool { return strings.HasPrefix(t.Text, last) }) {
 			score += 40
@@ -1775,6 +1841,61 @@ type MapResponse struct {
 	Millis        int           `json:"millis"`
 }
 
+// FilterDistant narrows the entire interactive result list, including Show
+// more, only when the leading result fits both the name and the local view.
+// Filter each pin separately: a nearby alternative can rank below a distant
+// namesake. Leave broad views and searches for another city alone.
+func (r *MapResponse) FilterDistant(opt MapOptions) {
+	if opt.Zoom < 9 || opt.SearchCenter() == nil || len(r.Pins) == 0 || r.Relaxed != "" {
+		return
+	}
+	ms := mapSearch{opt: opt}
+	best := r.Pins[0]
+	local := ms.proximity(best.Lat, best.Lon, 1)
+	if local < scoreExact || best.score-local < scoreName {
+		return
+	}
+	distant := func(p MapPin) bool {
+		return ms.proximity(p.Lat, p.Lon, 1) < local/5
+	}
+	n := len(r.Pins)
+	r.Pins = slices.DeleteFunc(r.Pins, distant)
+	r.Outside = slices.DeleteFunc(r.Outside, distant)
+	if len(r.Pins) < n {
+		r.Total = len(r.Pins)
+	}
+}
+
+// InitialCount chooses the first page after all sources have been merged.
+// Stop at a gap as large as the exact-name bonus, or a gradual decline
+// worth both that bonus and the named-feature bonus. Keep the tail for
+// Show more, including on searches where only one result stands out.
+func (r *MapResponse) InitialCount(opt MapOptions) int {
+	n := min(30, len(r.Pins))
+	if n < 2 {
+		return n
+	}
+	ms := mapSearch{opt: opt}
+	best := r.Pins[0]
+	local := ms.proximity(best.Lat, best.Lon, 1)
+	// Offer just a few alternatives when we had to drop query words
+	// or even the leader is a distant, low-scoring fallback.
+	if r.Relaxed != "" || opt.Zoom >= 7 && opt.SearchCenter() != nil && local < scoreExact && best.score < scoreName+scorePlace {
+		n = min(n, 3)
+	}
+	for i := 1; i < n; i++ {
+		p := r.Pins[i]
+		if r.Pins[i-1].score-p.score >= scoreExact || best.score-p.score > scoreExact+scoreFeature {
+			return i
+		}
+		// A distant namesake can be nearly tied with a local result.
+		if local >= scoreExact && ms.proximity(p.Lat, p.Lon, 1) < local/5 {
+			return i
+		}
+	}
+	return n
+}
+
 type mapSearch struct {
 	ctx              context.Context
 	q                *mapQuery
@@ -1810,12 +1931,6 @@ func (m *Manager) SearchMap(ctx context.Context, raw string, opt MapOptions) *Ma
 	if limit <= 0 {
 		limit = 30
 	}
-	wait := 4 * time.Second
-	if opt.Live {
-		wait = 1200 * time.Millisecond
-	}
-	ctx, cancel := context.WithTimeout(ctx, wait)
-	defer cancel()
 	q := parseMapQuery(raw)
 	resp := &MapResponse{Pins: []MapPin{}, Understood: MapUnderstood{House: q.house, Unit: q.unit, Zip: q.zip}}
 	defer func() { resp.Millis = int(time.Since(start).Milliseconds()) }()
@@ -1831,7 +1946,7 @@ func (m *Manager) SearchMap(ctx context.Context, raw string, opt MapOptions) *Ma
 	if len(q.all) == 0 {
 		return resp
 	}
-	ms := &mapSearch{ctx: ctx, q: q, opt: opt}
+	ms := &mapSearch{q: q, opt: opt}
 	var streets, points []*mapShard
 	var legacy []string
 	m.mu.RLock()
@@ -1871,6 +1986,15 @@ func (m *Manager) SearchMap(ctx context.Context, raw string, opt MapOptions) *Ma
 		usable = append(usable, c)
 	}
 	streets = usable
+	// Loading the town index on first use can take longer than the live
+	// query budget. Start that budget once the map is ready to search.
+	wait := 4 * time.Second
+	if opt.Live {
+		wait = 1200 * time.Millisecond
+	}
+	ctx, cancel := context.WithTimeout(ctx, wait)
+	defer cancel()
+	ms.ctx = ctx
 	resp.Streets = len(streets) > 0
 	ms.book = opt.Book
 	if ms.book == "" && len(streets) > 0 {
@@ -1936,6 +2060,9 @@ func (m *Manager) SearchMap(ctx context.Context, raw string, opt MapOptions) *Ma
 			}
 		}
 	}
+	// Read local category matches before broad name scans can exhaust
+	// the live budget. Preserve the source order for equal scores.
+	nearby := ms.nearby(m, streets, false)
 	run(0)
 	lm := ms.landmarks(streets, false)
 	cands = append(cands, lm...)
@@ -1944,7 +2071,7 @@ func (m *Manager) SearchMap(ctx context.Context, raw string, opt MapOptions) *Ma
 			bestScore, best = x.score, nil
 		}
 	}
-	cands = append(cands, ms.nearby(m, streets, false)...)
+	cands = append(cands, nearby...)
 	if len(cands) == 0 && q.state != nil && q.ambiguousState { // "Hollywood LA" isn't in Louisiana
 		q.state, resp.Understood.State = nil, ""
 		run(0)
@@ -2089,7 +2216,7 @@ func (ms *mapSearch) landmarks(streets []*mapShard, relax bool) []mapCand {
 			continue
 		}
 		got[k] = true
-		if x, ok := ms.landmarkCand(h); ok {
+		if x, ok := ms.landmarkCand(h, streets); ok {
 			out = append(out, x)
 		}
 	}
@@ -2117,7 +2244,7 @@ func (r *MapResponse) MergePackPins(raw string, opt MapOptions, extra []MapPin) 
 				p.score -= 1
 			}
 		case name == q:
-			p.score = scoreName + scoreExact + 12
+			p.score = scoreName + scoreExact + scoreFeature
 		case strings.HasPrefix(p.Type, "address"):
 			p.score = 20
 		case strings.HasPrefix(name, q):
@@ -2125,8 +2252,12 @@ func (r *MapResponse) MergePackPins(raw string, opt MapOptions, extra []MapPin) 
 		default:
 			p.score = 60
 		}
-		p.score += ms.proximity(p.Lat, p.Lon, 1)
-		if p.Kind == "feature" && categories > 0 && categories == len(words) && center != nil && opt.Zoom >= 8 {
+		strength := 1.0
+		if p.score < scoreName {
+			strength = 0.4 // a prefix or substring, as with partial road names
+		}
+		p.score += ms.proximity(p.Lat, p.Lon, strength)
+		if p.Kind == "feature" && categories > 0 && categories == len(words) && center != nil && opt.Zoom >= 7 {
 			// Compare pack POIs with the distance scores used by nearby().
 			if km := distanceKM(center[0], center[1], p.Lat, p.Lon); km <= 40 {
 				p.score = nearbyCategoryScore + 20 - 3*km + ms.proximity(p.Lat, p.Lon, 0.2)

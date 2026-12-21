@@ -450,7 +450,7 @@ async function routeAtlas(host, params, coveragePanel) {
     function nextPage() {
       const start = shown;
       shown = Math.min(list.length, start + 12);
-      box.insertAdjacentHTML("beforeend", list.slice(start, shown).map((p, i) => `<button class="map-hit" data-place="${start+i}"><span style="color:var(--pin-${esc(mapPinTone(p))})">${ic("pin","sm")}</span>
+      box.insertAdjacentHTML("beforeend", list.slice(start, shown).map((p, i) => `<button class="map-hit" data-place="${start+i}"><span class="map-num">${start + i + 1}</span>
       <span class="map-t"><b>${esc(p.title)}</b><span class="muted">${esc([p.type,p.near,fmtCoords(p)].filter(Boolean).join(" · "))}</span></span></button>`).join(""));
       if (shown < list.length) box.insertAdjacentHTML("beforeend", '<button class="btn small" data-more>Show more</button>');
       if (start) box.children[start].focus();

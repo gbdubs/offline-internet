@@ -20,7 +20,8 @@ function setup(save) {
   const panel = { hidden: true, querySelector: () => null, addEventListener: (type, fn) => events[type] = fn };
   const roads = { id: "roads", type: "line", "source-layer": "transportation", paint: { "line-opacity": .8 } };
   const service = { id: "ark-service", type: "circle", paint: {} };
-  const style = new Map([[roads.id, roads], [service.id, service]]);
+  const poi = { id: "poi", type: "symbol", "source-layer": "poi", paint: {} };
+  const style = new Map([[roads.id, roads], [service.id, service], [poi.id, poi]]);
   const map = {
     on() {}, getZoom: () => 6, getStyle: () => ({ layers: [...style.values()] }),
     getSource: id => id === "openmaptiles" ? {} : null, addSource() {},
@@ -69,7 +70,24 @@ async function test() {
   assert.equal(ui.roads.filter, undefined);
   assert.equal(ui.roads.paint["line-opacity"], .8);
   assert.equal(ui.service.visibility, "visible");
+  ui.click({ l: "base.poi", v: "hi" });
+  const saved = JSON.stringify(current);
+  ui.layers.setSearching(true);
+  assert.equal(ui.service.visibility, "none");
+  assert.equal(ui.style.get("poi").visibility, "none");
+  assert.ok(!ui.style.has("ark-hi-poi"));
+  assert.equal(ui.roads.visibility, "visible");
+  assert.equal(JSON.stringify(current), saved);
+  ui.layers.setSearching(false);
+  assert.equal(ui.service.visibility, "visible");
+  assert.equal(ui.style.get("poi").visibility, "visible");
+  assert.ok(ui.style.has("ark-hi-poi"));
+  ui.layers.setSearching(true);
+  ui.click({ l: "base.poi", v: "on" });
+  assert.equal(ui.style.get("poi").visibility, "none");
   ui.click({ l: "ark.services", v: "off" });
+  ui.layers.setSearching(false);
+  assert.equal(ui.service.visibility, "none");
   assert.equal(ui.label.textContent, "Custom");
   ui.click({ l: "ark.services", v: "on" });
   assert.equal(ui.picker.value, "Exploration");
