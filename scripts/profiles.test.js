@@ -205,3 +205,44 @@ test("gift setup starts with five prepared steps and requires an explicit color"
   await next.onclick();
   assert.equal(ctx.location.hash, "#/manage?setup=review");
 });
+
+test("unit choices mix independently, survive reload and reset only the active profile", () => {
+  const saved = new Map(), app = fs.readFileSync("web/app.js", "utf8");
+  const open = (id, language) => {
+    const events = {};
+    const ctx = vm.createContext({
+      navigator: { language }, window: { addEventListener() {} },
+      document: { addEventListener(type, handler) { events[type] = handler; } },
+      sessionStorage: { getItem: () => id },
+      localStorage: { getItem: k => saved.get(k), setItem: (k,v) => saved.set(k,v), removeItem: k => saved.delete(k) },
+      $$: () => [], esc: String, ic: String,
+    });
+    vm.runInContext(fs.readFileSync("web/profiles.js", "utf8"), ctx);
+    vm.runInContext(fs.readFileSync("web/maptools.js", "utf8"), ctx);
+    vm.runInContext(fs.readFileSync("web/mapedit.js", "utf8"), ctx);
+    vm.runInContext(app.slice(app.indexOf("function unitPreferences("), app.indexOf("// ---------- Maps ----------")), ctx);
+    return {
+      choose: (name, imperial) => events.change({ target: { matches: () => true, name, value: imperial ? "imperial" : "metric" } }),
+      reset: () => events.click({ target: { closest: () => true } }),
+      selected: () => Array.from(ctx.unitSettings().matchAll(/value="(metric|imperial)" checked/g), m => m[1]),
+      distance: () => ctx.fmtDistance(5), area: () => ctx.fmtArea(10000),
+    };
+  };
+  assert.deepEqual(open("default", "en-GB").selected(), ["metric", "imperial", "metric"]);
+  const us = open("default", "en-US");
+  const keys = ["temperature", "distance", "other"];
+  for (let mask = 0; mask < 8; mask++) {
+    keys.forEach((key, i) => us.choose(key, mask & (1 << i)));
+    const reloaded = open("default", "en-US");
+    assert.deepEqual(reloaded.selected(), keys.map((_, i) => mask & (1 << i) ? "imperial" : "metric"));
+    assert.equal(reloaded.distance(), mask & 2 ? "3.1 mi" : "5.0 km");
+    assert.match(reloaded.area(), mask & 4 ? / acres$/ : / ha$/);
+  }
+  const ca = open("p2", "en-CA");
+  assert.deepEqual(ca.selected(), ["metric", "metric", "metric"]);
+  ca.choose("temperature", true);
+  us.choose("distance", false);
+  us.reset();
+  assert.deepEqual(us.selected(), ["imperial", "imperial", "imperial"]);
+  assert.deepEqual(open("p2", "en-CA").selected(), ["imperial", "metric", "metric"]);
+});

@@ -4,7 +4,8 @@
 // on the Mac and starter sheets anyone can open as their own copy.
 const calculatorView = (() => {
   const { starters } = arkCalculators;
-  const { units, evaluate, evaluateSheet, highlight, equivalents, display, format, convert } = arkUnits;
+  const { units, evaluate, highlight, equivalents, display, format, convert } = arkUnits;
+  const evaluateSheet = text => arkUnits.evaluateSheet(text, { imperial: imperialUnits });
   const nist = "NIST Special Publication 811, Appendix B, conversion factors. US kitchen measures use the customary cup (1/16 US gallon).";
   const handoffKey = "ark.calc.handoff";
   // Remembered on this device: closed list sections, a hidden list, open folders.
@@ -78,7 +79,7 @@ const calculatorView = (() => {
     let answer = "";
     if (/\d/.test(q) || /\b(today|now|pi)\b/.test(q)) {
       try {
-        const r = evaluate(q, { strict: true });
+        const r = evaluate(q, { strict: true, imperial: imperialUnits });
         answer = `<a class="card calc-answer" href="${esc(href("q", q))}">${ic("calculator")}<span><span class="small muted">${esc(q)} =</span>
           <b>${esc(r.text)}</b></span><span class="small spacer muted" style="text-align:right">Open in Calculator</span></a>`;
       } catch {}
@@ -140,7 +141,7 @@ const calculatorView = (() => {
   function guideHTML() {
     const { guide } = arkCalculators;
     const lesson = (g, i) => {
-      const r = evaluateSheet(g.example), pieces = highlight(g.example, r);
+      const r = arkUnits.evaluateSheet(g.example), pieces = highlight(g.example, r);
       const rows = r.lines.map((l, n) => {
         const code = pieces[n].map(([k, t]) => k ? `<span class="hl-${k}">${esc(t)}</span>` : esc(t)).join("");
         const out = l.kind === "error" ? `<span class="calc-err">${ic("alert", "xs")}${esc(l.error)}</span>`
@@ -635,7 +636,7 @@ const calculatorView = (() => {
         progress(asked, null, "Sending…");
         try {
           if (retry) await api(`/api/conversations/${chat}/retry`, retry);
-          else await api(`/api/conversations/${chat}/send`, { model: profileLocal.getItem("ark.model") || state.status.llm.default || "", text: asked,
+          else await api(`/api/conversations/${chat}/send`, { model: profileLocal.getItem("ark.model") || state.status.llm.default || "", text: asked, imperial: unitPreferences(),
             calc: { title: title.value.trim() || titleFrom(text.value), text: text.value } });
         } catch (err) {
           asking = false;

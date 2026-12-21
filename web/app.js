@@ -299,6 +299,7 @@ async function render() {
     }
   }
   $("#setup-colors")?.clearPreview?.();
+  refreshUnits();
   const seq = ++navSeq;
   rememberScroll();
   arkReaderZoom.close();
@@ -2293,9 +2294,60 @@ async function music(params) {
   if (focus) $$(".album").find(s => s.dataset.album === focus)?.scrollIntoView({ block: "start" });
 }
 
+// Unit defaults are per profile. Keep a screen's controls and their input
+// conversions together if another tab changes the defaults mid-edit.
+function unitPreferences() {
+  const region = new Intl.Locale(navigator.language || "en").region;
+  function imperial(key, fallback) {
+    const value = profileLocal.getItem("ark.units." + key);
+    return value === "imperial" || (value !== "metric" && fallback);
+  }
+  return {
+    temperature: imperial("temperature", region === "US"),
+    distance: imperial("distance", ["US", "GB", "LR", "MM"].includes(region)),
+    other: imperial("other", ["US", "LR", "MM"].includes(region)),
+  };
+}
+let imperialUnits = unitPreferences(), usesMiles = imperialUnits.distance;
+function refreshUnits() {
+  imperialUnits = unitPreferences();
+  usesMiles = imperialUnits.distance;
+  for (const input of $$("#unit-defaults input")) {
+    input.checked = imperialUnits[input.name] === (input.value === "imperial");
+  }
+}
+function unitSettings() {
+  const rows = [
+    ["temperature", "Temperature", "Readings and changes", "20 °C", "68 °F"],
+    ["distance", "Distance", "Travel, speed and elevation", "5 km", "3.11 mi"],
+    ["other", "Other", "Weight, volume, area and part sizes", "1 kg", "2.20 lb"],
+  ];
+  return `<h2>Units</h2><section id="unit-defaults" class="card">
+    ${rows.map(([key, title, hint, metric, imperial]) => `<div class="unit-row" role="radiogroup" aria-labelledby="unit-${esc(key)}">
+      <div id="unit-${esc(key)}"><b>${esc(title)}</b><div class="small muted">${esc(hint)}</div></div>
+      <div class="unit-pair">${["Metric", "Imperial"].map((label, i) => `<label>
+        <input type="radio" name="${esc(key)}" value="${esc(label.toLowerCase())}" ${imperialUnits[key] === !!i ? "checked" : ""}>
+        <span>${ic("check", "sm")}<b>${esc(i ? imperial : metric)}</b><small>${esc(label)}</small></span></label>`).join("")}</div>
+    </div>`).join("")}
+    <div class="row wrap"><span class="small muted spacer">Saved for this profile. Articles and explicit conversions keep their units.</span>
+      <button class="btn small" id="unit-reset">Use regional defaults</button></div></section>`;
+}
+document.addEventListener("change", e => {
+  if (!e.target.matches("#unit-defaults input")) return;
+  profileLocal.setItem("ark.units." + e.target.name, e.target.value);
+  refreshUnits();
+});
+document.addEventListener("click", e => {
+  if (!e.target.closest("#unit-reset")) return;
+  for (const key of Object.keys(imperialUnits)) profileLocal.removeItem("ark.units." + key);
+  refreshUnits();
+});
+window.addEventListener("storage", e => {
+  if (e.key?.startsWith(profileLocal.key("ark.units.")) && $("#unit-defaults")) refreshUnits();
+});
+
 // ---------- Maps ----------
 const PIN_COLORS = ["#c62f25", "#1f6fd1"];
-const usesMiles = /^en-(US|GB|LR|MM)/i.test(navigator.language || "");
 function mapSpotFromLink(u) {
   const m = /^\/kiwix\/content\/(maps_[^/]+)\/index\.html#(.*)$/.exec(u || "");
   if (!m) return null;
@@ -2306,10 +2358,6 @@ function kmBetween(a, b) {
   const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
   return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
-}
-function fmtDistance(km) {
-  const v = usesMiles ? km * 0.621371 : km, unit = usesMiles ? "mi" : "km";
-  return `${v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString()} ${unit}`;
 }
 function fmtCoords(p) { return `${(+p.lat).toFixed(5)}, ${(+p.lon).toFixed(5)}`; }
 const boxHas = (b, lat, lon) => b && lat >= b[0][1] && lat <= b[1][1] && (b[0][0] <= b[1][0] ? lon >= b[0][0] && lon <= b[1][0] : lon >= b[0][0] || lon <= b[1][0]);
@@ -3285,7 +3333,7 @@ async function ask(params, returning, side = null) {
       if (!side) history.replaceState(null, "", `#/ask?c=${state.convId}`);
       subscribe();
     }
-    try { await api(`/api/conversations/${state.convId}/send`, { model: $("#model").value, text: full, images: sent, files: sentFiles, folder: state.newFolder || "" }); state.newFolder = ""; }
+    try { await api(`/api/conversations/${state.convId}/send`, { model: $("#model").value, text: full, imperial: unitPreferences(), images: sent, files: sentFiles, folder: state.newFolder || "" }); state.newFolder = ""; }
     catch (e) {
       toast(e.message);
       if (!ci.value) ci.value = text;
@@ -3685,7 +3733,7 @@ function drawPresets(onChoose) {
       ${over ? `<p class="notice warn">Your model selection exceeds the space left in this target. Increase the target or <a href="#/manage?setup=model">change your AI model</a>.</p>` : ""}
       ${presetContents(plan.items, byId, open, plan.retained)}
       ${plan.zones.length ? `<ul class="preset-zones small muted">
-        ${plan.zones.map(zone => `<li>${esc(zone.name)} · ${esc(coverageMiles(zone.km))} mi ${plan.regional.length ? "of detailed streets" : "radius"}</li>`).join("")}</ul>` : ""}
+        ${plan.zones.map(zone => `<li>${esc(zone.name)} · ${esc(coverageLabel(zone.km))} ${plan.regional.length ? "of detailed streets" : "radius"}</li>`).join("")}</ul>` : ""}
       ${state.presetPlaces.some(place => !plan.zones.some(zone => zone.name === place.name && (plan.regional.length || coverageTiles([zone], plan.files).length))) ?
         '<p class="small muted">Local maps for some places didn’t fit or aren’t available.</p>' : ""}
       ${!plan.bytes ? '<p class="small muted">No preset fits here. Choose more space or pick collections yourself.</p>' : ""}`;
@@ -4856,6 +4904,7 @@ async function help(params) {
 
 function settingsHTML() {
   return `<h2>Appearance</h2><div class="theme-sw">${themeSwitch()}</div>
+    ${unitSettings()}
     <h2>Translation</h2><div class="card stack" id="translationset"><span class="muted">Loading…</span></div>
     <h2 id="speech">Reading aloud and dictation</h2><div class="card" id="speechset"><span class="muted">Loading…</span></div>`;
 }

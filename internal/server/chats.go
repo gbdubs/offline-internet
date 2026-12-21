@@ -24,6 +24,7 @@ import (
 // /api/conversations/events rather than holding the answer themselves.
 
 type chatMessage struct {
+	Imperial *llm.ImperialUnits `json:"imperial,omitempty"`
 	Role     string             `json:"role"`
 	Text     string             `json:"text"`
 	Images   []string           `json:"images,omitempty"`
@@ -220,11 +221,11 @@ var readingNote = regexp.MustCompile(`^\(I'm reading[^\n]*\n+`)
 // Send adds a question to a conversation, starting the conversation if it's
 // new (in folder), and queues it to be answered.
 func (r *chatRunner) Send(id, folder, model, text string, images []string, files []llm.File) error {
-	return r.SendFrom(id, folder, model, text, images, files, nil)
+	return r.SendFrom(id, folder, model, text, images, files, nil, nil)
 }
 
 // SendFrom is Send from the calculator, with the sheet that is open there.
-func (r *chatRunner) SendFrom(id, folder, model, text string, images []string, files []llm.File, calc *llm.SheetDraft) error {
+func (r *chatRunner) SendFrom(id, folder, model, text string, images []string, files []llm.File, calc *llm.SheetDraft, imperial *llm.ImperialUnits) error {
 	if !validChatID(id) {
 		return errors.New("bad conversation id")
 	}
@@ -247,7 +248,7 @@ func (r *chatRunner) SendFrom(id, folder, model, text string, images []string, f
 	}
 	before := *c
 	c.model = model
-	c.msgs = append(c.msgs, chatMessage{Role: "user", Text: text, Images: images, Files: files, Calc: calc, Queued: true})
+	c.msgs = append(c.msgs, chatMessage{Role: "user", Text: text, Images: images, Files: files, Calc: calc, Imperial: imperial, Queued: true})
 	c.info.Updated = time.Now()
 	return r.enqueueLocked(c, before, llm.ModelChoice{Model: model})
 }
@@ -538,6 +539,7 @@ func uiHistory(msgs []chatMessage) []llm.UIMessage {
 		u := llm.UIMessage{Role: m.Role, Text: m.Text, Files: m.Files, Calc: m.Calc, Reading: m.Reading}
 		if i == len(msgs)-1 {
 			u.Images = m.Images
+			u.Imperial = m.Imperial
 		}
 		if m.Role == "assistant" {
 			for _, src := range m.Sources {
@@ -718,12 +720,13 @@ func (s *Server) apiChatEvents(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) apiChatSend(w http.ResponseWriter, r *http.Request) (any, error) {
 	var req struct {
-		Model  string          `json:"model"`
-		Text   string          `json:"text"`
-		Images []string        `json:"images"`
-		Files  []llm.File      `json:"files"`
-		Folder string          `json:"folder"` // for a new conversation
-		Calc   *llm.SheetDraft `json:"calc"`   // sent from the calculator, with its open sheet
+		Model    string             `json:"model"`
+		Text     string             `json:"text"`
+		Images   []string           `json:"images"`
+		Files    []llm.File         `json:"files"`
+		Folder   string             `json:"folder"` // for a new conversation
+		Imperial *llm.ImperialUnits `json:"imperial"`
+		Calc     *llm.SheetDraft    `json:"calc"` // sent from the calculator, with its open sheet
 	}
 	if err := decode(r, &req); err != nil {
 		return nil, err
@@ -738,7 +741,7 @@ func (s *Server) apiChatSend(w http.ResponseWriter, r *http.Request) (any, error
 		}
 		req.Calc.Problems, req.Calc.Checked = 0, false
 	}
-	return map[string]bool{"ok": true}, person(r).chats.SendFrom(id, req.Folder, req.Model, req.Text, req.Images, req.Files, req.Calc)
+	return map[string]bool{"ok": true}, person(r).chats.SendFrom(id, req.Folder, req.Model, req.Text, req.Images, req.Files, req.Calc, req.Imperial)
 }
 
 func (s *Server) apiChatRetry(w http.ResponseWriter, r *http.Request) (any, error) {

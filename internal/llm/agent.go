@@ -42,12 +42,38 @@ type HelpPage struct {
 	Title, Link, Text string
 }
 
+// ImperialUnits records each preference separately. A missing preference
+// object keeps older conversations and clients on their original behavior.
+type ImperialUnits struct {
+	Temperature bool `json:"temperature"`
+	Distance    bool `json:"distance"`
+	Other       bool `json:"other"`
+}
+
+func (u *ImperialUnits) prompt() string {
+	if u == nil {
+		return ""
+	}
+	temp, distance, other := "Celsius", "kilometers and meters", "metric"
+	if u.Temperature {
+		temp = "Fahrenheit"
+	}
+	if u.Distance {
+		distance = "miles and feet"
+	}
+	if u.Other {
+		other = "imperial"
+	}
+	return fmt.Sprintf("\nUnless the user specifies units, prefer %s for temperatures, %s for distance, speed and elevation, and %s units for other measurements. Preserve quoted values, medical doses, and the user's inputs. Label gallons explicitly as US or imperial.\n", temp, distance, other)
+}
+
 type UIMessage struct {
-	Saved  []Source `json:"-"` // files created in a saved answer
-	Role   string   `json:"role"`
-	Text   string   `json:"text"`
-	Images []string `json:"images,omitempty"` // data: URLs
-	Files  []File   `json:"files,omitempty"`
+	Imperial *ImperialUnits `json:"imperial,omitempty"`
+	Saved    []Source       `json:"-"` // files created in a saved answer
+	Role     string         `json:"role"`
+	Text     string         `json:"text"`
+	Images   []string       `json:"images,omitempty"` // data: URLs
+	Files    []File         `json:"files,omitempty"`
 	// Calc is the calculator sheet open when the question was asked from the
 	// calculator, which asks for a sheet to be written or changed.
 	Calc    *SheetDraft `json:"calc,omitempty"`
@@ -464,6 +490,7 @@ func (e *Engine) Chat(ctx context.Context, lib Library, choice ModelChoice, hist
 		}
 		return parts
 	}
+	system += history[newest].Imperial.prompt()
 	msgs := []chatMsg{{Role: "system", Content: system}}
 	for i, m := range history {
 		switch {

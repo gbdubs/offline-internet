@@ -383,7 +383,7 @@ function mapNavigation({ host, map, segs, stops, mode, destination, book, draw, 
       const eta = new Date(Date.now() + minutes * 60000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
       put(".nav-time", arrived ? "Route complete" : `${fmtMinutes(minutes)} · ${eta}`);
       put(".nav-left", arrived ? "" : `${navDistance(left)} to ${destination || "destination"}`);
-      put(".nav-speed", `${Math.round((fix.speed || 0) * (usesMiles ? .621371 : 1))} ${usesMiles ? "mph" : "km/h"}`);
+      put(".nav-speed", fmtSpeed(fix.speed || 0));
       $n(".nav-progress div").style.width = (arrived ? 100 : 100 * match.along / route.total) + "%";
     }
     if (arrived) {

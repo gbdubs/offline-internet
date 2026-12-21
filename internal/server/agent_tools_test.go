@@ -234,6 +234,16 @@ func TestAgentRouteMap(t *testing.T) {
 	if err != nil || len(got) != 2 || !slices.ContainsFunc(got, func(h llm.Hit) bool { return h.Link == pins[0].Link }) {
 		t.Fatal(got, err)
 	}
+	withMiles := s.chatLibrary(a.profile, []llm.UIMessage{{Imperial: &llm.ImperialUnits{Distance: true}}})
+	imperialHits, err := withMiles.mapRoute(ctx, req)
+	if err != nil || len(imperialHits) != 1 {
+		t.Fatal(imperialHits, err)
+	}
+	imperial, err := s.Saved.Map(strings.TrimPrefix(imperialHits[0].Link, documentLink))
+	if err != nil || len(imperial.Features) != 2 || imperial.Features[0].Meters != m.Features[0].Meters ||
+		!strings.Contains(imperial.Note, "1.24 mi") || !strings.Contains(imperial.Features[1].Title, "mi · Park") || !strings.Contains(imperial.Features[1].Note, "ft from route") {
+		t.Fatal(imperial, err)
+	}
 	saved := llm.Source{Created: true, Link: pins[0].Link}
 	history := uiHistory([]chatMessage{{Role: "assistant", Text: "Done", Sources: []llm.Source{saved}}, {Role: "user", Text: "What's in it?"}})
 	if !slices.Equal(history[0].Saved, []llm.Source{saved}) {

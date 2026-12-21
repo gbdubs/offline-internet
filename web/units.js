@@ -954,11 +954,57 @@ const arkUnits = (() => {
     return { line, at: () => i, tokens, findUnit };
   }
 
+  // Pick display units for ordinary answers. Keep the original quantity for
+  // arithmetic (including ans), assignments, and explicit conversion targets.
+  const displayTargets = new Map();
+  function pair(key, metric, imperial, ...aliases) {
+    for (const symbol of [metric, imperial, ...aliases]) {
+      if (!displayTargets.has(symbol)) displayTargets.set(symbol, [key, metric, imperial]);
+    }
+  }
+  pair("temperature", "°C", "°F", "K");
+  pair("temperature", "Δ°C", "Δ°F", "ΔK");
+  pair("distance", "km", "mi");
+  pair("distance", "m", "ft");
+  pair("distance", "cm", "in");
+  pair("distance", "mm", "in");
+  pair("distance", "m", "yd");
+  pair("distance", "km/h", "mph");
+  pair("distance", "m/s", "mph");
+  pair("other", "kg", "lb");
+  pair("other", "g", "oz");
+  pair("other", "L", "imp gal");
+  pair("other", "mL", "imp fl oz");
+  pair("other", "m³", "ft³");
+  pair("other", "kPa", "psi");
+  pair("other", "ha", "acre");
+  pair("other", "km²", "mi²");
+  pair("other", "m²", "ft²");
+  pair("other", "cm²", "in²");
+  pair("other", "m²", "yd²");
+  pair("other", "N", "lbf");
+  for (const u of ["US gal", "US qt", "US pt"]) pair("other", "L", u);
+  for (const u of ["US cup", "US fl oz", "tbsp", "tsp"]) pair("other", "mL", u);
+
+  function preferredQuantity(q, imperial) {
+    if (!imperial || q.as || q.mixed || isDate(q) || q.pct) return q;
+    if (isList(q)) return { list: q.list.map(x => preferredQuantity(x, imperial)) };
+    if (q.u.some(([u]) => u.custom)) return q;
+    let pair;
+    if (q.u.length === 1 && q.u[0][1] === 1) pair = displayTargets.get(q.u[0][0].symbol);
+    else if (same(q.d, dims.Area)) pair = displayTargets.get("m²");
+    else if (same(q.d, dims.Volume)) pair = displayTargets.get("m³");
+    else if (same(q.d, dims.Speed)) pair = displayTargets.get("km/h");
+    if (!pair) return q;
+    const [key, metric, customary] = pair;
+    return { ...q, u: [[exact.get(imperial[key] ? customary : metric), 1]] };
+  }
+
   // ---------- Sheets ----------
   const nameRE = /^[\p{L}_][\p{L}\p{N}_]*$/u;
   function context(opts = {}) {
     counted.clear();
-    return { vars: new Map(), units: new Map(), failed: new Map(), block: [], ans: null, strict: !!opts.strict,
+    return { vars: new Map(), units: new Map(), failed: new Map(), block: [], ans: null, strict: !!opts.strict, imperial: opts.imperial,
       now: opts.now ? () => new Date(opts.now) : () => new Date(), steps: [], newUnits: [], outputs: null };
   }
   function evalLine(src, ctx, n) {
@@ -1015,11 +1061,11 @@ const arkUnits = (() => {
         const bad = body[p.at()];
         throw Error(bad.s === ")" ? "There’s an extra closing parenthesis." : `Check the operators near “${bad.s ?? bad.v}”.`);
       }
-      const values = ctx.outputs && ctx.outputs.length ? ctx.outputs : [q];
+      const values = ctx.outputs || [name ? q : preferredQuantity(q, ctx.imperial)];
       if (name) { ctx.vars.set(name, q); ctx.failed.delete(name); }
       ctx.ans = q;
       ctx.block.push(q);
-      return { kind: name ? "assign" : "value", label, name, value: q, values, steps: ctx.steps, newUnits: ctx.newUnits };
+      return { kind: name ? "assign" : "value", label, name, value: values[0], values, steps: ctx.steps, newUnits: ctx.newUnits };
     } catch (e) {
       if (name) { ctx.failed.set(name, n + 1); ctx.vars.delete(name); }
       return { kind: "error", label, name, error: e.message };

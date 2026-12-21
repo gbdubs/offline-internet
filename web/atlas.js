@@ -142,11 +142,11 @@ async function routeAtlas(host, params, coveragePanel) {
     labels = [];
     if (ruler) {
       // Choose a round distance that fits in 95 pixels at the center latitude.
-      const pixels = scale() * 1.609344 / (111.32 * stretch());
+      const pixels = scale() * (usesMiles ? 1.609344 : 1) / (111.32 * stretch());
       const base = 10 ** Math.floor(Math.log10(95 / pixels));
-      const miles = [5, 2, 1].find(n => n * base * pixels <= 95) * base;
-      ruler.style.width = Math.round(miles * pixels) + "px";
-      ruler.textContent = +miles.toPrecision(2) + " mi";
+      const distance = [5, 2, 1].find(n => n * base * pixels <= 95) * base;
+      ruler.style.width = Math.round(distance * pixels) + "px";
+      ruler.textContent = +distance.toPrecision(2) + (usesMiles ? " mi" : " km");
     }
     function label(name, y, x) {
       if (y < end.lat || y > top.lat || x < top.lng || x > end.lng) return;
