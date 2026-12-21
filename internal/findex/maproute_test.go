@@ -337,6 +337,20 @@ func TestLongRoutesKeepToMainRoads(t *testing.T) {
 	}
 }
 
+func TestManyStops(t *testing.T) {
+	m := routeManager(t, map[string]string{"tiles/14/8000/8000.pbf": roadTile([]tileLine{
+		{class: "minor", name: "Main Street", pts: [][2]int{{0, 1000}, {4096, 1000}}},
+	}, nil)})
+	stops := make([][2]float64, 120)
+	for i := range stops {
+		stops[i] = routeLatLon(routePt{int32(8000*routeExtent + 100 + i*30), 8000*routeExtent + 1000})
+	}
+	r, err := m.Route(t.Context(), "m", "walk", stops, nil)
+	if err != nil || len(r.Gaps) != 0 || len(r.Segments) != len(stops)-1 {
+		t.Fatalf("route through %d stops: %v %+v", len(stops), err, r)
+	}
+}
+
 func TestClosedRoads(t *testing.T) {
 	// Two streets joined at both ends: closing one sends the way along the other.
 	m := routeManager(t, map[string]string{"tiles/14/8000/8000.pbf": roadTile([]tileLine{

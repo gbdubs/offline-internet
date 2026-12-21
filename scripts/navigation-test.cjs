@@ -232,7 +232,55 @@ async function testReplan() {
   assert.equal(trip.segs[0].meters, 201);
   assert.equal(trip.busy, false);
 }
-testReplan().catch(err => { console.error(err); process.exitCode = 1; });
+async function testTripMapSearch() {
+  const center = { lat: 40, lon: -105, zoom: 10, bbox: "39,-106,41,-104" };
+  const pins = Array.from({ length: 120 }, (_, i) => ({ title: "Main St " + i, kind: "street", lat: 40, lon: -105 + i / 1000 }));
+  const signal = new AbortController().signal;
+  ctx.requestJSON = async (path, body, requestSignal) => {
+    const url = new URL(path, "http://localhost");
+    assert.equal(url.pathname, "/api/find/map");
+    assert.equal(requestSignal, signal);
+    const params = url.searchParams;
+    assert.equal(params.get("bbox"), center.bbox);
+    assert.equal(params.get("book"), "map");
+    assert.equal(params.get("q"), "12 Main St");
+    if (params.get("live") === "1") return { pins: pins.slice(0, 8) };
+    assert.equal(params.has("live"), false);
+    assert.equal(params.get("limit"), "120");
+    return { pins, streets: true, understood: { house: "12" } };
+  };
+  const lookup = live => ctx.tripMapSearch("map", center, "12 Main St", signal, live);
+  assert.equal((await lookup(true)).places.length, 8);
+  const full = await lookup(false);
+  assert.equal(full.places.length, 120);
+  assert.equal(full.places[119].title, pins[119].title);
+  assert.match(full.places[119].approximate, /house number/);
+}
+testReplan().then(testTripMapSearch).catch(err => { console.error(err); process.exitCode = 1; });
+
+// Grabbing a street pin by its head preserves the offset to its tip.
+// The route only changes on release, never on a click or cancelled drag.
+{
+  const el = { classList: { add() {} }, style: {}, setPointerCapture() {} };
+  const map = { stop() {}, project: ([x,y]) => ({ x,y }), unproject: ([lng,lat]) => ({ wrap: () => ({ lng,lat }) }) };
+  const events = [];
+  ctx.tripPinDrag(el, { lat: 40, lon: 60, pick: () => events.push("pick"), move: p => events.push(p.join(",")) },
+    map, () => events.push("restore"));
+  const down = { clientX: 60, clientY: 15, isPrimary: true, stopPropagation() {} };
+  const moved = { ...down, clientX: 66, clientY: 22 };
+  el.onpointerdown(down);
+  el.onpointermove({ ...down, clientX: 61 });
+  el.onpointerup(down);
+  el.onpointerdown(down);
+  el.onpointermove(moved);
+  el.onpointercancel();
+  el.onpointerup(moved);
+  el.onpointerdown(down);
+  el.onpointermove(moved);
+  assert.deepEqual(events, ["pick", "restore"]);
+  el.onpointerup(moved);
+  assert.deepEqual(events, ["pick", "restore", "47,66"]);
+}
 
 // A destination can be specified before a start. Changing route priority must
 // keep the provider's index for searching along an alternative.
@@ -262,6 +310,9 @@ testReplan().catch(err => { console.error(err); process.exitCode = 1; });
   assert.match(named, /Stop 1 · &lt;Cafe>/);
   const parse = stops => ctx.linkedTrip(new URLSearchParams({mode: "drive", stops: JSON.stringify(stops)}));
   assert.equal(parse([[0,0,"Start"],[1,2,"Finish"]]).destination, "Finish");
+  const long = parse(Array.from({ length: 125 }, (_, i) => [0, i / 100, "Point " + i]));
+  assert.equal(long.waypoints.length, 125);
+  assert.equal(long.destination, "Point 124");
   ctx.toast = () => {};
   assert.equal(parse([[0,0,"Start"],[1,181,"Bad longitude"]]), undefined);
   assert.equal(parse([[0,0,"Start"]]), undefined);

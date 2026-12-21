@@ -1729,7 +1729,6 @@ mark.misheard { background: var(--warn-bg); color: var(--warn); border-radius: 3
 .trip-source { margin-block: 6px; font-size: .78rem; }
 .trip-priority label { display: flex; align-items: center; gap: 8px; }
 .trip-priority select { width: auto; }
-.trip-field [data-act=up] .icon { transform: rotate(90deg); }
 .trip-field input::-webkit-search-cancel-button { display: none; }
 .trip-head { position: sticky; top: 0; z-index: 1; background: var(--panel); padding-block: 10px; gap: 5px; border-bottom: 1px solid var(--line); }
 .trip-head > .icon { color: var(--accent); margin-right: 4px; }
@@ -1742,9 +1741,9 @@ mark.misheard { background: var(--warn-bg); color: var(--warn); border-radius: 3
 .trip-panel .row { gap: 6px; }
 .trip-actions:not(:has(button)) { display: none; }
 .trip-panel .trip-field .row { gap: 5px; }
+.trip-field { scroll-margin-block: 60px; }
 .trip-field form { padding-right: 2px; }
 .trip-field input[type=search], .trip-along input[type=search] { min-width: 0; flex: 1; }
-.trip-fields:has([data-act=up]) .trip-field:first-child input { margin-right: 33px; }
 .trip-field:last-child:nth-child(2) form { padding-right: 35px; }
 .trip-field [data-act=swap] .icon { transform: rotate(90deg); }
 .trip-panel .trip-head { min-height: 44px; }
@@ -1752,8 +1751,24 @@ mark.misheard { background: var(--warn-bg); color: var(--warn); border-radius: 3
 .trip-panel .trip-head h3 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .trip-along .chip { padding-inline: 7px; }
 .trip-field input[type=search] { padding: 8px 9px; }
-.trip-letter { flex: none; width: 22px; height: 22px; display: grid; place-items: center; border: 2px solid var(--accent); color: var(--accent); border-radius: 50%; font-weight: 650; }
+.trip-letter { flex: none; min-width: 27px; height: 27px; padding: 0 3px; background: var(--panel); font-size: .8rem; display: grid; place-items: center; border: 2px solid var(--accent); color: var(--accent); border-radius: 50%; font-weight: 650; }
 .trip-field:last-child .trip-letter { color: var(--danger); border-color: var(--danger); }
+button.trip-letter { cursor: grab; touch-action: none; user-select: none; }
+button.trip-letter:hover { background: var(--accent-2); }
+.trip-field.moving { position: relative; z-index: 1; background: var(--panel); border-radius: var(--control-radius); box-shadow: var(--shadow); opacity: .88; }
+.trip-field.moving button { cursor: grabbing; }
+.trip-field.drop-before { box-shadow: 0 -3px var(--accent); }
+.trip-field.drop-after { box-shadow: 0 3px var(--accent); }
+.trip-hint { margin-top: -6px; font-size: .8rem; }
+.trip-searching > [hidden], .trip-use:empty, .trip-results:empty { display: none; }
+.trip-searching > .trip-results { flex-shrink: 1; min-height: 72px; overflow-y: auto; overscroll-behavior: contain; }
+.trip-results .map-hit { padding: 8px 3px; }
+.trip-results .map-t { gap: 3px; }
+.atlas .trip-results .map-num { background: var(--accent); color: var(--on-accent); }
+.trip-use { display: grid; gap: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
+.trip-use .btn { margin-top: 5px; }
+.trip-categories .chip { font-size: .8rem; padding: 4px 8px; }
+.trip-suggest [data-full] { display: flex; align-items: center; gap: 6px; padding: 7px 2px; position: sticky; bottom: -6px; width: 100%; background: var(--panel-2); border-top: 1px solid var(--line); }
 .trip-suggest { max-height: 190px; overflow-y: auto; padding: 6px; background: var(--panel-2); border-radius: var(--control-radius); margin-top: 6px; }
 .trip-suggest .map-hit:hover { background: var(--panel); }
 .trip-edit { justify-content: space-between; }
@@ -1782,6 +1797,8 @@ mark.misheard { background: var(--warn-bg); color: var(--warn); border-radius: 3
 @media (max-width: 760px) {
   .trip-panel { max-height: 55%; padding-inline: 10px; }
   .mapview:has(.trip-panel:not([hidden])) .map-place { max-height: 40vh; }
+  .trip-searching { gap: 7px; }
+  .trip-use { padding-top: 6px; }
   .trip-suggest { max-height: 130px; }
 }
 .coverage-map mask polygon { stroke:none; fill:black; fill-opacity:1; }
