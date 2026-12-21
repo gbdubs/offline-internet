@@ -108,7 +108,7 @@ type Server struct {
 }
 
 func New(lib *library.Library) (*Server, error) {
-	s := &Server{Lib: lib, Kiwix: kiwix.New(lib), LLM: llm.NewEngine(lib), Speech: speech.NewEngine(lib), Jobs: jobs.NewManager(2), quit: make(chan struct{}),
+	s := &Server{Lib: lib, Kiwix: kiwix.New(lib), LLM: llm.NewEngine(lib), Speech: speech.NewEngine(lib), Jobs: jobs.NewManagerWithLocal(downloadSlots), quit: make(chan struct{}),
 		Saved: userdata.Open(lib.Path("user"))}
 	snap, err := catalog.LoadSnapshot(nil)
 	if err != nil {

@@ -33,19 +33,29 @@ var Mirrors = []string{
 	"https://www.gutenberg.org/cache/epub/%[1]d/pg%[1]d-images.html",
 }
 
+type readFunc func(n int, total int64)
+
 var (
-	get = func(ctx context.Context, url string) ([]byte, error) {
+	get = func(ctx context.Context, url string, read readFunc) ([]byte, error) {
 		return download.CachedBody(ctx, url, 64<<20, func() ([]byte, error) {
-			return download.GetWithin(ctx, url, 10*time.Minute, 64<<20)
+			return download.GetWithProgress(ctx, url, 10*time.Minute, 64<<20, read)
 		})
 	}
 	retryWait = 2 * time.Second
 )
 
+// Progress separates real network traffic (including retries) from the
+// estimated fraction of the shelf, where each book has equal weight.
+type Progress struct {
+	Books, Total int
+	Fraction     float64
+	Received     int64
+}
+
 // Build downloads the shelf's books and writes the archive to out, reporting
 // progress as books arrive. Full text requires every book. Other shelves can
 // skip up to one book in ten.
-func Build(ctx context.Context, out string, s *catalog.Shelf, date time.Time, progress func(done, total int)) error {
+func Build(ctx context.Context, out string, s *catalog.Shelf, date time.Time, progress func(Progress)) error {
 	if err := os.MkdirAll(filepath.Dir(out), 0o755); err != nil {
 		return err
 	}
@@ -74,6 +84,7 @@ func Build(ctx context.Context, out string, s *catalog.Shelf, date time.Time, pr
 		// Four requests at a time, both to be gentle on the mirror and
 		// to bound memory independently of the size of the selection.
 		const parallel = 4
+		var received int64
 		for start := 0; start < len(s.Books); start += parallel {
 			batch := s.Books[start:min(start+parallel, len(s.Books))]
 			var data [parallel][]byte
@@ -92,9 +103,47 @@ func Build(ctx context.Context, out string, s *catalog.Shelf, date time.Time, pr
 					cached++
 				}
 			}
+			// Publish each book independently, but keep writing the archive in
+			// catalog order. Retries can add traffic without undoing progress.
+			var mu sync.Mutex
+			var fractions [parallel]float64
+			var last time.Time
+			report := func(j, n int, fraction float64) {
+				if progress == nil {
+					return
+				}
+				mu.Lock()
+				defer mu.Unlock()
+				received += int64(n)
+				fractions[j] = max(fractions[j], fraction)
+				if fraction < 1 && time.Since(last) < 250*time.Millisecond {
+					return
+				}
+				last = time.Now()
+				p := Progress{Books: start, Total: len(s.Books), Received: received}
+				sum := float64(start)
+				for _, f := range fractions {
+					sum += f
+					if f == 1 {
+						p.Books++
+					}
+				}
+				p.Fraction = sum / float64(p.Total)
+				progress(p)
+			}
+			for j := range cached {
+				report(j, 0, 1)
+			}
 			for j := cached; j < len(batch); j++ {
 				b := batch[j]
-				wg.Go(func() { data[j], errs[j] = fetch(ctx, b.ID, s.Ranked && !b.TextOnly) })
+				wg.Go(func() {
+					data[j], errs[j] = fetch(ctx, b.ID, s.Ranked && !b.TextOnly, func(n int, fraction float64) {
+						report(j, n, fraction)
+					})
+					if ctx.Err() == nil && (errs[j] == nil || !s.FullText) {
+						report(j, 0, 1)
+					}
+				})
 			}
 			wg.Wait()
 			for j, b := range batch {
@@ -135,9 +184,6 @@ func Build(ctx context.Context, out string, s *catalog.Shelf, date time.Time, pr
 						return err
 					}
 				}
-				if progress != nil {
-					progress(i+1, len(s.Books))
-				}
 			}
 		}
 		if len(missing)*10 > len(s.Books) {
@@ -175,14 +221,22 @@ func bookPage(s *catalog.Shelf, b catalog.ShelfBook, p string, data []byte, pict
 	return zim.Item{Path: p, Title: title, Mime: "text/html", Data: []byte(doc(title, about(b), css, page, root)), Front: true}
 }
 
-func fetch(ctx context.Context, id int, illustrated bool) ([]byte, error) {
+func fetch(ctx context.Context, id int, illustrated bool, report func(int, float64)) ([]byte, error) {
 	var last error
 	for try := 0; try < 2; try++ {
 		for _, m := range Mirrors {
 			if illustrated {
 				m = strings.TrimSuffix(m, "-images.html") + "-h.zip"
 			}
-			b, err := get(ctx, fmt.Sprintf(m, id))
+			var received int64
+			b, err := get(ctx, fmt.Sprintf(m, id), func(n int, total int64) {
+				received += int64(n)
+				var fraction float64
+				if total > 0 {
+					fraction = min(0.99, float64(received)/float64(total))
+				}
+				report(n, fraction)
+			})
 			if err == nil && len(b) > 0 {
 				return b, nil
 			}

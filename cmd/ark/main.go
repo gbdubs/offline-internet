@@ -364,7 +364,7 @@ func installCmd(args []string) {
 			if it.MajorOf == "" {
 				ids = append(ids, id)
 			} else if lib.Get(id) == nil {
-				srv.Jobs.Submit("install", id, it.Title, func(ctx context.Context, j *jobs.Job) error {
+				srv.SubmitInstall(it, it.Title, func(ctx context.Context, j *jobs.Job) error {
 					return srv.Inst.Install(ctx, it, j)
 				})
 				waitForJobs(srv)
@@ -384,7 +384,7 @@ func installCmd(args []string) {
 		if it == nil {
 			log.Fatalf("unknown item %s", id)
 		}
-		srv.Jobs.Submit("install", id, it.Title, func(ctx context.Context, j *jobs.Job) error {
+		srv.SubmitInstall(it, it.Title, func(ctx context.Context, j *jobs.Job) error {
 			return srv.Inst.Install(ctx, it, j)
 		})
 	}

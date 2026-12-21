@@ -1,12 +1,15 @@
 package server
 
 import (
+	"context"
 	"net/http"
 	"sort"
 	"sync"
 	"time"
 
+	"github.com/gbdubs/offline-internet/catalog"
 	"github.com/gbdubs/offline-internet/internal/download"
+	"github.com/gbdubs/offline-internet/internal/install"
 	"github.com/gbdubs/offline-internet/internal/jobs"
 	"github.com/gbdubs/offline-internet/internal/sysinfo"
 )
@@ -18,6 +21,15 @@ const (
 	// assumedVerifyRate is used until a checksum pass has been measured.
 	assumedVerifyRate = 40e6
 )
+
+// SubmitInstall uses a separate local worker for bundled and cached sources.
+func (s *Server) SubmitInstall(it *catalog.Item, title string, fn func(context.Context, *jobs.Job) error) *jobs.Job {
+	submit := s.Jobs.Submit
+	if install.Local(it) {
+		submit = s.Jobs.SubmitLocal
+	}
+	return submit("install", it.ID, title, fn)
+}
 
 type rateSample struct {
 	at      time.Time
@@ -212,6 +224,7 @@ func projectFinish(items []workItem, rate, verifyRate float64, slots int) map[st
 }
 
 type queueItem struct {
+	local    bool
 	Internet bool    `json:"internet"`
 	ID       string  `json:"id"`
 	Key      string  `json:"key"`
@@ -234,7 +247,7 @@ func (s *Server) apiDownloads(w http.ResponseWriter, r *http.Request) (any, erro
 		if j.Kind != "install" {
 			continue
 		}
-		q := queueItem{Internet: s.requiresInternet(j), ID: j.ID, Key: j.Key, Title: j.Title, State: j.State, Phase: j.Phase, Size: j.Total, Done: j.Done, Speed: j.Speed, Message: j.Message, Error: j.Error}
+		q := queueItem{local: j.Local, Internet: s.requiresInternet(j), ID: j.ID, Key: j.Key, Title: j.Title, State: j.State, Phase: j.Phase, Size: j.Total, Done: j.Done, Speed: j.Speed, Message: j.Message, Error: j.Error}
 		if it := cat.Item(j.Key); it != nil && (q.Size == 0 || j.State == jobs.Queued) {
 			q.Size = it.Size
 		}
@@ -257,7 +270,7 @@ func (s *Server) apiDownloads(w http.ResponseWriter, r *http.Request) (any, erro
 	for _, q := range queue {
 		total += q.Size
 		done += q.Done
-		if q.State == jobs.Running || q.State == jobs.Queued {
+		if !q.local && (q.State == jobs.Running || q.State == jobs.Queued) {
 			left := max(q.Size-q.Done, 0)
 			check := float64(q.Size)
 			if q.Phase == "verifying" {

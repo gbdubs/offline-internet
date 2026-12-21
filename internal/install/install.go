@@ -69,6 +69,26 @@ func Bundled(it *catalog.Item) bool {
 	return true
 }
 
+// Local reports whether an install can start without resolving a remote
+// catalog or fetching missing files. A partial cache hit still needs a slot.
+func Local(it *catalog.Item) bool {
+	if it == nil || len(it.Sources) == 0 {
+		return false
+	}
+	for _, src := range it.Sources {
+		if src.Kiwix != "" || src.Terrain != "" || src.Shelf != "" || src.Moby {
+			return false
+		}
+		if src.Bundled != "" {
+			continue
+		}
+		if src.URL == "" || !download.Cached(src.URL, src.SHA256, src.Size) {
+			return false
+		}
+	}
+	return true
+}
+
 // Install downloads every file of an item and records it as installed.
 func (in *Installer) Install(ctx context.Context, it *catalog.Item, job *jobs.Job) error {
 	// Ordinary updates and repairs keep the scope of the installed copy.
@@ -157,16 +177,20 @@ func (in *Installer) installSelection(ctx context.Context, it *catalog.Item, job
 			})
 		} else if r.src.Shelf != "" {
 			size := r.size
-			err = shelf.Build(ctx, r.dest, r.shelf, time.Now(), func(done, n int) {
-				job.Update(b+size*int64(done)/int64(max(n, 1)), total, "downloading")
+			err = shelf.Build(ctx, r.dest, r.shelf, time.Now(), func(p shelf.Progress) {
+				job.UpdateTransfer(b+int64(float64(size)*p.Fraction), total, p.Received, "downloading")
+				job.SetMessage(fmt.Sprintf("%d of %d books processed · %.2f MB received", p.Books, p.Total, float64(p.Received)/1e6))
 			})
 		} else {
 			sum, err = download.Fetch(ctx, download.Request{
-				URLs: r.urls, Dest: r.dest, Size: r.size, Version: r.version, SHA256: r.sha256, Pieces: r.pieces, PieceSize: r.pieceSize,
+				CacheOnly: job.Local, URLs: r.urls, Dest: r.dest, Size: r.size, Version: r.version, SHA256: r.sha256, Pieces: r.pieces, PieceSize: r.pieceSize,
 				Progress: func(p download.Progress) {
 					job.Update(b+p.Done, total, p.Phase)
 				},
 			})
+		}
+		if errors.Is(err, download.ErrCacheMiss) {
+			return jobs.ErrNeedsNetwork
 		}
 		if err != nil {
 			return err

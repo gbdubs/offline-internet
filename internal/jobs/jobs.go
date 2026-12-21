@@ -19,8 +19,13 @@ const (
 	Canceled = "canceled"
 )
 
+// ErrNeedsNetwork moves a local job to the ordinary queue without changing
+// its ID, for example if a cached file failed verification.
+var ErrNeedsNetwork = errors.New("job needs network access")
+
 // Info is a point-in-time view of a job.
 type Info struct {
+	Local    bool      `json:"-"` // assigned to the dedicated local worker
 	ID       string    `json:"id"`
 	Kind     string    `json:"kind"`
 	Key      string    `json:"key"`            // dedupe key, e.g. item id
@@ -48,19 +53,24 @@ type Job struct {
 
 // Update reports progress. Safe to call from any goroutine.
 func (j *Job) Update(done, total int64, phase string) {
+	j.UpdateTransfer(done, total, done, phase)
+}
+
+// UpdateTransfer measures speed from actual bytes when progress is estimated.
+func (j *Job) UpdateTransfer(done, total, transferred int64, phase string) {
 	j.mu.Lock()
 	defer j.mu.Unlock()
 	now := time.Now()
 	if phase != j.Phase {
-		j.lastT, j.lastDone, j.Speed = now, done, 0
+		j.lastT, j.lastDone, j.Speed = now, transferred, 0
 	} else if dt := now.Sub(j.lastT).Seconds(); dt >= 1 {
-		inst := float64(done-j.lastDone) / dt
+		inst := float64(transferred-j.lastDone) / dt
 		if j.Speed == 0 {
 			j.Speed = inst
 		} else {
 			j.Speed = 0.6*j.Speed + 0.4*inst
 		}
-		j.lastT, j.lastDone = now, done
+		j.lastT, j.lastDone = now, transferred
 	}
 	if total > 0 && done > total {
 		done = total // racing duplicate chunks can briefly over-count
@@ -84,6 +94,7 @@ type Manager struct {
 	mu    sync.Mutex
 	jobs  []*Job
 	queue chan *Job
+	local chan *Job
 	seq   atomic.Int64
 	// Prefix starts job IDs, keeping them unique across managers (default "j").
 	Prefix string
@@ -94,15 +105,23 @@ type Manager struct {
 func NewManager(parallel int) *Manager {
 	m := &Manager{queue: make(chan *Job, 4096)}
 	for i := 0; i < parallel; i++ {
-		go m.worker()
+		go m.worker(m.queue)
 	}
 	return m
 }
 
-func (m *Manager) worker() {
-	for j := range m.queue {
+// NewManagerWithLocal adds one independent worker for local copies.
+func NewManagerWithLocal(parallel int) *Manager {
+	m := NewManager(parallel)
+	m.local = make(chan *Job, cap(m.queue))
+	go m.worker(m.local)
+	return m
+}
+
+func (m *Manager) worker(queue <-chan *Job) {
+	for j := range queue {
 		j.mu.Lock()
-		if j.State != Queued {
+		if j.State != Queued || j.Local != (queue == m.local) {
 			j.mu.Unlock()
 			continue
 		}
@@ -112,9 +131,19 @@ func (m *Manager) worker() {
 		j.mu.Unlock()
 
 		err := safeRun(ctx, j)
-		cancel()
-
 		j.mu.Lock()
+		if errors.Is(err, ErrNeedsNetwork) && ctx.Err() != nil {
+			err = ctx.Err()
+		}
+		if j.Local && errors.Is(err, ErrNeedsNetwork) {
+			cancel()
+			j.Local, j.State = false, Queued
+			j.Phase, j.Message, j.Done, j.Speed = "", "", 0, 0
+			j.mu.Unlock()
+			m.queue <- j
+			continue
+		}
+		cancel()
 		j.Finished = time.Now()
 		switch {
 		case err == nil:
@@ -144,6 +173,22 @@ func safeRun(ctx context.Context, j *Job) (err error) {
 
 // Submit queues a job. If an unfinished job with the same key exists it is returned instead.
 func (m *Manager) Submit(kind, key, title string, fn func(ctx context.Context, j *Job) error, also ...string) *Job {
+	return m.submit(false, kind, key, title, fn, also...)
+}
+
+// SubmitLocal shares the manager's deduplication, lifecycle and retry handling.
+func (m *Manager) SubmitLocal(kind, key, title string, fn func(context.Context, *Job) error, also ...string) *Job {
+	return m.submit(m.local != nil, kind, key, title, fn, also...)
+}
+
+func (m *Manager) queueFor(local bool) chan *Job {
+	if local {
+		return m.local
+	}
+	return m.queue
+}
+
+func (m *Manager) submit(local bool, kind, key, title string, fn func(context.Context, *Job) error, also ...string) *Job {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	for _, j := range m.jobs {
@@ -159,10 +204,10 @@ func (m *Manager) Submit(kind, key, title string, fn func(ctx context.Context, j
 	if prefix == "" {
 		prefix = "j"
 	}
-	j := &Job{Info: Info{ID: fmt.Sprintf("%s%d", prefix, m.seq.Add(1)), Kind: kind, Key: key, Also: also, Title: title,
+	j := &Job{Info: Info{Local: local, ID: fmt.Sprintf("%s%d", prefix, m.seq.Add(1)), Kind: kind, Key: key, Also: also, Title: title,
 		State: Queued, Created: time.Now()}, fn: fn}
 	m.jobs = append(m.jobs, j)
-	m.queue <- j
+	m.queueFor(local) <- j
 	return j
 }
 
@@ -195,13 +240,14 @@ func (m *Manager) Retry(id string) bool {
 	for _, j := range m.jobs {
 		if j.ID == id {
 			j.mu.Lock()
+			local := j.Local
 			ok := j.State == Failed || j.State == Canceled
 			if ok {
 				j.State, j.Error, j.Finished = Queued, "", time.Time{}
 			}
 			j.mu.Unlock()
 			if ok {
-				m.queue <- j
+				m.queueFor(local) <- j
 			}
 			return ok
 		}

@@ -306,7 +306,7 @@ func (s *Server) applyUpdates(ids []string, withPeers bool) int {
 			continue
 		}
 		it := cat.Item(u.ID)
-		s.Jobs.Submit("install", u.ID, it.Title, func(ctx context.Context, j *jobs.Job) error {
+		s.SubmitInstall(it, it.Title, func(ctx context.Context, j *jobs.Job) error {
 			return s.Inst.Install(ctx, it, j)
 		})
 	}
@@ -521,7 +521,7 @@ func (s *Server) apiHealthRepair(w http.ResponseWriter, r *http.Request) (any, e
 			unfixable = append(unfixable, title)
 			continue
 		}
-		s.Jobs.Submit("install", id, "Repair "+title, func(ctx context.Context, j *jobs.Job) error {
+		s.SubmitInstall(it, "Repair "+title, func(ctx context.Context, j *jobs.Job) error {
 			return s.Inst.Install(ctx, it, j)
 		})
 		queued++

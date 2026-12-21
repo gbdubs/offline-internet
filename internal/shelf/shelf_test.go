@@ -5,6 +5,8 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,6 +14,7 @@ import (
 	"time"
 
 	"github.com/gbdubs/offline-internet/catalog"
+	"github.com/gbdubs/offline-internet/internal/download"
 	"github.com/gbdubs/offline-internet/internal/zim"
 )
 
@@ -68,8 +71,8 @@ func testShelf(n int) *catalog.Shelf {
 	return s
 }
 
-func fakeGet(fail func(id int) bool) func(ctx context.Context, url string) ([]byte, error) {
-	return func(ctx context.Context, url string) ([]byte, error) {
+func fakeGet(fail func(id int) bool) func(ctx context.Context, url string, read readFunc) ([]byte, error) {
+	return func(ctx context.Context, url string, read readFunc) ([]byte, error) {
 		var id int
 		fmt.Sscanf(url[strings.LastIndex(url, "/pg")+3:], "%d", &id)
 		if fail(id) {
@@ -80,13 +83,14 @@ func fakeGet(fail func(id int) bool) func(ctx context.Context, url string) ([]by
 }
 
 func TestBuild(t *testing.T) {
-	defer func(g func(context.Context, string) ([]byte, error), m []string) { get, Mirrors = g, m }(get, Mirrors)
+	old, mirrors, wait := get, Mirrors, retryWait
+	defer func() { get, Mirrors, retryWait = old, mirrors, wait }()
 	Mirrors, retryWait = []string{"https://mirror.test/%[1]d/pg%[1]d-images.html"}, 0
 	get = fakeGet(func(id int) bool { return id == 3 })
 	s := testShelf(20)
 	out := filepath.Join(t.TempDir(), "zim", "shelf.zim")
 	calls := 0
-	if err := Build(context.Background(), out, s, time.Date(2026, 11, 19, 0, 0, 0, 0, time.UTC), func(done, total int) { calls++ }); err != nil {
+	if err := Build(context.Background(), out, s, time.Date(2026, 11, 19, 0, 0, 0, 0, time.UTC), func(p Progress) { calls++ }); err != nil {
 		t.Fatal(err)
 	}
 	if calls != len(s.Books) {
@@ -137,7 +141,8 @@ func TestBuild(t *testing.T) {
 }
 
 func TestBuildFailsWhenManyBooksAreMissing(t *testing.T) {
-	defer func(g func(context.Context, string) ([]byte, error), m []string) { get, Mirrors = g, m }(get, Mirrors)
+	old, mirrors, wait := get, Mirrors, retryWait
+	defer func() { get, Mirrors, retryWait = old, mirrors, wait }()
 	Mirrors, retryWait = []string{"https://mirror.test/%[1]d/pg%[1]d-images.html"}, 0
 	get = fakeGet(func(id int) bool { return id <= 5 })
 	err := Build(context.Background(), filepath.Join(t.TempDir(), "x.zim"), testShelf(20), time.Now(), nil)
@@ -183,7 +188,7 @@ func containsStr(list []string, s string) bool {
 func TestRankedShelf(t *testing.T) {
 	old := get
 	defer func() { get = old }()
-	get = func(_ context.Context, url string) ([]byte, error) {
+	get = func(_ context.Context, url string, read readFunc) ([]byte, error) {
 		if strings.HasSuffix(url, "pg1-images.html") {
 			return []byte(sample), nil
 		}
@@ -247,11 +252,11 @@ func TestFullTextResumesAndRequiresEveryBook(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "texts.zim")
 	run := func(fail func(int) bool) error {
 		fetchHTML := fakeGet(fail)
-		get = func(ctx context.Context, url string) ([]byte, error) {
+		get = func(ctx context.Context, url string, read readFunc) ([]byte, error) {
 			if !strings.HasSuffix(url, "-images.html") {
 				t.Errorf("wanted standalone HTML, got %s", url)
 			}
-			return fetchHTML(ctx, url)
+			return fetchHTML(ctx, url, read)
 		}
 		return Build(context.Background(), out, s, time.Now(), nil)
 	}
@@ -294,5 +299,72 @@ func TestFullTextResumesAndRequiresEveryBook(t *testing.T) {
 		if err != nil || bytes.Contains(data, []byte("<img")) || !bytes.Contains(data, []byte(fmt.Sprintf("BOOK %d", b.ID))) {
 			t.Fatalf("bad text for book %d: %v", b.ID, err)
 		}
+	}
+}
+
+func TestProgressWhileBookIsStillDownloading(t *testing.T) {
+	t.Setenv("ARK_DOWNLOAD_CACHE", filepath.Join(t.TempDir(), "cache"))
+	download.ConfigureCache()
+	defer func() {
+		t.Setenv("ARK_DOWNLOAD_CACHE", "")
+		download.ConfigureCache()
+	}()
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	firstRead, release := make(chan struct{}), make(chan struct{})
+	half := len(sample) / 2
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Length", fmt.Sprint(len(sample)))
+		if r.URL.Path == "/1" {
+			fmt.Fprint(w, sample[:half])
+			w.(http.Flusher).Flush()
+			select {
+			case <-release:
+				fmt.Fprint(w, sample[half:])
+			case <-r.Context().Done():
+			}
+			return
+		}
+		select {
+		case <-firstRead:
+			fmt.Fprint(w, sample)
+		case <-r.Context().Done():
+		}
+	}))
+	defer srv.Close()
+	old := Mirrors
+	defer func() { Mirrors = old }()
+	Mirrors = []string{srv.URL + "/%d"}
+	before := download.ReadTotals().NetBytes
+	var last Progress
+	partial, advanced := false, false
+	err := Build(ctx, filepath.Join(t.TempDir(), "shelf.zim"), testShelf(3), time.Now(), func(p Progress) {
+		if p.Fraction < last.Fraction || p.Received < last.Received {
+			t.Errorf("progress went backwards: %+v after %+v", p, last)
+		}
+		last = p
+		if !partial && p.Books == 0 && p.Fraction > 0 {
+			partial = true
+			if download.ReadTotals().NetBytes-before != p.Received {
+				t.Error("network meter did not advance with the first read")
+			}
+			close(firstRead)
+		}
+		if !advanced && p.Books == 3 && p.Fraction > 0.75 && p.Fraction < 1 {
+			advanced = true
+			close(release)
+		}
+	})
+	if err != nil || !partial || !advanced || last.Books != 4 || last.Fraction != 1 {
+		t.Fatalf("partial %v, advanced %v, last %+v: %v", partial, advanced, last, err)
+	}
+	if got := download.ReadTotals().NetBytes - before; got != 4*int64(len(sample)) || last.Received != got {
+		t.Fatalf("network bytes %d, progress %+v", got, last)
+	}
+	srv.Close()
+	before = download.ReadTotals().NetBytes
+	err = Build(ctx, filepath.Join(t.TempDir(), "cached.zim"), testShelf(3), time.Now(), func(p Progress) { last = p })
+	if err != nil || last.Books != 4 || last.Received != 0 || download.ReadTotals().NetBytes != before {
+		t.Fatalf("cache hit counted as network traffic: %+v, %v", last, err)
 	}
 }

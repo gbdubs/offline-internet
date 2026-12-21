@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -45,6 +46,20 @@ func cachePath(url, version, sum string) string {
 	}
 	sum = strings.ToLower(sum)
 	return filepath.Join(cacheRoot, kind, sum[:2], sum)
+}
+
+// ErrCacheMiss lets a cache-only caller defer a transfer to a network worker.
+var ErrCacheMiss = errors.New("download cache unavailable or invalid")
+
+// Cached checks whether a direct source looks reusable without reading the
+// whole file. Fetch still verifies its contents before publishing a copy.
+func Cached(url, sum string, size int64) bool {
+	f, n, _ := openCache(cachePath(url, "", sum), sum, "")
+	if f == nil {
+		return false
+	}
+	f.Close()
+	return sum == "" || size == 0 || n == size
 }
 
 // CachedFile locates a pinned source for in-place reading. The caller

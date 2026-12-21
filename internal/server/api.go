@@ -312,10 +312,13 @@ func (s *Server) apiInstall(w http.ResponseWriter, r *http.Request) (any, error)
 			}, major.ID)
 			continue
 		}
-		s.Jobs.Submit("install", it.ID, title, func(ctx context.Context, j *jobs.Job) error {
-			if cached[it.ID] {
+		if cached[it.ID] {
+			s.Jobs.SubmitLocal("install", it.ID, title, func(ctx context.Context, j *jobs.Job) error {
 				return s.Inst.InstallCachedDetail(ctx, j, it, zones)
-			}
+			})
+			continue
+		}
+		s.SubmitInstall(it, title, func(ctx context.Context, j *jobs.Job) error {
 			return s.Inst.InstallSelection(ctx, it, j, zones)
 		})
 	}

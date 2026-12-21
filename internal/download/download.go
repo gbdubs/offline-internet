@@ -54,16 +54,22 @@ func ReadTotals() Totals {
 // CountNet wraps r so what is read from it counts as received from the
 // network. Downloads that do not go through Fetch use it so the Download
 // Manager's speeds include them.
-func CountNet(r io.Reader) io.Reader { return netReader{r} }
+func CountNet(r io.Reader) io.Reader { return netReader{r: r} }
 
 // CountWritten records bytes such a download wrote to the drive.
 func CountWritten(n int64) { totals.written.Add(n) }
 
-type netReader struct{ r io.Reader }
+type netReader struct {
+	r    io.Reader
+	read func(int)
+}
 
 func (c netReader) Read(b []byte) (int, error) {
 	n, err := c.r.Read(b)
 	totals.net.Add(int64(n))
+	if n > 0 && c.read != nil {
+		c.read(n)
+	}
 	return n, err
 }
 
@@ -73,6 +79,7 @@ type Progress struct {
 }
 
 type Request struct {
+	CacheOnly bool     // return ErrCacheMiss instead of falling back to the network
 	URLs      []string // mirrors in preference order
 	Dest      string   // final path
 	Size      int64    // expected size; 0 = discover
@@ -125,6 +132,9 @@ func Fetch(ctx context.Context, req Request) (sha string, err error) {
 	}
 	if err := ctx.Err(); err != nil {
 		return "", err
+	}
+	if req.CacheOnly {
+		return "", ErrCacheMiss
 	}
 	// With a known size, assume range support (true for Kiwix mirrors and
 	// Hugging Face) and skip probing: a hung mirror would stall the probe.
@@ -714,6 +724,12 @@ func GetSmall(ctx context.Context, url string) ([]byte, error) {
 // GetWithin fetches a resource into memory, giving up after timeout and
 // refusing more than limit bytes.
 func GetWithin(ctx context.Context, url string, timeout time.Duration, limit int64) ([]byte, error) {
+	return GetWithProgress(ctx, url, timeout, limit, nil)
+}
+
+// GetWithProgress counts incoming bytes when read is supplied. Metadata
+// fetched with GetWithin stays out of the download manager's network rate.
+func GetWithProgress(ctx context.Context, url string, timeout time.Duration, limit int64, read func(n int, total int64)) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	resp, err := Client.Do(newReq(ctx, "GET", url))
@@ -724,7 +740,11 @@ func GetWithin(ctx context.Context, url string, timeout time.Duration, limit int
 	if resp.StatusCode != 200 {
 		return nil, fmt.Errorf("%s: HTTP %d", url, resp.StatusCode)
 	}
-	b, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	var body io.Reader = resp.Body
+	if read != nil {
+		body = netReader{r: body, read: func(n int) { read(n, resp.ContentLength) }}
+	}
+	b, err := io.ReadAll(io.LimitReader(body, limit+1))
 	if err == nil && int64(len(b)) > limit {
 		err = fmt.Errorf("%s: more than %d bytes", url, limit)
 	}
