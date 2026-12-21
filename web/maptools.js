@@ -891,30 +891,30 @@ function mapTools({ view, book, host, nearby }) {
     await reroute();
     if (draft && profDraft && !profBox.hidden) showProfile(draftPoints(), "This path", true);
   }
-  async function reroute() {
+  async function reroute(keepView = false) {
     const d = draft;
     if (!d) return;
     routeRun++;
     await routeDraft(d, book, d.mode || profileLocal.getItem("ark.mapFollow") || "trail", () => {
       if (draft === d) {
         drawDraft(); renderBar(); options.render();
-        if (!d.busy && options.visible()) fitTrip();
+        if (!d.busy && options.visible() && !options.searching() && keepView !== true) fitTrip();
       }
     });
   }
   const coverage = offlineCoverage({ host, book, map, installed: reroute, mode: () => draft?.mode,
     trip: () => draftPoints().length ? draftPoints() : draft?.waypoints || [],
     gps: async () => { gpsOn(); return gps?.fix && [gps.fix.lat, gps.fix.lon]; } });
-  let alongPins = [];
+  let matchPins = [];
   function tripPins() {
-    if (alongPins.length) return view.setTripPins(alongPins);
+    if (matchPins.length || options.searching()) return view.setTripPins(matchPins);
     const list = tripStops(draft);
     view.setTripPins(list.flatMap((s, i) => s ? [{
       lat: s.point[0], lon: s.point[1], title: tripLabel(s), number: i + 1,
-      color: i === list.length - 1 ? PIN_COLORS[0] : PIN_COLORS[1], pick: () => options.editSlot(i),
+      color: i === list.length - 1 ? PIN_COLORS[0] : PIN_COLORS[1], pick: () => options.editSlot(i), move: p => options.moveSlot(i, p),
     }] : []));
   }
-  function fitTrip(segs = draft?.segs, stops = draft?.waypoints) {
+  function fitTrip(segs = draft?.segs, stops = draft?.waypoints, zoom = 11) {
     const m = map();
     if (!m || !stops?.length) return;
     const points = stops.concat((segs || []).flatMap(s => s.points));
@@ -924,7 +924,7 @@ function mapTools({ view, book, host, nearby }) {
     const padding = { top: narrow ? drawer.offsetHeight + 54 : 72, bottom: Math.min(88, host.clientHeight * 0.13),
       left: narrow ? 35 : drawer.offsetWidth + 68, right: narrow ? 72 : 132 };
     if (w === e && s === n) {
-      m.flyTo({ center: [w,s], offset: [(padding.left-padding.right)/2, (padding.top-padding.bottom)/2], zoom: Math.max(m.getZoom(), 11), duration: 450 });
+      m.flyTo({ center: [w,s], offset: [(padding.left-padding.right)/2, (padding.top-padding.bottom)/2], zoom: Math.max(m.getZoom(), zoom), duration: 450 });
     } else m.fitBounds([[w,s],[e,n]], { padding, maxZoom: 15, duration: 550 });
   }
   const options = tripPanel(host, book, () => draft, reroute, (preview, stops) => {
@@ -934,10 +934,15 @@ function mapTools({ view, book, host, nearby }) {
   }, corridor => coverage.open(corridor), {
     fit: () => fitTrip(),
     gps: () => { gpsOn(); return gps?.fix && [gps.fix.lat, gps.fix.lon]; },
-    async search(q, signal, live) {
-      const c = view.view(), params = new URLSearchParams({ q, book, ...(c || {}), ...(live ? { live: 1 } : {}) });
-      const r = await requestJSON("/api/find/map?" + params, undefined, signal);
-      return (r.pins || []).map(p => r.understood?.house && ["street","intersection"].includes(p.kind) ? { ...p, approximate: "Street only, check house number" } : p);
+    highlight: i => view.highlight(i, true),
+    fitPlaces(places) {
+      const group = mapResultGroup(places);
+      fitTrip([], group.map(p => [p.lat, p.lon]), Math.min(14, group[0].zoom || 14));
+    },
+    search(q, signal, live, useMap) {
+      const fix = !useMap && /\b(?:near|around) me$/i.test(q) && gps?.fix;
+      const center = fix ? { lat: fix.lat, lon: fix.lon, zoom: 14 } : view.view();
+      return tripMapSearch(book, center, q, signal, live);
     },
     visible(on) {
       showPlace(null);
@@ -945,8 +950,8 @@ function mapTools({ view, book, host, nearby }) {
       drawDraft();
     },
     markers(list, select, active) {
-      alongPins = list.map((p, i) => ({ lat: p.point[0], lon: p.point[1], title: p.name || p.kind,
-        color: PIN_COLORS[0], active: i === active, pick: () => select(i) }));
+      matchPins = list.map((p, i) => ({ lat: p.point[0], lon: p.point[1], title: p.name || p.kind,
+        color: PIN_COLORS[0], result: true, active: i === active, pick: () => select(i) }));
       tripPins();
     },
     actions(d, guide) {
@@ -1218,7 +1223,7 @@ function mapTools({ view, book, host, nearby }) {
     reroute();
     options.open();
     const d = draft;
-    view.ready.then(() => { if (draft === d && options.visible()) fitTrip(); });
+    view.ready.then(() => { if (draft === d && options.visible() && !options.searching()) fitTrip(); });
   }
   function routeTo(p, from = false) {
     const mode = profileLocal.getItem("ark.mapFollow");

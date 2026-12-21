@@ -2363,6 +2363,13 @@ function fmtCoords(p) { return `${(+p.lat).toFixed(5)}, ${(+p.lon).toFixed(5)}`;
 const boxHas = (b, lat, lon) => b && lat >= b[0][1] && lat <= b[1][1] && (b[0][0] <= b[1][0] ? lon >= b[0][0] && lon <= b[1][0] : lon >= b[0][0] || lon <= b[1][0]);
 const boxArea = b => ((b[1][0] - b[0][0] + 360) % 360 || 360) * (b[1][1] - b[0][1]);
 
+// Frame the highest-ranked cluster without zooming out for distant matches.
+function mapResultGroup(pins) {
+  const first = pins.slice(0, 12), top = first[0];
+  const group = first.filter(p => kmBetween(top, p) < 80);
+  return group.length >= 2 || kmBetween(top, first[1] || top) > 400 ? group : first;
+}
+
 // Draws Ark's pins on the map inside the viewer's frame.
 function mapPins(frame, onPick, onMoved) {
   let tripPins = null, onResults;
@@ -2386,6 +2393,9 @@ function mapPins(frame, onPick, onMoved) {
         .ark-pin.small:not(.on,.peek){box-sizing:border-box;width:22px;height:22px;margin:-11px;translate:var(--nudge);border:2px solid white;border-radius:50%;background:var(--pin)}
         .ark-pin.small:not(.on,.peek) svg{display:none}
         .ark-pin.small:not(.on,.peek) b{top:0;font-size:11px}
+        .ark-pin.move{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+        .ark-pin.move:active{cursor:grabbing;z-index:901!important}
+        .ark-pin.move:active i{display:none}
         .ark-pin.triple b{font-size:10px}
         .ark-pin.triple.small:not(.on,.peek) b{font-size:9px}
         .ark-pin.small:not(.on,.peek) i{bottom:26px}`;
@@ -2423,7 +2433,7 @@ function mapPins(frame, onPick, onMoved) {
     const clear = (x, y, radius) => !occupied.some(o => (o.x - x) ** 2 + (o.y - y) ** 2 < (o.radius + radius) ** 2);
     const at = (el, p, scale) => {
       const q = map.project([p.lon, p.lat]);
-      if (!tripPins && el !== spotEl) {
+      if ((!tripPins || p.result) && el !== spotEl) {
         const small = !clear(q.x, q.y - 25, 15);
         el.classList.toggle("small", small);
         if (small) {
@@ -2439,14 +2449,15 @@ function mapPins(frame, onPick, onMoved) {
   }
   function draw() {
     if (!layer) return;
-    onResults?.(!tripPins && pins.length > 0);
+    onResults?.(tripPins ? !!tripPins[0]?.result : pins.length > 0);
     const red = getComputedStyle(frame).getPropertyValue("--pin-red");
     layer.textContent = "";
     els = (tripPins || pins).map((p, i) => {
       const el = pinEl(tripPins ? p.color : red, p.number || i + 1, p.title, tripPins ? (p.active ? "peek" : "") : i === picked ? "on" : "");
       el._pin = p;
       el.style.zIndex = 500 - i;
-      el.onclick = () => p.pick ? p.pick() : onPick?.(i, false);
+      if (p.move) tripPinDrag(el, p, map, place);
+      else el.onclick = () => p.pick ? p.pick() : onPick?.(i, false);
       return el;
     });
     spotEl = spot && !tripPins ? pinEl("#c62f25", 0, spot.title, "spot") : null;
@@ -2463,8 +2474,8 @@ function mapPins(frame, onPick, onMoved) {
     onResults(fn) { onResults = fn; },
     setTripPins(list) { tripPins = list; ready.then(draw); },
     setSpot(p) { spot = p; ready.then(draw); },
-    highlight(i) {
-      if (!tripPins) els.forEach((el, k) => el.classList.toggle("peek", k === i));
+    highlight(i, trip = false) {
+      if (trip === !!tripPins) els.forEach((el, k) => el.classList.toggle("peek", k === i));
     },
     setPins(list, append = false) { pins = list; if (!append) picked = -1; ready.then(draw); },
     setInset(px) { inset = px; }, // how much of the map's left side the results cover
@@ -2483,7 +2494,7 @@ function mapPins(frame, onPick, onMoved) {
     fit(topInset = 0) {
       if (!map || !pins.length) return;
       const offset = [inset / 2, topInset / 2];
-      const top = pins[0], first = pins.slice(0, 12), b = map.getBounds();
+      const top = pins[0], b = map.getBounds();
       // Results already around the current view stay in place; otherwise show
       // the closest group, or everything when they're spread out.
       if (map.getZoom() >= 8 && b.contains([top.lon, top.lat])) {
@@ -2492,7 +2503,7 @@ function mapPins(frame, onPick, onMoved) {
           map.easeTo({ center: [top.lon, top.lat], offset, duration: 350 });
         return;
       }
-      const group = first.filter(p => kmBetween(top, p) < 80), shown = group.length >= 2 || kmBetween(top, first[1] || top) > 400 ? group : first;
+      const shown = mapResultGroup(pins);
       if (shown.length === 1) { map.flyTo({ center: [top.lon, top.lat], offset, zoom: Math.min(top.zoom || 14, 14), duration: 800 }); return; }
       const lons = shown.map(p => p.lon), lats = shown.map(p => p.lat);
       map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: { top: Math.max(90, topInset + 44), bottom: 70, right: 70, left: inset + 70 }, maxZoom: 14, duration: 800 });
