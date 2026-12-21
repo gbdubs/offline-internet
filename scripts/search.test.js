@@ -196,6 +196,13 @@ function searchUI(prefs = {}, result = "") {
   return { ctx, bar, home, copy, star, restore, toolbar: ctx.toolbar, saved: () => JSON.parse(saved) };
 }
 
+test("the default toolbar keeps the other actions hidden and available to customize", () => {
+  const { ctx } = searchUI();
+  const buttons = ctx.$("#tb-page").children;
+  assert.deepEqual(buttons.filter(b => !b.hidden).map(b => b.id), ["mark", "speak", "translate-page", "save-article", "ask-side"]);
+  assert.deepEqual(buttons.filter(b => b.hidden).map(b => b.id), ["resume", "print-article", "rel", "srcb", "newtab"]);
+});
+
 test("toolbar keeps configured actions in order and disables unavailable actions across pages", () => {
   const actions = ["ask-side", "newtab", "mark", "print-article", "resume"];
   const { ctx, toolbar } = searchUI({ actions });
