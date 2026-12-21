@@ -1,30 +1,26 @@
 #!/bin/bash
 # Distills public map data into places sets and copies them into the app.
 #   scripts/fetch-places.sh RESOURCES_DIR ARK_BINARY
-# Downloads are cached in .cache/places-raw for a month (or under
-# $ARK_BUILD_CACHE, see scripts/build-cache.sh). If a source can't be reached,
-# the last good set is kept, so builds still work offline.
-set -uo pipefail
+# Reuse finished places and lands for a month before refreshing raw sources.
+set -euo pipefail
 cd "$(dirname "$0")/.."
 RES="${1:?usage: fetch-places.sh RESOURCES_DIR ARK_BINARY}"; ARK="${2:?usage: fetch-places.sh RESOURCES_DIR ARK_BINARY}"
+# Prefer the existing shared cache. An explicit override (even empty) wins.
+if [ -z "${ARK_BUILD_CACHE+x}" ] && [ -d /Volumes/euclid/ark-build-cache ]; then
+  ARK_BUILD_CACHE=/Volumes/euclid/ark-build-cache
+fi
 source scripts/build-cache.sh
 OUT=$CACHE_ROOT/places
-mkdir -p "$OUT" "$CACHE_ROOT/places-raw" "$RES/places"
+mkdir -p "$OUT" "$RES/places"
 # Ship a complete drinking-water snapshot on a first build without internet.
 if [ ! -f "$OUT/places-drinking-water.places" ]; then
   cp catalog/places/places-drinking-water.places "$OUT/"
 fi
-"$ARK" places "$OUT" "$CACHE_ROOT/places-raw" || echo "  Some places sets couldn't be refreshed; using the last good copies." >&2
-# Public land outlines: the downloads are large, so they are kept in their own cache.
-mkdir -p "$CACHE_ROOT/lands-raw"
-"$ARK" lands "$OUT/places-lands.lands" "$CACHE_ROOT/lands-raw" || echo "  Public land outlines couldn't be refreshed; using the last good copy." >&2
-shopt -s nullglob
-sets=("$OUT"/*.places "$OUT"/*.lands)
-if [ ${#sets[@]} -eq 0 ]; then
-  echo "  No places sets available (Ark works without them)" >&2
-  exit 0
+"$ARK" build-places "$CACHE_ROOT" "$RES/places"
+# A damaged cache entry must not displace the checked-in snapshot.
+if [ ! -f "$RES/places/places-drinking-water.places" ]; then
+  cp catalog/places/places-drinking-water.places "$RES/places/"
 fi
-cp "${sets[@]}" "$RES/places/"
 cp catalog/places/{drinking-water,public-springs}.md "$RES/places/"
 cat >> "$RES/runtime/THIRD-PARTY.txt" <<TXT
 

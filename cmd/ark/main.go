@@ -89,7 +89,15 @@ func main() {
 				log.Fatal(err)
 			}
 			return
-		case "places": // used when building the app: distill public data into places sets
+		case "build-places":
+			if len(os.Args) != 4 {
+				log.Fatal("usage: ark build-places CACHE_ROOT DEST_DIR")
+			}
+			if err := buildPlaces(context.Background(), os.Args[2], os.Args[3]); err != nil {
+				log.Fatal(err)
+			}
+			return
+		case "places":
 			if len(os.Args) < 4 {
 				log.Fatal("usage: ark places OUTPUT_DIR CACHE_DIR [set ...]")
 			}

@@ -441,10 +441,16 @@ the library stays in a plain folder. Opening a sparse bundle requires macOS.
 Requires Go 1.26+ and Xcode command-line tools (for the Swift window wrapper).
 The first build needs internet: it downloads the helper programs pinned and
 checksummed in `scripts/runtime.lock` and caches them in `.cache/runtime`.
-Map places data is cached in `.cache` too. To share one cache between
-checkouts, so a new checkout doesn't download everything again, set
-`ARK_BUILD_CACHE` (for example `export ARK_BUILD_CACHE=/Volumes/MYDRIVE/ark-build-cache`).
-If that drive isn't attached, the build uses `.cache`.
+For map places and public land outlines, builds prefer the existing
+`/Volumes/euclid/ark-build-cache` directory and fall back to `.cache`.
+They reuse validated sets in `places/` for 30 days, refreshing only missing,
+invalid or older sets from cached sources or the network. If a refresh fails,
+a readable older set can still ship.
+
+Set `ARK_BUILD_CACHE` to share all build downloads between checkouts
+(for example `export ARK_BUILD_CACHE=/Volumes/MYDRIVE/ark-build-cache`).
+Set it to an empty string to use the checkout's `.cache` for builds.
+If the selected drive isn't attached, the build uses `.cache`.
 
 ```sh
 scripts/build-app.sh                       # → dist/Ark.app (Apple Silicon)
