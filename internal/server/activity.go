@@ -342,7 +342,7 @@ func (s *Server) passageActivity(now time.Time) []Activity {
 	if st.Fetching != "" {
 		return []Activity{{ID: "passages", Kind: "index", Title: "Downloading a passage index", Detail: st.Fetching, State: "running", Link: "#/care"}}
 	}
-	if st.Chosen == 0 || s.Lib.Settings().PassageIndex == passagesOff {
+	if st.Chosen == 0 || !s.Passages.Enabled() {
 		return nil // nothing to do, or paused by its owner
 	}
 	a := Activity{ID: "passages", Kind: "index", Title: "Building the passage index", State: "running", Link: "#/care", Cancel: "passages"}

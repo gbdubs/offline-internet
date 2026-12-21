@@ -22,8 +22,14 @@ import (
 // (see internal/ragjob). It is run about once a month, by whoever publishes
 // Ark's indexes, and can be stopped and run again at any time.
 func passages(args []string) {
+	if len(args) > 0 && args[0] == "cache" {
+		if err := cachePassages(args[1:]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	if len(args) == 0 || args[0] != "publish" {
-		log.Fatal("usage: ark passages publish -out DIR -key FILE -model FILE.gguf -llama LLAMA_SERVER [-work DIR] [-pdftext FILE] [-library DIR,DIR] [-only REGEXP] [-instances N] [-keep N]")
+		log.Fatal("usage: ark passages cache -root DIR [-also DIR] [-until RFC3339]\n       ark passages publish -out DIR -key FILE -model FILE.gguf -llama LLAMA_SERVER [-work DIR] [-pdftext FILE] [-library DIR,DIR] [-only REGEXP] [-instances N] [-keep N]")
 	}
 	fs := flag.NewFlagSet("passages publish", flag.ExitOnError)
 	out := fs.String("out", "", "folder that mirrors what is published (kept between runs)")

@@ -100,12 +100,14 @@ type Settings struct {
 	AutoUpdate bool `json:"autoUpdate,omitempty"`
 	// NoDeepIndex keeps the search index to names, skipping section headings.
 	NoDeepIndex bool `json:"noDeepIndex,omitempty"`
-	// PassageIndex is "off" while building and downloading passage indexes
-	// for the assistant is paused.
+	// PassageIndex defaults to automatic on the Mac. "on" also allows
+	// indexing on external storage. "off" is an explicit pause.
 	PassageIndex string `json:"passageIndex,omitempty"`
-	// PassageItems are the library items, by ID, whose passages are indexed
-	// on this computer ("documents" for the library's own PDFs).
-	PassageItems []string `json:"passageItems,omitempty"`
+	// PassageReminder only controls the prompt. Unix seconds, -1 to hide it.
+	PassageReminder int64 `json:"passageReminder,omitempty"`
+	// PassageExclusions lists items explicitly skipped in Care & Updates.
+	// Older passageItems lists only recorded opt-ins, so they don't exclude anything.
+	PassageExclusions []string `json:"passageExclusions,omitempty"`
 	// Voice reads pages and answers aloud ("model:sid" or "system:Name").
 	Voice string `json:"voice,omitempty"`
 	// SpeechRate is how fast Voice reads; 1 is normal and 0 means unset.
@@ -515,6 +517,11 @@ func (l *Library) save() error {
 	return WriteFileAtomic(l.statePath(), b)
 }
 
+// PassageIncluded applies to existing and newly installed collections alike.
+func (s Settings) PassageIncluded(item string) bool {
+	return !slices.Contains(s.PassageExclusions, item)
+}
+
 func (l *Library) Settings() Settings {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -526,7 +533,7 @@ func (l *Library) UpdateSettings(fn func(*Settings)) error {
 	defer l.mu.Unlock()
 	// Serialize writers and only publish changes that will survive a restart.
 	next := *l.settings
-	next.PassageItems = slices.Clone(next.PassageItems)
+	next.PassageExclusions = slices.Clone(next.PassageExclusions)
 	fn(&next)
 	b, err := json.MarshalIndent(next, "", " ")
 	if err != nil {

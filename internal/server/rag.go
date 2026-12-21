@@ -35,10 +35,49 @@ const passageModels = "passage-models"
 // documentsBook names the passage index of the library's standalone documents.
 const documentsBook = "documents"
 
-// Passage indexes are built on this Mac for the collections chosen in Care &
-// Updates (the PassageItems setting). When ready-made indexes are published,
-// one made for exactly an archive in the library is downloaded instead.
-const passagesOff = "off" // the PassageIndex setting that pauses all of it
+// Passage indexing is automatic unless paused or excluded in Care & Updates.
+const passagesOff = "off"
+
+// passageAction is empty when no action is needed to start indexing.
+// A floating library can run on a slow flash drive, so ask before writing.
+func (s *Server) passageAction(set library.Settings) string {
+	if set.PassageIndex == passagesOff {
+		return "resume"
+	}
+	s.driveMedia()
+	if s.floating && set.PassageIndex != "on" {
+		return "start"
+	}
+	return ""
+}
+
+func (s *Server) passagePrompt(disk sysinfo.Disk, now time.Time) string {
+	set := s.Lib.Settings()
+	action := s.passageAction(set)
+	if action == "" || set.Gift != "" || disk.ReadOnly || set.PassageReminder < 0 ||
+		set.PassageReminder > now.Unix() || !s.Reranker.Available() {
+		return ""
+	}
+	st := s.Passages.Status()
+	if !st.Available || st.Chosen == 0 {
+		return ""
+	}
+	free := s.passageBudget(disk.Free)
+	for _, b := range st.Books {
+		if !b.Complete && set.PassageIncluded(b.Item) && rag.Needs(b.Estimate, b.Passages) <= free {
+			return action
+		}
+	}
+	return ""
+}
+
+// Pausing is indefinite. A reminder can offer to resume, never do it.
+func pausePassages(c *library.Settings) {
+	c.PassageIndex = passagesOff
+	if c.PassageReminder >= 0 {
+		c.PassageReminder = time.Now().Add(24 * time.Hour).Unix()
+	}
+}
 
 // PassagesURL is where ready-made passage indexes are published: the folder
 // holding passages.json. Empty until Ark's are published; ARK_PASSAGES_URL
@@ -100,16 +139,49 @@ func (s *Server) newPassages() {
 	s.PDF = &rag.PDFReader{Helper: filepath.Join(s.Lib.RuntimeDir(), "pdftext"), Cache: s.Lib.Path("passages", "text")}
 	s.Passages = &rag.Manager{
 		Dir: s.Lib.Path("passages"), Embed: s.Embedder, PDF: s.PDF, Wording: rag.GemmaWording, Bits: 768,
-		Sources:      s.passageSources,
-		Enabled:      func() bool { return s.Lib.Settings().PassageIndex != passagesOff },
+		Sources: s.passageSources,
+		Enabled: func() bool {
+			set := s.Lib.Settings()
+			return set.Gift == "" && s.passageAction(set) == ""
+		},
+		Cache:        s.passageCache,
 		Prebuilt:     s.prebuiltPassages,
-		BuildLocally: func(src rag.Source) bool { return slices.Contains(s.Lib.Settings().PassageItems, src.Item) },
+		BuildLocally: func(src rag.Source) bool { return s.Lib.Settings().PassageIncluded(src.Item) },
 		Space:        s.passageSpace,
 		// The assistant needs the graphics processor to itself while it loads and answers.
 		Busy: func() bool {
 			return s.Jobs.Active() || s.Land.Active() || s.LLM.Status().Loading != "" || s.assistantAnswering()
 		},
 	}
+}
+
+// Only ZIM archives can be shared. The installer records the digests for
+// downloads, but locally assembled books have to be hashed here.
+func (s *Server) passageCache(ctx context.Context, src rag.Source, meta rag.Meta) *rag.Cache {
+	dir := download.PassageCacheDir()
+	if dir == "" || src.Archive == "" {
+		return nil
+	}
+	var modelSHA string
+	if models := s.Lib.Get(passageModels); models != nil {
+		for _, f := range models.Files {
+			if f.Role == "embed" && filepath.Base(f.Path) == meta.Model {
+				modelSHA = f.SHA256
+			}
+		}
+	}
+	if in := s.Lib.Get(src.Item); in != nil {
+		for _, f := range in.Files {
+			if s.Lib.Path(f.Path) == src.Archive && f.Size == src.Size {
+				sum := f.SHA256
+				if sum == "" {
+					sum, _ = download.HashFile(ctx, src.Archive, nil)
+				}
+				return rag.NewCache(dir, meta, sum, modelSHA, rag.GemmaWording, s.PDF.Available())
+			}
+		}
+	}
+	return nil
 }
 
 // passageSpace is the room there is for passage indexes: what is free on the
@@ -119,7 +191,11 @@ func (s *Server) passageSpace() int64 {
 	if err != nil {
 		return 1 << 62 // unknown: don't hold indexing up over it
 	}
-	v, _ := s.downloadSpace(disk.Free)["available"].(int64)
+	return s.passageBudget(disk.Free)
+}
+
+func (s *Server) passageBudget(free int64) int64 {
+	v, _ := s.downloadSpace(free)["available"].(int64)
 	return v - 256<<20
 }
 
@@ -404,7 +480,7 @@ func (s *Server) publishedPassages(ctx context.Context) *rag.Published {
 // prebuiltPassages downloads the ready-made index for exactly this archive,
 // if one is published and was made with the embedding model installed here.
 func (s *Server) prebuiltPassages(ctx context.Context, src rag.Source, meta rag.Meta, started func()) (string, error) {
-	if src.Archive == "" {
+	if src.Archive == "" || !s.Lib.Settings().PassageIncluded(src.Item) {
 		return "", nil
 	}
 	ctx, cancel, err := s.internetContext(ctx)
@@ -469,7 +545,7 @@ func (s *Server) apiPassages(w http.ResponseWriter, r *http.Request) (any, error
 	for _, b := range st.Books {
 		row := rows[b.Item]
 		if row == nil {
-			row = &passageRow{ID: b.Item, Title: b.Title, Area: "Your documents", Selected: slices.Contains(set.PassageItems, b.Item)}
+			row = &passageRow{ID: b.Item, Title: b.Title, Area: "Your documents", Selected: set.PassageIncluded(b.Item)}
 			if in := s.Lib.Get(b.Item); in != nil && in.Item != nil {
 				row.Title, row.Category, row.Area = in.Item.Title, in.Item.Category, in.Item.Category
 				for _, c := range s.catalog().Categories {
@@ -511,7 +587,8 @@ func (s *Server) apiPassages(w http.ResponseWriter, r *http.Request) (any, error
 			row.Needs = 0
 		}
 	}
-	return map[string]any{"status": st, "items": order, "paused": set.PassageIndex == passagesOff, "models": s.Reranker.Available(),
+	action := s.passageAction(set)
+	return map[string]any{"status": st, "items": order, "paused": action != "", "action": action, "models": s.Reranker.Available(),
 		"free": max(free, 0), "floating": s.mode().State == "floating",
 		"documents": s.PDF.Available(), "item": passageModels, "published": !s.offline() && passagesURL() != ""}, nil
 }
@@ -519,14 +596,35 @@ func (s *Server) apiPassages(w http.ResponseWriter, r *http.Request) (any, error
 func (s *Server) apiPassagesSettings(w http.ResponseWriter, r *http.Request) (any, error) {
 	var req struct {
 		Paused *bool           `json:"paused"`
+		Remind string          `json:"remind"`
 		Select map[string]bool `json:"select"` // library item → index it here, or not
 	}
 	if err := decode(r, &req); err != nil {
 		return nil, err
 	}
+	if req.Remind != "" {
+		if req.Paused != nil || len(req.Select) != 0 {
+			return nil, errors.New("change the reminder separately from indexing")
+		}
+		var remind int64
+		switch req.Remind {
+		case "day":
+			remind = time.Now().Add(24 * time.Hour).Unix()
+		case "week":
+			remind = time.Now().Add(7 * 24 * time.Hour).Unix()
+		case "never":
+			remind = -1
+		default:
+			return nil, errors.New("unknown reminder interval")
+		}
+		err := s.Lib.UpdateSettings(func(c *library.Settings) { c.PassageReminder = remind })
+		return map[string]bool{"ok": err == nil}, err
+	}
 	known := map[string]bool{}
-	for _, src := range s.passageSources() {
-		known[src.Item] = true
+	if len(req.Select) > 0 {
+		for _, src := range s.passageSources() {
+			known[src.Item] = true
+		}
 	}
 	for id, on := range req.Select {
 		if !known[id] {
@@ -537,17 +635,28 @@ func (s *Server) apiPassagesSettings(w http.ResponseWriter, r *http.Request) (an
 			return nil, fmt.Errorf("There isn't room for this index: it needs about %s free and the drive has %s to spare. Remove something in Storage first.", sizeText(need), sizeText(max(s.passageSpace(), 0)))
 		}
 	}
+	s.driveMedia()
 	err := s.Lib.UpdateSettings(func(c *library.Settings) {
 		if req.Paused != nil {
-			c.PassageIndex = map[bool]string{true: passagesOff, false: ""}[*req.Paused]
-		}
-		for id, on := range req.Select {
-			c.PassageItems = slices.DeleteFunc(c.PassageItems, func(x string) bool { return x == id })
-			if on {
-				c.PassageItems = append(c.PassageItems, id)
+			if *req.Paused {
+				pausePassages(c)
+			} else {
+				c.PassageIndex = ""
+				if s.floating {
+					c.PassageIndex = "on"
+				}
+				if c.PassageReminder > 0 {
+					c.PassageReminder = 0
+				}
 			}
 		}
-		slices.Sort(c.PassageItems)
+		for id, on := range req.Select {
+			c.PassageExclusions = slices.DeleteFunc(c.PassageExclusions, func(x string) bool { return x == id })
+			if !on {
+				c.PassageExclusions = append(c.PassageExclusions, id)
+			}
+		}
+		slices.Sort(c.PassageExclusions)
 	})
 	if err != nil {
 		return nil, err
@@ -588,8 +697,8 @@ func (s *Server) apiPassagesRemove(w http.ResponseWriter, r *http.Request) (any,
 	if err := decode(r, &req); err != nil {
 		return nil, err
 	}
-	if slices.Contains(s.Lib.Settings().PassageItems, req.ID) {
-		return nil, errors.New("this collection is chosen for indexing; clear its box first")
+	if s.Lib.Settings().PassageIncluded(req.ID) {
+		return nil, errors.New("clear this collection’s box to stop automatic indexing before removing its index")
 	}
 	for _, src := range s.passageSources() {
 		if src.Item == req.ID {

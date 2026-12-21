@@ -57,7 +57,7 @@ func main() {
 			}
 			log.Printf("weather radio directory refreshed: %s", *out)
 			return
-		case "passages": // for whoever publishes Ark's passage indexes
+		case "passages": // cache locally or publish signed passage indexes
 			passages(os.Args[2:])
 			return
 		case "install":

@@ -372,6 +372,38 @@ async function render() {
   else if (!returning) { document.scrollingElement.scrollTop = 0; main.scrollTop = 0; }
   arkLinks.recordOpened();
 }
+function passageReminder() {
+  const s = state.status;
+  if (!s?.passagePrompt || incognito || s.gift || !["", "library", "ask"].includes(currentRoute)) return "";
+  const floating = s.mode?.state === "floating", resume = s.passagePrompt === "resume";
+  return `<div class="notice stack" id="passage-reminder">
+    <div><b>${resume ? "Passage indexing is paused" : "Help Ask find passages by meaning"}</b>
+      <div class="small">Ark indexes your library on this Mac so Ask can find relevant paragraphs even when the words differ. It uses the graphics processor and disk space while Ark is open. Large libraries can take days. Ark saves progress and pauses for downloads and replies.
+      ${floating ? 'Writing the index can wear down this external drive. You can <a href="#/land">copy Ark to this Mac</a> first.' : ""} You can pause or choose collections in <a href="#/care">Care &amp; Updates</a>.</div></div>
+    <div class="row wrap">
+      <button class="btn primary small" data-passage="start">${resume ? "Resume indexing" : "Start indexing"}</button>
+      <button class="btn small" data-passage="day">Remind me in a day</button>
+      <button class="btn small" data-passage="week">In a week</button>
+      <button class="btn small" data-passage="never">Don’t remind me</button>
+    </div>
+  </div>`;
+}
+
+async function answerPassageReminder(choice) {
+  const buttons = $$("#passage-reminder button");
+  for (const button of buttons) button.disabled = true;
+  try {
+    await api("/api/passages/settings", choice === "start" ? { paused: false } : { remind: choice });
+    statusChange++;
+    state.status.passagePrompt = "";
+    drawNotices();
+    if (choice === "start") toast("Indexing enabled. See progress in Care & Updates.");
+  } catch (e) {
+    for (const button of buttons) button.disabled = false;
+    toast(e.message);
+  }
+}
+
 const fileCheck = { running: null, error: "", clear: false };
 function drawNotices() {
   const box = $("#ark-notices");
@@ -385,7 +417,9 @@ function drawNotices() {
     : fileCheck.running ? `<div class="notice warn"><span class="row notice-checking">${ic("refresh", "sm")}Checking your library files…</span></div>`
     : warning ? `<div class="notice notice-row ${fileCheck.error ? "error" : "warn"}"><span>${esc(fileCheck.error || warning.text)}</span><button class="btn small" id="notice-check-files">${esc(fileCheck.error ? "Retry" : warning.label)}</button></div>`
     : "") + other.map(n => `<div class="notice notice-row ${n.level === "error" ? "error" : "warn"}"><span>${esc(n.text)}</span>${n.link ? `<a class="btn small" href="${esc(n.link)}">${esc(n.label)}</a>` : ""}</div>`).join("")
-    + (welcomeReady ? '<div class="notice notice-row"><span>Your Ark is ready to explore.</span><a class="btn small" href="#/welcome?ready">Explore Ark</a></div>' : "");
+    + (welcomeReady ? '<div class="notice notice-row"><span>Your Ark is ready to explore.</span><a class="btn small" href="#/welcome?ready">Explore Ark</a></div>' : "")
+    + (!warning && !welcomeReady ? passageReminder() : "");
+  for (const el of $$("[data-passage]", box)) el.onclick = () => answerPassageReminder(el.dataset.passage);
   const button = $("#notice-check-files", box);
   if (button) button.onclick = () => checkFilesFromNotice(warning);
 }
@@ -582,7 +616,7 @@ async function loadStatus() {
       return;
     }
     const changed = status.offline !== state.status?.offline;
-    const noticesChanged = status.driveMissing !== state.status?.driveMissing || JSON.stringify(status.notices) !== JSON.stringify(state.status?.notices);
+    const noticesChanged = status.passagePrompt !== state.status?.passagePrompt || status.driveMissing !== state.status?.driveMissing || JSON.stringify(status.notices) !== JSON.stringify(state.status?.notices);
     offlineMode.disabled = false;
     state.status = status;
     toolbar.refreshSearchMode($("#tb-search"));
@@ -5150,7 +5184,7 @@ async function drawSearchIndex() {
   $("#ix-deep").onchange = e => api("/api/find/settings", { deep: e.target.checked }).then(drawSearchIndex);
   $("#ix-rebuild").onclick = async () => { await api("/api/find/rebuild", {}); toast("Rebuilding the search index"); drawSearchIndex(); };
 }
-// The passage index lets the assistant find paragraphs by meaning. It is built on this Mac for the collections chosen here.
+// The passage index lets the assistant find paragraphs by meaning. Eligible collections are included unless unchecked here.
 const passageView = { sort: "area", flip: false };
 try { Object.assign(passageView, JSON.parse(profileLocal.getItem("ark.passageSort") || "{}")); } catch {}
 async function drawPassageIndex() {
@@ -5161,7 +5195,7 @@ async function drawPassageIndex() {
   let html;
   if (!p.models) {
     html = `<div class="card stack"><div class="row split"><div><b>Passage index</b>
-      <div class="small muted">Add the Passage finder and the assistant is given the paragraphs that answer a question, found by meaning as well as by words, including inside PDF manuals and whole books.</div></div><a class="btn small" href="#/manage?cat=ai">Add it</a></div></div>`;
+      <div class="small muted">Add Passage finder to index articles, books and PDF manuals so the assistant can find paragraphs by meaning as well as by keyword.</div></div><a class="btn small" href="#/manage?cat=ai">Add it</a></div></div>`;
   } else {
     const speed = x.rate || x.speed, perPassage = 112;
     const time = n => speed && n > 0 ? "about " + fmtDuration(n / speed) : "";
@@ -5172,13 +5206,13 @@ async function drawPassageIndex() {
       time: i => done(i) ? 0 : todo(i) || (i.estimate ? 0 : Infinity), index: i => done(i) ? i.bytes : (i.estimate || i.passages) * perPassage, status: i => (done(i) ? 3 : i.building || i.fetching ? 2 : i.selected ? 1 : 0) };
     const text = v.sort === "title" || v.sort === "area", k = key[v.sort] || key.area;
     const sorted = [...items].sort((x, y) => (text ? (k(x) < k(y) ? -1 : k(x) > k(y) ? 1 : 0) : k(y) - k(x)) * (v.flip ? -1 : 1) || x.title.localeCompare(y.title));
-    let left = 0, unknown = 0, chosen = 0;
-    for (const i of items) if (i.selected && !done(i)) { chosen++; left += todo(i); if (!i.estimate) unknown++; }
+    let left = 0, unknown = 0, pending = 0;
+    for (const i of items) if (i.selected && !done(i)) { pending++; left += todo(i); if (!i.estimate) unknown++; }
     const head = (id, label, cls = "") => `<th class="${cls}"><button data-px-sort="${id}" ${v.sort === id ? `aria-sort="${(id === "title" || id === "area") !== v.flip ? "ascending" : "descending"}" class="on"` : ""}>${label}${v.sort === id ? `<span class="sort-dir ${(id === "title" || id === "area") !== v.flip ? "up" : ""}">${ic("chevron", "xs")}</span>` : ""}</button></th>`;
     const rows = sorted.map(i => {
       const d = done(i), t = todo(i);
-      const status = d ? `<span class="pill ok">Ready</span>` : i.noSpace ? `<span class="pill warn" title="This index needs about ${fmtBytes(i.needs)} free; the drive has ${fmtBytes(p.free)} to spare">Not enough space</span>` : i.fetching ? `<span class="pill">Downloading</span>` : i.building ? `<span class="pill">Reading now</span>` : i.selected ? `<span class="pill">${p.paused ? "Paused" : "Waiting its turn"}</span>` : i.passages ? `<span class="muted">Partly read</span>` : `<span class="muted">Not indexed</span>`;
-      const count = d ? i.passages.toLocaleString() : i.passages ? (i.estimate > i.passages ? `${i.passages.toLocaleString()} of about ${i.estimate.toLocaleString()}` : `${i.passages.toLocaleString()} so far`) : i.estimate ? "about " + i.estimate.toLocaleString() : `<span class="muted">measuring…</span>`;
+      const status = d ? `<span class="pill ok">Ready</span>` : !i.selected ? `<span class="muted">Excluded</span>` : i.noSpace ? `<span class="pill warn" title="This index needs about ${fmtBytes(i.needs)} free; the drive has ${fmtBytes(p.free)} to spare">Not enough space</span>` : i.fetching ? `<span class="pill">Downloading</span>` : `<span class="pill">${p.paused ? "Paused" : i.building && !x.waiting ? "Reading now" : "Waiting its turn"}</span>`;
+      const count = d ? i.passages.toLocaleString() : i.passages ? (i.estimate > i.passages ? `${i.passages.toLocaleString()} of about ${i.estimate.toLocaleString()}` : `${i.passages.toLocaleString()} so far`) : i.estimate ? "about " + i.estimate.toLocaleString() : `<span class="muted">${p.paused ? "—" : "measuring…"}</span>`;
       return `<tr><td><label class="check"><input type="checkbox" data-px="${esc(i.id)}" ${i.selected ? "checked" : ""} aria-label="Index ${esc(i.title)}"><span><b>${esc(i.title)}</b>${i.books > 1 ? ` <span class="muted small">${i.books} archives</span>` : ""}</span></label></td>
         <td class="muted">${esc(area(i))}</td><td class="num">${fmtBytes(i.size)}</td><td class="num">${count}</td>
         <td class="num">${d ? `<span class="muted">—</span>` : time(t) ? `${time(t)}${i.passages ? " left" : ""}` : `<span class="muted">${i.estimate && !t ? "nearly done" : "—"}</span>`}</td>
@@ -5186,21 +5220,21 @@ async function drawPassageIndex() {
         <td>${status}</td><td class="num">${!i.selected && i.passages ? `<button class="btn small" data-px-remove="${esc(i.id)}">Remove</button>` : ""}</td></tr>`;
     }).join("");
     const ready = items.filter(done).length;
-    const pace = speed ? `This Mac reads about ${Math.round(speed).toLocaleString()} passages a second.` : "Measuring how fast this Mac reads…";
+    const pace = speed ? `This Mac reads about ${Math.round(speed).toLocaleString()} passages a second.` : "";
     const room = `${fmtBytes(p.free)} free for indexes.`;
-    const plan = !chosen ? "Tick the collections to index." : !left ? `${chosen} chosen and nearly finished.` : `${chosen} chosen and not finished: ${unknown ? "at least " : ""}about ${left.toLocaleString()} passages to go${time(left) ? `, ${time(left)}` : ""}, ${fmtBytes(left * perPassage)}.`;
+    const plan = p.action === "start" ? "Ready to start indexing." : p.paused ? "Indexing is paused." : !pending ? "" : !left ? `${pending} remaining.` : `${unknown ? "At least" : "About"} ${left.toLocaleString()} passages to go${time(left) ? `, ${time(left)}` : ""}, ${fmtBytes(left * perPassage)}.`;
     html = `<div class="card stack"><div class="row split"><div><b>Passage index: ${ready} of ${items.length} collections ready</b>
       <div class="small muted">${x.passages.toLocaleString()} passages in ${fmtBytes(x.bytes)}. ${pace} ${plan} ${room}</div>
-      <div class="small muted">Ark reads each chosen collection once and remembers what every paragraph is about, so the assistant can find passages by meaning. It uses the Mac's graphics processor, pauses during downloads, and can be stopped and continued at any time. Collections not chosen are still searched by keyword.</div>
-      ${p.floating ? `<div class="notice small" style="margin-top:8px">This Ark is running from a drive it was plugged in with. Building a passage index reads every chosen collection from that drive and writes to it for hours, which is slow on most drives and wears flash drives. It is better to <a href="#/land">copy Ark to this Mac</a> first and build the index there.</div>` : ""}
+      <div class="small muted">Once enabled, Ark automatically indexes existing and new collections so the assistant can find passages by meaning. It uses this Mac’s graphics processor and pauses during downloads and assistant replies. Uncheck a collection to skip it. Keyword search and any passages already indexed stay available.</div>
+      ${p.floating ? `<div class="notice small" style="margin-top:8px">Indexing can write to this external drive for hours and wear down flash storage. You can <a href="#/land">copy Ark to this Mac</a> before indexing.</div>` : ""}
       ${x.error ? `<div class="small" style="color:var(--danger)">${esc(x.error)}</div>` : ""}${p.documents ? "" : `<div class="small muted">This copy of Ark can't read inside PDF documents.</div>`}</div>
-      <button class="btn small" id="px-pause">${p.paused ? "Resume" : "Pause"}</button></div>
+      <button class="btn small" id="px-pause">${p.action === "start" ? "Start indexing" : p.paused ? "Resume" : "Pause"}</button></div>
       <div class="table-wide"><table class="simple usage-t"><thead><tr>${head("title", "Collection")}${head("area", "Area")}${head("size", "On drive", "num")}${head("passages", "Passages", "num")}${head("time", "Time on this Mac", "num")}${head("index", "Index size", "num")}${head("status", "Status")}<th></th></tr></thead>
       <tbody>${rows || `<tr><td colspan="8" class="muted">Nothing in the library can be indexed yet.</td></tr>`}</tbody></table></div></div>`;
   }
   if (box.dataset.h === html) return;
   box.dataset.h = html; box.innerHTML = html;
-  const set = body => api("/api/passages/settings", body).catch(e => toast(e.message)).then(() => { box.dataset.h = ""; drawPassageIndex(); });
+  const set = body => api("/api/passages/settings", body).then(() => { statusChange++; loadStatus(); }).catch(e => toast(e.message)).then(() => { box.dataset.h = ""; drawPassageIndex(); });
   if ($("#px-pause")) $("#px-pause").onclick = () => set({ paused: !p.paused });
   box.querySelectorAll("[data-px]").forEach(el => el.onchange = () => set({ select: { [el.dataset.px]: el.checked } }));
   box.querySelectorAll("[data-px-sort]").forEach(el => el.onclick = () => {
