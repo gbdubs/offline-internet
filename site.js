@@ -1,6 +1,3 @@
-// Set this to the published Apple silicon DMG URL when a release is available.
-const installer = '';
-
 const one = selector => document.querySelector(selector);
 const all = selector => document.querySelectorAll(selector);
 const variant = document.documentElement.dataset.design;
@@ -61,14 +58,6 @@ all('dialog').forEach(dialog => {
     const box = dialog.getBoundingClientRect();
     if (event.clientX < box.left || event.clientX > box.right ||
         event.clientY < box.top || event.clientY > box.bottom) dialog.close();
-  });
-});
-
-all('[data-get]').forEach(link => {
-  link.addEventListener('click', event => {
-    event.preventDefault();
-    if (installer) location.assign(installer);
-    else one('#availability').showModal();
   });
 });
 
