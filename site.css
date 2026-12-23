@@ -790,6 +790,9 @@ dialog img { display: block; margin: 0 auto 24px }
 #preview .benefit { margin-bottom: 8px; font-weight: 650; line-height: 1.4; text-wrap: balance }
 dialog h2, [data-design="demo"] dialog h2 { font-size: clamp(32px, 6vw, 44px); line-height: 1.04; letter-spacing: -.045em }
 dialog h2 + p { margin: 14px 0 26px }
+.download-actions { display: grid; gap: 12px }
+.download-actions .secondary { padding: 17px 30px; border: 1px solid var(--ink); font-size: 18px }
+.download-actions .secondary:hover { background: var(--ink); color: white }
 .releases { display: block; margin-top: 18px; font-weight: 550; font-size: 16px }
 
 /* Keep longer alternate headlines in the comparison view clear of the art. */

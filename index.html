@@ -238,7 +238,7 @@
         <div class="pitch">
           <h1 id="title">The best of the internet, <em>offline.</em></h1>
           <p class="summary">Ark saves Wikipedia, maps, books, and repair guides on your Mac. Download what you want, then search it anywhere without Wi-Fi.</p>
-          <a class="button primary" href="https://github.com/gbdubs/offline-internet/releases/download/v0.3.1/v0.3.1-Ark-macos-apple-silicon.dmg"><svg class="icon i-download" aria-hidden="true"><use href="#i-download"/></svg> Download for Mac</a>
+          <a class="button primary" href="https://github.com/gbdubs/offline-internet/releases/download/v0.3.1/v0.3.1-Ark-macos-apple-silicon.dmg" data-download aria-haspopup="dialog" aria-controls="download-options"><svg class="icon i-download" aria-hidden="true"><use href="#i-download"/></svg> Download for Mac</a>
           <p class="fine">Free &amp; open source <span>·</span> M-series Macs</p>
         </div>
       </div>
@@ -426,9 +426,8 @@
       <svg class="distant-ark" viewBox="0 0 260 300" aria-hidden="true"><use href="#sloop"/></svg>
       <div class="wrap">
         <h2 id="end-title">The best of the internet.<br><em>Wi-Fi optional.</em></h2>
-        <a class="button primary" href="https://github.com/gbdubs/offline-internet/releases/download/v0.3.1/v0.3.1-Ark-macos-apple-silicon.dmg"><svg class="icon i-download" aria-hidden="true"><use href="#i-download"/></svg>Download for Mac</a>
+        <a class="button primary" href="https://github.com/gbdubs/offline-internet/releases/download/v0.3.1/v0.3.1-Ark-macos-apple-silicon.dmg" data-download aria-haspopup="dialog" aria-controls="download-options"><svg class="icon i-download" aria-hidden="true"><use href="#i-download"/></svg>Download for Mac</a>
         <p class="fine">Free &amp; open source <span>·</span> M-series Macs</p>
-        <a class="releases" href="https://github.com/gbdubs/offline-internet#building">Build from source <span data-icon="arrow-right"></span></a>
       </div>
     </section>
   </main>
@@ -437,6 +436,16 @@
     <a href="https://github.com/gbdubs/offline-internet">View on GitHub <span data-icon="external"></span></a>
   </footer>
 
+  <dialog id="download-options" aria-labelledby="download-title" aria-describedby="download-description">
+    <button type="button" class="close" aria-label="Close"><span data-icon="x"></span></button>
+    <img width="64" height="64" src="assets/icon.svg" alt="">
+    <h2 id="download-title">Get Ark for Mac</h2>
+    <p id="download-description">Ark 0.3.1 for Apple silicon Macs.</p>
+    <div class="download-actions">
+      <a class="button primary" href="https://github.com/gbdubs/offline-internet/releases/download/v0.3.1/v0.3.1-Ark-macos-apple-silicon.dmg" autofocus><svg class="icon i-download" aria-hidden="true"><use href="#i-download"/></svg>Download now</a>
+      <a class="button secondary" href="https://github.com/gbdubs/offline-internet#building">Build from source <span data-icon="arrow-right"></span></a>
+    </div>
+  </dialog>
   <dialog id="preview" aria-labelledby="preview-title">
     <button type="button" class="close" aria-label="Close"><span data-icon="x"></span></button>
     <div>

@@ -61,6 +61,14 @@ all('dialog').forEach(dialog => {
   });
 });
 
+all('[data-download]').forEach(link => {
+  link.addEventListener('click', event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    one('#download-options').showModal();
+  });
+});
+
 function preview(source, title, description, image, benefit) {
   const dialog = one('#preview');
   // Reuse loaded covers. Changing src here can trigger a revalidation while offline.
