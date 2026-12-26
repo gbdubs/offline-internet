@@ -101,6 +101,15 @@ func TestRoomSetsAsideReadingThenFiles(t *testing.T) {
 	}
 }
 
+// A model must be able to answer after it has reasoned for as long as it may.
+func TestThinkingLeavesRoomToAnswer(t *testing.T) {
+	for nctx, want := range map[int][2]int{4096: {1024, 512}, 8192: {2048, 1024}, 16384: {4096, 2048}, 32768: {8192, 4096}, 131072: {8192, 4096}} {
+		if got := [2]int{replyRoom(nctx), thinkingRoom(nctx)}; got != want {
+			t.Errorf("context %d: reply and thinking room %v, want %v", nctx, got, want)
+		}
+	}
+}
+
 func TestModelReportsRunningOutOfRoom(t *testing.T) {
 	full := false
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

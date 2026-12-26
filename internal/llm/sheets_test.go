@@ -47,6 +47,27 @@ func TestWriteSheetReportsProblemsAndPlainNumbers(t *testing.T) {
 	if s.sheetCalls != 2 || s.sheetProblems != 0 {
 		t.Fatal(s.sheetCalls, s.sheetProblems)
 	}
+	// A conversion done by hand on a rate shows up as time squared.
+	s.lib = fakeSheets{lines: []SheetLine{
+		{Line: 1, Source: "t = fuel / burner", Kind: "assign", Result: "2 h/day"},
+		{Line: 2, Source: "Minutes: t * 60 min", Kind: "value", Result: "2 h²/day"},
+		{Line: 3, Source: "g = 9.81 m/s^2", Kind: "assign", Result: "9.81 m/s²"},
+	}}
+	out = s.writeSheet(t.Context(), `{"title":"Stove","text":"x"}`)
+	if !strings.Contains(out, "line 2 comes out as 2 h²/day") || strings.Contains(out, "line 3 comes") || strings.Contains(out, "missing its unit") {
+		t.Fatal(out)
+	}
+	s.sheetCalls = 2
+	// In a conversation the person asked a question, and the sheet doesn't
+	// answer it for them. In the calculator the sheet is the answer.
+	if !strings.Contains(out, "complete without it") || strings.Contains(out, "one to three short sentences") {
+		t.Fatal("a sheet in a conversation still needs a full reply:", out)
+	}
+	s.fromCalc = true
+	if out = s.writeSheet(t.Context(), `{"title":"Medicine","text":"x"}`); !strings.Contains(out, "one to three short sentences") || strings.Contains(out, "complete without it") {
+		t.Fatal("the calculator wants a few words:", out)
+	}
+	s.fromCalc, s.sheetCalls = false, 2
 	if out := s.writeSheet(t.Context(), `{"title":"x","text":"  "}`); !strings.Contains(out, "empty") {
 		t.Fatal(out)
 	}

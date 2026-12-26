@@ -32,7 +32,16 @@ import (
 const imageTokens = 1100
 
 // replyRoom is the room kept for the model's reasoning and answer.
-func replyRoom(nctx int) int { return min(max(nctx/4, 1024), 4096) }
+func replyRoom(nctx int) int { return min(max(nctx/4, 1024), 8192) }
+
+// thinkingRoom is how much of that room a model may spend reasoning before it
+// must start to answer. Without a limit a model can reason until its memory is
+// full, minutes later, and never answer at all.
+func thinkingRoom(nctx int) int { return replyRoom(nctx) / 2 }
+
+// thinkingOver closes the reasoning of a model that reached that limit, in
+// its own voice, so that it goes on to answer instead of stopping.
+const thinkingOver = "\n\nI have thought about this long enough. I will give my answer now, from what I have.\n"
 
 const setAsideRead = "[Set aside to make room. Read it again if you need it.]"
 
@@ -80,7 +89,11 @@ func (r *room) fit(ctx context.Context, msgs []chatMsg, tools []map[string]any) 
 					r.hasFiles = r.hasFiles || files != ""
 				}
 			}
-			r.setAside += end - 1
+			for _, m := range msgs[1:end] {
+				if m.Role != "tool" && len(m.ToolCalls) == 0 { // a sheet's call and result belong to its answer
+					r.setAside++
+				}
+			}
 			msgs = append(msgs[:1], msgs[end:]...)
 			r.newest -= end - 1
 			msgs[0].Content = r.system + r.earlierNote()

@@ -198,7 +198,7 @@ func TestReaderRouting(t *testing.T) {
 	for _, m := range []UIMessage{
 		{Images: []string{"photo"}}, {Calc: &SheetDraft{}}, {Files: []File{{Name: "list"}}},
 		{Text: "(I'm reading “Article”)"},
-		{Text: "(The calculator sheet I wrote, “Cost”:)"},
+		{Sheet: &SheetDraft{Title: "Cost"}},
 	} {
 		if canRead(readerModel, &readerLibrary{}, []UIMessage{m, {Text: "Follow-up"}}) {
 			t.Errorf("bypassed tools for %+v", m)
@@ -216,15 +216,17 @@ func TestReaderHistoryAndLimits(t *testing.T) {
 	if !slices.Equal(packet, []Excerpt{ex}) || !slices.Equal(queries, []string{"three", "one", "two"}) {
 		t.Fatalf("history %+v %v", packet, queries)
 	}
+	// Three searches are behind it. A new question may still look once, but
+	// not a second time.
 	e := readerEngine(t, `{"action":"search","query":"four","alternative":"five"}`, "", func(last string, tools bool) {
 		if tools || last != q.Text {
-			t.Error("out of budget should answer without evidence")
+			t.Error("a search that found nothing should answer without evidence")
 		}
 	})
 	lib := &readerLibrary{}
 	done, notice := readTurn(t, e, lib, h)
-	if !notice || len(lib.queries) != 0 || done.Reading != nil {
-		t.Fatal("exceeded search budget")
+	if !notice || !slices.Equal(lib.queries, []string{"four"}) || done.Reading == nil || !slices.Equal(done.Reading.Queries, []string{"four"}) {
+		t.Fatalf("search budget: %v %+v", lib.queries, done.Reading)
 	}
 	for range 4 {
 		h = append(h, UIMessage{Role: "assistant"}, q)
@@ -250,7 +252,7 @@ func TestReaderContextAndCancellation(t *testing.T) {
 	}
 	msgs := []chatMsg{{Role: "system"}, {Role: "user", Content: "Latest"}}
 	r := &room{limit: 100, newest: 1, count: func(_ context.Context, m []chatMsg, _ []map[string]any) int {
-		if strings.Contains(m[1].Content.(string), "Offline reference excerpts") {
+		if strings.Contains(m[1].Content.(string), "Passages Ark looked up") {
 			return 101
 		}
 		return 99
