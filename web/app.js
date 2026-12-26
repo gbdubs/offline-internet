@@ -635,8 +635,6 @@ async function loadStatus() {
     const s = state.status;
     $("#drive-lost").hidden = !s.driveMissing;
     if (s.driveMissing && s.libraryImage) $("#drive-lost").textContent = "The library drive was disconnected. Plug it back in, then quit and reopen Ark.";
-    const music = $("#home-music");
-    if (music) music.hidden = !s.music;
     const care = (s.problems || 0) + (s.offline ? 0 : s.updates || 0), badge = $("#care-badge");
     badge.hidden = !care; badge.textContent = care;
     $("#more-dot").hidden = !care && $("#jobs-badge").hidden;
@@ -1033,12 +1031,17 @@ async function home(params) {
   if (!live()) return;
   const st = searchFromParams(params);
   if (st.q) return searchPage(st, lib);
+  main.classList.add("home");
   main.innerHTML = `${floatingBanner()}
-    <h1 class="hero" aria-label="Search Ark">${$("#landscape").innerHTML}</h1>
-    ${searchForm({ placeholder: empty ? "Search built-in references and guides…" : `Search ${collections} collections…`, mic: canDictate() })}
-    <div id="results"></div>`;
+    <h1 class="home-sr-only">Home</h1>
+    <div class="home-search">
+      <div class="home-scene" aria-hidden="true"><span class="home-sailboat"></span></div>
+      ${searchForm({ placeholder: empty ? "Search offline…" : `Search ${collections} ${collections === 1 ? "collection" : "collections"}…`, mic: canDictate() })}
+    </div>
+    <div id="results"></div>
+    <section id="home-shortcuts" aria-label="Home shortcuts"></section>`;
   attachSearch($("#sf"));
-  $("#q").focus();
+  homeTiles.mount($("#home-shortcuts"), { collections, documents: lib.docs.length });
   if (empty) {
     $("#results").innerHTML = `<div class="card" style="max-width:640px;margin:20px auto;text-align:center">
       <h2 style="margin-top:0">No downloads yet</h2>
@@ -1050,22 +1053,7 @@ async function home(params) {
   }
   const recent = !empty && !incognito ? (await api("/api/saved/history?limit=25").catch(() => ({ items: [] }))).items.find(v => v.available && v.fraction > 0.03 && v.fraction < 0.97) : null;
   if (!live()) return;
-  if (recent) $("#results").insertAdjacentHTML("beforeend", `<a class="card continue" href="${readHref(recent)}">${ic("book")}<div><div class="small muted">Continue reading</div><b>${esc(recent.title)}</b><div class="small muted">${esc(recent.section || recent.book || "")} · ${Math.round(recent.fraction * 100)}% through</div></div></a>`);
-  const tile = (route, sub, [icon, title] = sections[route]) =>
-    `<a class="card tile" href="#/${esc(route)}"><h3><span class="t-icon">${ic(icon, "sm")}</span>${esc(title)}</h3><div class="muted small">${esc(sub)}</div></a>`;
-  $("#results").insertAdjacentHTML("beforeend", `<nav class="tiles home-tiles" aria-label="Main">
-    ${tile("ask", s?.llm?.models?.length ? "Get answers with sources from your library" : "Add a model to get started")}
-    ${tile("maps", "Explore offline maps and plan routes")}
-    ${tile("calculators", "Math with units and variables")}
-    ${tile("documents", "Notes, files, calculations and maps")}
-    ${tile("translate", "Translate typed or pasted text")}
-    ${tile("library", `${collections} collections, ${lib.docs.length} documents`)}
-    ${tile("learn?g=first-aid", "What to do in the first minutes", ["medical", "First Aid"])}
-    ${tile("radio", "Find stations and frequencies")}
-    ${tile("learn", "Follow guided study paths")}
-    ${tile("saved", "Bookmarks, history and conversations")}
-  </nav>
-  <a href="#/music" id="home-music"${s?.music ? "" : " hidden"}>${ic("music", "sm")} Music</a>`);
+  if (recent) $("#home-shortcuts").insertAdjacentHTML("afterend", `<a class="card continue" href="${readHref(recent)}">${ic("book")}<div><div class="small muted">Continue reading</div><b>${esc(recent.title)}</b><div class="small muted">${esc(recent.section || recent.book || "")} · ${Math.round(recent.fraction * 100)}% through</div></div></a>`);
 }
 
 let searchRun = 0;

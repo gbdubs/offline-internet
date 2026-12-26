@@ -16,6 +16,7 @@ keeps its own license, and you must follow those licenses when you share them.
 | Dahlia disk explorer, in builds that include it | Included by its author, with no separate license | https://github.com/gbdubs/dahlia-disk |
 | Go libraries in `vendor/` | Each library's `LICENSE` file | See `go.mod` |
 | parquet-go, which reads downloaded passage indexes | Apache-2.0 | https://github.com/parquet-go/parquet-go |
+| Newsreader font used on Home | [SIL OFL 1.1](web/home/newsreader-OFL.txt) | https://github.com/productiontype/Newsreader |
 
 Places sets come from the USGS Geographic Names Information System, the USDA Forest
 Service, the Bureau of Land Management and Recreation.gov (public domain), OpenStreetMap
