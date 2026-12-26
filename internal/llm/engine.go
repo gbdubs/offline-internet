@@ -294,6 +294,8 @@ func (e *Engine) ensure(ctx context.Context, choice ModelChoice, emit func(Event
 		// reserve room to answer after Qwen's private thinking.
 		args = append(args, "-np", "1", "-b", "512", "-ub", "128", "--cache-ram", "0",
 			"--reasoning", "auto", "--reasoning-format", "deepseek", "--reasoning-budget", "1024")
+	} else {
+		args = append(args, "--reasoning-budget", fmt.Sprint(thinkingRoom(ctxSize)), "--reasoning-budget-message", thinkingOver)
 	}
 	if m.MMProj != "" {
 		args = append(args, "--mmproj", m.MMProj)

@@ -133,6 +133,18 @@ test("percentages, dates, lists, functions and totals", () => {
 test("results show in the units people wrote and offer convertible alternatives", () => {
   assert.equal(evaluate("60 W * 24 h/day").text, "1,440 Wh/day");
   assert.equal(evaluate("5 h/day * 8 W").text, "40 Wh/day", "a rate written with a unit word stays a rate");
+  assert.deepEqual(sheet("burner = 10000 BTU/h\ncook = 45 min/day\nburner * cook\ncook * burner\nflow = 2 L/min\nflow * 10 min/day").slice(2),
+    ["7,500 BTU/day", "7,500 BTU/day", "2 L/min", "20 L/day"], "minutes a day of an hourly rate is an amount a day");
+  assert.deepEqual(sheet("fuel = 2400 BTU/day\nburner = 1200 BTU/h\nfuel / burner\nfuel / burner to min\n1200 Wh/day / 60 W\n40 h/week / (8 h/day)\n100 h / (fuel / burner)\n90 min / 3 days\n90 min / 3 days * 1 week").slice(2),
+    ["2 h/day", "120 min/day", "20 h/day", "5 days/week", "50 days", "30 min/day", "210 min"], "time out of a day is a rate, not a share of the day");
+  for (const [input, text] of [["100 km/h / (30 m/s)", "0.925926"], ["7 L/day / (14 L/week)", "3.5"], ["90 min / 2 h", "0.75"], ["3 days / 1 week", "0.428571"], ["8 h / 1 day to %", "33.3333%"]]) {
+    assert.equal(evaluate(input).text, text, "other like quantities still cancel to a number");
+  }
+  assert.match(evaluateSheet("spare = 90 min / 3 days\nspare - 20 min").lines[1].error, /a rate \(min\/day\) and time/);
+  const failed = evaluateSheet("coffee = 750 BTU\nfood = 2400 BTU/day\nuse = coffee + food\n30000 BTU / use\nuse").lines;
+  assert.match(failed[2].error, /\(BTU and BTU\/day\)/);
+  assert.match(failed[3].error, /“use” has a problem on line 3/, "a name that failed is not taken for a thing to count by");
+  assert.match(failed[4].error, /“use” has a problem on line 3/);
   assert.equal(evaluate("12 h/day to %").text, "50%");
   assert.equal(evaluate("2 weeks / 3 days").text, "4.66667", "dividing by an amount cancels");
   assert.match(evaluateSheet("light = 4 lights * 8 W\nlight + 1 W").lines[1].error, /“lights” is counted on one side only/);

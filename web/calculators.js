@@ -401,6 +401,7 @@ dose_rate = 2 per day
       notes: [
         "`ans` is the answer on the line above.",
         "Give every input its unit, rates too. Then a result that should be days comes out in days by itself, and a missing unit shows up as a plain number that looks wrong.",
+        "Time out of a day is a rate too: `90 min / 3 days` is 30 min/day, and `to h` shows it in hours a day.",
       ],
     },
     {

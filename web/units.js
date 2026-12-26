@@ -284,8 +284,19 @@ const arkUnits = (() => {
   // keep: a rate written with a unit word, like h/day, stays a rate.
   function mergeShow(a, b, sign, keep) {
     const out = a.map(t => [...t]);
+    // A unit that has cancelled takes no more: 10,000 BTU/h × 45 min/day comes out per day, not per hour.
     for (const [u, p] of b) {
-      const hit = out.find(t => t[0] === u) || (!keep && !empty(u.d) && out.find(t => !empty(t[0].d) && same(t[0].d, u.d)));
+      const like = t => t[1] && !empty(t[0].d) && same(t[0].d, u.d);
+      // 30 min/day × 1 week: the week goes against the day, not onto the minutes.
+      const against = same(u.d, dims.Time) && out.find(t => like(t) && t[1] * sign * p < 0 && (t[0].scale >= 86400) === (u.scale >= 86400));
+      let hit = out.find(t => t[0] === u) || (!keep && !empty(u.d) && (against || out.find(like)));
+      // Time out of a day or a longer period is a rate, not a share of it: 2,400 BTU/day ÷ 1,200 BTU/h
+      // is 2 h/day, and 90 min ÷ 3 days is 30 min/day.
+      if (hit && hit[0] !== u && sign < 0 && same(u.d, dims.Time)) {
+        const perHour = p === -1 && hit[1] === -1 && hit[0].scale >= 86400 && hit[0].scale > u.scale;
+        const perDay = p === 1 && hit[1] === 1 && u.scale >= 86400 && hit[0].scale < 86400;
+        if (perHour || perDay) hit = null;
+      }
       if (hit) hit[1] += sign * p;
       else out.push([u, sign * p]);
     }
@@ -308,6 +319,12 @@ const arkUnits = (() => {
     if (empty(d)) {
       const ratio = show.length === 2 && show[0][1] === -show[1][1] && Math.abs(show[0][1]) === 1 && !empty(show[0][0].d) && same(show[0][0].d, show[1][0].d);
       if (ratio) return show[0][1] > 0 ? show : [show[1], show[0]];
+      // 1,200 Wh/day ÷ 60 W is 20 h/day, not the part of a day it comes to.
+      const per = show.filter(([u, p]) => p === -1 && same(u.d, dims.Time) && u.scale >= 86400);
+      if (per.length === 1 && show.length > 2) {
+        const rest = simplify(show.filter(t => t !== per[0]), dims.Time);
+        if (rest.length === 1 && rest[0][1] === 1 && rest[0][0].scale < per[0][0].scale) return [rest[0], per[0]];
+      }
       return show.every(([u]) => empty(u.d)) ? show.filter(([, p]) => p === 1).slice(0, 1) : [];
     }
     if (show.some(([, p]) => !Number.isInteger(p))) {
@@ -339,6 +356,7 @@ const arkUnits = (() => {
   function describe(q) {
     if (isDate(q)) return "a date";
     if (isTemp(q)) return "a temperature reading";
+    if (timeRate(q)) return `a rate (${unitText(q.u)})`;
     if (empty(q.d)) return "a plain number";
     const g = Object.keys(dims).find(g => g !== "Temperature" && same(dims[g], q.d));
     if (g) return g === "Difference" ? "a temperature difference" : g.toLowerCase();
@@ -352,13 +370,15 @@ const arkUnits = (() => {
     return top + bottom.map(w => " per " + w).join("");
   }
   const label = q => q.u?.length ? unitText(q.u) : describe(q);
+  // Time out of a longer time, like 2 h/day.
+  const timeRate = q => empty(q.d) && !q.pct && q.u?.length === 2 && q.u[0][1] === 1 && q.u[1][1] === -1 && q.u.every(([u]) => same(u.d, dims.Time));
   function compatible(a, b) {
     if (same(a.d, b.d)) return;
     const is = (q, g) => same(q.d, dims[g]);
     const pair = (x, y) => (is(a, x) && is(b, y)) || (is(a, y) && is(b, x));
     if (pair("Charge", "Energy")) throw Error("Supply voltage to relate charge and energy. Try 12 V × 100 Ah to Wh.");
     if (pair("Mass", "Volume")) throw Error("You need the ingredient’s density to relate volume and mass. Try 2 cups × 120 g/cup, or define unit cup_flour = 120 g.");
-    if (pair("Power", "Energy")) throw Error("Power and energy need a duration to relate them. Multiply W by hours to get Wh.");
+    if (pair("Power", "Energy")) throw Error(`Power and energy need a duration to relate them (${label(a)} and ${label(b)}). Multiply W by hours to get Wh, or give both per day.`);
     // A counted thing on one side only is the usual slip: 4 lights × 8 W added to a plain W.
     const counts = q => Object.keys(q.d).filter(k => k.startsWith("#"));
     const odd = [...counts(a).filter(k => !(k in b.d)), ...counts(b).filter(k => !(k in a.d))];
@@ -542,8 +562,10 @@ const arkUnits = (() => {
       const factor = Math.abs(target.v / scaleOf(target.u) - 1) > 1e-12;
       return { v: 1 / q.v, d: target.d, u: target.u, as: factor ? { scale: target.v, show: target.u, text: t.text } : undefined };
     }
-    compatible(q, target);
     const tu = target.u.length === 1 ? target.u[0][0] : null;
+    // 0.5 h/day to min is 30 min/day: the rate keeps its period.
+    if (timeRate(q) && tu && target.u[0][1] === 1 && same(tu.d, dims.Time) && tu.scale < q.u[1][0].scale) return { v: q.v, d: q.d, u: [[tu, 1], q.u[1]] };
+    compatible(q, target);
     if (isTemp(q) || isTemp(target)) {
       if (!isTemp(q) || !isTemp(target)) throw Error("Use °C or °F for readings and Δ°C or Δ°F for differences.");
       return { ...q, u: [[tu, 1]] };
@@ -926,9 +948,10 @@ const arkUnits = (() => {
       if (ctx.vars.has(name) || constants[name]) return value(name);
       const u = findUnit(name, false);
       if (u) return measured(1, u);
+      // A name whose own line failed is not a new thing to count by: fuel / use says where use went wrong.
+      if (ctx.failed.has(name)) throw Error(`“${name}” has a problem on line ${ctx.failed.get(name)}.`);
       if (mode === "denominator" && !ctx.strict && !reserved.has(name)) return measured(1, autoUnit(name));
       if (functions[name]) throw Error(`Use ${name}( ) with parentheses.`);
-      if (ctx.failed.has(name)) throw Error(`“${name}” has a problem on line ${ctx.failed.get(name)}.`);
       throw Error(`Unknown name “${name}”. Define it first, like ${name} = 5 kg.`);
     }
     function findUnit(name, create) {

@@ -262,6 +262,9 @@ func TestChatsKeepDraftedSheets(t *testing.T) {
 	asked := make(chan []llm.UIMessage, 4)
 	r := newChatRunner(store, func(ctx context.Context, model llm.ModelChoice, h []llm.UIMessage, emit func(llm.Event)) error {
 		asked <- h
+		// What it wrote before using a tool is kept with its reasoning, not in the reply.
+		emit(llm.Event{Type: "delta", Text: "I'll draft a sheet."})
+		emit(llm.Event{Type: "reset"})
 		emit(llm.Event{Type: "sheet", Sheet: &llm.SheetDraft{Title: "Water", Text: "stock = 36 L\n", Checked: true}})
 		emit(llm.Event{Type: "delta", Text: "It lasts 3 days."})
 		emit(llm.Event{Type: "done"})
@@ -279,6 +282,9 @@ func TestChatsKeepDraftedSheets(t *testing.T) {
 	if len(v.Chat) != 2 || v.Chat[0].Calc == nil || v.Chat[1].Sheet == nil || v.Chat[1].Sheet.Text != "stock = 36 L\n" {
 		t.Fatalf("%+v", v.Chat)
 	}
+	if v.Chat[1].Text != "It lasts 3 days." || !strings.Contains(v.Chat[1].Thinking, "I'll draft a sheet.") {
+		t.Fatalf("reply %q, reasoning %q", v.Chat[1].Text, v.Chat[1].Thinking)
+	}
 	// Saved, and read back by a fresh runner.
 	v, err := newChatRunner(store, nil, nil).View("chat-a")
 	if err != nil || v.Chat[1].Sheet == nil || v.Chat[0].Calc == nil {
@@ -286,7 +292,7 @@ func TestChatsKeepDraftedSheets(t *testing.T) {
 	}
 	// A follow-up sees the sheet the assistant wrote, so it can change it.
 	r.Send("chat-a", "", "", "Now in weeks", nil, nil)
-	if h := <-asked; len(h) != 3 || h[0].Imperial != nil || h[2].Imperial != nil || !strings.Contains(h[1].Text, "stock = 36 L") {
+	if h := <-asked; len(h) != 3 || h[0].Imperial != nil || h[2].Imperial != nil || h[1].Sheet == nil || !strings.Contains(h[1].Sheet.Text, "stock = 36 L") || h[1].Text != "It lasts 3 days." {
 		t.Fatalf("%+v", h)
 	}
 	waitIdle(t, r, "chat-a")

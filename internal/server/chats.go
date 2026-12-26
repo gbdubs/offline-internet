@@ -472,6 +472,15 @@ func (r *chatRunner) work() {
 				m.Thinking += e.Text
 			case "delta":
 				m.Text += e.Text
+			case "reset":
+				// What it wrote before using a tool joins its reasoning.
+				if note := strings.TrimSpace(m.Text); note != "" {
+					if m.Thinking != "" {
+						m.Thinking += "\n\n"
+					}
+					m.Thinking += note + "\n\n"
+				}
+				m.Text = ""
 			case "sources", "done":
 				m.Reading = e.Reading
 				if e.Sources != nil {
@@ -536,7 +545,7 @@ func (r *chatRunner) work() {
 func uiHistory(msgs []chatMessage) []llm.UIMessage {
 	var out []llm.UIMessage
 	for i, m := range msgs {
-		u := llm.UIMessage{Role: m.Role, Text: m.Text, Files: m.Files, Calc: m.Calc, Reading: m.Reading}
+		u := llm.UIMessage{Role: m.Role, Text: m.Text, Files: m.Files, Calc: m.Calc, Sheet: m.Sheet, Reading: m.Reading}
 		if i == len(msgs)-1 {
 			u.Images = m.Images
 			u.Imperial = m.Imperial
@@ -550,9 +559,6 @@ func uiHistory(msgs []chatMessage) []llm.UIMessage {
 			if m.Text == "" && len(u.Saved) == 0 {
 				continue // failed before answering or saving a file
 			}
-		}
-		if m.Sheet != nil { // so a later question can change the sheet written here
-			u.Text += "\n\n(The calculator sheet I wrote, “" + m.Sheet.Title + "”:)\n```\n" + strings.TrimRight(m.Sheet.Text, "\n") + "\n```"
 		}
 		out = append(out, u)
 	}

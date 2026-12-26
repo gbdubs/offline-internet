@@ -46,6 +46,7 @@ const sheetGuide = `Ark's calculator works out a sheet of plain-text lines, one 
 - Convert with "to": stock / use to days. Several targets: distance to km, mi
 - Ark knows every unit conversion. Write amounts in the units you were given (0.5 US gal/dog/day) and end a line with "to weeks" for the unit you want. Never convert by hand or divide by 7, 24, 60 or 3.785.
 - Give every input its unit, counts and rates too: 5 people, 2 per day (twice a day), 2000 kcal/person/day, 400 mg/(5 mL). Never leave an input as a bare number. Then results come out in days, kg or L by themselves, and Ark catches mistakes. A result that should be days or an amount but comes out as a plain number means a unit is missing.
+- Time per day is a rate: 3000 BTU/day over a 9000 BTU/h burner gives h/day, and 90 min / 3 days gives min/day. End the line with "to min" to see minutes a day. An amount used every day needs /day as well (750 BTU/day), or it won't add to other daily amounts.
 - Counted things become units by themselves: 3 people, 60 tablets, 2 servings/person/day. They cancel (people * L/person/day gives L/day) but never convert to anything else. Use one word for each thing.
 - A unit of your own with a size: unit cup_rice = 185 g
 - Percent: 85%, usable * 85%, price + 15%, 25% of total
@@ -77,7 +78,7 @@ func sheetTool() map[string]any {
 	}}
 }
 
-const sheetPrompt = `- When the user wants to plan or work out quantities over several steps (supplies, rations, power, budgets, doses over time, conversions with several inputs), or asks for a calculator or sheet, draft one with write_calculator so they can change the numbers later. For a single quick conversion or fact, just answer.
+const sheetPrompt = `- When the user wants to plan or work out quantities over several steps (supplies, rations, power, budgets, doses over time, conversions with several inputs), or asks for a calculator or sheet, draft one with write_calculator so they can change the numbers later. For a single quick conversion or fact, just answer. Build the sheet from the numbers the person gave and facts you can stand behind; when a number that decides the answer is missing, ask for it instead of assuming one. Call write_calculator before you write your answer, not after it, and call it again with the whole sheet to change one you wrote earlier. Never write a sheet out in your reply: only write_calculator shows the person one.
 `
 
 // calcPrompt is added when the question comes from the calculator itself.
@@ -116,6 +117,25 @@ func sheetMessage(text string, open *SheetDraft, newest bool) string {
 	return fmt.Sprintf("%s\n\nThe calculator sheet I have open, “%s”:\n```\n%s\n```", text, title, strings.TrimRight(open.Text, "\n"))
 }
 
+// earlierSheet replays a sheet written with an earlier answer the way it was
+// made, as a call to write_calculator. Shown as text in the answer, the model
+// takes it for something it typed and types the next one too. Without the
+// tool it can only be text.
+func earlierSheet(i int, sheet *SheetDraft, canSheet bool, answer *string) []chatMsg {
+	if sheet == nil {
+		return nil
+	}
+	if !canSheet {
+		*answer += "\n\n(The calculator sheet I wrote, “" + sheet.Title + "”:)\n```\n" + strings.TrimRight(sheet.Text, "\n") + "\n```"
+		return nil
+	}
+	args, _ := json.Marshal(map[string]string{"title": sheet.Title, "text": strings.TrimRight(sheet.Text, "\n")})
+	call := toolCall{ID: fmt.Sprintf("sheet%d", i), Type: "function"}
+	call.Function.Name, call.Function.Arguments = "write_calculator", string(args)
+	return []chatMsg{{Role: "assistant", Content: "", ToolCalls: []toolCall{call}},
+		{Role: "tool", ToolCallID: call.ID, Content: "The user was shown this sheet under the answer that follows."}}
+}
+
 // writeSheet checks a drafted sheet, shows it to the person, and tells the
 // model what Ark made of it.
 func (s *session) writeSheet(ctx context.Context, args string) string {
@@ -152,15 +172,16 @@ func (s *session) writeSheet(ctx context.Context, args string) string {
 func (s *session) checkSheet(ctx context.Context, text string) (string, int, bool) {
 	checker, ok := s.lib.(SheetChecker)
 	if !ok {
-		return "The sheet is shown to the user. Ark couldn't check it here. Reply in one to three short sentences.", 0, false
+		return "The sheet is shown to the user. Ark couldn't check it here. " + s.afterSheet(), 0, false
 	}
 	lines, err := checker.CheckSheet(ctx, text)
 	if err != nil {
-		return "The sheet is shown to the user, but Ark couldn't check it (" + err.Error() + "). Reply in one to three short sentences.", 0, false
+		return "The sheet is shown to the user, but Ark couldn't check it (" + err.Error() + "). " + s.afterSheet(), 0, false
 	}
 	var bad, good, odd strings.Builder
 	var bare []string // inputs given as plain numbers
 	problems, values := 0, 0
+	s.sheetDoubts = 0
 	for _, l := range lines {
 		src := strings.TrimSpace(l.Source)
 		switch l.Kind {
@@ -170,6 +191,10 @@ func (s *session) checkSheet(ctx context.Context, text string) (string, int, boo
 		case "value", "assign", "unit":
 			values++
 			fmt.Fprintf(&good, "line %d: %s  =  %s\n", l.Line, src, l.Result)
+			if before, _, _ := strings.Cut(l.Result, "/"); timeSquared.MatchString(before) {
+				s.sheetDoubts++
+				fmt.Fprintf(&odd, "line %d comes out as %s, time multiplied by time, which is no real amount: a conversion was done by hand. Leave out the × 60 or ÷ 24 and end the line with “to min” or the unit you want.\n", l.Line, l.Result)
+			}
 			if plainNumber.MatchString(l.Result) {
 				if worksOut.MatchString(src) {
 					fmt.Fprintf(&odd, "line %d gives a plain number, %s, with no unit.\n", l.Line, l.Result)
@@ -184,7 +209,11 @@ func (s *session) checkSheet(ctx context.Context, text string) (string, int, boo
 	}
 	check := ""
 	if odd.Len() > 0 {
-		check = "\nCheck these: " + strings.TrimSpace(odd.String()) + " If a result should be days, kg, L or another unit, an input is missing its unit.\n"
+		check = "\nCheck these: " + strings.TrimSpace(odd.String())
+		if strings.Contains(check, "plain number") {
+			check += " If a result should be days, kg, L or another unit, an input is missing its unit."
+		}
+		check += "\n"
 		if len(bare) > 0 {
 			check += "These inputs have no unit: " + strings.Join(bare, "; ") + ". Give each its unit, such as " + unitHint(bare[0]) + ", and call write_calculator again.\n"
 		}
@@ -193,11 +222,23 @@ func (s *session) checkSheet(ctx context.Context, text string) (string, int, boo
 		return fmt.Sprintf("Ark couldn't work out %d line(s). The user sees them marked as errors:\n%s\nFix those lines and call write_calculator again with the whole sheet. Lines that worked:\n%s%s", problems, bad.String(), good.String(), check), problems, true
 	}
 	return "Ark worked out every line. The user now sees this sheet:\n" + good.String() + check +
-		"\nCheck that the results make sense. If one is wrong, fix the sheet with write_calculator. Otherwise reply in one to three short sentences: start with the main answer and its number (like “The water lasts about 2.8 days”), then say which values to change. Don't repeat the sheet.", 0, true
+		"\nCheck that the results make sense. If one is wrong, fix the sheet with write_calculator before you reply. " + s.afterSheet(), 0, true
+}
+
+// afterSheet tells the model what to write once its sheet is shown. In the
+// calculator the sheet is the answer and a few words go with it. In a
+// conversation the person asked a question: the sheet sits under the reply,
+// and the reply still has to answer them.
+func (s *session) afterSheet() string {
+	if s.fromCalc {
+		return "Reply in one to three short sentences: start with the main answer and its number (like “The water lasts about 2.8 days”), then say which values to change. Don't repeat the sheet."
+	}
+	return "Now write your reply. The sheet appears under it, so don't copy it out line by line, but the reply must be complete without it: start with the main answer and its number (like “The water lasts about 2.8 days”), then what the person should do and what they should check, with the reasons that matter, and last which values in the sheet they can change."
 }
 
 var (
 	plainNumber = regexp.MustCompile(`^-?[\d.,]+(e-?\d+)?$`)
+	timeSquared = regexp.MustCompile(`(?:^|[ ·])(?:s|min|h|days?|weeks?|months?|years?)[²³]`)
 	worksOut    = regexp.MustCompile(`[=:].*[\p{L}_].*[*/]|[=:].*[*/].*[\p{L}_]`) // a formula using names, not just an input
 )
 
