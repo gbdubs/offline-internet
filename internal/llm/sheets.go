@@ -24,6 +24,9 @@ type SheetLine struct {
 	Kind   string `json:"kind"` // value, assign, unit, comment, blank or error
 	Result string `json:"result,omitempty"`
 	Error  string `json:"error,omitempty"`
+	// Note is the engine's doubt about a line that worked out, such as a
+	// conversion done by hand and then again by "to".
+	Note string `json:"note,omitempty"`
 }
 
 // SheetChecker works out a sheet with the calculator's own engine, so the
@@ -169,6 +172,26 @@ func (s *session) writeSheet(ctx context.Context, args string) string {
 	return report
 }
 
+// sheetStands reports whether a model that has just answered is only sending
+// again the sheet the person already has, with nothing wrong in it. The answer
+// then stands. Asked to write it a second time, a small model has been seen to
+// insist that it already answered until it ran out of room.
+func (s *session) sheetStands(reply string, calls []toolCall) bool {
+	if strings.TrimSpace(reply) == "" || len(calls) == 0 || s.sheet == nil || s.sheetProblems+s.sheetDoubts > 0 {
+		return false
+	}
+	for _, c := range calls {
+		var a struct {
+			Text string `json:"text"`
+		}
+		if c.Function.Name != "write_calculator" || json.Unmarshal([]byte(c.Function.Arguments), &a) != nil ||
+			strings.TrimSpace(strings.ReplaceAll(a.Text, "\r\n", "\n"))+"\n" != s.sheet.Text {
+			return false
+		}
+	}
+	return true
+}
+
 func (s *session) checkSheet(ctx context.Context, text string) (string, int, bool) {
 	checker, ok := s.lib.(SheetChecker)
 	if !ok {
@@ -179,7 +202,9 @@ func (s *session) checkSheet(ctx context.Context, text string) (string, int, boo
 		return "The sheet is shown to the user, but Ark couldn't check it (" + err.Error() + "). " + s.afterSheet(), 0, false
 	}
 	var bad, good, odd strings.Builder
-	var bare []string // inputs given as plain numbers
+	var bare []string  // inputs given as plain numbers
+	var notes []string // the engine's doubts, each said once for all its lines
+	noted := map[string][]string{}
 	problems, values := 0, 0
 	s.sheetDoubts = 0
 	for _, l := range lines {
@@ -191,6 +216,13 @@ func (s *session) checkSheet(ctx context.Context, text string) (string, int, boo
 		case "value", "assign", "unit":
 			values++
 			fmt.Fprintf(&good, "line %d: %s  =  %s\n", l.Line, src, l.Result)
+			if l.Note != "" {
+				s.sheetDoubts++
+				if _, ok := noted[l.Note]; !ok {
+					notes = append(notes, l.Note)
+				}
+				noted[l.Note] = append(noted[l.Note], fmt.Sprintf("line %d (%s)", l.Line, l.Result))
+			}
 			if before, _, _ := strings.Cut(l.Result, "/"); timeSquared.MatchString(before) {
 				s.sheetDoubts++
 				fmt.Fprintf(&odd, "line %d comes out as %s, time multiplied by time, which is no real amount: a conversion was done by hand. Leave out the × 60 or ÷ 24 and end the line with “to min” or the unit you want.\n", l.Line, l.Result)
@@ -202,6 +234,13 @@ func (s *session) checkSheet(ctx context.Context, text string) (string, int, boo
 					bare = append(bare, src)
 				}
 			}
+		}
+	}
+	for _, n := range notes {
+		if at := noted[n]; len(at) == 1 {
+			fmt.Fprintf(&odd, "%s comes out wrong. %s\n", at[0], n)
+		} else {
+			fmt.Fprintf(&odd, "%s come out wrong, each for the same reason. %s\n", strings.Join(at, ", "), n)
 		}
 	}
 	if problems == 0 && values == 0 {
@@ -219,10 +258,21 @@ func (s *session) checkSheet(ctx context.Context, text string) (string, int, boo
 		}
 	}
 	if problems > 0 {
-		return fmt.Sprintf("Ark couldn't work out %d line(s). The user sees them marked as errors:\n%s\nFix those lines and call write_calculator again with the whole sheet. Lines that worked:\n%s%s", problems, bad.String(), good.String(), check), problems, true
+		return fmt.Sprintf("Ark couldn't work out %d line(s). The user sees them marked as errors:\n%s\nFix those lines and call write_calculator again with the whole sheet. Write nothing before that call: the person reads only what you write once the sheet works. Lines that worked:\n%s%s", problems, bad.String(), good.String(), check), problems, true
+	}
+	if s.sheetDoubts > 0 {
+		return "Ark worked out every line, but some results are wrong. The user sees this sheet:\n" + good.String() + check +
+			"\nFix those lines and call write_calculator again with the whole sheet. Write nothing before that call: the person reads only what you write once the sheet is right.", 0, true
+	}
+	drafts := ""
+	if s.sheetCalls > 1 {
+		drafts = "The person never saw your earlier drafts of it, so say nothing about correcting the sheet. "
+	}
+	if s.spoke {
+		drafts += "They did not see what you wrote before this call either: your reply starts now, and has to be whole. "
 	}
 	return "Ark worked out every line. The user now sees this sheet:\n" + good.String() + check +
-		"\nCheck that the results make sense. If one is wrong, fix the sheet with write_calculator before you reply. " + s.afterSheet(), 0, true
+		"\nCheck that the results make sense. If one is wrong, fix the sheet with write_calculator before you reply. Take the numbers in your reply from these results, not from arithmetic of your own. " + drafts + s.afterSheet(), 0, true
 }
 
 // afterSheet tells the model what to write once its sheet is shown. In the

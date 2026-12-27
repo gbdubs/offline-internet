@@ -302,3 +302,92 @@ func TestReaderBlocksAndMemory(t *testing.T) {
 		}
 	}
 }
+
+// A reader that tells the person about its passages is asked once for the
+// same answer without that, and without its reasoning.
+func TestAReaderAnswerThatReportsOnItsPassagesIsWrittenAgain(t *testing.T) {
+	first := "Boil it for one minute [1].\n\n**Note:** The provided excerpt on pressure cookers does not apply here."
+	again := "Boil it for one minute [1]."
+	var thought []bool
+	e := translationEngine(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/chat/completions" {
+			http.NotFound(w, r)
+			return
+		}
+		var body struct {
+			Stream   bool
+			Messages []chatMsg
+			Options  struct {
+				Think bool `json:"enable_thinking"`
+			} `json:"chat_template_kwargs"`
+			Format struct {
+				Schema struct{ Name string } `json:"json_schema"`
+			} `json:"response_format"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Error(err)
+			return
+		}
+		if !body.Stream {
+			answer := `{"action":"search","fact":"how long to boil water","query":"boiling water to make it safe","alternative":""}`
+			if body.Format.Schema.Name == "select" {
+				answer = `{"blocks":[0]}`
+			}
+			fmt.Fprintf(w, `{"choices":[{"finish_reason":"stop","message":{"content":%q}}]}`, answer)
+			return
+		}
+		thought = append(thought, body.Options.Think)
+		say := first
+		if last := body.Messages[len(body.Messages)-1]; strings.Contains(fmt.Sprint(last.Content), "cannot see") {
+			if body.Messages[len(body.Messages)-2].Content != first {
+				t.Errorf("asked again after %+v", body.Messages[len(body.Messages)-2])
+			}
+			say = again
+		}
+		b, _ := json.Marshal(say)
+		fmt.Fprint(w, `data: {"choices":[{"delta":{"content":`+string(b)+`},"finish_reason":"stop"}]}`+"\n\ndata: [DONE]\n\n")
+	})
+	e.model = readerModel
+	lib := &readerLibrary{hits: []Hit{{Title: "Boiling water", Link: "/kiwix/content/water/Boiling", Source: "Water guide", Passage: "Boil for one minute."}}}
+	ask := func(question string) string {
+		thought = nil
+		reply := ""
+		err := e.Chat(t.Context(), lib, ModelChoice{Model: readerModel}, []UIMessage{{Role: "user", Text: question}}, func(ev Event) {
+			switch ev.Type {
+			case "delta":
+				reply += ev.Text
+			case "reset":
+				reply = ""
+			}
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return reply
+	}
+	if reply := ask("How long do I boil it?"); reply != again || len(thought) != 2 || !thought[0] || thought[1] {
+		t.Fatalf("reply %q; reasoning %v", reply, thought)
+	}
+	// A rewrite that comes back empty, or no better, leaves the first answer
+	// standing, after the other wording has been tried.
+	for _, worse := range []string{"", first + " The provided excerpt is short."} {
+		again = worse
+		if reply := ask("How long do I boil it?"); reply != first || len(thought) != 3 {
+			t.Fatalf("reply %q after %d answers", reply, len(thought))
+		}
+	}
+	// Someone asking about a passage of their own is answered about it.
+	if reply := ask("What does the passage I pasted say about boiling?"); reply != first || len(thought) != 1 {
+		t.Fatalf("reply %q; asked %d times", reply, len(thought))
+	}
+	for _, ok := range []string{"Boil it for one minute [1].", "Check the sources listed in your county's guide.", "The reference range is 4 to 6 mmol/L [2].", "Your county library may lend a pressure canner."} {
+		if sourceTalk.MatchString(ok) {
+			t.Errorf("%q is not talk about the passages", ok)
+		}
+	}
+	for _, talk := range []string{"Regarding the Library Passages: they do not confirm it.", "The provided library text is about gasification.", "The provided density table is messy.", "Note on Reference [1]: not relevant.", "The search results did not cover dogs."} {
+		if !sourceTalk.MatchString(talk) {
+			t.Errorf("%q is talk about the passages", talk)
+		}
+	}
+}

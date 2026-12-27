@@ -189,6 +189,12 @@ const arkUnits = (() => {
   }
   // Longest first, so "US fl oz" is read as one unit rather than "US", "fl", "oz".
   const spaced = [...exact.keys()].filter(n => n.includes(" ")).sort((a, b) => b.length - a.length);
+  // The same names written as one word, as tables print them: "USgal", "sqft".
+  const joined = new Map();
+  for (const n of spaced) {
+    const k = n.replace(/ /g, "").toLowerCase();
+    if (!folded.has(k) && !joined.has(k)) joined.set(k, exact.get(n));
+  }
 
   function builtin(name) {
     if (exact.has(name)) return exact.get(name);
@@ -196,7 +202,7 @@ const arkUnits = (() => {
     if (/^gal(lons?)?$/i.test(name)) throw Error("Specify US gal or imp gal.");
     const lower = name.toLowerCase();
     const found = folded.get(lower) || (/^[a-z]{4,}s$/.test(lower) && folded.get(lower.slice(0, -1)));
-    if (!found) return null;
+    if (!found) return joined.get(lower) || null;
     const list = [...found];
     if (name.length < 2) return null;
     if (list.length === 1) return list[0];
@@ -314,6 +320,18 @@ const arkUnits = (() => {
     }
     return show;
   }
+  // 3 L × 0.9 kg/L is 2.7 kg and 60 km/h × 2 h is 120 km: a unit that is one thing per another leaves the
+  // first when the other cancels.
+  function opened(show) {
+    for (const t of show) {
+      const [top, bottom, more] = t[0].derived && !t[0].custom && Math.abs(t[1]) === 1 ? t[0].symbol.split("/") : [];
+      const x = !more && exact.get(top), y = x && exact.get(bottom);
+      if (!y || x.kind || y.kind || Math.abs(x.scale / y.scale / t[0].scale - 1) > 1e-9) continue;
+      const other = show.find(o => o !== t && o[1] === t[1] && !o[0].kind && same(o[0].d, y.d));
+      if (other) return opened(show.map(o => o === t ? [x, t[1]] : o).filter(o => o !== other));
+    }
+    return show;
+  }
   function simplify(show, d) {
     show = show.filter(([u]) => !u.multiplier);
     if (empty(d)) {
@@ -331,6 +349,7 @@ const arkUnits = (() => {
       const u = named(d, 1);
       return u ? [[u, 1]] : base(d);
     }
+    if (show.length > 1) show = opened(show);
     if (show.length > 1) {
       const whole = named(d, scaleOf(show), true);
       if (whole) return [[whole, 1]];
@@ -378,6 +397,11 @@ const arkUnits = (() => {
     const pair = (x, y) => (is(a, x) && is(b, y)) || (is(a, y) && is(b, x));
     if (pair("Charge", "Energy")) throw Error("Supply voltage to relate charge and energy. Try 12 V × 100 Ah to Wh.");
     if (pair("Mass", "Volume")) throw Error("You need the ingredient’s density to relate volume and mass. Try 2 cups × 120 g/cup, or define unit cup_flour = 120 g.");
+    // 3,000 BTU/day − 340 BTU: the second is nearly always meant per day too.
+    for (const [x, y] of [[a, b], [b, a]]) {
+      const t = x.u?.length && y.u?.length && same(combine(y.d, x.d, -1), dims.Time) && x.u.find(([u, p]) => p === -1 && same(u.d, dims.Time));
+      if (t && !y.kind && !isList(y)) throw Error(`One of these is per ${t[0].symbol} and the other is not (${label(a)} and ${label(b)}). An amount used every ${t[0].symbol} needs /${t[0].symbol} as well, like ${display(y)}/${t[0].symbol}.`);
+    }
     if (pair("Power", "Energy")) throw Error(`Power and energy need a duration to relate them (${label(a)} and ${label(b)}). Multiply W by hours to get Wh, or give both per day.`);
     // A counted thing on one side only is the usual slip: 4 lights × 8 W added to a plain W.
     const counts = q => Object.keys(q.d).filter(k => k.startsWith("#"));
@@ -540,6 +564,23 @@ const arkUnits = (() => {
     if (Number.isNaN(v)) throw Error("That power has no real answer.");
     const d = power(a.d, b.v);
     return { v, d, u: simplify(a.u.map(([u, p]) => [u, p * b.v]), d) };
+  }
+  // “(use / burner) × 60 to min” converts twice: once by hand and once by “to”. Says so, or nothing.
+  const sayOp = by => (by.op === "*" ? "× " : "÷ ") + format(by.n);
+  function handConversion(q, r) {
+    if (q.kind || !q.u.length || !r.u?.length) return "";
+    const f = scaleOf(q.u) / (r.as ? r.as.scale : scaleOf(r.u));
+    if (!(f > 0) || Math.abs(f - 1) < 1e-9) return "";
+    const near = (x, y) => Math.abs(x / y - 1) < 0.01;
+    const by = q.by.find(b => near(b.n, f) || near(b.n, 1 / f));
+    return by ? `This line has ${sayOp(by)} in it and then converts ${unitText(q.u)} to ${label(r)}, so the conversion is done twice. Leave out the ${sayOp(by)}: “to” does all of it.` : "";
+  }
+  // A time × 60 with no “to” is a conversion by hand too: Ark still counts the result in the old unit.
+  const handFactors = new Set([60, 3600, 24, 1440, 7]);
+  function handTime(q, by) {
+    if (isList(q) || q.kind || !(same(q.d, dims.Time) || timeRate(q))) return "";
+    const b = by.find(b => handFactors.has(b.n));
+    return b ? `This line has ${sayOp(b)} in it, but the result is still counted in ${unitText(q.u)}, so it is ${format(b.n)} times off. To change the unit, leave out the ${sayOp(b)} and end the line with “to min” or the unit you want. If ${format(b.n)} counts something, give it a unit, like ${format(b.n)} days.` : "";
   }
   function convert(q, t) {
     if (isList(q)) return { list: q.list.map(x => convert(x, t)) };
@@ -719,7 +760,15 @@ const arkUnits = (() => {
       i++;
       const list = [target()];
       while (!depth && take(",")) list.push(target());
-      const out = list.map(t => convert(q, t));
+      const out = list.map(t => {
+        const r = convert(q, t);
+        if (isList(r) || !q.by) return r;
+        const twice = t.unit && handConversion(q, r);
+        if (twice) ctx.note = twice;
+        const { by, ...rest } = r;
+        return rest;
+      });
+      ctx.converted = true;
       if (!depth) ctx.outputs = out;
       for (const r of out) if (ctx.steps.length < 40) ctx.steps.push(`${display(q)} = ${display(r)}`);
       return out[0];
@@ -749,10 +798,12 @@ const arkUnits = (() => {
       let q = unitFactor();
       while (isOp("*") || isOp("/") || isWord("per")) {
         const op = tokens[i++].s;
-        q = mul(q, unitFactor(), op === "*" ? 1 : -1, true);
+        q = mul(q, perDegree(unitFactor()), op === "*" ? 1 : -1, true);
       }
       return q;
     }
+    // W/°C and kg/m³ per °C are per degree of difference, not per reading.
+    const perDegree = q => isTemp(q) && q.u.length === 1 ? measured(1, exact.get("Δ" + q.u[0][0].symbol)) : q;
     function unitFactor() {
       if (take("(")) {
         const q = unitExpr();
@@ -796,9 +847,16 @@ const arkUnits = (() => {
         if (op !== "(") i++;
         // "per day" or "/day": a bare unit word makes a rate, like 5 h/day.
         const bare = op === "/" && isWord() && !isOp("(", 1) && !isOp("^", 1) && !ctx.vars.has(peek().s) && !!findUnit(peek().s, false);
-        const b = op === "/" ? unary("denominator") : unary();
+        const at = i;
+        let b = op === "/" ? unary("denominator") : unary();
+        if (bare && i === at + 1) b = perDegree(b);
         const r = mul(a, b, op === "/" ? -1 : 1, bare);
         step(a, op === "/" ? "÷" : "×", b, r);
+        // A quantity times or over a number written alone, like h × 60: remembered in case it is a conversion
+        // done by hand (see handConversion).
+        const alone = i === at + 1 && tokens[at].t === "num" && !isList(r) && !isList(a) && a.u.length;
+        if (alone) { r.by = [...(a.by || []), { n: b.v, op }]; ctx.by.push(r.by[r.by.length - 1]); }
+        else if (a.by && !isList(r)) r.by = a.by;
         a = r;
       }
     }
@@ -1028,7 +1086,7 @@ const arkUnits = (() => {
   function context(opts = {}) {
     counted.clear();
     return { vars: new Map(), units: new Map(), failed: new Map(), block: [], ans: null, strict: !!opts.strict, imperial: opts.imperial,
-      now: opts.now ? () => new Date(opts.now) : () => new Date(), steps: [], newUnits: [], outputs: null };
+      now: opts.now ? () => new Date(opts.now) : () => new Date(), steps: [], newUnits: [], outputs: null, by: [], note: "", converted: false };
   }
   function evalLine(src, ctx, n) {
     const trimmed = src.trim();
@@ -1048,6 +1106,9 @@ const arkUnits = (() => {
     ctx.steps = [];
     ctx.newUnits = [];
     ctx.outputs = null;
+    ctx.by = [];
+    ctx.note = "";
+    ctx.converted = false;
     let name = "";
     try {
       const tokens = tokenize(code);
@@ -1088,7 +1149,9 @@ const arkUnits = (() => {
       if (name) { ctx.vars.set(name, q); ctx.failed.delete(name); }
       ctx.ans = q;
       ctx.block.push(q);
-      return { kind: name ? "assign" : "value", label, name, value: values[0], values, steps: ctx.steps, newUnits: ctx.newUnits };
+      // note: something that worked out but is probably not what was meant.
+      const note = ctx.note || (!ctx.converted && handTime(q, ctx.by)) || undefined;
+      return { kind: name ? "assign" : "value", label, name, value: values[0], values, steps: ctx.steps, newUnits: ctx.newUnits, note };
     } catch (e) {
       if (name) { ctx.failed.set(name, n + 1); ctx.vars.delete(name); }
       return { kind: "error", label, name, error: e.message };
