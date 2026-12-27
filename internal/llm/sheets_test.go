@@ -57,11 +57,33 @@ func TestWriteSheetReportsProblemsAndPlainNumbers(t *testing.T) {
 	if !strings.Contains(out, "line 2 comes out as 2 h²/day") || strings.Contains(out, "line 3 comes") || strings.Contains(out, "missing its unit") {
 		t.Fatal(out)
 	}
-	s.sheetCalls = 2
+	if s.sheetDoubts != 1 || !strings.Contains(out, "some results are wrong") || !strings.Contains(out, "Write nothing before that call") || strings.Contains(out, "Now write your reply") {
+		t.Fatal("a sheet with a wrong result is sent back, not replied over:", out)
+	}
+	// The engine's own doubt about a line that worked out is passed on.
+	s.lib = fakeSheets{lines: []SheetLine{
+		{Line: 1, Source: "t = (fuel / burner) * 60 to min", Kind: "assign", Result: "7,200 min/day", Note: "This line has × 60 in it and then converts h/day to min/day, so the conversion is done twice."},
+	}}
+	if out = s.writeSheet(t.Context(), `{"title":"Stove","text":"x"}`); s.sheetDoubts != 1 || !strings.Contains(out, "line 1 (7,200 min/day) comes out wrong. This line has × 60") {
+		t.Fatal(out)
+	}
+	twice := fakeSheets{lines: []SheetLine{
+		{Line: 1, Source: "a = x * 60 to min", Kind: "assign", Result: "7,200 min", Note: "The conversion is done twice."},
+		{Line: 2, Source: "b = y * 60 to min", Kind: "assign", Result: "3,600 min", Note: "The conversion is done twice."},
+	}}
+	s.lib = twice
+	if out = s.writeSheet(t.Context(), `{"title":"Stove","text":"x"}`); s.sheetDoubts != 2 || !strings.Contains(out, "line 1 (7,200 min), line 2 (3,600 min) come out wrong, each for the same reason. The conversion is done twice.") || strings.Count(out, "done twice") != 1 {
+		t.Fatal(out)
+	}
 	// In a conversation the person asked a question, and the sheet doesn't
 	// answer it for them. In the calculator the sheet is the answer.
+	s.lib = fakeSheets{lines: []SheetLine{{Line: 1, Source: "t = fuel / burner to min", Kind: "assign", Result: "120 min/day"}}}
+	out = s.writeSheet(t.Context(), `{"title":"Stove","text":"x"}`)
 	if !strings.Contains(out, "complete without it") || strings.Contains(out, "one to three short sentences") {
 		t.Fatal("a sheet in a conversation still needs a full reply:", out)
+	}
+	if !strings.Contains(out, "from these results") || !strings.Contains(out, "never saw your earlier drafts") {
+		t.Fatal("the reply takes its numbers from the sheet and leaves the drafts out:", out)
 	}
 	s.fromCalc = true
 	if out = s.writeSheet(t.Context(), `{"title":"Medicine","text":"x"}`); !strings.Contains(out, "one to three short sentences") || strings.Contains(out, "complete without it") {

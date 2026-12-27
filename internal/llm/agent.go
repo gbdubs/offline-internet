@@ -225,10 +225,17 @@ const personFirst = `The person writing to you may be in an emergency and may or
 
 First work out what the person needs to be able to do after your reply. Check whether their proposed approach actually achieves it. Use the constraints they gave you. When a missing fact changes the answer, explain what to check and give a useful conditional answer. When numbers matter, check the units, arithmetic and limiting resource. If they ask for a usable item, give it to them in the form they requested.`
 
+// today tells the model the date. It is only this computer's clock, which
+// runs without a network to set it, and the person may be planning for
+// another month or writing about a time that has passed.
+func today(now time.Time) string {
+	return "This computer's clock says today is " + now.Format("January 2, 2006") + ". The clock can be wrong, and the person may be asking about another time: when they give a date, a season or a time of year, go by theirs, and when an answer depends on today's date, say the date you counted from."
+}
+
 func systemPrompt(lib Library) string {
 	var sb strings.Builder
 	sb.WriteString("You are the assistant inside Ark, the offline library app the user is running. You run entirely on this computer with no internet access. ")
-	sb.WriteString("Today is " + time.Now().Format("January 2, 2006") + ".\n\n")
+	sb.WriteString(today(time.Now()) + "\n\n")
 	sb.WriteString(personFirst + "\n\n")
 	sb.WriteString("You have an offline library. Installed collections by topic:\n")
 	for cat, names := range lib.Collections() {
@@ -241,8 +248,8 @@ func systemPrompt(lib Library) string {
 	sb.WriteString("\nHow to work:\n- Look something up when a fact from a reference could change what the person does: a procedure, a dose, a standard, a property of a material, a number you are not sure of. To do that, " + how + "\n")
 	sb.WriteString(`- Don't search for arithmetic, for unit conversions, or for anything that turns only on what the person told you. Don't search again for something you already looked up or settled in an earlier answer. You can make at most six searches for one answer, so ask only for what would change it.
 - Use a passage only where it answers what this person asked, under the conditions they described. A passage about another situation, material or piece of equipment does not apply to them: leave it out and say nothing about it.
-- Cite sources inline with their numbers right after the facts they support, like [1] or [2][3]. Every fact you take from the library carries its citation. Only cite numbers you were given in this answer.
-- Where a source states the fact in question, prefer it to your own memory. Where nothing you found applies, answer from what you know without reporting on the search; for a dose, a limit or another figure that would be dangerous to get wrong, say that it comes from general knowledge.
+- Cite sources inline with their numbers right after the facts they support, like [1] or [2][3]. Every fact you take from the library carries its citation. A number goes only on what its passage says: a fact you know yourself carries none, even when a passage is on the same subject. Only cite numbers you were given in this answer.
+- Where a source states the fact in question, prefer it to your own memory. Where nothing you found applies, answer from what you know. Unless the person asked what the library holds, never tell them what it has or lacks, what a search returned, or what a passage covers. For a dose, a limit or another figure that would be dangerous to get wrong, say that it comes from general knowledge.
 - The person sees only what you write after your last tool call, never your searches or the passages. Give your whole answer there, complete in itself.
 - For questions about Ark itself, search for them: Ark's handbook is part of the library. Never guess how Ark works.
 - Use short paragraphs, numbered steps for procedures, bullet lists for options.
@@ -301,8 +308,9 @@ type session struct {
 	sheet         *SheetDraft // the newest calculator sheet written
 	fromCalc      bool        // the question came from the calculator, which wants a sheet and a few words
 	sheetCalls    int
-	sheetProblems int // lines of that sheet Ark couldn't work out
-	sheetDoubts   int // lines that worked but come out in a unit that means nothing
+	sheetProblems int  // lines of that sheet Ark couldn't work out
+	sheetDoubts   int  // lines that worked but come out in a unit that means nothing
+	spoke         bool // the model wrote something before its latest tool calls
 }
 
 // part returns part p of a long text, counting from 1, and how many parts it has.
@@ -362,6 +370,9 @@ func (s *session) runTool(ctx context.Context, name, args string) string {
 		}
 		// A model that didn't find what it wanted often asks again in the same
 		// words. The same passages would come back and push the rest out.
+		if m := placeholder.FindString(a.Query); m != "" {
+			return "That search has a placeholder in it, “" + m + "”, where a real word should be. Search with what the person told you, leave that part out, or ask them for it."
+		}
 		key := strings.ToLower(strings.Join(strings.Fields(a.Query), " ")) + "\x00" + a.Collection
 		if s.searched[key] {
 			return "You already made this search and its results are above; searching again returns the same ones. Use them, search in different words for something else you need, or answer from what you know."
@@ -421,6 +432,24 @@ func (s *session) runTool(ctx context.Context, name, args string) string {
 		return fmt.Sprintf("[%d] %s — part %d of %d\n\n%s", a.Source, title, p, parts, chunk)
 	}
 	return "Unknown tool " + name
+}
+
+// placeholder finds a blank a model left in a search for something it was
+// never told, like [User's Location]. Searched as written it finds nothing
+// about the person and something about the words.
+var placeholder = regexp.MustCompile(`(?i)\[[a-z][a-z' _/-]{2,40}\]|<[a-z][a-z' _/-]{2,40}>|\{[a-z][a-z' _/-]{2,40}\}`)
+
+// sourceTalk finds a reply that reports on the passages it was handed ("the
+// provided excerpt covers pumps, not filters") instead of using them.
+// The person never sees a passage, so this is noise to them at best.
+var sourceTalk = regexp.MustCompile(`(?i)\b(?:provided|supplied|retrieved|library|above|given|these|those)\s+(?:library\s+)?(?:passages?|excerpts?|references?|search results?|texts?)\b|\b(?:the|this|that)\s+(?:passages?|excerpts?|search results?)\b|\bregarding the (?:library\s+)?(?:passages|references|sources)\b|\bnote on (?:reference|source)\b|\bthe (?:provided|supplied) (?:\w+ ){0,2}(?:table|source|document|article)s?\b`)
+
+// withoutSourceTalk asks for the answer again without it. Neither wording
+// works every time on a small model, and they fail on different answers, so
+// the second is tried when the first leaves some in.
+var withoutSourceTalk = []string{
+	"The person cannot see any passage, excerpt or reference, so your answer must not mention one. Write the same answer again, word for word, with only this change: delete every sentence or note that talks about a passage, an excerpt, a reference or the library, and where such a sentence states a fact the person needs, state the fact plainly with its source number instead. Output only the answer.",
+	"Write that answer again for the person, who cannot see what you read and did not ask about it. Keep every fact, step and source number as it is. Leave out every sentence about a passage, an excerpt, a reference, the library or a search: what one covers, what it lacks, or whether it applies.",
 }
 
 func truncate(s string, n int) string {
@@ -630,6 +659,9 @@ func (e *Engine) Chat(ctx context.Context, lib Library, choice ModelChoice, hist
 		if err != nil {
 			return err
 		}
+		if s.sheetStands(text, calls) {
+			calls = nil
+		}
 		if len(calls) == 0 && calc != nil && s.sheet == nil {
 			// Asked for a sheet but answered in words: rescue a sheet written in
 			// the reply, or else ask once more for the tool.
@@ -654,7 +686,7 @@ func (e *Engine) Chat(ctx context.Context, lib Library, choice ModelChoice, hist
 				}
 			}
 			msgs = append(msgs, chatMsg{Role: "assistant", Content: text},
-				chatMsg{Role: "user", Content: "The sheet the person sees still has lines that are wrong. Before you reply, call write_calculator again with the whole sheet, with those lines fixed or left out."})
+				chatMsg{Role: "user", Content: "The sheet the person sees still has lines that are wrong. Before you reply, call write_calculator again with the whole sheet, with those lines fixed or left out. Write nothing before that call."})
 			continue
 		}
 		if (len(calls) == 0 || !useTools) && !useReader && !direct && !cut && strings.TrimSpace(text) == "" && strings.TrimSpace(aside) == "" && len(s.created) == 0 {
@@ -662,6 +694,29 @@ func (e *Engine) Chat(ctx context.Context, lib Library, choice ModelChoice, hist
 			if text, cut, err = e.answerPlainly(ctx, base, msgs, emit); err != nil {
 				return err
 			}
+		}
+		if useReader && !cut && len(s.sources) > 0 && sourceTalk.MatchString(text) && !sourceTalk.MatchString(history[newest].Text) {
+			// The reader told the person about its passages. Ask for the same
+			// answer without that, and keep whichever version has least of it.
+			best, least := text, len(sourceTalk.FindAllString(text, -1))
+			for _, ask := range withoutSourceTalk {
+				emit(Event{Type: "reset"})
+				asked := append(msgs[:len(msgs):len(msgs)], chatMsg{Role: "assistant", Content: text}, chatMsg{Role: "user", Content: ask})
+				again, short, err := retell(ctx, base, asked, min(replyRoom(nctx), 4096), emit)
+				if err != nil {
+					return err
+				}
+				if n := len(sourceTalk.FindAllString(again, -1)); !short && strings.TrimSpace(again) != "" && n < least {
+					best, least = again, n
+				}
+				if least == 0 {
+					break
+				}
+			}
+			// The last version streamed is on the person's screen: put the kept one there.
+			emit(Event{Type: "reset"})
+			emit(Event{Type: "delta", Text: best})
+			text = best
 		}
 		if len(calls) == 0 || !useTools {
 			notices := r.notices(partial)
@@ -701,6 +756,7 @@ func (e *Engine) Chat(ctx context.Context, lib Library, choice ModelChoice, hist
 				aside = text
 			}
 		}
+		s.spoke = strings.TrimSpace(text) != ""
 		msgs = append(msgs, chatMsg{Role: "assistant", Content: text, ToolCalls: calls})
 		for _, c := range calls {
 			out := s.runTool(ctx, c.Function.Name, c.Function.Arguments)
@@ -753,15 +809,33 @@ func (e *Engine) complete(ctx context.Context, base string, msgs []chatMsg, tool
 	if direct {
 		body["chat_template_kwargs"] = e.noThinking()
 		body["max_tokens"] = 900
+	} else {
+		body["max_tokens"] = turnRoom(e.contextSize())
 	}
 	text, calls, finish, err := streamCompletion(ctx, base, body, emit)
 	return text, calls, finish == "length", err
 }
 
+// turnRoom is the most one model turn may write, reasoning included. It is far
+// more than an answer needs: it is there to stop a model that has begun to
+// repeat itself, which would otherwise write until its context is full.
+func turnRoom(nctx int) int { return max(nctx/2, replyRoom(nctx)) }
+
 // answerPlainly runs a turn without the model's private reasoning and without
 // tools, for a model that spent its turn reasoning and never replied.
 func (e *Engine) answerPlainly(ctx context.Context, base string, msgs []chatMsg, emit func(Event)) (string, bool, error) {
-	body := map[string]any{"messages": msgs, "stream": true, "temperature": 0.4, "chat_template_kwargs": e.noThinking()}
+	body := map[string]any{"messages": msgs, "stream": true, "temperature": 0.4, "chat_template_kwargs": e.noThinking(),
+		"max_tokens": min(replyRoom(e.contextSize()), 4096)}
+	text, _, finish, err := streamCompletion(ctx, base, body, emit)
+	return text, finish == "length", err
+}
+
+// retell asks the reader for its answer again, without the model's private
+// reasoning: the thinking was done for the first one.
+func retell(ctx context.Context, base string, msgs []chatMsg, room int, emit func(Event)) (string, bool, error) {
+	body := readerRequest(msgs, false)
+	body["stream"] = true
+	body["max_tokens"] = room
 	text, _, finish, err := streamCompletion(ctx, base, body, emit)
 	return text, finish == "length", err
 }

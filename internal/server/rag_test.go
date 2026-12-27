@@ -190,6 +190,32 @@ func TestReaderPassagesAreDistinct(t *testing.T) {
 	}
 }
 
+func TestAssistantSearchLeavesOutCopiesAndTranslations(t *testing.T) {
+	hit := func(link, title, text string) rag.Hit {
+		return rag.Hit{Article: rag.Article{Link: "/kiwix/content/" + link, Title: title}, Text: text}
+	}
+	hits := []rag.Hit{
+		hit("guides/Drying", "Drying herbs", "Hang the bunches in a dry, airy place out of the sun until the leaves crumble."),
+		hit("guides2/Drying", "Drying herbs", "Hang the bunches in a  dry, airy place out of the sun until the leaves crumble."), // the same page in a second book
+		hit("guides/Drying/es", "Drying herbs/es", "Cuelgue los manojos en un lugar seco y aireado, lejos del sol, hasta que las hojas se desmenucen."),
+		hit("site/www.example.org/de/node/7", "Herbs", "Store the dried leaves in a jar with a tight lid, away from light and heat."), // a translated address serving the same text
+		hit("site/www.example.org/herbs", "Herbs", "Store the dried leaves in a jar with a tight lid, away from light and heat."),
+		hit("guides/Drying", "Drying herbs", "Leaves are dry enough for storage when they crumble and the stems snap."), // a second passage of the first page
+	}
+	got := distinctHits(hits, "how do I dry herbs so they keep", false, 8)
+	if len(got) != 3 || got[0].Link != hits[0].Link || got[1].Link != hits[4].Link || got[2].Text != hits[5].Text {
+		t.Fatalf("got %+v", got)
+	}
+	// Whichever copy ranks first, the same one is returned.
+	hits[0], hits[1] = hits[1], hits[0]
+	if again := distinctHits(hits, "how do I dry herbs so they keep", false, 8); len(again) != 3 || again[0].Link != got[0].Link {
+		t.Fatalf("got %+v", again)
+	}
+	if got := distinctHits(hits, "how do I dry herbs so they keep", false, 2); len(got) != 2 {
+		t.Fatalf("limit: got %+v", got)
+	}
+}
+
 func TestReaderPassagesShortQuery(t *testing.T) {
 	// A two-word query may not reveal the language. Don't throw away every
 	// match just because the heuristic defaults to English.

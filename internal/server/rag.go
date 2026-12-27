@@ -336,10 +336,13 @@ func bookOf(link string) string {
 // it to some books (nil for all). It returns nothing if this Ark has no
 // passage models, so the caller can fall back to article results.
 func (a *agentLibrary) findPassages(ctx context.Context, q string, names []string, limit int) ([]llm.Hit, error) {
-	found, err := a.s.findPassages(ctx, q, names, limit)
+	// Twice as many as wanted are found, since copies and translations of
+	// the same passage are left out afterwards.
+	found, err := a.s.findPassages(ctx, q, names, 2*limit)
 	if err != nil || len(found) == 0 {
 		return nil, err
 	}
+	found = distinctHits(found, q, false, limit)
 	hits := make([]llm.Hit, 0, len(found))
 	for _, h := range found {
 		title := h.Title
@@ -757,9 +760,12 @@ func (a *agentLibrary) ReaderPassages(ctx context.Context, query string) ([]llm.
 	return readerHits(hits, query), nil
 }
 
-// Take six distinct results after reranking. The same section often turns
-// up in several books, or in many translations on a single site.
-func readerHits(hits []rag.Hit, query string) []llm.Hit {
+// distinctHits leaves out what only repeats or cannot be read: the same
+// passage in a second book, the same page at a site's translated addresses,
+// and passages in another language than the question's, which otherwise
+// take the places of passages the reader could use. onePerSection also
+// keeps a single passage from each section of an article.
+func distinctHits(hits []rag.Hit, query string, onePerSection bool, limit int) []rag.Hit {
 	type section struct {
 		title, heading string
 		page           int
@@ -783,19 +789,40 @@ func readerHits(hits []rag.Hit, query string) []llm.Hit {
 			hits = english
 		}
 	}
-	var out []llm.Hit
-	for _, h := range hits {
+	keyOf := func(h rag.Hit) string {
 		text := strings.Join(strings.Fields(strings.ToLower(h.Text)), " ")
-		key := text[:min(len(text), 160)]
+		return text[:min(len(text), 160)]
+	}
+	// Of a passage's copies, always the same one: then two passages of a
+	// page in two books cite one book, in this search and the next.
+	first := map[string]int{}
+	for i, h := range hits {
+		if j, ok := first[keyOf(h)]; !ok || h.Link < hits[j].Link {
+			first[keyOf(h)] = i
+		}
+	}
+	var out []rag.Hit
+	for _, h := range hits {
+		key := keyOf(h)
 		sec := section{strings.ToLower(h.Title), strings.ToLower(h.Section), h.Page}
-		if key == "" || seen[key] || sections[sec] {
+		if key == "" || seen[key] || onePerSection && sections[sec] {
 			continue
 		}
 		seen[key], sections[sec] = true, true
-		out = append(out, llm.Hit{Title: h.Title, Link: h.Href(), Source: h.Source, Passage: h.Text})
-		if len(out) == 6 {
+		out = append(out, hits[first[key]])
+		if len(out) == limit {
 			break
 		}
+	}
+	return out
+}
+
+// Take six distinct results after reranking. The same section often turns
+// up in several books, or in many translations on a single site.
+func readerHits(hits []rag.Hit, query string) []llm.Hit {
+	var out []llm.Hit
+	for _, h := range distinctHits(hits, query, true, 6) {
+		out = append(out, llm.Hit{Title: h.Title, Link: h.Href(), Source: h.Source, Passage: h.Text})
 	}
 	return out
 }

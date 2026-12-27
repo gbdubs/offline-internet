@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestUnitPreferences(t *testing.T) {
@@ -215,6 +216,38 @@ func TestOnlyWhatFollowsTheLastToolCallIsTheReply(t *testing.T) {
 	}
 }
 
+// A search with a blank in it for something the model was never told is
+// turned back, and does not count as one of the answer's searches.
+func TestASearchWithAPlaceholderIsNotRun(t *testing.T) {
+	lib := &loopLibrary{}
+	s := &session{lib: lib, byLink: map[string]int{}, files: map[int]string{}, emit: func(Event) {}}
+	for _, q := range []string{"average annual rainfall [User's Location] mm", "frost dates in <city>", "water rules for {your state}", "evaporation over [number of months]"} {
+		args, _ := json.Marshal(map[string]string{"query": q})
+		if out := s.runTool(t.Context(), "search_library", string(args)); !strings.Contains(out, "placeholder") {
+			t.Errorf("%q was searched: %s", q, out)
+		}
+	}
+	for _, q := range []string{"water density table [25 C]", "blood pressure <120/80 mmHg", "bleach dose for a 55 gallon barrel"} {
+		args, _ := json.Marshal(map[string]string{"query": q})
+		if out := s.runTool(t.Context(), "search_library", string(args)); strings.Contains(out, "placeholder") {
+			t.Errorf("%q was turned back: %s", q, out)
+		}
+	}
+	if len(lib.searches) != 3 || len(s.searched) != 3 {
+		t.Fatal(lib.searches, s.searched)
+	}
+}
+
+func TestTheDateGivesWayToThePersons(t *testing.T) {
+	got := today(time.Date(2027, 3, 9, 12, 0, 0, 0, time.UTC))
+	if !strings.Contains(got, "clock says today is March 9, 2027") || !strings.Contains(got, "go by theirs") || !strings.Contains(got, "say the date you counted from") {
+		t.Fatal(got)
+	}
+	if sys := systemPrompt(&loopLibrary{}); !strings.Contains(sys, "go by theirs") || !strings.Contains(sys, "never tell them what it has or lacks") {
+		t.Fatal(sys)
+	}
+}
+
 // The same search made twice for one answer is turned back, not run again.
 func TestARepeatedSearchIsNotRunAgain(t *testing.T) {
 	lib := &loopLibrary{}
@@ -236,9 +269,11 @@ func TestARepeatedSearchIsNotRunAgain(t *testing.T) {
 }
 
 // A model that reasons and then says nothing is asked again for the reply
-// alone, rather than the person being told nothing was found.
+// alone, rather than the person being told nothing was found. Each turn has a
+// limit, so a model that repeats itself stops long before its context is full.
 func TestAModelThatOnlyReasonedIsAskedForTheReplyAlone(t *testing.T) {
 	var plain []bool
+	var limits []int
 	e := translationEngine(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/v1/chat/completions" {
 			http.NotFound(w, r)
@@ -246,12 +281,14 @@ func TestAModelThatOnlyReasonedIsAskedForTheReplyAlone(t *testing.T) {
 		}
 		var req struct {
 			Kwargs map[string]any `json:"chat_template_kwargs"`
+			Max    int            `json:"max_tokens"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			t.Error(err)
 			return
 		}
 		plain = append(plain, req.Kwargs["enable_thinking"] == false)
+		limits = append(limits, req.Max)
 		if len(plain) == 1 {
 			fmt.Fprint(w, `data: {"choices":[{"delta":{"reasoning_content":"Let me think about this at length"},"finish_reason":"stop"}]}`+"\n\ndata: [DONE]\n\n")
 			return
@@ -266,6 +303,14 @@ func TestAModelThatOnlyReasonedIsAskedForTheReplyAlone(t *testing.T) {
 	})
 	if err != nil || reply != "Boil it for one minute." || len(plain) != 2 || plain[0] || !plain[1] {
 		t.Fatal(err, reply, plain)
+	}
+	if nctx := e.contextSize(); limits[0] != turnRoom(nctx) || limits[1] != min(replyRoom(nctx), 4096) {
+		t.Fatal("each turn should carry its limit:", limits)
+	}
+	for _, c := range []struct{ nctx, want int }{{8192, 4096}, {32768, 16384}, {2048, 1024}} {
+		if got := turnRoom(c.nctx); got != c.want {
+			t.Errorf("turnRoom(%d) = %d, want %d", c.nctx, got, c.want)
+		}
 	}
 }
 
@@ -333,6 +378,72 @@ func TestAReplyOverABrokenSheetIsAskedToFixItFirst(t *testing.T) {
 	}
 	if asked != 1 || turn != 4 || reply != "It lasts 3 days." || last == nil || last.Problems != 0 {
 		t.Fatalf("asked %d times in %d turns; reply %q; sheet %+v", asked, turn, reply, last)
+	}
+}
+
+// A model that answers and then sends the sheet the person already has is not
+// asked to answer again: the answer it gave stands. When the sheet it sends
+// after writing is a new one, it is told that what it wrote was not seen.
+func TestAnAnswerStandsWhenTheSameSheetIsSentAfterIt(t *testing.T) {
+	round := func(say, sheet string) string {
+		args, _ := json.Marshal(map[string]string{"title": "Water", "text": sheet})
+		call, _ := json.Marshal(string(args))
+		out := ""
+		if say != "" {
+			out += fmt.Sprintf("data: {\"choices\":[{\"delta\":{\"content\":%q}}]}\n\n", say)
+		}
+		if sheet == "" {
+			return out + `data: {"choices":[{"delta":{},"finish_reason":"stop"}]}` + "\n\ndata: [DONE]\n\n"
+		}
+		return out + `data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"a","function":{"name":"write_calculator","arguments":` + string(call) + `}}]},"finish_reason":"tool_calls"}]}` + "\n\ndata: [DONE]\n\n"
+	}
+	for _, c := range []struct {
+		name   string
+		rounds [][2]string
+		reply  string
+	}{
+		{"the same sheet", [][2]string{{"", "Supply lasts: 6 L / (2 L/day)"}, {"It lasts 3 days.", "Supply lasts: 6 L / (2 L/day)\n"}}, "It lasts 3 days."},
+		{"a new sheet", [][2]string{{"", "Supply lasts: 6 L / (2 L/day)"}, {"It lasts 3 days.", "Water lasts: 6 L / (2 L/day)"}, {"It lasts 3 days, as the sheet shows.", ""}}, "It lasts 3 days, as the sheet shows."},
+	} {
+		turn, told := 0, false
+		e := translationEngine(t, func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path != "/v1/chat/completions" {
+				http.NotFound(w, r)
+				return
+			}
+			var req struct{ Messages []chatMsg }
+			if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+				t.Error(err)
+				return
+			}
+			if last := req.Messages[len(req.Messages)-1]; last.Role == "tool" && strings.Contains(fmt.Sprint(last.Content), "did not see what you wrote before this call") {
+				told = true
+			}
+			if turn >= len(c.rounds) {
+				t.Errorf("%s: asked for a turn too many", c.name)
+				fmt.Fprint(w, round("Again.", ""))
+				return
+			}
+			fmt.Fprint(w, round(c.rounds[turn][0], c.rounds[turn][1]))
+			turn++
+		})
+		reply, sheets := "", 0
+		err := e.Chat(t.Context(), &sheetLibrary{}, ModelChoice{Model: "test"}, []UIMessage{{Role: "user", Text: "How long will 6 L last at 2 L a day?"}}, func(ev Event) {
+			switch ev.Type {
+			case "delta":
+				reply += ev.Text
+			case "reset":
+				reply = ""
+			case "sheet":
+				sheets++
+			}
+		})
+		if err != nil {
+			t.Fatal(c.name, err)
+		}
+		if reply != c.reply || turn != len(c.rounds) || sheets != len(c.rounds)-1 || told != (len(c.rounds) == 3) {
+			t.Errorf("%s: reply %q after %d turns and %d sheets; told what was not seen: %v", c.name, reply, turn, sheets, told)
+		}
 	}
 }
 

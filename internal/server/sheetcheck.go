@@ -23,7 +23,7 @@ function run(argv) {
     line: i + 1, source: src[i], kind: l.kind,
     result: l.kind === "unit" ? (l.unit.def ? "1 " + l.name + " = " + l.unit.def : "new unit") :
       l.values ? l.values.map(v => arkUnits.display(v)).join(", ") : "",
-    error: l.error || "",
+    error: l.error || "", note: l.note || "",
   })));
 }`
 

@@ -130,6 +130,32 @@ test("percentages, dates, lists, functions and totals", () => {
   ]);
 });
 
+test("a unit that is one thing per another leaves the first when the other cancels", () => {
+  assert.deepEqual(sheet("rho = 0.997 g/cm3\nvol = 2000 mL\nvol * rho\n1 US gal * rho to g\nspeed = 60 km/h\nspeed * 2 h\n5 m/s * 10 s\n100 km / speed").slice(2),
+    ["1.994 kg", "3,774.06 g", "60 km/h", "120 km", "50 m", "1.66667 h"]);
+  assert.deepEqual(sheet("loss = 12 W/°C\nloss * 20 Δ°C\n0.07 kg/m3 per °C * 5 Δ°C"), ["12 W/Δ°C", "240 W", "0.35 kg/m³"], "per degree is per degree of difference");
+});
+
+test("a unit name written as one word is the unit, as tables print it", () => {
+  assert.deepEqual(sheet("fuel = 10 US gal\nfuel * 91600 BTU/USgal\n2 impgal to L\n12 sqft * 3\n4 usgals"),
+    ["10 US gal", "916,000 BTU", "9.09218 L", "36 ft²", "4 usgals"]);
+});
+
+test("a conversion done by hand as well as by “to” is pointed out", () => {
+  const notes = text => evaluateSheet(text, { now }).lines.map(l => l.note || "");
+  const twice = notes("fuel = 3000 BTU/day\nburner = 10000 BTU/h\n(fuel / burner) * 60 to min\nfuel / burner to min\n3 h * 60 to min\n90 min / 60 to h\n5 US gal * 3.785 to L\nx = (fuel / burner) * 60\nx to min\n2 days * 24");
+  assert.match(twice[2], /× 60 in it and then converts h\/day to min\/day.*Leave out the × 60/);
+  assert.equal(twice[3], "");
+  assert.match(twice[4], /converts h to min/);
+  assert.match(twice[5], /÷ 60 in it and then converts min to h/);
+  assert.match(twice[6], /× 3\.785 in it and then converts US gal to L/);
+  assert.match(twice[7], /still counted in h\/day, so it is 60 times off/, "without “to” the unit never changed");
+  assert.match(twice[8], /conversion is done twice/, "and converting that later converts it twice");
+  assert.match(twice[9], /× 24 in it.*If 24 counts something, give it a unit/);
+  assert.deepEqual(notes("4 * 60 min to h\n30 min/day * 7 days\n45 min * 3\n60 drops/min * 60 min to drops\nt = 3 h * 60 to min\nt / 2 to h\n2 kg * 60\n12 V * 100 Ah to Wh\n250 mL * 4 to L"),
+    ["", "", "", "", twice[4], "", "", "", ""], "a count, a factor with its unit, or another unit's factor is left alone");
+});
+
 test("results show in the units people wrote and offer convertible alternatives", () => {
   assert.equal(evaluate("60 W * 24 h/day").text, "1,440 Wh/day");
   assert.equal(evaluate("5 h/day * 8 W").text, "40 Wh/day", "a rate written with a unit word stays a rate");
@@ -140,9 +166,10 @@ test("results show in the units people wrote and offer convertible alternatives"
   for (const [input, text] of [["100 km/h / (30 m/s)", "0.925926"], ["7 L/day / (14 L/week)", "3.5"], ["90 min / 2 h", "0.75"], ["3 days / 1 week", "0.428571"], ["8 h / 1 day to %", "33.3333%"]]) {
     assert.equal(evaluate(input).text, text, "other like quantities still cancel to a number");
   }
-  assert.match(evaluateSheet("spare = 90 min / 3 days\nspare - 20 min").lines[1].error, /a rate \(min\/day\) and time/);
+  assert.match(evaluateSheet("spare = 90 min / 3 days\nspare - 20 min").lines[1].error, /per day and the other is not \(min\/day and min\).*like 20 min\/day/);
   const failed = evaluateSheet("coffee = 750 BTU\nfood = 2400 BTU/day\nuse = coffee + food\n30000 BTU / use\nuse").lines;
   assert.match(failed[2].error, /\(BTU and BTU\/day\)/);
+  assert.match(failed[2].error, /An amount used every day needs \/day as well, like 750 BTU\/day/);
   assert.match(failed[3].error, /“use” has a problem on line 3/, "a name that failed is not taken for a thing to count by");
   assert.match(failed[4].error, /“use” has a problem on line 3/);
   assert.equal(evaluate("12 h/day to %").text, "50%");
